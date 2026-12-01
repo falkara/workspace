@@ -21,7 +21,7 @@
     "@changesets/changelog-github": "1.0.1",
     "@changesets/cli": "3.0.3",
     "@commitlint/cli": "21.2.3",
-    "@effect/platform-node": "4.1.6",
+    "@effect/platform-node": "4.1.7",
     "@effect/tsgo": "0.74.1",
     "@effect/vitest": "4.1.6",
     "@types/node": "22.20.5",
@@ -34,7 +34,7 @@
     "vitest": "5.1.1"
   },
   "overrides": {
-    "@effect/platform-node": "4.1.6",
+    "@effect/platform-node": "4.1.7",
     "@effect/vitest": "4.1.6",
     "effect": "4.1.6",
     "vite": "npm:@voidzero-dev/vite-plus-core@8.3.8001",

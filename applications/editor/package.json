@@ -19,7 +19,7 @@
     "effect": "4.1.6"
   },
   "devDependencies": {
-    "@effect/platform-node": "4.1.6",
+    "@effect/platform-node": "4.1.7",
     "@effect/ui-devtools": "https://pkg.pr.new/Effect-TS/ui/@effect/ui-devtools@e0b7cec",
     "@effect/vitest": "4.1.6",
     "@stylexjs/unplugin": "0.19.2",
