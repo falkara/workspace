@@ -1,5 +1,15 @@
 # falkara
 
+## 0.1.0
+
+### Minor Changes
+
+- [`f9d8b73`](https://github.com/falkara/workspace/commit/f9d8b735dd985cc508874c808796485e66748d89) Thanks [@filipfalcon](https://github.com/filipfalcon)! - Every product is a command of its own. `falkara workspace` groups `create`, `export` and `edit` of Falkara Workspace, and `npm create falkara` asks which product to create, or takes it at once as `npm create falkara workspace`, which replaces `@falkara/create-workspace`.
+
+### Patch Changes
+
+- [`5143469`](https://github.com/falkara/workspace/commit/5143469991e11d17aee60c2006fb7068eb42c78b) Thanks [@filipfalcon](https://github.com/filipfalcon)! - Built on Effect 4.2.0 and `@effect/platform-node` 4.2.0, the latest release of Effect.
+
 ## 0.0.3
 
 ### Patch Changes
