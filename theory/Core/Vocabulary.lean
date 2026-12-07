@@ -385,6 +385,28 @@ inductive Primitive where
   | integerLessEqual
   /-- Whether two integers are equal. -/
   | integerEquals
+  /-- The sum of two natural numbers. -/
+  | naturalAdd
+  /-- The difference of two natural numbers, and 0 where the second is at least the first. -/
+  | naturalSubtract
+  /-- The product of two natural numbers. -/
+  | naturalMultiply
+  /-- The rational number of an integer. -/
+  | rationalOfInteger
+  /-- The greatest integer at most a rational number. -/
+  | rationalFloor
+  /-- The least integer at least a rational number. -/
+  | rationalCeil
+  /-- The number of the bits of the absolute value of an integer. -/
+  | integerSize
+  /-- The floor of the root of an integer of a degree, 0 for an integer below 0, and 1 at the degree
+  0. -/
+  | integerNthRoot
+  /-- The option of a function that gives an option at the value of an option, and none where the
+  option holds none. -/
+  | optionBind
+  /-- A function applied to a value a natural number of times. -/
+  | naturalIterate
   deriving Repr, DecidableEq
 
 /-- Every primitive, in the order of its declaration. -/
@@ -405,7 +427,9 @@ def Primitive.all : List Primitive :=
     .arrayContains, .arrayHead, .arrayLast, .optionAny, .arrayTakeWhile, .arrayMap,
     .characterToUpper, .characterEquals, .characterNotEquals, .integerLiteral, .integerOfNatural,
     .integerNegate, .integerAdd, .integerSubtract, .integerMultiply, .integerFloorDivide,
-    .integerShiftLeft, .integerLessThan, .integerLessEqual, .integerEquals]
+    .integerShiftLeft, .integerLessThan, .integerLessEqual, .integerEquals, .naturalAdd,
+    .naturalSubtract, .naturalMultiply, .rationalOfInteger, .rationalFloor, .rationalCeil,
+    .integerSize, .integerNthRoot, .optionBind, .naturalIterate]
 
 /-- Gives the primitive whose application the reading of Lean gives a primitive in place of, where
 no rule gives the primitive a constant of its own: the fraction of two natural number literals in
@@ -501,6 +525,16 @@ def Primitive.word : Primitive → String
   | .integerLessThan => "integerLessThan"
   | .integerLessEqual => "integerLessEqual"
   | .integerEquals => "integerEquals"
+  | .naturalAdd => "naturalAdd"
+  | .naturalSubtract => "naturalSubtract"
+  | .naturalMultiply => "naturalMultiply"
+  | .rationalOfInteger => "rationalOfInteger"
+  | .rationalFloor => "rationalFloor"
+  | .rationalCeil => "rationalCeil"
+  | .integerSize => "integerSize"
+  | .integerNthRoot => "integerNthRoot"
+  | .optionBind => "optionBind"
+  | .naturalIterate => "naturalIterate"
 
 /-- A combinator of the wiring of machines, a function of the theory that the compiler of a diagram
 of signals applies to build the machine of the diagram. -/

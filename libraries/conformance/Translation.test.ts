@@ -1,6 +1,18 @@
 // Written by the translator from the vectors of its rules, so every change by hand is lost when the translator runs.
 import { describe, expect, it } from '@effect/vitest';
-import { Array, Channel, Effect, Exit, Function, Option, Rational, Result, Stream } from 'effect';
+import {
+  Array,
+  BigInt,
+  Channel,
+  Effect,
+  Exit,
+  Function,
+  Iterable,
+  Option,
+  Rational,
+  Result,
+  Stream,
+} from 'effect';
 
 describe('Translation', () => {
   /** Checks that `Rational.fromBigInt(n)` is the rational number `n`. */
@@ -1669,9 +1681,9 @@ describe('Translation', () => {
     expect(actual).toEqual(expected);
   });
 
-  /** Checks that `BigInt(n)` is the integer of the natural number `n`, which a number holds exactly. */
+  /** Checks that `globalThis.BigInt(n)` is the integer of the natural number `n`, which a number holds exactly. */
   it('integerOfNatural', () => {
-    const actual = BigInt(42);
+    const actual = globalThis.BigInt(42);
     const expected = 42n;
     expect(actual).toEqual(expected);
   });
@@ -1722,9 +1734,9 @@ describe('Translation', () => {
     expect(actual).toEqual(expected);
   });
 
-  /** Checks that `a << BigInt(n)` is `a` times 2 to the power of `n`. */
+  /** Checks that `a << globalThis.BigInt(n)` is `a` times 2 to the power of `n`. */
   it('integerShiftLeft', () => {
-    const actual = Array.map([3n, 0n - 3n], (x: bigint) => x << BigInt(70));
+    const actual = Array.map([3n, 0n - 3n], (x: bigint) => x << globalThis.BigInt(70));
     const expected = [3541774862152233910272n, -3541774862152233910272n];
     expect(actual).toEqual(expected);
   });
@@ -1747,6 +1759,133 @@ describe('Translation', () => {
   it('integerEquals', () => {
     const actual = Array.map([0n - 1n, 2n, 3n], (x: bigint) => x === 2n);
     const expected = [false, true, false];
+    expect(actual).toEqual(expected);
+  });
+
+  /** Checks that `a + b` is `a + b` for natural numbers whose sum a number holds exactly. */
+  it('naturalAdd', () => {
+    const actual = 2 + 3;
+    const expected = 5;
+    expect(actual).toEqual(expected);
+  });
+
+  /** Checks that `a <= b ? 0 : a - b` is the difference of the natural numbers `a` and `b`, and `0` where `b` is at least `a`. */
+  it('naturalSubtract', () => {
+    const actual = Array.map(
+      [[5, 2] as const, [2, 5] as const],
+      ([a, b]: readonly [number, number]) => (a <= b ? 0 : a - b),
+    );
+    const expected = [3, 0];
+    expect(actual).toEqual(expected);
+  });
+
+  /** Checks that `a * b` is `a * b` for natural numbers whose product a number holds exactly. */
+  it('naturalMultiply', () => {
+    const actual = 6 * 7;
+    const expected = 42;
+    expect(actual).toEqual(expected);
+  });
+
+  /** Checks that `Rational.fromBigInt(a)` is the rational number of the integer `a`. */
+  it('rationalOfInteger', () => {
+    const actual = Array.map([7n, 0n - 7n], (x: bigint) => Rational.fromBigInt(x));
+    const expected = [Rational.fromBigInt(7n), Rational.fromBigInt(-7n)];
+    expect(actual).toEqual(expected);
+  });
+
+  /** Checks that `q.numerator / q.denominator - (q.numerator % q.denominator < 0n ? 1n : 0n)` is the greatest integer at most `q`, whose denominator is positive. */
+  it('rationalFloor', () => {
+    const actual = Array.map(
+      [
+        Rational.makeUnsafe(7n, 2n),
+        Option.getOrElse(
+          Rational.divide(Rational.negate(Rational.fromBigInt(7n)), Rational.fromBigInt(2n)),
+          Function.constant(Rational.fromBigInt(0n)),
+        ),
+        Rational.negate(Rational.fromBigInt(3n)),
+      ],
+      (q: Rational.Rational) =>
+        q.numerator / q.denominator - (q.numerator % q.denominator < 0n ? 1n : 0n),
+    );
+    const expected = [3n, -4n, -3n];
+    expect(actual).toEqual(expected);
+  });
+
+  /** Checks that `q.numerator / q.denominator + (0n < q.numerator % q.denominator ? 1n : 0n)` is the least integer at least `q`, whose denominator is positive. */
+  it('rationalCeil', () => {
+    const actual = Array.map(
+      [
+        Rational.makeUnsafe(7n, 2n),
+        Option.getOrElse(
+          Rational.divide(Rational.negate(Rational.fromBigInt(7n)), Rational.fromBigInt(2n)),
+          Function.constant(Rational.fromBigInt(0n)),
+        ),
+        Rational.fromBigInt(3n),
+      ],
+      (q: Rational.Rational) =>
+        q.numerator / q.denominator + (0n < q.numerator % q.denominator ? 1n : 0n),
+    );
+    const expected = [4n, -3n, 3n];
+    expect(actual).toEqual(expected);
+  });
+
+  /** Checks that `a === 0n ? 0 : (a < 0n ? 0n - a : a).toString(2).length` is the number of the bits of the absolute value of `a`. */
+  it('integerSize', () => {
+    const actual = Array.map([0n, 255n, 0n - 255n, 1180591620717411303424n], (x: bigint) =>
+      x === 0n ? 0 : (x < 0n ? 0n - x : x).toString(2).length,
+    );
+    const expected = [0, 8, 8, 71];
+    expect(actual).toEqual(expected);
+  });
+
+  /** Checks that `n === 0 ? 1n : x < 0n ? 0n : BigInt.nthRootUnsafe(x, n)` is the floor of the `n`-th root of `x`, `0` where `x` is below `0`, and `1` at the degree `0`. */
+  it('integerNthRoot', () => {
+    const actual = Array.map(
+      [
+        [0, 1000000000000000000000000000000n] as const,
+        [1, 1000000000000000000000000000000n] as const,
+        [2, 1000000000000000000000000000000n] as const,
+        [5, 1000000000000000000000000000000n] as const,
+        [3, 30n] as const,
+        [3, 0n - 8n] as const,
+      ],
+      ([n, x]: readonly [number, bigint]) =>
+        n === 0 ? 1n : x < 0n ? 0n : BigInt.nthRootUnsafe(x, n),
+    );
+    const expected = [1n, 1000000000000000000000000000000n, 1000000000000000n, 1000000n, 3n, 0n];
+    expect(actual).toEqual(expected);
+  });
+
+  /** Checks that `Option.flatMap(o, f)` is `f` of the value of `o`, and none where `o` holds none. */
+  it('optionBind', () => {
+    const actual = Array.map(
+      [Option.some(Rational.fromBigInt(2n)), Option.some(Rational.fromBigInt(0n)), Option.none()],
+      (o: Option.Option<Rational.Rational>) =>
+        Option.getOrElse(
+          Option.flatMap(o, (x: Rational.Rational) => Rational.divide(Rational.fromBigInt(1n), x)),
+          Function.constant(Rational.negate(Rational.fromBigInt(1n))),
+        ),
+    );
+    const expected = [
+      Rational.makeUnsafe(1n, 2n),
+      Rational.fromBigInt(-1n),
+      Rational.fromBigInt(-1n),
+    ];
+    expect(actual).toEqual(expected);
+  });
+
+  /** Checks that `n === 0 ? x : Iterable.reduce(Iterable.replicate(f, n), x, (value, step) => step(value))` is `f` applied to `x` `n` times, as `Iterable.replicate` repeats `f` `n` times from 1. */
+  it('naturalIterate', () => {
+    const actual = Array.map([0, 1, 70], (n: number) =>
+      n === 0
+        ? 3n
+        : Iterable.reduce(
+            Iterable.replicate((x: bigint) => 2n * x, n),
+            3n,
+            (value, step) => step(value),
+          ),
+    );
+    const expected = [3n, 6n, 3541774862152233910272n];
     expect(actual).toEqual(expected);
   });
 });

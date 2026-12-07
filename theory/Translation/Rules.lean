@@ -10,6 +10,8 @@ import Falkara.Presentation.Rational
 import Falkara.Simulation.Coalgebra.MealyMachine
 import Falkara.Simulation.MonadicResumption
 import Translation.Command
+import Mathlib.Data.Rat.Floor
+import Falkara.Presentation.Integer
 
 /-!
 # Rules
@@ -241,6 +243,18 @@ translation_rule HShiftLeft.hShiftLeft 6 at Int primitive integerShiftLeft
 translation_rule LT.lt 4 at Int primitive integerLessThan
 translation_rule LE.le 4 at Int primitive integerLessEqual
 translation_rule Eq 3 at Int primitive integerEquals
+translation_rule Int.cast 3 at Rat primitive rationalOfInteger
+translation_rule Int.floor 5 at Rat primitive rationalFloor
+translation_rule Int.ceil 5 at Rat primitive rationalCeil
+translation_rule Int.size 1 primitive integerSize
+translation_rule Int.nthRoot 2 primitive integerNthRoot
+translation_rule Option.bind 4 primitive optionBind
+translation_rule Nat.iterate 4 primitive naturalIterate
+
+-- The arithmetic of the natural numbers.
+translation_rule HAdd.hAdd 6 at Nat primitive naturalAdd
+translation_rule HSub.hSub 6 at Nat primitive naturalSubtract
+translation_rule HMul.hMul 6 at Nat primitive naturalMultiply
 
 -- The combinators of the wiring of machines.
 translation_rule Falkara.Simulation.MealyMachine.identity 4 combinator identity

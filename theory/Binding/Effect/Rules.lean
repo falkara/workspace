@@ -91,11 +91,13 @@ character as it is, where {lit}`toUpperCase` would give the capital of {lit}`ß`
 many other letters.
 
 An integer is a bigint, and its arithmetic and its order are the operators of TypeScript on
-bigints, as the module {lit}`BigInt` of Effect, which a file imports by that name, would hide the
-global {lit}`BigInt` that gives the integer of a natural number, a number. The quotient rounded
-toward negative infinity corrects the quotient of TypeScript, which truncates toward 0, by 1 where
-a remainder is left and the operands differ in sign, and is 0 where the divisor is 0, as Lean
-divides.
+bigints, which need no module, and the root of an integer is {lit}`BigInt.nthRootUnsafe` of
+Effect. The module {lit}`BigInt` of Effect, which a file imports by that name, hides the global
+{lit}`BigInt` that gives the integer of a natural number, a number, so a file names the global by
+{lit}`globalThis`. The quotient rounded toward negative infinity corrects the quotient of
+TypeScript, which truncates toward 0, by 1 where a remainder is left and the operands differ in
+sign, and is 0 where the divisor is 0, as Lean divides. The floor and the ceiling of a rational
+number correct its quotient alike, as its denominator is positive.
 -/
 
 public section
@@ -431,7 +433,7 @@ def rule : Core.Primitive → Target.Rule
     .implemented (.argument 0) (.assumption "`nn` is the integer `n`")
   | .integerOfNatural =>
     .implemented (.call (.symbol (.global "BigInt")) [.argument 0])
-      (.assumption "`BigInt(n)` is the integer of the natural number `n`, which a number holds \
+      (.assumption "`globalThis.BigInt(n)` is the integer of the natural number `n`, which a number holds \
         exactly")
   | .integerNegate =>
     .implemented (.binary .subtract (.literal (.bigInt 0)) (.argument 0))
@@ -461,7 +463,7 @@ def rule : Core.Primitive → Target.Rule
   | .integerShiftLeft =>
     .implemented
       (.binary .shiftLeft (.argument 0) (.call (.symbol (.global "BigInt")) [.argument 1]))
-      (.assumption "`a << BigInt(n)` is `a` times 2 to the power of `n`")
+      (.assumption "`a << globalThis.BigInt(n)` is `a` times 2 to the power of `n`")
   | .integerLessThan =>
     .implemented (.binary .lessThan (.argument 0) (.argument 1))
       (.assumption "`a < b` holds where `a` is less than `b`")
@@ -471,6 +473,82 @@ def rule : Core.Primitive → Target.Rule
   | .integerEquals =>
     .implemented (.binary .strictEquals (.argument 0) (.argument 1))
       (.assumption "`a === b` holds where the integers `a` and `b` are equal")
+  | .naturalAdd =>
+    .implemented (.binary .add (.argument 0) (.argument 1))
+      (.assumption "`a + b` is `a + b` for natural numbers whose sum a number holds exactly")
+  | .naturalSubtract =>
+    .implemented
+      (.conditional (.binary .lessEqual (.argument 0) (.argument 1)) (.literal (.number 0))
+        (.binary .subtract (.argument 0) (.argument 1)))
+      (.assumption "`a <= b ? 0 : a - b` is the difference of the natural numbers `a` and `b`, and \
+        `0` where `b` is at least `a`")
+  | .naturalMultiply =>
+    .implemented (.binary .multiply (.argument 0) (.argument 1))
+      (.assumption "`a * b` is `a * b` for natural numbers whose product a number holds exactly")
+  | .rationalOfInteger =>
+    .implemented (.call (.symbol (.effect "Rational" "fromBigInt")) [.argument 0])
+      (.assumption "`Rational.fromBigInt(a)` is the rational number of the integer `a`")
+  | .rationalFloor =>
+    .implemented
+      (.binary .subtract
+        (.binary .divide (.property (.argument 0) "numerator")
+          (.property (.argument 0) "denominator"))
+        (.conditional
+          (.binary .lessThan
+            (.binary .remainder (.property (.argument 0) "numerator")
+              (.property (.argument 0) "denominator"))
+            (.literal (.bigInt 0)))
+          (.literal (.bigInt 1)) (.literal (.bigInt 0))))
+      (.assumption "`q.numerator / q.denominator - (q.numerator % q.denominator < 0n ? 1n : 0n)` \
+        is the greatest integer at most `q`, whose denominator is positive")
+  | .rationalCeil =>
+    .implemented
+      (.binary .add
+        (.binary .divide (.property (.argument 0) "numerator")
+          (.property (.argument 0) "denominator"))
+        (.conditional
+          (.binary .lessThan (.literal (.bigInt 0))
+            (.binary .remainder (.property (.argument 0) "numerator")
+              (.property (.argument 0) "denominator")))
+          (.literal (.bigInt 1)) (.literal (.bigInt 0))))
+      (.assumption "`q.numerator / q.denominator + (0n < q.numerator % q.denominator ? 1n : 0n)` \
+        is the least integer at least `q`, whose denominator is positive")
+  | .integerSize =>
+    .implemented
+      (.conditional (.binary .strictEquals (.argument 0) (.literal (.bigInt 0)))
+        (.literal (.number 0))
+        (.property
+          (.method
+            (.conditional (.binary .lessThan (.argument 0) (.literal (.bigInt 0)))
+              (.binary .subtract (.literal (.bigInt 0)) (.argument 0)) (.argument 0))
+            "toString" [.literal (.number 2)])
+          "length"))
+      (.assumption "`a === 0n ? 0 : (a < 0n ? 0n - a : a).toString(2).length` is the number of \
+        the bits of the absolute value of `a`")
+  | .integerNthRoot =>
+    .implemented
+      (.conditional (.binary .strictEquals (.argument 0) (.literal (.number 0)))
+        (.literal (.bigInt 1))
+        (.conditional (.binary .lessThan (.argument 1) (.literal (.bigInt 0)))
+          (.literal (.bigInt 0))
+          (.call (.symbol (.effect "BigInt" "nthRootUnsafe")) [.argument 1, .argument 0])))
+      (.assumption "`n === 0 ? 1n : x < 0n ? 0n : BigInt.nthRootUnsafe(x, n)` is the floor of the \
+        `n`-th root of `x`, `0` where `x` is below `0`, and `1` at the degree `0`")
+  | .optionBind =>
+    .implemented (.call (.symbol (.effect "Option" "flatMap")) [.argument 0, .argument 1])
+      (.assumption "`Option.flatMap(o, f)` is `f` of the value of `o`, and none where `o` holds \
+        none")
+  | .naturalIterate =>
+    .implemented
+      (.conditional (.binary .strictEquals (.argument 1) (.literal (.number 0))) (.argument 2)
+        (.call (.symbol (.effect "Iterable" "reduce"))
+          [.call (.symbol (.effect "Iterable" "replicate")) [.argument 0, .argument 1],
+            .argument 2,
+            .closed (.arrow [] [.mk (.identifier "value") none, .mk (.identifier "step") none]
+              .inline none (.expression (.call (.identifier "step") [.identifier "value"])))]))
+      (.assumption "`n === 0 ? x : Iterable.reduce(Iterable.replicate(f, n), x, (value, step) => \
+        step(value))` is `f` applied to `x` `n` times, as `Iterable.replicate` repeats `f` \
+        `n` times from 1")
 where
   /-- The page of {lit}`Stream.paginate` that a step of a resumption takes: the {lit}`Take` of its
   output, or of the exit of its result, and its next state where it goes on. -/

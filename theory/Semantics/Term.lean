@@ -489,7 +489,16 @@ def Term.type? (context : Context) : Term → Option SemanticType
   | .primitive .rationalDivide _ => some (.option .rational)
   | .primitive .integerLiteral _ | .primitive .integerOfNatural _ | .primitive .integerNegate _
   | .primitive .integerAdd _ | .primitive .integerSubtract _ | .primitive .integerMultiply _
-  | .primitive .integerFloorDivide _ | .primitive .integerShiftLeft _ => some .integer
+  | .primitive .integerFloorDivide _ | .primitive .integerShiftLeft _
+  | .primitive .rationalFloor _ | .primitive .rationalCeil _ => some .integer
+  | .primitive .naturalAdd _ | .primitive .naturalSubtract _
+  | .primitive .naturalMultiply _ | .primitive .integerSize _ => some .natural
+  | .primitive .integerNthRoot _ => some .integer
+  | .primitive .optionBind [_, function] => do
+    let .function _ codomain ← Term.type? context function | none
+    return codomain
+  | .primitive .naturalIterate [_, _, initial] => Term.type? context initial
+  | .primitive .rationalOfInteger _ => some .rational
   | .primitive .integerLessThan _ | .primitive .integerLessEqual _
   | .primitive .integerEquals _ => some .boolean
   | .primitive .booleanTrue _ | .primitive .booleanFalse _ | .primitive .booleanAnd _
@@ -848,6 +857,50 @@ def Term.denote (context : Context) : Term → (type : SemanticType) →
     return fun values ↦ @decide
       ((Primitive.denote.{0} .integerEquals).down (leftValue values) (rightValue values))
       (Int.decEq (leftValue values) (rightValue values))
+  | .primitive .naturalAdd [left, right], .natural => do
+    let leftValue ← Term.denote context left .natural
+    let rightValue ← Term.denote context right .natural
+    return fun values ↦
+      (Primitive.denote.{0} .naturalAdd).down (leftValue values) (rightValue values)
+  | .primitive .naturalSubtract [left, right], .natural => do
+    let leftValue ← Term.denote context left .natural
+    let rightValue ← Term.denote context right .natural
+    return fun values ↦
+      (Primitive.denote.{0} .naturalSubtract).down (leftValue values) (rightValue values)
+  | .primitive .naturalMultiply [left, right], .natural => do
+    let leftValue ← Term.denote context left .natural
+    let rightValue ← Term.denote context right .natural
+    return fun values ↦
+      (Primitive.denote.{0} .naturalMultiply).down (leftValue values) (rightValue values)
+  | .primitive .rationalOfInteger [integer], .rational => do
+    let integerValue ← Term.denote context integer .integer
+    return fun values ↦ (Primitive.denote.{0} .rationalOfInteger).down (integerValue values)
+  | .primitive .rationalFloor [rational], .integer => do
+    let rationalValue ← Term.denote context rational .rational
+    return fun values ↦ (Primitive.denote.{0} .rationalFloor).down (rationalValue values)
+  | .primitive .rationalCeil [rational], .integer => do
+    let rationalValue ← Term.denote context rational .rational
+    return fun values ↦ (Primitive.denote.{0} .rationalCeil).down (rationalValue values)
+  | .primitive .integerSize [integer], .natural => do
+    let integerValue ← Term.denote context integer .integer
+    return fun values ↦ (Primitive.denote.{0} .integerSize).down (integerValue values)
+  | .primitive .integerNthRoot [degree, integer], .integer => do
+    let degreeValue ← Term.denote context degree .natural
+    let integerValue ← Term.denote context integer .integer
+    return fun values ↦
+      (Primitive.denote.{0} .integerNthRoot).down (degreeValue values) (integerValue values)
+  | .primitive .optionBind [option, function], .option codomain => do
+    let .option domain ← Term.type? interpretation context option | none
+    let optionValue ← Term.denote context option (.option domain)
+    let functionValue ← Term.denote context function (.function domain (.option codomain))
+    return fun values ↦
+      Primitive.denote.{0} .optionBind _ _ (optionValue values) (functionValue values)
+  | .primitive .naturalIterate [function, count, initial], type => do
+    let functionValue ← Term.denote context function (.function type type)
+    let countValue ← Term.denote context count .natural
+    let initialValue ← Term.denote context initial type
+    return fun values ↦ Primitive.denote.{0} .naturalIterate _ (functionValue values)
+      (countValue values) (initialValue values)
   | .primitive .stringCharacters [string], .array .character => do
     let stringValue ← Term.denote context string .string
     return fun values ↦ (Primitive.denote.{0} .stringCharacters).down (stringValue values)

@@ -7,6 +7,8 @@ module
 
 public import Falkara.Presentation.Rational
 public import Falkara.Simulation.MonadicResumption
+public import Mathlib.Data.Rat.Floor
+public import Falkara.Presentation.Integer
 
 import Translation.Command
 
@@ -534,6 +536,44 @@ def integerLessEqual : List Bool := [(-1 : ℤ), 2, 3].map fun x ↦ decide (x �
 /-- Whether -1, 2, and 3 are 2. -/
 def integerEquals : List Bool := [(-1 : ℤ), 2, 3].map fun x ↦ decide (x = 2)
 
+/-- The sum of two natural numbers. -/
+def naturalAdd : ℕ := (2 : ℕ) + 3
+
+/-- The differences of 5 and 2 and of 2 and 5, which is 0. -/
+def naturalSubtract : List ℕ := [((5 : ℕ), (2 : ℕ)), (2, 5)].map fun ((a, b) : ℕ × ℕ) ↦ a - b
+
+/-- The product of two natural numbers. -/
+def naturalMultiply : ℕ := (6 : ℕ) * 7
+
+/-- The rational numbers of an integer and of its negation. -/
+def rationalOfInteger : List ℚ := [(7 : ℤ), -7].map fun (x : ℤ) ↦ (x : ℚ)
+
+/-- The floors of 7/2, of its negation, and of the integer -3. -/
+def rationalFloor : List ℤ := [(7 / 2 : ℚ), -7 / 2, -3].map fun (q : ℚ) ↦ ⌊q⌋
+
+/-- The ceilings of 7/2, of its negation, and of the integer 3. -/
+def rationalCeil : List ℤ := [(7 / 2 : ℚ), -7 / 2, 3].map fun (q : ℚ) ↦ ⌈q⌉
+
+/-- The numbers of the bits of 0, of 255, of its negation, and of 2 to the power of 70, beyond the
+integers that a number holds exactly. -/
+def integerSize : List ℕ :=
+  [(0 : ℤ), 255, -255, 1180591620717411303424].map fun (x : ℤ) ↦ x.size
+
+/-- The floors of the roots of 10 to the power of 30, beyond the integers that a number holds
+exactly, of the degrees 0, 1, 2, and 5, of 30 of the degree 3, and of -8 of the degree 3, which is
+0. -/
+def integerNthRoot : List ℤ :=
+  [((0 : ℕ), (1000000000000000000000000000000 : ℤ)), (1, 1000000000000000000000000000000),
+    (2, 1000000000000000000000000000000), (5, 1000000000000000000000000000000), (3, 30),
+    (3, -8)].map fun ((n, x) : ℕ × ℤ) ↦ Int.nthRoot n x
+
+/-- The reciprocal of 2, and none, read as -1, for 0, which has none, and for none. -/
+def optionBind : List ℚ :=
+  [some (2 : ℚ), some 0, none].map fun (o : Option ℚ) ↦ (o.bind fun x ↦ Rat.div? 1 x).getD (-1)
+
+/-- The double of 3 applied 0, 1, and 70 times, beyond the integers that a number holds exactly. -/
+def naturalIterate : List ℤ := [(0 : ℕ), 1, 70].map fun (n : ℕ) ↦ (fun (x : ℤ) ↦ 2 * x)^[n] 3
+
 end Falkara.Translation.Vectors
 
 translation_vector rationalLiteral Falkara.Translation.Vectors.rationalLiteral
@@ -637,3 +677,13 @@ translation_vector integerShiftLeft Falkara.Translation.Vectors.integerShiftLeft
 translation_vector integerLessThan Falkara.Translation.Vectors.integerLessThan
 translation_vector integerLessEqual Falkara.Translation.Vectors.integerLessEqual
 translation_vector integerEquals Falkara.Translation.Vectors.integerEquals
+translation_vector naturalAdd Falkara.Translation.Vectors.naturalAdd
+translation_vector naturalSubtract Falkara.Translation.Vectors.naturalSubtract
+translation_vector naturalMultiply Falkara.Translation.Vectors.naturalMultiply
+translation_vector rationalOfInteger Falkara.Translation.Vectors.rationalOfInteger
+translation_vector rationalFloor Falkara.Translation.Vectors.rationalFloor
+translation_vector rationalCeil Falkara.Translation.Vectors.rationalCeil
+translation_vector integerSize Falkara.Translation.Vectors.integerSize
+translation_vector integerNthRoot Falkara.Translation.Vectors.integerNthRoot
+translation_vector optionBind Falkara.Translation.Vectors.optionBind
+translation_vector naturalIterate Falkara.Translation.Vectors.naturalIterate

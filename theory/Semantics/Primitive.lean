@@ -8,6 +8,8 @@ module
 public import Core.Vocabulary
 public import Falkara.Presentation.Rational
 public import Falkara.Simulation.MonadicResumption
+public import Mathlib.Data.Rat.Floor
+public import Falkara.Presentation.Integer
 
 /-!
 # Primitive
@@ -150,6 +152,16 @@ def Primitive.Denotation : Primitive → Type (u + 1)
   | .integerLessThan => ULift (ℤ → ℤ → Prop)
   | .integerLessEqual => ULift (ℤ → ℤ → Prop)
   | .integerEquals => ULift (ℤ → ℤ → Prop)
+  | .naturalAdd => ULift (ℕ → ℕ → ℕ)
+  | .naturalSubtract => ULift (ℕ → ℕ → ℕ)
+  | .naturalMultiply => ULift (ℕ → ℕ → ℕ)
+  | .rationalOfInteger => ULift (ℤ → ℚ)
+  | .rationalFloor => ULift (ℚ → ℤ)
+  | .rationalCeil => ULift (ℚ → ℤ)
+  | .integerSize => ULift (ℤ → ℕ)
+  | .integerNthRoot => ULift (ℕ → ℤ → ℤ)
+  | .optionBind => (α β : Type u) → Option α → (α → Option β) → Option β
+  | .naturalIterate => (α : Type u) → (α → α) → ℕ → α → α
 
 /-- Gives the value of Lean that a primitive stands for. -/
 def Primitive.denote : (primitive : Primitive) → primitive.Denotation.{u}
@@ -237,6 +249,16 @@ def Primitive.denote : (primitive : Primitive) → primitive.Denotation.{u}
   | .integerLessThan => ULift.up fun x y ↦ x < y
   | .integerLessEqual => ULift.up fun x y ↦ x ≤ y
   | .integerEquals => ULift.up fun x y ↦ x = y
+  | .naturalAdd => ULift.up fun a b ↦ a + b
+  | .naturalSubtract => ULift.up fun a b ↦ a - b
+  | .naturalMultiply => ULift.up fun a b ↦ a * b
+  | .rationalOfInteger => ULift.up fun x ↦ (x : ℚ)
+  | .rationalFloor => ULift.up fun q ↦ ⌊q⌋
+  | .rationalCeil => ULift.up fun q ↦ ⌈q⌉
+  | .integerSize => ULift.up Int.size
+  | .integerNthRoot => ULift.up Int.nthRoot
+  | .optionBind => @Option.bind
+  | .naturalIterate => @Nat.iterate
 
 /-- The fraction of two natural number literals is the quotient of their rational numbers, which
 the reading of Lean gives the fraction in place of, as {name}`Primitive.readFrom?` names it. -/

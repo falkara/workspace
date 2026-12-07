@@ -899,6 +899,24 @@ theorem keeps_primitive {environment : Environment} {context : Context}
     cases denoted
     exact assumed _ _ environment _ _ _ _ _ (first _ _ firstDenoted) (second _ _ secondDenoted)
       writes
+  case optionBind =>
+    rcases keeps with _ | ⟨first, _ | ⟨second, _ | ⟨_, _⟩⟩⟩ <;> try cases denoted
+    cases type <;> try cases denoted
+    obtain ⟨optionType, _, denoted⟩ := Option.bind_eq_some_iff.mp denoted
+    cases optionType <;> try cases denoted
+    obtain ⟨firstMeaning, firstDenoted, denoted⟩ := Option.bind_eq_some_iff.mp denoted
+    obtain ⟨secondMeaning, secondDenoted, denoted⟩ := Option.bind_eq_some_iff.mp denoted
+    cases denoted
+    exact assumed _ _ environment _ _ _ _ _ (first _ _ firstDenoted) (second _ _ secondDenoted)
+      writes
+  case naturalIterate =>
+    rcases keeps with _ | ⟨first, _ | ⟨second, _ | ⟨third, _ | ⟨_, _⟩⟩⟩⟩ <;> try cases denoted
+    obtain ⟨firstMeaning, firstDenoted, denoted⟩ := Option.bind_eq_some_iff.mp denoted
+    obtain ⟨secondMeaning, secondDenoted, denoted⟩ := Option.bind_eq_some_iff.mp denoted
+    obtain ⟨thirdMeaning, thirdDenoted, denoted⟩ := Option.bind_eq_some_iff.mp denoted
+    cases denoted
+    exact assumed _ environment _ _ _ _ _ _ _ (first _ _ firstDenoted) (second _ _ secondDenoted)
+      (third _ _ thirdDenoted) writes
   case optionMap₂ =>
     rcases keeps with _ | ⟨first, _ | ⟨second, _ | ⟨third, _ | ⟨_, _⟩⟩⟩⟩ <;> try cases denoted
     cases type <;> try cases denoted
@@ -1210,14 +1228,16 @@ theorem keeps_primitive {environment : Environment} {context : Context}
     exact assumed _ _ environment _ _ _ _ _ _ _ (first _ _ firstDenoted)
       (second _ _ secondDenoted) (third _ _ thirdDenoted) writes
   case integerLiteral => exact absurd rfl integer
-  case integerOfNatural | integerNegate =>
+  case integerOfNatural | integerNegate | rationalOfInteger | rationalFloor | rationalCeil
+    | integerSize =>
     rcases keeps with _ | ⟨first, _ | ⟨_, _⟩⟩ <;> try cases denoted
     cases type <;> try cases denoted
     obtain ⟨firstMeaning, firstDenoted, denoted⟩ := Option.bind_eq_some_iff.mp denoted
     cases denoted
     exact assumed environment _ _ _ (first _ _ firstDenoted) writes
   case integerAdd | integerSubtract | integerMultiply | integerFloorDivide | integerShiftLeft
-    | integerLessThan | integerLessEqual | integerEquals =>
+    | integerLessThan | integerLessEqual | integerEquals | naturalAdd | naturalSubtract
+    | naturalMultiply | integerNthRoot =>
     rcases keeps with _ | ⟨first, _ | ⟨second, _ | ⟨_, _⟩⟩⟩ <;> try cases denoted
     cases type <;> try cases denoted
     obtain ⟨firstMeaning, firstDenoted, denoted⟩ := Option.bind_eq_some_iff.mp denoted

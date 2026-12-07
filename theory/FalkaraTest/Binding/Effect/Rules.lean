@@ -103,16 +103,26 @@ characterToUpper: 'a' <= a && a <= 'z' ? a.toUpperCase() : a (assumption)
 characterEquals: a === b (assumption)
 characterNotEquals: a !== b (assumption)
 integerLiteral: a (assumption)
-integerOfNatural: BigInt(a) (assumption)
+integerOfNatural: globalThis.BigInt(a) (assumption)
 integerNegate: 0n - a (assumption)
 integerAdd: a + b (assumption)
 integerSubtract: a - b (assumption)
 integerMultiply: a * b (assumption)
 integerFloorDivide: b === 0n ? 0n : a / b - (a % b !== 0n && a < 0n !== b < 0n ? 1n : 0n) (assumption)
-integerShiftLeft: a << BigInt(b) (assumption)
+integerShiftLeft: a << globalThis.BigInt(b) (assumption)
 integerLessThan: a < b (assumption)
 integerLessEqual: a <= b (assumption)
 integerEquals: a === b (assumption)
+naturalAdd: a + b (assumption)
+naturalSubtract: a <= b ? 0 : a - b (assumption)
+naturalMultiply: a * b (assumption)
+rationalOfInteger: Rational.fromBigInt(a) (assumption)
+rationalFloor: a.numerator / a.denominator - (a.numerator % a.denominator < 0n ? 1n : 0n) (assumption)
+rationalCeil: a.numerator / a.denominator + (0n < a.numerator % a.denominator ? 1n : 0n) (assumption)
+integerSize: a === 0n ? 0 : (a < 0n ? 0n - a : a).toString(2).length (assumption)
+integerNthRoot: a === 0 ? 1n : (b < 0n ? 0n : BigInt.nthRootUnsafe(b, a)) (assumption)
+optionBind: Option.flatMap(a, b) (assumption)
+naturalIterate: b === 0 ? c : Iterable.reduce(Iterable.replicate(a, b), c, (value, step) => step(value)) (assumption)
 -/
 #guard_msgs in
 #eval IO.print (String.join (Translator.Core.Primitive.all.map fun primitive ↦
@@ -126,7 +136,7 @@ integerEquals: a === b (assumption)
           (.expression (.arrow [] [.mk (.identifier "input") none] .inline none
             (.expression (.identifier "step")))),
         .identifier "b", .identifier "c"]
-    | .booleanCond => [.identifier "a", .identifier "b", .identifier "c"]
+    | .booleanCond | .naturalIterate => [.identifier "a", .identifier "b", .identifier "c"]
     | _ => [.identifier "a", .identifier "b"]
   let written := match Effect.rule primitive with
     | .implemented template trust =>

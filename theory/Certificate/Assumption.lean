@@ -7,7 +7,6 @@ module
 
 public import Binding.Effect.Rules
 public import Certificate.JavaScript
-public import Mathlib.Data.Rat.Init
 public import Semantics.Term
 
 import all Binding.Effect.Rules
@@ -489,6 +488,63 @@ def Assumption : Primitive → Prop
     Writes .integerEquals [left, right] expression →
     Computes host representation environment expression .boolean
       (@decide ((Primitive.denote.{0} .integerEquals).down x y) (Int.decEq x y))
+  | .naturalAdd => ∀ environment left right x y expression,
+    Computes host representation environment left .natural x →
+    Computes host representation environment right .natural y →
+    Writes .naturalAdd [left, right] expression →
+    Computes host representation environment expression .natural
+      ((Primitive.denote.{0} .naturalAdd).down x y)
+  | .naturalSubtract => ∀ environment left right x y expression,
+    Computes host representation environment left .natural x →
+    Computes host representation environment right .natural y →
+    Writes .naturalSubtract [left, right] expression →
+    Computes host representation environment expression .natural
+      ((Primitive.denote.{0} .naturalSubtract).down x y)
+  | .naturalMultiply => ∀ environment left right x y expression,
+    Computes host representation environment left .natural x →
+    Computes host representation environment right .natural y →
+    Writes .naturalMultiply [left, right] expression →
+    Computes host representation environment expression .natural
+      ((Primitive.denote.{0} .naturalMultiply).down x y)
+  | .rationalOfInteger => ∀ environment integer x expression,
+    Computes host representation environment integer .integer x →
+    Writes .rationalOfInteger [integer] expression →
+    Computes host representation environment expression .rational
+      ((Primitive.denote.{0} .rationalOfInteger).down x)
+  | .rationalFloor => ∀ environment rational q expression,
+    Computes host representation environment rational .rational q →
+    Writes .rationalFloor [rational] expression →
+    Computes host representation environment expression .integer
+      ((Primitive.denote.{0} .rationalFloor).down q)
+  | .rationalCeil => ∀ environment rational q expression,
+    Computes host representation environment rational .rational q →
+    Writes .rationalCeil [rational] expression →
+    Computes host representation environment expression .integer
+      ((Primitive.denote.{0} .rationalCeil).down q)
+  | .integerSize => ∀ environment integer x expression,
+    Computes host representation environment integer .integer x →
+    Writes .integerSize [integer] expression →
+    Computes host representation environment expression .natural
+      ((Primitive.denote.{0} .integerSize).down x)
+  | .integerNthRoot => ∀ environment degree integer n x expression,
+    Computes host representation environment degree .natural n →
+    Computes host representation environment integer .integer x →
+    Writes .integerNthRoot [degree, integer] expression →
+    Computes host representation environment expression .integer
+      ((Primitive.denote.{0} .integerNthRoot).down n x)
+  | .optionBind => ∀ domain codomain environment option function o f expression,
+    Computes host representation environment option (.option domain) o →
+    Computes host representation environment function (.function domain (.option codomain)) f →
+    Writes .optionBind [option, function] expression →
+    Computes host representation environment expression (.option codomain)
+      (Primitive.denote.{0} .optionBind _ _ o f)
+  | .naturalIterate => ∀ type environment function count initial f n x expression,
+    Computes host representation environment function (.function type type) f →
+    Computes host representation environment count .natural n →
+    Computes host representation environment initial type x →
+    Writes .naturalIterate [function, count, initial] expression →
+    Computes host representation environment expression type
+      (Primitive.denote.{0} .naturalIterate _ f n x)
   | .arrayLength => ∀ item environment list xs expression,
     Computes host representation environment list (.array item) xs →
     Writes .arrayLength [list] expression →

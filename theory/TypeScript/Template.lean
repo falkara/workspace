@@ -63,6 +63,8 @@ inductive Template where
   | not (operand : Template)
   /-- A call of a method of an object by its name. -/
   | method (object : Template) (name : String) (arguments : List Template)
+  /-- A property of an object by its name. -/
+  | property (object : Template) (name : String)
   deriving Repr, BEq
 
 /-- The failure of a template to take an expression at the expressions of the arguments. -/
@@ -104,6 +106,8 @@ def Template.instantiate (arguments : List Expression) :
   | .method object name templates => do
     return .call (.member (← Template.instantiate arguments object) name)
       (← instantiateAll templates)
+  | .property object name => do
+    return .member (← Template.instantiate arguments object) name
 where
   /-- Gives the expressions that the templates take, in order. -/
   instantiateAll : List Template → Except Template.Failure (List Expression)
@@ -161,6 +165,7 @@ def Template.closedOf : Template → List Expression
   | .not operand => Template.closedOf operand
   | .method object _ templates => Template.closedOf object ++ templates.attach.flatMap
       fun ⟨template, _⟩ ↦ Template.closedOf template
+  | .property object _ => Template.closedOf object
   | .argument _ | .symbol _ | .literal _ | .uncurried _ => []
 
 end Translator.TypeScript

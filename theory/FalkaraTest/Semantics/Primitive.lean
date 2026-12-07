@@ -461,6 +461,50 @@ theorem denote_integerLessEqual : (denote.{u} .integerLessEqual).down = fun x y 
 theorem denote_integerEquals : (denote.{u} .integerEquals).down = fun x y : ℤ ↦ x = y :=
   rfl
 
+/-- The sum of two natural numbers is their sum, $`a + b`. -/
+theorem denote_naturalAdd : (denote.{u} .naturalAdd).down = fun a b : ℕ ↦ a + b :=
+  rfl
+
+/-- The difference of two natural numbers is their truncated difference, $`a - b`, which is 0 where
+the second is at least the first. -/
+theorem denote_naturalSubtract : (denote.{u} .naturalSubtract).down = fun a b : ℕ ↦ a - b :=
+  rfl
+
+/-- The product of two natural numbers is their product, $`a b`. -/
+theorem denote_naturalMultiply : (denote.{u} .naturalMultiply).down = fun a b : ℕ ↦ a * b :=
+  rfl
+
+/-- The rational number of an integer is its cast, $`x`. -/
+theorem denote_rationalOfInteger : (denote.{u} .rationalOfInteger).down = fun x : ℤ ↦ (x : ℚ) :=
+  rfl
+
+/-- The floor of a rational number is its floor, $`\lfloor q \rfloor`. -/
+theorem denote_rationalFloor : (denote.{u} .rationalFloor).down = fun q : ℚ ↦ ⌊q⌋ :=
+  rfl
+
+/-- The ceiling of a rational number is its ceiling, $`\lceil q \rceil`. -/
+theorem denote_rationalCeil : (denote.{u} .rationalCeil).down = fun q : ℚ ↦ ⌈q⌉ :=
+  rfl
+
+/-- The number of the bits of an integer is that of its absolute value. -/
+theorem denote_integerSize : (denote.{u} .integerSize).down = fun x : ℤ ↦ Int.size x :=
+  rfl
+
+/-- The root of an integer is the root of its natural number, $`\lfloor x^{1/n} \rfloor`. -/
+theorem denote_integerNthRoot :
+    (denote.{u} .integerNthRoot).down = fun (n : ℕ) (x : ℤ) ↦ Int.nthRoot n x :=
+  rfl
+
+/-- The option of a function at the value of an option is its bind. -/
+theorem denote_optionBind (α β : Type u) :
+    denote .optionBind α β = fun o f ↦ Option.bind o f :=
+  rfl
+
+/-- A function applied a natural number of times is its iterate, $`f^n(x)`. -/
+theorem denote_naturalIterate (α : Type u) :
+    denote .naturalIterate α = fun f n x ↦ f^[n] x :=
+  rfl
+
 end Translator.Core.Primitive
 
 open Lean Meta

@@ -66,6 +66,7 @@ def holedOf : TypeScript.Template → TypeScript.Expression
   | .method object name arguments =>
     .call (.member (holedOf object) name) (arguments.attach.map fun ⟨argument, _⟩ ↦
       holedOf argument)
+  | .property object name => .member (holedOf object) name
 
 /-- Gives the register of the assumptions of the binding of Effect as Markdown, given the rules of
 the translator, the vectors of every primitive, the model of an effect, as its declaration applied

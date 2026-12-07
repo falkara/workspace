@@ -489,8 +489,8 @@ An assumption states what an expression of Effect gives, and the audit of the ru
 ### `integerOfNatural`
 
 - Read from: `Nat.cast` at `Int`
-- Written as: `BigInt($0)`
-- Assumes: `BigInt(n)` is the integer of the natural number `n`, which a number holds exactly
+- Written as: `globalThis.BigInt($0)`
+- Assumes: `globalThis.BigInt(n)` is the integer of the natural number `n`, which a number holds exactly
 - Vectors: `Falkara.Translation.Vectors.integerOfNatural`
 
 ### `integerNegate`
@@ -531,8 +531,8 @@ An assumption states what an expression of Effect gives, and the audit of the ru
 ### `integerShiftLeft`
 
 - Read from: `HShiftLeft.hShiftLeft` at `Int`
-- Written as: `$0 << BigInt($1)`
-- Assumes: `a << BigInt(n)` is `a` times 2 to the power of `n`
+- Written as: `$0 << globalThis.BigInt($1)`
+- Assumes: `a << globalThis.BigInt(n)` is `a` times 2 to the power of `n`
 - Vectors: `Falkara.Translation.Vectors.integerShiftLeft`
 
 ### `integerLessThan`
@@ -555,6 +555,76 @@ An assumption states what an expression of Effect gives, and the audit of the ru
 - Written as: `$0 === $1`
 - Assumes: `a === b` holds where the integers `a` and `b` are equal
 - Vectors: `Falkara.Translation.Vectors.integerEquals`
+
+### `naturalAdd`
+
+- Read from: `HAdd.hAdd` at `Nat`
+- Written as: `$0 + $1`
+- Assumes: `a + b` is `a + b` for natural numbers whose sum a number holds exactly
+- Vectors: `Falkara.Translation.Vectors.naturalAdd`
+
+### `naturalSubtract`
+
+- Read from: `HSub.hSub` at `Nat`
+- Written as: `$0 <= $1 ? 0 : $0 - $1`
+- Assumes: `a <= b ? 0 : a - b` is the difference of the natural numbers `a` and `b`, and `0` where `b` is at least `a`
+- Vectors: `Falkara.Translation.Vectors.naturalSubtract`
+
+### `naturalMultiply`
+
+- Read from: `HMul.hMul` at `Nat`
+- Written as: `$0 * $1`
+- Assumes: `a * b` is `a * b` for natural numbers whose product a number holds exactly
+- Vectors: `Falkara.Translation.Vectors.naturalMultiply`
+
+### `rationalOfInteger`
+
+- Read from: `Int.cast` at `Rat`
+- Written as: `Rational.fromBigInt($0)`
+- Assumes: `Rational.fromBigInt(a)` is the rational number of the integer `a`
+- Vectors: `Falkara.Translation.Vectors.rationalOfInteger`
+
+### `rationalFloor`
+
+- Read from: `Int.floor` at `Rat`
+- Written as: `$0.numerator / $0.denominator - ($0.numerator % $0.denominator < 0n ? 1n : 0n)`
+- Assumes: `q.numerator / q.denominator - (q.numerator % q.denominator < 0n ? 1n : 0n)` is the greatest integer at most `q`, whose denominator is positive
+- Vectors: `Falkara.Translation.Vectors.rationalFloor`
+
+### `rationalCeil`
+
+- Read from: `Int.ceil` at `Rat`
+- Written as: `$0.numerator / $0.denominator + (0n < $0.numerator % $0.denominator ? 1n : 0n)`
+- Assumes: `q.numerator / q.denominator + (0n < q.numerator % q.denominator ? 1n : 0n)` is the least integer at least `q`, whose denominator is positive
+- Vectors: `Falkara.Translation.Vectors.rationalCeil`
+
+### `integerSize`
+
+- Read from: `Int.size`
+- Written as: `$0 === 0n ? 0 : ($0 < 0n ? 0n - $0 : $0).toString(2).length`
+- Assumes: `a === 0n ? 0 : (a < 0n ? 0n - a : a).toString(2).length` is the number of the bits of the absolute value of `a`
+- Vectors: `Falkara.Translation.Vectors.integerSize`
+
+### `integerNthRoot`
+
+- Read from: `Int.nthRoot`
+- Written as: `$0 === 0 ? 1n : ($1 < 0n ? 0n : BigInt.nthRootUnsafe($1, $0))`
+- Assumes: `n === 0 ? 1n : x < 0n ? 0n : BigInt.nthRootUnsafe(x, n)` is the floor of the `n`-th root of `x`, `0` where `x` is below `0`, and `1` at the degree `0`
+- Vectors: `Falkara.Translation.Vectors.integerNthRoot`
+
+### `optionBind`
+
+- Read from: `Option.bind`
+- Written as: `Option.flatMap($0, $1)`
+- Assumes: `Option.flatMap(o, f)` is `f` of the value of `o`, and none where `o` holds none
+- Vectors: `Falkara.Translation.Vectors.optionBind`
+
+### `naturalIterate`
+
+- Read from: `Nat.iterate`
+- Written as: `$1 === 0 ? $2 : Iterable.reduce(Iterable.replicate($0, $1), $2, (value, step) => step(value))`
+- Assumes: `n === 0 ? x : Iterable.reduce(Iterable.replicate(f, n), x, (value, step) => step(value))` is `f` applied to `x` `n` times, as `Iterable.replicate` repeats `f` `n` times from 1
+- Vectors: `Falkara.Translation.Vectors.naturalIterate`
 
 ## Structural rules
 
