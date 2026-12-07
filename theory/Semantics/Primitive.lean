@@ -57,6 +57,7 @@ universe u
 parameters where the value is polymorphic. -/
 def Primitive.Denotation : Primitive → Type (u + 1)
   | .rationalLiteral => ULift (ℕ → Rat)
+  | .rationalFraction => ULift (ℕ → ℕ → Rat)
   | .rationalNegate => ULift (Rat → Rat)
   | .rationalAdd => ULift (Rat → Rat → Rat)
   | .rationalSubtract => ULift (Rat → Rat → Rat)
@@ -138,10 +139,22 @@ def Primitive.Denotation : Primitive → Type (u + 1)
   | .characterToUpper => ULift (Char → Char)
   | .characterEquals => ULift (Char → Char → Bool)
   | .characterNotEquals => ULift (Char → Char → Bool)
+  | .integerLiteral => ULift (ℕ → ℤ)
+  | .integerOfNatural => ULift (ℕ → ℤ)
+  | .integerNegate => ULift (ℤ → ℤ)
+  | .integerAdd => ULift (ℤ → ℤ → ℤ)
+  | .integerSubtract => ULift (ℤ → ℤ → ℤ)
+  | .integerMultiply => ULift (ℤ → ℤ → ℤ)
+  | .integerFloorDivide => ULift (ℤ → ℤ → ℤ)
+  | .integerShiftLeft => ULift (ℤ → ℕ → ℤ)
+  | .integerLessThan => ULift (ℤ → ℤ → Prop)
+  | .integerLessEqual => ULift (ℤ → ℤ → Prop)
+  | .integerEquals => ULift (ℤ → ℤ → Prop)
 
 /-- Gives the value of Lean that a primitive stands for. -/
 def Primitive.denote : (primitive : Primitive) → primitive.Denotation.{u}
   | .rationalLiteral => ULift.up fun n ↦ (n : Rat)
+  | .rationalFraction => ULift.up fun n d ↦ (n : Rat) / d
   | .rationalNegate => ULift.up fun x ↦ -x
   | .rationalAdd => ULift.up fun x y ↦ x + y
   | .rationalSubtract => ULift.up fun x y ↦ x - y
@@ -213,5 +226,23 @@ def Primitive.denote : (primitive : Primitive) → primitive.Denotation.{u}
   | .characterToUpper => ULift.up Char.toUpper
   | .characterEquals => ULift.up fun a b ↦ a == b
   | .characterNotEquals => ULift.up fun a b ↦ a != b
+  | .integerLiteral => ULift.up fun n ↦ (n : ℤ)
+  | .integerOfNatural => ULift.up fun n ↦ (n : ℤ)
+  | .integerNegate => ULift.up fun x ↦ -x
+  | .integerAdd => ULift.up fun x y ↦ x + y
+  | .integerSubtract => ULift.up fun x y ↦ x - y
+  | .integerMultiply => ULift.up fun x y ↦ x * y
+  | .integerFloorDivide => ULift.up fun x y ↦ Int.fdiv x y
+  | .integerShiftLeft => ULift.up fun x n ↦ x <<< n
+  | .integerLessThan => ULift.up fun x y ↦ x < y
+  | .integerLessEqual => ULift.up fun x y ↦ x ≤ y
+  | .integerEquals => ULift.up fun x y ↦ x = y
+
+/-- The fraction of two natural number literals is the quotient of their rational numbers, which
+the reading of Lean gives the fraction in place of, as {name}`Primitive.readFrom?` names it. -/
+theorem Primitive.denote_rationalFraction (n d : ℕ) :
+    (Primitive.denote.{u} .rationalFraction).down n d =
+      (Primitive.denote.{u} .rationalQuotient).down n d :=
+  rfl
 
 end Translator.Core

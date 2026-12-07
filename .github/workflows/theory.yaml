@@ -1,10 +1,11 @@
 name: Theory
 on:
-  # Only a change to the theory, to the files that the translator writes from it or reads, or to the workflow runs it, as a run takes minutes and the theory changes rarely.
+  # Only a change to the theory, to the files that the translator and the design write from it or read, among them the manifest of the repository, whose versions a library made from a design takes, or to the workflow runs it, as a run takes minutes and the theory changes rarely.
   pull_request:
     paths:
       - theory/**
-      - libraries/presentation/src/**
+      - package.json
+      - libraries/presentation/**
       - libraries/simulation/src/**
       - libraries/conformance/Translation.test.ts
       - libraries/conformance/ASSUMPTIONS.md
@@ -17,7 +18,8 @@ on:
     branches: [main]
     paths:
       - theory/**
-      - libraries/presentation/src/**
+      - package.json
+      - libraries/presentation/**
       - libraries/simulation/src/**
       - libraries/conformance/Translation.test.ts
       - libraries/conformance/ASSUMPTIONS.md
@@ -134,6 +136,10 @@ jobs:
           lake exe design Simulation ../applications/editor/designs/Accumulator.wiring.json ../applications/editor/designs
           lake exe design Simulation ../applications/editor/designs/Twice.wiring.json ../applications/editor/designs
           lake exe design Simulation ../applications/editor/designs/Threshold.wiring.json ../applications/editor/designs
+      - name: Check the libraries made from designs
+        # The kernel of Lean checks every value of the library and every property that it states, and the program `design` writes its diagnostics beside the design and every file of its package from it, the modules of its values, their tests, the manifests, the entry point, the configurations, the readme, the license and the changelog.
+        working-directory: theory
+        run: lake exe design ../libraries/presentation/Presentation.library.json ../libraries/presentation
       - name: Set up Node
         uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
         with:
@@ -147,11 +153,11 @@ jobs:
       - name: Install the dependencies
         run: npm ci
       - name: Format the generated files
-        # The translator, the palette, and the design write the files unformatted and leave their layout to oxfmt, as the repository formats every other file. They write every file of the source of Simulation, the modules of Colorimetry of Presentation, the tests of the vectors and the register of the assumptions of the conformance suite, the palette and the schemas of the editor, and the files of the sample designs beside them.
-        run: npx vp fmt libraries/simulation/src libraries/presentation/src/Colorimetry libraries/conformance/Translation.test.ts libraries/conformance/ASSUMPTIONS.md applications/editor/src/Palette.theory.ts applications/editor/src/Design.theory.ts applications/editor/src/Diagnostics.theory.ts applications/editor/src/Value.theory.ts applications/editor/designs
+        # The translator, the palette, and the design write the files unformatted and leave their layout to oxfmt, as the repository formats every other file. They write every file of the source of Simulation, the package of Presentation, the tests of the vectors and the register of the assumptions of the conformance suite, the palette and the schemas of the editor, and the files of the sample designs beside them.
+        run: npx vp fmt libraries/simulation/src libraries/presentation libraries/conformance/Translation.test.ts libraries/conformance/ASSUMPTIONS.md applications/editor/src/Palette.theory.ts applications/editor/src/Design.theory.ts applications/editor/src/Diagnostics.theory.ts applications/editor/src/Value.theory.ts applications/editor/designs
       - name: Check that the generated files match the theory
         # A file that the translator, the palette, or the design changes or writes anew means the theory changed without its files.
         run: |
-          git status --porcelain -- libraries/presentation/src libraries/simulation/src libraries/conformance 'applications/editor/src/*.theory.ts' applications/editor/designs applications/checker/assets
-          git diff --exit-code -- libraries/presentation/src libraries/simulation/src libraries/conformance 'applications/editor/src/*.theory.ts' applications/editor/designs applications/checker/assets
-          test -z "$(git status --porcelain -- libraries/presentation/src libraries/simulation/src libraries/conformance 'applications/editor/src/*.theory.ts' applications/editor/designs applications/checker/assets)"
+          git status --porcelain -- libraries/presentation libraries/simulation/src libraries/conformance 'applications/editor/src/*.theory.ts' applications/editor/designs applications/checker/assets
+          git diff --exit-code -- libraries/presentation libraries/simulation/src libraries/conformance 'applications/editor/src/*.theory.ts' applications/editor/designs applications/checker/assets
+          test -z "$(git status --porcelain -- libraries/presentation libraries/simulation/src libraries/conformance 'applications/editor/src/*.theory.ts' applications/editor/designs applications/checker/assets)"

@@ -97,6 +97,7 @@ translation_rule Except 2 type except
 translation_rule Id 1 type identity
 translation_rule Char 0 type character
 translation_rule Nat 0 type natural
+translation_rule Int 0 type integer
 
 -- The structural parts of the categories and the functors.
 translation_rule CategoryTheory.Functor 4 structural functor
@@ -227,6 +228,19 @@ translation_rule List.map 4 primitive arrayMap
 translation_rule Char.toUpper 1 primitive characterToUpper
 translation_rule BEq.beq 4 at Char primitive characterEquals
 translation_rule bne 4 at Char primitive characterNotEquals
+
+-- The integers.
+translation_rule OfNat.ofNat 3 at Int primitive integerLiteral
+translation_rule Nat.cast 3 at Int primitive integerOfNatural
+translation_rule Neg.neg 3 at Int primitive integerNegate
+translation_rule HAdd.hAdd 6 at Int primitive integerAdd
+translation_rule HSub.hSub 6 at Int primitive integerSubtract
+translation_rule HMul.hMul 6 at Int primitive integerMultiply
+translation_rule Int.fdiv 2 primitive integerFloorDivide
+translation_rule HShiftLeft.hShiftLeft 6 at Int primitive integerShiftLeft
+translation_rule LT.lt 4 at Int primitive integerLessThan
+translation_rule LE.le 4 at Int primitive integerLessEqual
+translation_rule Eq 3 at Int primitive integerEquals
 
 -- The combinators of the wiring of machines.
 translation_rule Falkara.Simulation.MealyMachine.identity 4 combinator identity

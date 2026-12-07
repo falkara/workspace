@@ -18,12 +18,13 @@ meta import Mathlib.Init -- shake: keep
 The module defines a design of the editor, the boxes of an application, each a primitive of the
 theory with the texts and the values of its parameters, and the wires between their ports, and the
 reading of a design from the JSON text of its file, {lit}`<Name>.design.json`, as the editor writes
-it: an object of the boxes, each with its id, its primitive, its position, its parameters, and the
-values of its parameters where it has any, and of the wires, each from an output port to an input
-port, each port by its box and its name. The reading refuses a text
-that is no JSON or no design, and a design that the editor never makes, one that breaks an
-invariant of a design: two boxes share an id, a wire joins a box that the design lacks, or two
-wires enter one input port. A diagram of signals, {lit}`<Name>.wiring.json`, takes the same form.
+it: an object of the boxes, each with its id, its primitive, its position, its parameters, the
+values of its parameters where it has any, and the export of its value from a module where a
+module exports it, and of the wires, each from an output port to an input port, each port by its
+box and its name. The reading refuses a text that is no JSON or no design, and a design that the
+editor never makes, one that breaks an invariant of a design: two boxes share an id, a wire joins
+a box that the design lacks, or two wires enter one input port. A diagram of signals,
+{lit}`<Name>.wiring.json`, and a library, {lit}`<Name>.library.json`, take the same form.
 The module defines as well the order of the boxes of a design where every box follows the boxes
 wired into it.
 
@@ -55,6 +56,46 @@ structure Design.Port where
   port : String
   deriving Repr, BEq
 
+/-- An operand of a property of a library: a value, the value that a module of the library exports,
+or an operation of the palette applied to operands. -/
+inductive Design.Operand where
+  /-- A value, a rational number or a boolean. -/
+  | value (value : Value)
+  /-- The value that a module of the library exports, by the path of the module and the name that
+  the module exports it by. -/
+  | exported (module name : String)
+  /-- An operation of the palette, by its primitive, such as {lit}`Operation.divide`, applied to an
+  operand at every port of the operation, in the order of its ports. -/
+  | operation (primitive : String) (arguments : List Design.Operand)
+  deriving Repr, BEq
+
+/-- A property of the value of a box of a library: a statement, and the boolean operand that the
+statement holds of, which the kernel of Lean computes to be true and a test of the library
+checks. -/
+structure Design.Property where
+  /-- What the property states of the value, a sentence after the name of the value, such as
+  {lit}`is positive`. -/
+  statement : String
+  /-- The operand that the property holds of, which is true. -/
+  holds : Design.Operand
+  deriving Repr, BEq
+
+/-- The export of the value of a box from a module of a library, which a box of a library may
+name. -/
+structure Design.Export where
+  /-- The path of the module that exports the value, from the source of the library without its
+  extension, such as {lit}`Length` or {lit}`Colorimetry/Chromaticity`. -/
+  module : String
+  /-- The name that the module exports the value by. -/
+  name : String
+  /-- The comment of the export, a paragraph of what the value is. -/
+  documentation : String
+  /-- The addresses that the comment cites, in order. -/
+  see : List String := []
+  /-- The properties of the value, in order. -/
+  properties : List Design.Property := []
+  deriving Repr, BEq
+
 /-- A box: a primitive of the theory placed in a design. -/
 structure Design.Box where
   /-- The name that the box goes by in the design, which no other box of the design shares. -/
@@ -66,6 +107,8 @@ structure Design.Box where
   /-- The value of every parameter of the box that takes a value in place of a text, by the name
   of the parameter. -/
   values : List (String × Value) := []
+  /-- The export of the value of the box from a module, none for a box that no module exports. -/
+  exported : Option Design.Export := none
   deriving Repr, BEq
 
 /-- A wire, from an output port of a box to an input port of another. -/
@@ -74,6 +117,52 @@ structure Design.Wire where
   «from» : Design.Port
   /-- The input port that the wire enters. -/
   to : Design.Port
+  deriving Repr, BEq
+
+/-- A module of the package of a library: its path from the source of the library, and the module of
+the theory that the translator writes it from, where it writes it. -/
+structure Design.Module where
+  /-- The path of the module from the source of the library without its extension, such as
+  {lit}`Colorimetry/Chromaticity`. -/
+  path : String
+  /-- The module of the theory that the translator writes the module from, none for a module that
+  the boxes of the library or a person write. -/
+  theory : Option String := none
+  deriving Repr, BEq
+
+/-- The package of npm that a design ships as, with what a library publishes beside its modules,
+each none or empty while the design states none. -/
+structure Design.Package where
+  /-- The name of the package on npm, with its scope where it has one. -/
+  name : String
+  /-- How the package ships, one of {lit}`Design.packageKinds`. -/
+  kind : String
+  /-- The version of the package, which Changesets moves. -/
+  version : Option String := none
+  /-- What the package is, in a sentence. -/
+  description : Option String := none
+  /-- The words that npm finds the package by. -/
+  keywords : List String := []
+  /-- The license of the package, as an identifier of SPDX. -/
+  license : Option String := none
+  /-- The author of the package. -/
+  author : Option String := none
+  /-- The repository of GitHub that holds the package, its owner and its name, such as
+  {lit}`falkara/workspace`. -/
+  repository : Option String := none
+  /-- The directory of the package in the repository. -/
+  directory : Option String := none
+  /-- The modules of the package, which it exports by their paths, in order. -/
+  modules : List Design.Module := []
+  /-- The range of every package that the package takes from its consumer, by its name. -/
+  peerDependencies : List (String × String) := []
+  /-- The text of the readme of the package, in Markdown. -/
+  readme : Option String := none
+  /-- The text of the license of the package. -/
+  licenseText : Option String := none
+  /-- The changes of every version of the package, in Markdown, the newest first, as Changesets
+  writes them below the title of the changelog. -/
+  changelog : Option String := none
   deriving Repr, BEq
 
 /-- A design: the boxes of an application and the wires between them, by the name of the design,
@@ -85,6 +174,8 @@ structure Design where
   boxes : List Design.Box
   /-- The wires, in the order that the design draws them. -/
   wires : List Design.Wire
+  /-- The package that the design ships as, none while the person chose none. -/
+  package : Option Design.Package := none
   deriving Repr, BEq
 
 /-- Gives the port that an object of JSON holds, or refuses with the reason where it holds none. -/
@@ -92,6 +183,67 @@ def Design.portOf (json : Lean.Json) : Except String Design.Port := do
   let .ok (.str box) := json.getObjVal? "box" | throw "a port takes the id of its box as a string"
   let .ok (.str port) := json.getObjVal? "port" | throw "a port takes its name as a string"
   return { box, port }
+
+/-- The depth that an operand of a property nests to at most, which the reading of an operand takes
+as its fuel. -/
+def Design.operandDepth : Nat := 64
+
+/-- Gives the operand that an object of JSON holds, which names its case by {lit}`_tag`, given the
+depth that it nests to at most, or refuses with the reason where it holds none. -/
+def Design.operandOf : Nat → Lean.Json → Except String Design.Operand
+  | 0, _ => throw "an operand nests too deeply"
+  | fuel + 1, json => match json.getObjVal? "_tag" with
+    | .ok (.str "Value") => do
+      let .ok value := json.getObjVal? "value" | throw "an operand of a value takes its value"
+      return .value (← (Value.ofJson Value.depth value).mapError
+        ("the value of an operand is no value: " ++ ·))
+    | .ok (.str "Export") => do
+      let .ok (.str module) := json.getObjVal? "module"
+        | throw "an operand of an export takes its module as a string"
+      let .ok (.str name) := json.getObjVal? "name"
+        | throw "an operand of an export takes its name as a string"
+      return .exported module name
+    | .ok (.str "Operation") => do
+      let .ok (.str primitive) := json.getObjVal? "operation"
+        | throw "an operand of an operation takes its primitive as a string"
+      let .ok (.arr arguments) := json.getObjVal? "arguments"
+        | throw "an operand of an operation takes its arguments as an array"
+      return .operation primitive (← arguments.toList.mapM (Design.operandOf fuel))
+    | _ => throw "an operand names its case, `Value`, `Export`, or `Operation`, by `_tag`"
+
+/-- Gives the property that an object of JSON holds for a box of an id, or refuses with the reason
+where it holds none. -/
+def Design.propertyOf (id : String) (json : Lean.Json) : Except String Design.Property := do
+  let .ok (.str statement) := json.getObjVal? "statement"
+    | throw s!"a property of the box `{id}` takes its statement as a string"
+  let .ok holds := json.getObjVal? "holds"
+    | throw s!"a property of the box `{id}` takes the operand that it holds of"
+  let holds ← (Design.operandOf Design.operandDepth holds).mapError
+    (s!"a property of the box `{id}` holds of no operand: " ++ ·)
+  return { statement, holds }
+
+/-- Gives the export that an object of JSON holds for a box of an id, or refuses with the reason
+where it holds none. -/
+def Design.exportOf (id : String) (json : Lean.Json) : Except String Design.Export := do
+  let .ok (.str module) := json.getObjVal? "module"
+    | throw s!"the export of the box `{id}` takes its module as a string"
+  let .ok (.str name) := json.getObjVal? "name"
+    | throw s!"the export of the box `{id}` takes its name as a string"
+  let .ok (.str documentation) := json.getObjVal? "documentation"
+    | throw s!"the export of the box `{id}` takes its documentation as a string"
+  -- The addresses are optional, as a comment that cites none writes none.
+  let see ← match json.getObjVal? "see" with
+    | .ok (.arr addresses) => addresses.toList.mapM fun
+      | .str address => pure address
+      | _ => throw s!"the export of the box `{id}` takes every address as a string"
+    | .ok _ => throw s!"the export of the box `{id}` takes its addresses as an array"
+    | .error _ => pure []
+  -- The properties are optional, as a value that states none writes none.
+  let properties ← match json.getObjVal? "properties" with
+    | .ok (.arr properties) => properties.toList.mapM (Design.propertyOf id)
+    | .ok _ => throw s!"the export of the box `{id}` takes its properties as an array"
+    | .error _ => pure []
+  return { module, name, documentation, see, properties }
 
 /-- Gives the box that an object of JSON holds, or refuses with the reason where it holds none. -/
 def Design.boxOf (json : Lean.Json) : Except String Design.Box := do
@@ -111,7 +263,11 @@ def Design.boxOf (json : Lean.Json) : Except String Design.Box := do
         (s!"the value of `{name}` of the box `{id}` is no value: " ++ ·))
     | .ok _ => throw s!"the box `{id}` takes its values as an object"
     | .error _ => pure []
-  return { id, primitive, values, parameters := ← parameters.toList.mapM fun
+  -- The export is optional, as a box that no module exports writes none.
+  let exported ← match json.getObjVal? "export" with
+    | .ok exported => some <$> Design.exportOf id exported
+    | .error _ => pure none
+  return { id, primitive, values, exported, parameters := ← parameters.toList.mapM fun
     | (name, .str text) => pure (name, text)
     | (name, _) => throw s!"the parameter `{name}` of the box `{id}` takes its text as a string" }
 
@@ -127,13 +283,52 @@ that is never published. -/
 def Design.packageKinds : List String :=
   ["library", "application", "private"]
 
-/-- Refuses with the reason where an object of JSON holds no package of a design, a name and one of
-the kinds of a package, and keeps nothing of it. -/
-def Design.checkPackage (json : Lean.Json) : Except String Unit := do
-  let .ok (.str _) := json.getObjVal? "name" | throw "the package of the design takes its name"
+/-- Gives the package of a design that an object of JSON holds, a name and one of the kinds of a
+package, with the fields that a library publishes where it holds them, or refuses with the reason
+where it holds none or a field of another shape. -/
+def Design.packageOf (json : Lean.Json) : Except String Design.Package := do
+  let .ok (.str name) := json.getObjVal? "name" | throw "the package of the design takes its name"
   let .ok (.str kind) := json.getObjVal? "kind" | throw "the package of the design takes its kind"
   unless Design.packageKinds.contains kind do
     throw s!"the package of the design ships as no kind `{kind}`"
+  -- Every other field is optional, as a design that publishes no library writes none.
+  let stringOf := fun (field : String) ↦ match json.getObjVal? field with
+    | .ok (.str text) => pure (some text)
+    | .ok _ => throw s!"the package of the design takes its `{field}` as a string"
+    | .error _ => pure none
+  let arrayOf := fun (field : String) ↦ match json.getObjVal? field with
+    | .ok (.arr elements) => pure elements.toList
+    | .ok _ => throw s!"the package of the design takes its `{field}` as an array"
+    | .error _ => pure []
+  let keywords ← (← arrayOf "keywords").mapM fun
+    | .str keyword => pure keyword
+    | _ => throw "the package of the design takes every keyword as a string"
+  let modules ← (← arrayOf "modules").mapM fun module ↦ do
+    let .ok (.str path) := module.getObjVal? "path"
+      | throw "a module of the package takes its path as a string"
+    let theory ← match module.getObjVal? "theory" with
+      | .ok (.str theory) => pure (some theory)
+      | .ok _ => throw s!"the module `{path}` of the package takes its theory as a string"
+      | .error _ => pure none
+    return { path, theory }
+  let peerDependencies ← match json.getObjVal? "peerDependencies" with
+    | .ok (.obj ranges) => ranges.toList.mapM fun
+      | (dependency, .str range) => pure (dependency, range)
+      | (dependency, _) => throw s!"the package of the design takes the range of `{dependency}` \
+          as a string"
+    | .ok _ => throw "the package of the design takes its peer dependencies as an object"
+    | .error _ => pure []
+  return {
+    name, kind, keywords, modules, peerDependencies
+    version := ← stringOf "version"
+    description := ← stringOf "description"
+    license := ← stringOf "license"
+    author := ← stringOf "author"
+    repository := ← stringOf "repository"
+    directory := ← stringOf "directory"
+    readme := ← stringOf "readme"
+    licenseText := ← stringOf "licenseText"
+    changelog := ← stringOf "changelog" }
 
 /-- Gives the design of a name that the JSON text of its file holds, or refuses with the reason
 where the text is no JSON or no design. -/
@@ -143,11 +338,11 @@ def Design.ofJson (name text : String) : Except String Design := do
   let .ok (.arr wires) := json.getObjVal? "wires" | throw "the design takes its wires as an array"
   let boxes ← boxes.toList.mapM Design.boxOf
   let wires ← wires.toList.mapM Design.wireOf
-  -- The package is optional, as a design whose person chose none writes none, and Lean keeps
-  -- nothing of it, while the reading still requires a package that the editor could have written.
-  if let .ok package := json.getObjVal? "package" then
-    Design.checkPackage package
-  return { name, boxes, wires }
+  -- The package is optional, as a design whose person chose none writes none.
+  let package ← match json.getObjVal? "package" with
+    | .ok package => some <$> Design.packageOf package
+    | .error _ => pure none
+  return { name, boxes, wires, package }
 
 /-- An invariant of a design that the form of its file states nothing of, by the message of the
 refusal of a file that breaks it: the elements of the array at a field of the design are distinct

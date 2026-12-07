@@ -8,7 +8,9 @@ module
 public import Design.Elaborate
 
 import Binding.Effect.Rules
+import Design.Elaborate.Library
 import Design.Elaborate.Wiring
+import Design.Package
 import Design.Program
 import Palette.Operations
 import Palette.Theory
@@ -46,11 +48,11 @@ public section
 namespace Translator
 
 /-- Gives the name and the kind of a design file by the name of the file, its name before the
-extension of its kind and the kind, {lit}`design` for a design, {lit}`<Name>.design.json`, and
-{lit}`wiring` for a diagram of signals, {lit}`<Name>.wiring.json`, or none where the name of the
-file is of neither. -/
+extension of its kind and the kind, {lit}`design` for a design, {lit}`<Name>.design.json`,
+{lit}`wiring` for a diagram of signals, {lit}`<Name>.wiring.json`, and {lit}`library` for a
+library, {lit}`<Name>.library.json`, or none where the name of the file is of none of them. -/
 def designFileOf? (fileName : String) : Option (String × String) := do
-  let extension ← ["design", "wiring"].find? fun extension ↦
+  let extension ← ["design", "wiring", "library"].find? fun extension ↦
     fileName.endsWith s!".{extension}.json" && fileName.length > s!".{extension}.json".length
   return (String.ofList (fileName.toList.take (fileName.length - s!".{extension}.json".length)),
     extension)
@@ -91,12 +93,12 @@ def designPrimitivesOf (theory : Lean.Name) (sources : List (Lean.Name × String
     | .ok primitives => return (name, Except.ok (← primitives.find? (·.name == name)))
     | .error reason => return (name, Except.error reason)
 
-/-- Gives the JSON text of the diagnostics of what Lean makes of a design of a name, and its program
-and the test of the program where Lean accepts the design, given the namespace of the theory, the
-name of its package, and the extension of the name of its file, such as {lit}`design`, which the
-test imports the program by. -/
-def designFilesOf (theory : Lean.Name) (package extension name : String)
-    (outcome : Lean.Design.Outcome) : Lean.MetaM (String × Option (String × Option String)) := do
+/-- Gives the diagnostics of what Lean makes of a design of a name, given the namespace of the
+theory: the refusals of the elaboration and of every binding whose term has no expression of
+Effect, the type of every checked box, the terms of every box with an expression, and the run where
+Lean refuses nothing. -/
+def outcomeDiagnosticsOf (theory : Lean.Name) (name : String) (outcome : Lean.Design.Outcome) :
+    Lean.MetaM Design.Diagnostics := do
   -- The expression of Effect of every binding, or the refusal of its box.
   let lowered ← outcome.design.bindings.mapM fun binding ↦ do
     match Effect.bindingExpressionOf theory binding with
@@ -107,15 +109,23 @@ def designFilesOf (theory : Lean.Name) (package extension name : String)
   let refusals := outcome.refusals ++ lowered.filterMap fun
     | .error refusal => some refusal
     | .ok _ => none
-  let diagnostics : Design.Diagnostics := {
+  return {
     design := name
     refusals
     types := outcome.types
     terms := outcome.terms.filterMap fun (box, lean) ↦
       (effects.lookup box).map fun (binding, effect) ↦ (box, { lean, effect, binding })
     run := if refusals.isEmpty then outcome.run else none }
+
+/-- Gives the JSON text of the diagnostics of what Lean makes of a design of a name, and its program
+and the test of the program where Lean accepts the design, given the namespace of the theory, the
+name of its package, and the extension of the name of its file, such as {lit}`design`, which the
+test imports the program by. -/
+def designFilesOf (theory : Lean.Name) (package extension name : String)
+    (outcome : Lean.Design.Outcome) : Lean.MetaM (String × Option (String × Option String)) := do
+  let diagnostics ← outcomeDiagnosticsOf theory name outcome
   let header := Effect.designHeaderOf name
-  if !refusals.isEmpty then return (diagnostics.render, none)
+  if !diagnostics.refusals.isEmpty then return (diagnostics.render, none)
   match Effect.designModuleOf theory package header outcome.design with
   | .ok program =>
     return (diagnostics.render, some (program.print,
@@ -159,6 +169,58 @@ def wiringOf (theory : Lean.Name) (package : String) (sources : List (Lean.Name 
       | _ => none
     designFilesOf theory package "wiring" name (← Lean.Design.Wiring.elaborate
       (← contextOf theory) theory (Target.unavailableOf Effect.rule) primitives behavior design)
+
+/-- Gives every file that the check of a library of a name whose file holds a text gives, each by
+its path from the directory of the library and its text: the diagnostics,
+{lit}`<Name>.library.diagnostics.json`, and, where Lean accepts the library, the module of every
+module of the library in its source, such as {lit}`src/Length.ts`, the test of every module whose
+values state properties, such as {lit}`src/Length.test.ts`, and, where the library names its
+package, every other file of the package that {module}`Design.Package` gives, or a refusal where
+the package lacks a field that the files take or a module that the boxes name. The namespace of the
+library is
+that of a theory of its name, such as {lit}`Falkara.Presentation`, which no declaration of the
+terms of a library lies under, as they are declarations of Mathlib. -/
+def libraryFilesOf (name text : String) : Lean.MetaM (List (String × String)) := do
+  let diagnosticsName := s!"{name}.library.diagnostics.json"
+  match Design.read name text with
+  | .error refusal =>
+    return [(diagnosticsName, ({ design := name, refusals := [refusal], types := [], terms := [] :
+      Design.Diagnostics }.render))]
+  | .ok design =>
+    let theory := Lean.Name.mkStr `Falkara name
+    let outcome ← Lean.Design.Library.elaborate (← contextOf theory) theory
+      (Target.unavailableOf Effect.rule) design
+    let diagnostics ← outcomeDiagnosticsOf theory name outcome
+    if !diagnostics.refusals.isEmpty then return [(diagnosticsName, diagnostics.render)]
+    let header := Effect.designHeaderOf name
+    match do
+        return (← Effect.libraryModulesOf theory header design.boxes outcome.design,
+          ← Effect.libraryTestModulesOf theory header design.boxes outcome.design) with
+    | .ok (modules, tests) =>
+      let sources := modules.map (fun (module, program) ↦ (s!"src/{module}.ts", program.print)) ++
+        tests.map fun (module, test) ↦ (s!"src/{module}.test.ts", test.print)
+      let refusedFor := fun (reason : String) ↦
+        [(diagnosticsName, { diagnostics with
+          refusals := [.untranslatable name reason] }.render)]
+      -- The files of the package, where the design names one.
+      let some package := design.package
+        | return (diagnosticsName, diagnostics.render) :: sources
+      match Package.Published.of package,
+          Package.developmentVersionsOf Package.repositoryManifest with
+      | .error reason, _ | _, .error reason => return refusedFor reason
+      | .ok published, .ok versions =>
+        let unexported := modules.find? fun (module, _) ↦ !package.modules.any (·.path == module)
+        match unexported with
+        | some (module, _) =>
+          let reason :=
+            s!"The package `{package.name}` exports no module `{module}` that the boxes name."
+          return refusedFor reason
+        | none =>
+          return (diagnosticsName, diagnostics.render) :: sources ++
+            Package.filesOf header (sources.map (·.1)) published versions
+    | .error refusal =>
+      return [(diagnosticsName, { diagnostics with
+        refusals := [.untranslatable name (← refusal.render.toString)] }.render)]
 
 /-- Gives every file that the check of a design file of a name and a kind gives, each by its name
 and its text: the diagnostics, {lit}`<Name>.<kind>.diagnostics.json`, and, where Lean accepts the

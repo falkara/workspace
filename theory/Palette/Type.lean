@@ -100,6 +100,7 @@ def typeOf (name : Lean.Name) (identities : List String) :
   | .target => throw (.paletteType name "the object of a type lambda")
   | .character => throw (.paletteType name "a character")
   | .natural => throw (.paletteType name "a natural number")
+  | .integer => throw (.paletteType name "an integer")
   | .option _ => throw (.paletteType name "an option")
   | .array _ => throw (.paletteType name "an array")
   | .sum .. => throw (.paletteType name "a sum")

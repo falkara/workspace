@@ -15,8 +15,10 @@ import Lean.Meta.Instances
 
 The module defines the coverage of the rules of the translator by the theories of packages and by
 the records of the translation: a refusal for every rule that no expression that the translator
-reads meets, and for every word of a vocabulary of the core that no rule gives a constant, so a
-rule and a word that nothing uses are found and deleted rather than kept.
+reads meets, and for every word of a vocabulary of the core that no rule gives a constant, or, for
+a primitive that the reading gives in place of another, such as the fraction of two literals, that
+no rule gives the other a constant, so a rule and a word that nothing uses are found and deleted
+rather than kept.
 
 ## Implementation Notes
 
@@ -127,8 +129,11 @@ def coverageOf (rules : List Translation.Rule) (expressions : List Lean.Expr) : 
     ((Core.Structural.all.filter fun part ↦
       (Translation.constantsOf rules (.structural part)).isEmpty).map
         fun part ↦ Refusal.ruleless "structural part" part.word) ++
+    -- A primitive that the reading gives in place of another is given a constant by the rules of
+    -- the other.
     ((Core.Primitive.all.filter fun primitive ↦
-      (Translation.constantsOf rules (.primitive primitive)).isEmpty).map
+      (Translation.constantsOf rules
+        (.primitive ((Core.Primitive.readFrom? primitive).getD primitive))).isEmpty).map
         fun primitive ↦ Refusal.ruleless "primitive" primitive.word) ++
     (Core.Combinator.all.filter fun combinator ↦
       (Translation.constantsOf rules (.combinator combinator)).isEmpty).map

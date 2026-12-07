@@ -73,13 +73,15 @@ inductive Former where
   | character
   /-- The natural numbers. -/
   | natural
+  /-- The integers. -/
+  | integer
   deriving Repr, DecidableEq
 
 /-- Every former, in the order of its declaration. -/
 def Former.all : List Former :=
   [.rational, .string, .boolean, .unit, .option, .array, .stream, .sequence, .product, .sum,
     .reader, .except, .identity, .monadicStream, .resumption, .monadicResumption, .character,
-    .natural]
+    .natural, .integer]
 
 /-- Gives the word that names a former in a rule. -/
 def Former.word : Former → String
@@ -101,6 +103,7 @@ def Former.word : Former → String
   | .monadicResumption => "monadicResumption"
   | .character => "character"
   | .natural => "natural"
+  | .integer => "integer"
 
 /-- A structural part of a type or a term that a reading takes apart by a reading of its own. -/
 inductive Structural where
@@ -199,6 +202,8 @@ def Structural.word : Structural → String
 inductive Primitive where
   /-- A rational number of a natural number literal. -/
   | rationalLiteral
+  /-- A rational number of the fraction of two natural number literals, the second positive. -/
+  | rationalFraction
   /-- The negation of a rational number. -/
   | rationalNegate
   /-- The sum of two rational numbers. -/
@@ -357,29 +362,63 @@ inductive Primitive where
   | characterEquals
   /-- Whether two characters differ. -/
   | characterNotEquals
+  /-- An integer by a literal of its natural number. -/
+  | integerLiteral
+  /-- The integer of a natural number. -/
+  | integerOfNatural
+  /-- The negation of an integer. -/
+  | integerNegate
+  /-- The sum of two integers. -/
+  | integerAdd
+  /-- The difference of two integers. -/
+  | integerSubtract
+  /-- The product of two integers. -/
+  | integerMultiply
+  /-- The quotient of two integers rounded toward negative infinity, and 0 where the divisor is
+  0. -/
+  | integerFloorDivide
+  /-- An integer times 2 to the power of a natural number. -/
+  | integerShiftLeft
+  /-- Whether an integer is less than another. -/
+  | integerLessThan
+  /-- Whether an integer is at most another. -/
+  | integerLessEqual
+  /-- Whether two integers are equal. -/
+  | integerEquals
   deriving Repr, DecidableEq
 
 /-- Every primitive, in the order of its declaration. -/
 def Primitive.all : List Primitive :=
-  [.rationalLiteral, .rationalNegate, .rationalAdd, .rationalSubtract, .rationalMultiply,
-    .optionSome, .optionNone, .streamMap, .sequenceMap, .streamZip, .streamCons, .streamTail,
-    .sequenceDestruct, .streamConst, .sequenceNil, .sequenceCons, .optionMap, .streamUnfold,
-    .sequenceUnfold, .sumGetRight, .sumRight, .streamMapAccum, .streamScan, .monadPure, .monadMap,
-    .monadBind, .computationFail, .monadicStreamUnfold, .monadicStreamUnfoldOption,
-    .monadicStreamMapAccum, .monadicStreamScan, .monadicStreamMap, .optionGetD, .sumMap, .sumLeft,
-    .resumptionUnfold, .monadicResumptionUnfold, .rationalDivide, .rationalQuotient,
-    .rationalMinimum, .rationalMaximum, .rationalLessThan, .rationalLessEqual, .rationalEquals,
-    .booleanOr, .booleanCond, .optionMap₂, .monadMap₂,
+  [.rationalLiteral, .rationalFraction, .rationalNegate, .rationalAdd, .rationalSubtract,
+    .rationalMultiply, .optionSome, .optionNone, .streamMap, .sequenceMap, .streamZip,
+    .streamCons, .streamTail, .sequenceDestruct, .streamConst, .sequenceNil, .sequenceCons,
+    .optionMap, .streamUnfold, .sequenceUnfold, .sumGetRight, .sumRight, .streamMapAccum,
+    .streamScan, .monadPure, .monadMap, .monadBind, .computationFail, .monadicStreamUnfold,
+    .monadicStreamUnfoldOption, .monadicStreamMapAccum, .monadicStreamScan, .monadicStreamMap,
+    .optionGetD, .sumMap, .sumLeft, .resumptionUnfold, .monadicResumptionUnfold, .rationalDivide,
+    .rationalQuotient, .rationalMinimum, .rationalMaximum, .rationalLessThan, .rationalLessEqual,
+    .rationalEquals, .booleanOr, .booleanCond, .optionMap₂, .monadMap₂,
     .resumptionOutputs, .monadicResumptionOutputs, .booleanTrue, .booleanFalse,
     .stringCharacters, .stringOfCharacters, .arrayLength, .naturalLessEqual, .booleanAnd,
     .booleanNot, .booleanImplies, .booleanExclusiveOr, .booleanEquivalent, .booleanDifference,
     .arrayEvery,
     .arrayContains, .arrayHead, .arrayLast, .optionAny, .arrayTakeWhile, .arrayMap,
-    .characterToUpper, .characterEquals, .characterNotEquals]
+    .characterToUpper, .characterEquals, .characterNotEquals, .integerLiteral, .integerOfNatural,
+    .integerNegate, .integerAdd, .integerSubtract, .integerMultiply, .integerFloorDivide,
+    .integerShiftLeft, .integerLessThan, .integerLessEqual, .integerEquals]
+
+/-- Gives the primitive whose application the reading of Lean gives a primitive in place of, where
+no rule gives the primitive a constant of its own: the fraction of two natural number literals in
+place of the quotient of their rational numbers, the second positive, and none for every other
+primitive. -/
+def Primitive.readFrom? : Primitive → Option Primitive
+  | .rationalFraction => some .rationalQuotient
+  | _ => none
 
 /-- Gives the word that names a primitive in a rule. -/
 def Primitive.word : Primitive → String
   | .rationalLiteral => "rationalLiteral"
+  | .rationalFraction => "rationalFraction"
   | .rationalNegate => "rationalNegate"
   | .rationalAdd => "rationalAdd"
   | .rationalSubtract => "rationalSubtract"
@@ -451,6 +490,17 @@ def Primitive.word : Primitive → String
   | .characterToUpper => "characterToUpper"
   | .characterEquals => "characterEquals"
   | .characterNotEquals => "characterNotEquals"
+  | .integerLiteral => "integerLiteral"
+  | .integerOfNatural => "integerOfNatural"
+  | .integerNegate => "integerNegate"
+  | .integerAdd => "integerAdd"
+  | .integerSubtract => "integerSubtract"
+  | .integerMultiply => "integerMultiply"
+  | .integerFloorDivide => "integerFloorDivide"
+  | .integerShiftLeft => "integerShiftLeft"
+  | .integerLessThan => "integerLessThan"
+  | .integerLessEqual => "integerLessEqual"
+  | .integerEquals => "integerEquals"
 
 /-- A combinator of the wiring of machines, a function of the theory that the compiler of a diagram
 of signals applies to build the machine of the diagram. -/

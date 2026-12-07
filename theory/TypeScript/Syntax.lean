@@ -69,6 +69,8 @@ inductive Symbol where
   /-- A declaration that a file of tests makes itself, such as {lit}`tableOf`, which it imports
   from no module. -/
   | declared (member : String)
+  /-- A value of the global object of JavaScript, such as {lit}`BigInt`, which no file imports. -/
+  | global (member : String)
   deriving Repr, DecidableEq
 
 /-- A literal of a value, which a type names as well. -/
@@ -97,6 +99,21 @@ inductive BinaryOperator where
   | strictEquals
   /-- The strict inequality of two values, {lit}`!==`. -/
   | strictNotEquals
+  /-- The strict order of two values, {lit}`<`. -/
+  | lessThan
+  /-- The sum of two numbers, {lit}`+`. -/
+  | add
+  /-- The difference of two numbers, {lit}`-`. -/
+  | subtract
+  /-- The product of two numbers, {lit}`*`. -/
+  | multiply
+  /-- The quotient of two numbers, which two integers truncate toward 0, {lit}`/`. -/
+  | divide
+  /-- The remainder of the quotient of two numbers, which takes the sign of the dividend,
+  {lit}`%`. -/
+  | remainder
+  /-- The shift of the bits of an integer to the left, {lit}`<<`. -/
+  | shiftLeft
   deriving Repr, DecidableEq
 
 /-- A type that a keyword names. -/
@@ -107,6 +124,8 @@ inductive Keyword where
   | boolean
   /-- The type of numbers. -/
   | number
+  /-- The type of integers of arbitrary size. -/
+  | bigint
   /-- The type of no value of interest. -/
   | void
   /-- The type of no value at all. -/

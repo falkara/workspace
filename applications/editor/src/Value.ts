@@ -8,7 +8,7 @@ import type * as Theory from '#src/Value.theory';
  *
  * The theory states the form once, in `theory/Design/Schema.lean`, against which the checker reads and writes it in `theory/Checker/Value.lean`, and the program `design` writes its schema into `Value.theory.ts`, `lake exe design schemas ../applications/editor/src` from `theory`. A rational number is read as Effect keeps one, in lowest terms with its sign on the numerator, and written in that form, so that a fraction written otherwise is written back reduced, as Lean reads it alike. Its numerator is an integer and its denominator a positive integer, each in decimal digits alone.
  */
-export { Value } from '#src/Value.theory';
+export { Value, type ValueEncoded } from '#src/Value.theory';
 
 /** Tells whether a parameter of a type takes a value that a person writes in fields of their own, as the checker reads it: a rational number, a boolean, a pair of two such values, or a stream of them, which only a parameter is. */
 export const isValueType = (type: Palette.Type): boolean =>

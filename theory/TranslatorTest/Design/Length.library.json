@@ -1,0 +1,130 @@
+{
+  "boxes": [
+    {
+      "id": "finest-layout-unit",
+      "primitive": "Wiring.constant",
+      "name": "Finest layout unit",
+      "position": { "x": 32, "y": 32 },
+      "parameters": {},
+      "values": { "value": { "numerator": "1", "denominator": "64" } },
+      "export": {
+        "module": "Length",
+        "name": "finestLayoutUnit",
+        "documentation": "The layout unit that WebKit and Chromium implement, the finest among the Baseline core browsers. Measured in rendered pixels.",
+        "properties": [
+          {
+            "statement": "is 1/64 rendered pixels",
+            "holds": {
+              "_tag": "Operation",
+              "operation": "Operation.equal",
+              "arguments": [
+                { "_tag": "Export", "module": "Length", "name": "finestLayoutUnit" },
+                { "_tag": "Value", "value": { "numerator": "1", "denominator": "64" } }
+              ]
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "coarsest-layout-unit",
+      "primitive": "Wiring.constant",
+      "name": "Coarsest layout unit",
+      "position": { "x": 32, "y": 224 },
+      "parameters": {},
+      "values": { "value": { "numerator": "1", "denominator": "60" } },
+      "export": {
+        "module": "Length",
+        "name": "coarsestLayoutUnit",
+        "documentation": "The layout unit that Gecko implements, the coarsest among the Baseline core browsers. Measured in CSS pixels.",
+        "properties": [
+          {
+            "statement": "is at least the finest layout unit",
+            "holds": {
+              "_tag": "Operation",
+              "operation": "Operation.atMost",
+              "arguments": [
+                { "_tag": "Export", "module": "Length", "name": "finestLayoutUnit" },
+                { "_tag": "Export", "module": "Length", "name": "coarsestLayoutUnit" }
+              ]
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "inch",
+      "primitive": "Wiring.constant",
+      "name": "Inch",
+      "position": { "x": 32, "y": 416 },
+      "parameters": {},
+      "values": { "value": { "numerator": "96", "denominator": "1" } },
+      "export": {
+        "module": "Length",
+        "name": "inch",
+        "documentation": "The length of a CSS inch. Measured in CSS pixels.",
+        "see": ["https://www.w3.org/TR/2024/WD-css-values-4-20240312/#absolute-lengths"]
+      }
+    },
+    {
+      "id": "points-per-inch",
+      "primitive": "Wiring.constant",
+      "name": "Points per inch",
+      "position": { "x": 32, "y": 608 },
+      "parameters": {},
+      "values": { "value": { "numerator": "72", "denominator": "1" } },
+      "export": {
+        "module": "Length",
+        "name": "pointsPerInch",
+        "documentation": "The number of CSS points in a CSS inch.",
+        "see": ["https://www.w3.org/TR/2024/WD-css-values-4-20240312/#absolute-lengths"]
+      }
+    },
+    {
+      "id": "point",
+      "primitive": "Operation.divide",
+      "name": "Point",
+      "position": { "x": 320, "y": 512 },
+      "parameters": {},
+      "export": {
+        "module": "Length",
+        "name": "point",
+        "documentation": "The length of a CSS point, the inch shared by the points in it. Measured in CSS pixels.",
+        "properties": [
+          {
+            "statement": "is positive",
+            "holds": {
+              "_tag": "Operation",
+              "operation": "Operation.lessThan",
+              "arguments": [
+                { "_tag": "Value", "value": { "numerator": "0", "denominator": "1" } },
+                { "_tag": "Export", "module": "Length", "name": "point" }
+              ]
+            }
+          },
+          {
+            "statement": "is 4/3 CSS pixels",
+            "holds": {
+              "_tag": "Operation",
+              "operation": "Operation.equal",
+              "arguments": [
+                { "_tag": "Export", "module": "Length", "name": "point" },
+                { "_tag": "Value", "value": { "numerator": "4", "denominator": "3" } }
+              ]
+            }
+          }
+        ]
+      }
+    }
+  ],
+  "wires": [
+    {
+      "from": { "box": "inch", "port": "output" },
+      "to": { "box": "point", "port": "first" }
+    },
+    {
+      "from": { "box": "points-per-inch", "port": "output" },
+      "to": { "box": "point", "port": "second" }
+    }
+  ]
+}

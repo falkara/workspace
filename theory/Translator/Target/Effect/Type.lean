@@ -16,7 +16,8 @@ import TypeScript.Name
 
 The module defines the type of TypeScript that a type of the core takes in Effect:
 {lit}`Rational.Rational` for a rational number, {lit}`string` for a string and a character,
-{lit}`boolean` for a boolean, {lit}`number` for a natural number, {lit}`void` for the type of one
+{lit}`boolean` for a boolean, {lit}`number` for a natural number, {lit}`bigint` for an integer,
+{lit}`void` for the type of one
 value, {lit}`this['Target']` for the object of a type lambda, {lit}`Option.Option` for an option,
 {lit}`ReadonlyArray` for an array, {lit}`Stream.Stream` for a stream and a sequence, a read-only
 tuple for a product without a presentation and a record for one with it, {lit}`Result.Result` for a
@@ -77,6 +78,7 @@ def lowerType (context : Context) : Core.TypeTerm → TypeScript.TypeExpression
   | .unit => .keyword .void
   | .character => .keyword .string
   | .natural => .keyword .number
+  | .integer => .keyword .bigint
   | .parameter name => .reference (.identifier name) []
   | .target => .indexed .this (.literal (.string "Target"))
   | .option element => .reference (.symbol (.effect "Option" "Option")) [lowerType context element]

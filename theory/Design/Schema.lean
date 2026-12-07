@@ -37,9 +37,8 @@ reads, the diagnostics take the form, with no field that the form lacks, and so 
 Lean writes, and a value without a field refuses. So a field added to the reading, the diagnostics,
 the value, or the form alone fails a check, and the editor never states a form of its own.
 
-A design file holds fields that Lean reads and keeps none of, the position of a box, the name
-that the person gave it, and the package that the program of the design ships as, as the editor
-writes them into the same file. The design holds the
+A design file holds fields that Lean reads and keeps none of, the position of a box and the name
+that the person gave it, as the editor writes them into the same file. The design holds the
 invariants of {name}`Translator.Design.invariants`, which the reading of a design holds a file to,
 and which the schema of a design checks with the message of the refusal of each, so the editor and
 Lean refuse the same files alike.
@@ -170,6 +169,41 @@ def design : Form where
           shape := .string },
         { name := "port", documentation := "The name of the port among the inputs or the outputs \
             of the primitive of the box.", shape := .string }],
+    .union "Operand" "An operand of a property of a library: a value, the value that a module of \
+        the library exports, or an operation of the palette applied to operands."
+      [{ tag := "Value", fields := [
+          { name := "value", documentation := "The value, a rational number or a boolean.",
+            shape := .value }] },
+        { tag := "Export", fields := [
+          { name := "module", documentation := "The path of the module that exports the value.",
+            shape := .string },
+          { name := "name", documentation := "The name that the module exports the value by.",
+            shape := .string }] },
+        { tag := "Operation", fields := [
+          { name := "operation", documentation := "The primitive of the operation, such as \
+              `Operation.divide`.", shape := .string },
+          { name := "arguments", documentation := "The operand at every port of the operation, \
+              in the order of its ports.", shape := .array (.named "Operand") }] }],
+    .object "Property" "A property of the value of a box of a library: a statement, and the \
+        boolean operand that the statement holds of, which the kernel of Lean computes to be true \
+        and a test of the library checks."
+      [{ name := "statement", documentation := "What the property states of the value, a \
+            sentence after the name of the value, such as `is positive`.", shape := .string },
+        { name := "holds", documentation := "The operand that the property holds of, which is \
+            true.", shape := .named "Operand" }],
+    .object "Export" "The export of the value of a box from a module of a library, which a box \
+        of a library may name."
+      [{ name := "module", documentation := "The path of the module that exports the value, from \
+            the source of the library without its extension, such as `Length`.",
+          shape := .string },
+        { name := "name", documentation := "The name that the module exports the value by.",
+          shape := .string },
+        { name := "documentation", documentation := "The comment of the export, a paragraph of \
+            what the value is.", shape := .string },
+        { name := "see", documentation := "The addresses that the comment cites, in order, none \
+            while it cites none.", shape := .array .string, optional := true },
+        { name := "properties", documentation := "The properties of the value, in order, none \
+            while it states none.", shape := .array (.named "Property"), optional := true }],
     .object "Box" "A box: a primitive of the theory placed in a design."
       [{ name := "id", documentation := "The name that the box goes by in the design, which no \
             other box of the design shares.", shape := .string },
@@ -188,7 +222,10 @@ def design : Form where
         { name := "values", documentation := "The value of every parameter of the box that takes \
             one in place of a text, written in the fields of its type rather than in Lean, by the \
             name of the parameter, none while no parameter of the box was given a value.",
-          shape := .record .value, optional := true }],
+          shape := .record .value, optional := true },
+        { name := "export", documentation := "The export of the value of the box from a module \
+            of a library, none for a box that no module exports.", shape := .named "Export",
+          optional := true }],
     .object "Wire" "A wire, from an output port of a box to an input port of another."
       [{ name := "from", documentation := "The output port that the wire leaves.",
           shape := .named "Port" },
@@ -197,12 +234,48 @@ def design : Form where
     .literals "packageKinds" "The ways that the package of a design ships: as a library that \
         other packages import, as an application that npm installs as a command, or as a private \
         package that is never published." Design.packageKinds,
-    .object "Package" "The package of npm that the program of a design ships as. Lean takes the \
-        package of a design and keeps none."
+    .object "Module" "A module of the package of a library: its path from the source of the \
+        library, and the module of the theory that the translator writes it from, where it writes \
+        it."
+      [{ name := "path", documentation := "The path of the module from the source of the library \
+            without its extension, such as `Colorimetry/Chromaticity`.", shape := .string },
+        { name := "theory", documentation := "The module of the theory that the translator writes \
+            the module from, none for a module that the boxes of the library or a person write.",
+          shape := .string, optional := true }],
+    .object "Package" "The package of npm that the program of a design ships as, with what a \
+        library publishes beside its modules, which the program `design` writes the files of the \
+        package from."
       [{ name := "name", documentation := "The name of the package on npm, with its scope where it \
             has one.", shape := .string },
         { name := "kind", documentation := "How the package ships.",
-          shape := .literal "packageKinds" }],
+          shape := .literal "packageKinds" },
+        { name := "version", documentation := "The version of the package, which Changesets \
+            moves.", shape := .string, optional := true },
+        { name := "description", documentation := "What the package is, in a sentence.",
+          shape := .string, optional := true },
+        { name := "keywords", documentation := "The words that npm finds the package by.",
+          shape := .array .string, optional := true },
+        { name := "license", documentation := "The license of the package, as an identifier of \
+            SPDX.", shape := .string, optional := true },
+        { name := "author", documentation := "The author of the package.", shape := .string,
+          optional := true },
+        { name := "repository", documentation := "The repository of GitHub that holds the \
+            package, its owner and its name, such as `falkara/workspace`.", shape := .string,
+          optional := true },
+        { name := "directory", documentation := "The directory of the package in the \
+            repository.", shape := .string, optional := true },
+        { name := "modules", documentation := "The modules of the package, which it exports by \
+            their paths, in order.", shape := .array (.named "Module"), optional := true },
+        { name := "peerDependencies", documentation := "The range of every package that the \
+            package takes from its consumer, by its name.", shape := .record .string,
+          optional := true },
+        { name := "readme", documentation := "The text of the readme of the package, in \
+            Markdown.", shape := .string, optional := true },
+        { name := "licenseText", documentation := "The text of the license of the package.",
+          shape := .string, optional := true },
+        { name := "changelog", documentation := "The changes of every version of the package, in \
+            Markdown, the newest first, as Changesets writes them below the title of the \
+            changelog.", shape := .string, optional := true }],
     .object "Design" "A design: the boxes of an application and the wires between them, which the \
         name of its file names."
       [{ name := "boxes", documentation := "The boxes, in the order that the design places them.",
@@ -371,18 +444,35 @@ def value : Form where
 def schemaMember (member : String) : TypeScript.Expression :=
   .symbol (.effect "Schema" member)
 
-/-- Tells whether a definition of a form is a union of variants, whose JSON is not the value that
-the editor holds. -/
-def Form.isVariants (form : Form) (name : String) : Bool :=
-  form.definitions.any fun
-    | .variants other .. => other == name
-    | _ => false
+/-- Tells whether the JSON of a value of a shape is of another type than the value, as that of a
+value of a parameter is, given whether the JSON of a value of a definition is. -/
+def Shape.isEncodedApart (definitionApart : String → Bool) : Shape → Bool
+  | .value => true
+  | .array element | .record element => element.isEncodedApart definitionApart
+  | .named name => definitionApart name
+  | .string | .boolean | .number | .literal _ => false
+
+/-- Tells whether the JSON of a value of a definition of a form is of another type than the value
+that the editor holds: that of a union of variants, and that of a union whose case holds a field
+whose JSON is, which names its type {lit}`<Name>Encoded`. -/
+def Form.isEncodedApart (form : Form) (name : String) : Bool :=
+  loop form.definitions.length name
+where
+  /-- Tells it by as many definitions as the fuel, a union that names itself telling it by its
+  other fields. -/
+  loop : Nat → String → Bool
+    | 0, _ => false
+    | fuel + 1, name => form.definitions.any fun
+      | .variants other .. => other == name
+      | .union other _ cases => other == name && cases.any fun case ↦ case.fields.any
+          (·.shape.isEncodedApart fun named ↦ named != name && loop fuel named)
+      | _ => false
 
 /-- Gives the type of TypeScript of the schema of a definition of a form, {lit}`Schema.Codec<Name>`,
-or {lit}`Schema.Codec<Name, NameEncoded>` for a union of variants. -/
+or {lit}`Schema.Codec<Name, NameEncoded>` for a definition whose JSON is of a type of its own. -/
 def Form.codecOf (form : Form) (name : String) : TypeScript.TypeExpression :=
   .reference (.symbol (.effect "Schema" "Codec")) (.reference (.identifier name) [] ::
-    if form.isVariants name then [.reference (.identifier s!"{name}Encoded") []] else [])
+    if form.isEncodedApart name then [.reference (.identifier s!"{name}Encoded") []] else [])
 
 /-- Gives the expression of the schema of a shape, given the type of the schema of a definition and
 whether a definition that it names takes its schema by {lit}`Schema.suspend`. -/
@@ -402,23 +492,24 @@ def Shape.schemaOf (codecOf : String → TypeScript.TypeExpression) (suspended :
         (.expression (.identifier name))]
     else .identifier name
 
-/-- Gives the type of TypeScript of the values of a shape, or of their JSON, given whether a
-definition is a union of variants, whose JSON is a type of its own. The JSON of a value of a
-parameter is of no type that the form states, as another form states it. -/
-def Shape.typeOf (encoded : Bool) (isVariants : String → Bool) :
+/-- Gives the type of TypeScript of the values of a shape, or of their JSON, given whether the JSON
+of a value of a definition is a type of its own. The JSON of a value of a parameter is the type that
+the form of a value states. -/
+def Shape.typeOf (encoded : Bool) (isEncodedApart : String → Bool) :
     Shape → TypeScript.TypeExpression
   | .string => .keyword .string
   | .boolean => .keyword .boolean
   | .number => .keyword .number
-  | .value => if encoded then .keyword .unknown
-    else .reference (.symbol (.package "Value" "Value" "Value")) []
+  | .value => .reference
+    (.symbol (.package "Value" "Value" (if encoded then "ValueEncoded" else "Value"))) []
   | .literal name => .indexed (.query (.identifier name)) (.keyword .number)
-  | .array element => .reference (.identifier "ReadonlyArray") [element.typeOf encoded isVariants]
+  | .array element =>
+    .reference (.identifier "ReadonlyArray") [element.typeOf encoded isEncodedApart]
   | .record entry =>
     .reference (.identifier "Readonly") [.reference (.identifier "Record") [.keyword .string,
-      entry.typeOf encoded isVariants]]
+      entry.typeOf encoded isEncodedApart]]
   | .named name =>
-    .reference (.identifier (if encoded && isVariants name then s!"{name}Encoded" else name)) []
+    .reference (.identifier (if encoded && isEncodedApart name then s!"{name}Encoded" else name)) []
 
 /-- Gives the documentation comment of a text, which cites no address. -/
 def documentationOf (text : String) : Option TypeScript.Documentation :=
@@ -502,12 +593,16 @@ def Definition.statementsOf (form : Form) (before : List String) :
         (if invariants.isEmpty then schema else .call (.member schema "pipe")
           [.call (schemaMember "check") (invariants.map invariantFilterOf)]),
       .typeAlias (documentationOf documentation) true name [] (.query (.qualified name "Type"))]
-  | .union name documentation cases => [
-      .typeAlias (documentationOf documentation) true name []
-        (.union (cases.map fun case ↦ .object
-          (.property none "_tag" (.literal (.string case.tag)) :: case.fields.map fun field ↦
-            .property (documentationOf field.documentation) field.name
-              (field.shape.typeOf false form.isVariants)))),
+  | .union name documentation cases =>
+    let typeOf := fun (encoded : Bool) ↦ TypeScript.TypeExpression.union (cases.map fun case ↦
+      .object (.property none "_tag" (.literal (.string case.tag)) :: case.fields.map fun field ↦
+        .property (documentationOf field.documentation) field.name
+          (field.shape.typeOf encoded form.isEncodedApart)))
+    [.typeAlias (documentationOf documentation) true name [] (typeOf false)] ++
+    (if form.isEncodedApart name then
+      [.typeAlias (documentationOf s!"The JSON of a value of `{name}`, which its schema decodes.")
+        true s!"{name}Encoded" [] (typeOf true)]
+    else []) ++ [
       .constant (documentationOf documentation) true name (some (form.codecOf name))
         (.call (schemaMember "Union") [.array (cases.map fun case ↦
           .call (schemaMember "TaggedStruct") [.literal (.string case.tag),
@@ -525,7 +620,7 @@ def Definition.statementsOf (form : Form) (before : List String) :
       | .boolean => .keyword .boolean
       | .object fields => .object (fields.map fun field ↦
         .property (documentationOf field.documentation) field.name
-          (field.shape.typeOf encoded form.isVariants)))
+          (field.shape.typeOf encoded form.isEncodedApart)))
     [ .typeAlias (documentationOf documentation) true name [] (typeOf false),
       .typeAlias (documentationOf s!"The JSON of a value of `{name}`, which its schema decodes.")
         true s!"{name}Encoded" [] (typeOf true),

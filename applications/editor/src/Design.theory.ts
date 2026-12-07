@@ -25,6 +25,88 @@ export const Port = Schema.Struct({
 /** A port of a box: the box by its id, and the port by the name that the primitive of the box gives it. */
 export type Port = typeof Port.Type;
 
+/** An operand of a property of a library: a value, the value that a module of the library exports, or an operation of the palette applied to operands. */
+export type Operand =
+  | {
+      readonly _tag: 'Value';
+      /** The value, a rational number or a boolean. */
+      readonly value: Value.Value;
+    }
+  | {
+      readonly _tag: 'Export';
+      /** The path of the module that exports the value. */
+      readonly module: string;
+      /** The name that the module exports the value by. */
+      readonly name: string;
+    }
+  | {
+      readonly _tag: 'Operation';
+      /** The primitive of the operation, such as `Operation.divide`. */
+      readonly operation: string;
+      /** The operand at every port of the operation, in the order of its ports. */
+      readonly arguments: ReadonlyArray<Operand>;
+    };
+
+/** The JSON of a value of `Operand`, which its schema decodes. */
+export type OperandEncoded =
+  | {
+      readonly _tag: 'Value';
+      /** The value, a rational number or a boolean. */
+      readonly value: Value.ValueEncoded;
+    }
+  | {
+      readonly _tag: 'Export';
+      /** The path of the module that exports the value. */
+      readonly module: string;
+      /** The name that the module exports the value by. */
+      readonly name: string;
+    }
+  | {
+      readonly _tag: 'Operation';
+      /** The primitive of the operation, such as `Operation.divide`. */
+      readonly operation: string;
+      /** The operand at every port of the operation, in the order of its ports. */
+      readonly arguments: ReadonlyArray<OperandEncoded>;
+    };
+
+/** An operand of a property of a library: a value, the value that a module of the library exports, or an operation of the palette applied to operands. */
+export const Operand: Schema.Codec<Operand, OperandEncoded> = Schema.Union([
+  Schema.TaggedStruct('Value', { value: Value.Value }),
+  Schema.TaggedStruct('Export', { module: Schema.String, name: Schema.String }),
+  Schema.TaggedStruct('Operation', {
+    operation: Schema.String,
+    arguments: Schema.Array(Schema.suspend((): Schema.Codec<Operand, OperandEncoded> => Operand)),
+  }),
+]);
+
+/** A property of the value of a box of a library: a statement, and the boolean operand that the statement holds of, which the kernel of Lean computes to be true and a test of the library checks. */
+export const Property = Schema.Struct({
+  /** What the property states of the value, a sentence after the name of the value, such as `is positive`. */
+  statement: Schema.String,
+  /** The operand that the property holds of, which is true. */
+  holds: Operand,
+});
+
+/** A property of the value of a box of a library: a statement, and the boolean operand that the statement holds of, which the kernel of Lean computes to be true and a test of the library checks. */
+export type Property = typeof Property.Type;
+
+/** The export of the value of a box from a module of a library, which a box of a library may name. */
+export const Export = Schema.Struct({
+  /** The path of the module that exports the value, from the source of the library without its extension, such as `Length`. */
+  module: Schema.String,
+  /** The name that the module exports the value by. */
+  name: Schema.String,
+  /** The comment of the export, a paragraph of what the value is. */
+  documentation: Schema.String,
+  /** The addresses that the comment cites, in order, none while it cites none. */
+  see: Schema.optionalKey(Schema.Array(Schema.String)),
+  /** The properties of the value, in order, none while it states none. */
+  properties: Schema.optionalKey(Schema.Array(Property)),
+});
+
+/** The export of the value of a box from a module of a library, which a box of a library may name. */
+export type Export = typeof Export.Type;
+
 /** A box: a primitive of the theory placed in a design. */
 export const Box = Schema.Struct({
   /** The name that the box goes by in the design, which no other box of the design shares. */
@@ -39,6 +121,8 @@ export const Box = Schema.Struct({
   parameters: Schema.Record(Schema.String, Schema.String),
   /** The value of every parameter of the box that takes one in place of a text, written in the fields of its type rather than in Lean, by the name of the parameter, none while no parameter of the box was given a value. */
   values: Schema.optionalKey(Schema.Record(Schema.String, Value.Value)),
+  /** The export of the value of the box from a module of a library, none for a box that no module exports. */
+  export: Schema.optionalKey(Export),
 });
 
 /** A box: a primitive of the theory placed in a design. */
@@ -58,15 +142,50 @@ export type Wire = typeof Wire.Type;
 /** The ways that the package of a design ships: as a library that other packages import, as an application that npm installs as a command, or as a private package that is never published. */
 export const packageKinds = ['library', 'application', 'private'] as const;
 
-/** The package of npm that the program of a design ships as. Lean takes the package of a design and keeps none. */
+/** A module of the package of a library: its path from the source of the library, and the module of the theory that the translator writes it from, where it writes it. */
+export const Module = Schema.Struct({
+  /** The path of the module from the source of the library without its extension, such as `Colorimetry/Chromaticity`. */
+  path: Schema.String,
+  /** The module of the theory that the translator writes the module from, none for a module that the boxes of the library or a person write. */
+  theory: Schema.optionalKey(Schema.String),
+});
+
+/** A module of the package of a library: its path from the source of the library, and the module of the theory that the translator writes it from, where it writes it. */
+export type Module = typeof Module.Type;
+
+/** The package of npm that the program of a design ships as, with what a library publishes beside its modules, which the program `design` writes the files of the package from. */
 export const Package = Schema.Struct({
   /** The name of the package on npm, with its scope where it has one. */
   name: Schema.String,
   /** How the package ships. */
   kind: Schema.Literals(packageKinds),
+  /** The version of the package, which Changesets moves. */
+  version: Schema.optionalKey(Schema.String),
+  /** What the package is, in a sentence. */
+  description: Schema.optionalKey(Schema.String),
+  /** The words that npm finds the package by. */
+  keywords: Schema.optionalKey(Schema.Array(Schema.String)),
+  /** The license of the package, as an identifier of SPDX. */
+  license: Schema.optionalKey(Schema.String),
+  /** The author of the package. */
+  author: Schema.optionalKey(Schema.String),
+  /** The repository of GitHub that holds the package, its owner and its name, such as `falkara/workspace`. */
+  repository: Schema.optionalKey(Schema.String),
+  /** The directory of the package in the repository. */
+  directory: Schema.optionalKey(Schema.String),
+  /** The modules of the package, which it exports by their paths, in order. */
+  modules: Schema.optionalKey(Schema.Array(Module)),
+  /** The range of every package that the package takes from its consumer, by its name. */
+  peerDependencies: Schema.optionalKey(Schema.Record(Schema.String, Schema.String)),
+  /** The text of the readme of the package, in Markdown. */
+  readme: Schema.optionalKey(Schema.String),
+  /** The text of the license of the package. */
+  licenseText: Schema.optionalKey(Schema.String),
+  /** The changes of every version of the package, in Markdown, the newest first, as Changesets writes them below the title of the changelog. */
+  changelog: Schema.optionalKey(Schema.String),
 });
 
-/** The package of npm that the program of a design ships as. Lean takes the package of a design and keeps none. */
+/** The package of npm that the program of a design ships as, with what a library publishes beside its modules, which the program `design` writes the files of the package from. */
 export type Package = typeof Package.Type;
 
 /** A design: the boxes of an application and the wires between them, which the name of its file names. */

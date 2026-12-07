@@ -85,6 +85,7 @@ def TypeTerm.toLean (context : Context) : Core.TypeTerm → Except String String
   | .unit => constantOf context (.type .unit)
   | .character => constantOf context (.type .character)
   | .natural => constantOf context (.type .natural)
+  | .integer => constantOf context (.type .integer)
   | .parameter name => pure ((context.parameters.lookup name).getD name)
   | .target => pure context.target
   | .option element => do
@@ -256,6 +257,7 @@ def Value.toLean (context : Context) : Core.Value → Except String String
     return s!"[{", ".intercalate (← elementsToLean elements)}]"
   | .boolean value => pure (toString value)
   | .natural value => return s!"({value} : {← constantOf context (.type .natural)})"
+  | .integer value => return s!"({value} : {← constantOf context (.type .integer)})"
   | .character value => pure value.quote
   | .string value => pure value.quote
 where

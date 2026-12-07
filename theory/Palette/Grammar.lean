@@ -61,9 +61,45 @@ def combinatorOf (rules : List Translation.Rule) (monad : Lean.Expr)
     return some (← Lean.Meta.mkLambdaFVars types
       (Lean.mkAppN function (types ++ #[monad, monadInstance, lawfulInstance])))
 
+/-- Gives the constants of the values that a box takes alone, the rational numbers and the booleans
+with their two values by their rules, and the numeral, the negation, and the fraction of natural
+numbers by the instances of the rational numbers, where the rules give every constant. -/
+def literalsOf (rules : List Translation.Rule) : Lean.MetaM (Option Wiring.Literals) := do
+  let environment ← Lean.getEnv
+  let constantOf := fun (action : Translation.Action) ↦ do
+    let constant ← (Translation.constantsOf rules action).head?
+    let information ← environment.find? constant
+    return Lean.mkConst constant (information.levelParams.map fun _ ↦ .zero)
+  let (some rational, some boolean, some booleanTrue, some booleanFalse) :=
+      (constantOf (.type .rational), constantOf (.type .boolean),
+        constantOf (.primitive .booleanTrue), constantOf (.primitive .booleanFalse))
+    | return none
+  let natural := Lean.mkConst ``Nat
+  -- The numeral and the negation take the instances that Lean synthesizes at the rational numbers.
+  let numeral ← Lean.Meta.withLocalDeclD `value natural fun value ↦ do
+    let instance_ ← Lean.Meta.synthInstance (Lean.mkApp2 (Lean.mkConst ``OfNat [.zero]) rational
+      value)
+    Lean.Meta.mkLambdaFVars #[value]
+      (Lean.mkApp3 (Lean.mkConst ``OfNat.ofNat [.zero]) rational value instance_)
+  let negate ← Lean.Meta.withLocalDeclD `value rational fun value ↦ do
+    let instance_ ← Lean.Meta.synthInstance (Lean.mkApp (Lean.mkConst ``Neg [.zero]) rational)
+    Lean.Meta.mkLambdaFVars #[value]
+      (Lean.mkApp3 (Lean.mkConst ``Neg.neg [.zero]) rational instance_ value)
+  -- The fraction is the quotient of the numerals, as Mathlib writes a fraction, which the
+  -- translator reads as the fraction of their natural numbers.
+  let fraction ← Lean.Meta.withLocalDeclD `numerator natural fun numerator ↦
+    Lean.Meta.withLocalDeclD `denominator natural fun denominator ↦ do
+      let instance_ ← Lean.Meta.synthInstance
+        (Lean.mkApp3 (Lean.mkConst ``HDiv [.zero, .zero, .zero]) rational rational rational)
+      Lean.Meta.mkLambdaFVars #[numerator, denominator]
+        (Lean.mkApp6 (Lean.mkConst ``HDiv.hDiv [.zero, .zero, .zero]) rational rational rational
+          instance_ (Lean.mkApp numeral numerator).headBeta
+          (Lean.mkApp numeral denominator).headBeta)
+  return some { rational, natural := numeral, negate, fraction, boolean, booleanTrue, booleanFalse }
+
 /-- Gives the grammar of the wiring of machines at the identity monad, every constant by its rule,
-the numeral, the negation, and the fraction of natural numbers by the instances of the rational
-numbers, and the behavior of a machine by its name, where the rules give every constant. -/
+the constants of the values by {name}`literalsOf`, and the behavior of a machine by its name, where
+the rules give every constant. -/
 def grammarOf (rules : List Translation.Rule) (behavior : Lean.Name) :
     Lean.MetaM (Option Wiring.Grammar) := do
   let environment ← Lean.getEnv
@@ -86,30 +122,11 @@ def grammarOf (rules : List Translation.Rule) (behavior : Lean.Name) :
         ← combinatorOf rules monad .series, ← combinatorOf rules monad .parallel,
         ← combinatorOf rules monad .feedback)
     | return none
-  let (some rational, some stream, some cons, some constant, some behaviorInformation) :=
-      (constantOf (.type .rational), constantOf (.type .stream),
-        constantOf (.primitive .streamCons), constantOf (.primitive .streamConst),
-        environment.find? behavior)
+  let (some stream, some cons, some constant, some behaviorInformation) :=
+      (constantOf (.type .stream), constantOf (.primitive .streamCons),
+        constantOf (.primitive .streamConst), environment.find? behavior)
     | return none
-  let (some boolean, some booleanTrue, some booleanFalse) :=
-      (constantOf (.type .boolean), constantOf (.primitive .booleanTrue),
-        constantOf (.primitive .booleanFalse))
-    | return none
-  let natural := Lean.mkConst ``Nat
-  -- The numeral and the negation take the instances that Lean synthesizes at the rational numbers.
-  let numeral ← Lean.Meta.withLocalDeclD `value natural fun value ↦ do
-    let instance_ ← Lean.Meta.synthInstance (Lean.mkApp2 (Lean.mkConst ``OfNat [.zero]) rational
-      value)
-    Lean.Meta.mkLambdaFVars #[value]
-      (Lean.mkApp3 (Lean.mkConst ``OfNat.ofNat [.zero]) rational value instance_)
-  let negate ← Lean.Meta.withLocalDeclD `value rational fun value ↦ do
-    let instance_ ← Lean.Meta.synthInstance (Lean.mkApp (Lean.mkConst ``Neg [.zero]) rational)
-    Lean.Meta.mkLambdaFVars #[value]
-      (Lean.mkApp3 (Lean.mkConst ``Neg.neg [.zero]) rational instance_ value)
-  let fraction ← Lean.Meta.withLocalDeclD `numerator natural fun numerator ↦
-    Lean.Meta.withLocalDeclD `denominator natural fun denominator ↦
-      Lean.Meta.mkLambdaFVars #[numerator, denominator] (Lean.mkApp2 (Lean.mkConst ``mkRat)
-        (Lean.mkApp (Lean.mkConst ``Int.ofNat) numerator) denominator)
+  let some literals ← literalsOf rules | return none
   return some {
     unit := unit
     unitValue := unitValue
@@ -124,15 +141,15 @@ def grammarOf (rules : List Translation.Rule) (behavior : Lean.Name) :
     parallel := parallel
     feedback := feedback
     behavior := Lean.mkConst behavior (behaviorInformation.levelParams.map fun _ ↦ .zero)
-    rational
-    natural := numeral
-    negate
-    fraction
+    rational := literals.rational
+    natural := literals.natural
+    negate := literals.negate
+    fraction := literals.fraction
     stream
     cons
     constant
-    boolean
-    booleanTrue
-    booleanFalse }
+    boolean := literals.boolean
+    booleanTrue := literals.booleanTrue
+    booleanFalse := literals.booleanFalse }
 
 end Translator.Palette

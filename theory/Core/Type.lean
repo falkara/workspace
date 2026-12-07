@@ -62,6 +62,8 @@ inductive TypeTerm where
   | character
   /-- The natural numbers. -/
   | natural
+  /-- The integers. -/
+  | integer
   /-- A type parameter by its name. -/
   | parameter (name : String)
   /-- The object of a type lambda, the type it maps. -/

@@ -187,8 +187,8 @@ def kindOf (functor : String) (object : TypeScript.TypeExpression) : TypeScript.
 /-- Gives the expression of TypeScript that writes a value of the core, a rational number by
 {lit}`Rational.fromBigInt` or {lit}`Rational.makeUnsafe`, a structure by its constructor with a
 value for every field, the constructor of the module being written unless a constructor is given,
-as a test names it in the module of the package, a pair as a tuple, a list as an array, a boolean
-and a natural number as their literals, and a character and a string as a string. -/
+as a test names it in the module of the package, a pair as a tuple, a list as an array, a boolean,
+a natural number, and an integer as their literals, and a character and a string as a string. -/
 def initializerOf (value : Core.Value)
     (constructorOf : Core.Reference → TypeScript.Expression :=
       fun declaration ↦ .identifier (constructorNameOf declaration)) :
@@ -206,6 +206,7 @@ def initializerOf (value : Core.Value)
   | .array elements => .array (elementsOf elements)
   | .boolean value => .literal (.boolean value)
   | .natural value => .literal (.number value)
+  | .integer value => .literal (.bigInt value)
   | .character value => .literal (.string (String.singleton value))
   | .string value => .literal (.string value)
 where

@@ -73,11 +73,12 @@ its fields, the structure of the values of its fields, and the values of the fie
 and a function or a value its value with its semantic type. A structure that the interpretation
 leaves out stands for the empty type, as the meaning of a type is total.
 
-The integer of a rational literal, the term {name}`Translator.Core.Term.natural`, means a value as
-the argument of the literal alone, the one place where the reading builds it, and nothing
-elsewhere, as Effect writes it as an integer of arbitrary size that only {lit}`Rational.fromBigInt`
-takes, while a natural number of the type of the natural numbers is the term
-{name}`Translator.Core.Term.number`, which a number of JavaScript represents.
+The integer of a rational or an integer literal, the term {name}`Translator.Core.Term.natural`,
+means a value as the argument of the literal alone, the one place where the reading builds it, and
+nothing elsewhere, as Effect writes it as an integer of arbitrary size that only
+{lit}`Rational.fromBigInt` and an integer literal take, while a natural number of the type of the
+natural numbers is the term {name}`Translator.Core.Term.number`, which a number of JavaScript
+represents.
 
 A primitive means the value of Lean that its meaning gives at the types of the term, and a
 proposition that stands for a boolean, whether a natural number is at most another, means the
@@ -141,6 +142,8 @@ inductive SemanticType where
   | character
   /-- The natural numbers. -/
   | natural
+  /-- The integers. -/
+  | integer
   /-- A structure of the theory by its declaration. -/
   | named (reference : Reference)
   /-- A type parameter by its name. -/
@@ -195,6 +198,7 @@ def SemanticType.Denotation (types : Types) : SemanticType → Type
   | .unit => Unit
   | .character => Char
   | .natural => ℕ
+  | .integer => ℤ
   | .named reference => types.named reference
   | .parameter name => types.parameters name
   | .option element => Option (element.Denotation types)
@@ -216,8 +220,8 @@ def SemanticType.Denotation (types : Types) : SemanticType → Type
   | .recordNil => Unit
   | .recordCons _ type rest => type.Denotation types × rest.Denotation types
 
-/-- Gives the equality of Lean of a rational number, a string, a boolean, a character, or a natural
-number, or none for every other semantic type. -/
+/-- Gives the equality of Lean of a rational number, a string, a boolean, a character, a natural
+number, or an integer, or none for every other semantic type. -/
 def SemanticType.equality? (types : Types) :
     (type : SemanticType) → Option (BEq (type.Denotation types))
   | .rational => some (inferInstanceAs (BEq Rat))
@@ -225,6 +229,7 @@ def SemanticType.equality? (types : Types) :
   | .boolean => some (inferInstanceAs (BEq Bool))
   | .character => some (inferInstanceAs (BEq Char))
   | .natural => some (inferInstanceAs (BEq ℕ))
+  | .integer => some (inferInstanceAs (BEq ℤ))
   | _ => none
 
 /-- Gives the type of a field of a product that names its fields or of a record by its name, and
@@ -273,6 +278,7 @@ def TypeTerm.semantic? (reading : TypeReading) : TypeTerm → Option SemanticTyp
   | .unit => some .unit
   | .character => some .character
   | .natural => some .natural
+  | .integer => some .integer
   | .parameter name => some ((reading.parameters.lookup name).getD (.parameter name))
   | .target => reading.target
   | .named reference [] _ => some (.named reference)
@@ -484,11 +490,17 @@ def Term.type? (context : Context) : Term → Option SemanticType
   | .construct reference none _ => some (.named reference)
   | .global reference arguments => do
     Term.argumentsType? context (← interpretation.globals.lookup reference).1 arguments
-  | .primitive .rationalLiteral _ | .primitive .rationalNegate _ | .primitive .rationalAdd _
+  | .primitive .rationalLiteral _ | .primitive .rationalFraction _
+  | .primitive .rationalNegate _ | .primitive .rationalAdd _
   | .primitive .rationalSubtract _ | .primitive .rationalMultiply _
   | .primitive .rationalQuotient _ | .primitive .rationalMinimum _
   | .primitive .rationalMaximum _ => some .rational
   | .primitive .rationalDivide _ => some (.option .rational)
+  | .primitive .integerLiteral _ | .primitive .integerOfNatural _ | .primitive .integerNegate _
+  | .primitive .integerAdd _ | .primitive .integerSubtract _ | .primitive .integerMultiply _
+  | .primitive .integerFloorDivide _ | .primitive .integerShiftLeft _ => some .integer
+  | .primitive .integerLessThan _ | .primitive .integerLessEqual _
+  | .primitive .integerEquals _ => some .boolean
   | .primitive .booleanTrue _ | .primitive .booleanFalse _ | .primitive .booleanAnd _
   | .primitive .booleanNot _ | .primitive .naturalLessEqual _ | .primitive .characterEquals _
   | .primitive .characterNotEquals _ | .primitive .arrayEvery _ | .primitive .arrayContains _
@@ -637,6 +649,10 @@ def Term.denote (context : Context) : Term → (type : SemanticType) →
   -- The integer of a rational literal means its value as the argument of the literal alone.
   | .primitive .rationalLiteral [.natural value], .rational =>
     some fun _ ↦ (Primitive.denote.{0} .rationalLiteral).down value
+  -- The integers of a fraction mean its value as the arguments of the fraction alone, and a
+  -- fraction means a value only where its denominator is positive.
+  | .primitive .rationalFraction [.natural numerator, .natural (denominator + 1)], .rational =>
+    some fun _ ↦ (Primitive.denote.{0} .rationalFraction).down numerator (denominator + 1)
   | .primitive .rationalNegate [rational], .rational => do
     let rationalValue ← Term.denote context rational .rational
     return fun values ↦ (Primitive.denote.{0} .rationalNegate).down (rationalValue values)
@@ -789,6 +805,58 @@ def Term.denote (context : Context) : Term → (type : SemanticType) →
     return fun values ↦ @decide
       ((Primitive.denote.{0} .naturalLessEqual).down (leftValue values) (rightValue values))
       (Nat.decLe (leftValue values) (rightValue values))
+  -- The natural number of an integer literal means its value as the argument of the literal alone.
+  | .primitive .integerLiteral [.natural value], .integer =>
+    some fun _ ↦ (Primitive.denote.{0} .integerLiteral).down value
+  | .primitive .integerOfNatural [count], .integer => do
+    let naturalValue ← Term.denote context count .natural
+    return fun values ↦ (Primitive.denote.{0} .integerOfNatural).down (naturalValue values)
+  | .primitive .integerNegate [integer], .integer => do
+    let integerValue ← Term.denote context integer .integer
+    return fun values ↦ (Primitive.denote.{0} .integerNegate).down (integerValue values)
+  | .primitive .integerAdd [left, right], .integer => do
+    let leftValue ← Term.denote context left .integer
+    let rightValue ← Term.denote context right .integer
+    return fun values ↦
+      (Primitive.denote.{0} .integerAdd).down (leftValue values) (rightValue values)
+  | .primitive .integerSubtract [left, right], .integer => do
+    let leftValue ← Term.denote context left .integer
+    let rightValue ← Term.denote context right .integer
+    return fun values ↦
+      (Primitive.denote.{0} .integerSubtract).down (leftValue values) (rightValue values)
+  | .primitive .integerMultiply [left, right], .integer => do
+    let leftValue ← Term.denote context left .integer
+    let rightValue ← Term.denote context right .integer
+    return fun values ↦
+      (Primitive.denote.{0} .integerMultiply).down (leftValue values) (rightValue values)
+  | .primitive .integerFloorDivide [left, right], .integer => do
+    let leftValue ← Term.denote context left .integer
+    let rightValue ← Term.denote context right .integer
+    return fun values ↦
+      (Primitive.denote.{0} .integerFloorDivide).down (leftValue values) (rightValue values)
+  | .primitive .integerShiftLeft [integer, count], .integer => do
+    let integerValue ← Term.denote context integer .integer
+    let naturalValue ← Term.denote context count .natural
+    return fun values ↦
+      (Primitive.denote.{0} .integerShiftLeft).down (integerValue values) (naturalValue values)
+  | .primitive .integerLessThan [left, right], .boolean => do
+    let leftValue ← Term.denote context left .integer
+    let rightValue ← Term.denote context right .integer
+    return fun values ↦ @decide
+      ((Primitive.denote.{0} .integerLessThan).down (leftValue values) (rightValue values))
+      (Int.decLt (leftValue values) (rightValue values))
+  | .primitive .integerLessEqual [left, right], .boolean => do
+    let leftValue ← Term.denote context left .integer
+    let rightValue ← Term.denote context right .integer
+    return fun values ↦ @decide
+      ((Primitive.denote.{0} .integerLessEqual).down (leftValue values) (rightValue values))
+      (Int.decLe (leftValue values) (rightValue values))
+  | .primitive .integerEquals [left, right], .boolean => do
+    let leftValue ← Term.denote context left .integer
+    let rightValue ← Term.denote context right .integer
+    return fun values ↦ @decide
+      ((Primitive.denote.{0} .integerEquals).down (leftValue values) (rightValue values))
+      (Int.decEq (leftValue values) (rightValue values))
   | .primitive .stringCharacters [string], .array .character => do
     let stringValue ← Term.denote context string .string
     return fun values ↦ (Primitive.denote.{0} .stringCharacters).down (stringValue values)

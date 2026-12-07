@@ -10,6 +10,13 @@ describe('Translation', () => {
     expect(actual).toEqual(expected);
   });
 
+  /** Checks that `Rational.makeUnsafe(n, d)` is the rational number `n / d` for a positive `d`. */
+  it('rationalFraction', () => {
+    const actual = Rational.makeUnsafe(3n, 4n);
+    const expected = Rational.makeUnsafe(3n, 4n);
+    expect(actual).toEqual(expected);
+  });
+
   /** Checks that `Rational.negate(x)` is `-x`. */
   it('rationalNegate', () => {
     const actual = Rational.negate(Rational.fromBigInt(3n));
@@ -1055,16 +1062,7 @@ describe('Translation', () => {
 
   /** Checks that `Rational.min(x, y)` is the lesser of `x` and `y`. */
   it('rationalMinimum', () => {
-    const actual = Rational.min(
-      Option.getOrElse(
-        Rational.divide(Rational.fromBigInt(1n), Rational.fromBigInt(2n)),
-        Function.constant(Rational.fromBigInt(0n)),
-      ),
-      Option.getOrElse(
-        Rational.divide(Rational.fromBigInt(2n), Rational.fromBigInt(3n)),
-        Function.constant(Rational.fromBigInt(0n)),
-      ),
-    );
+    const actual = Rational.min(Rational.makeUnsafe(1n, 2n), Rational.makeUnsafe(2n, 3n));
     const expected = Rational.makeUnsafe(1n, 2n);
     expect(actual).toEqual(expected);
   });
@@ -1078,16 +1076,7 @@ describe('Translation', () => {
 
   /** Checks that `Rational.max(x, y)` is the greater of `x` and `y`. */
   it('rationalMaximum', () => {
-    const actual = Rational.max(
-      Option.getOrElse(
-        Rational.divide(Rational.fromBigInt(1n), Rational.fromBigInt(2n)),
-        Function.constant(Rational.fromBigInt(0n)),
-      ),
-      Option.getOrElse(
-        Rational.divide(Rational.fromBigInt(2n), Rational.fromBigInt(3n)),
-        Function.constant(Rational.fromBigInt(0n)),
-      ),
-    );
+    const actual = Rational.max(Rational.makeUnsafe(1n, 2n), Rational.makeUnsafe(2n, 3n));
     const expected = Rational.makeUnsafe(2n, 3n);
     expect(actual).toEqual(expected);
   });
@@ -1670,6 +1659,94 @@ describe('Translation', () => {
   it('characterNotEquals', () => {
     const actual = Array.map(Array.fromIterable('aA'), (character: string) => character !== 'a');
     const expected = [false, true];
+    expect(actual).toEqual(expected);
+  });
+
+  /** Checks that `nn` is the integer `n`. */
+  it('integerLiteral', () => {
+    const actual = 123456789012345678901234567890n;
+    const expected = 123456789012345678901234567890n;
+    expect(actual).toEqual(expected);
+  });
+
+  /** Checks that `BigInt(n)` is the integer of the natural number `n`, which a number holds exactly. */
+  it('integerOfNatural', () => {
+    const actual = BigInt(42);
+    const expected = 42n;
+    expect(actual).toEqual(expected);
+  });
+
+  /** Checks that `0n - a` is `-a`. */
+  it('integerNegate', () => {
+    const actual = 0n - 7n;
+    const expected = -7n;
+    expect(actual).toEqual(expected);
+  });
+
+  /** Checks that `a + b` is `a + b`. */
+  it('integerAdd', () => {
+    const actual = 2n + 3n;
+    const expected = 5n;
+    expect(actual).toEqual(expected);
+  });
+
+  /** Checks that `a - b` is `a - b`. */
+  it('integerSubtract', () => {
+    const actual = 2n - 5n;
+    const expected = -3n;
+    expect(actual).toEqual(expected);
+  });
+
+  /** Checks that `a * b` is `a * b`. */
+  it('integerMultiply', () => {
+    const actual = 6n * 7n;
+    const expected = 42n;
+    expect(actual).toEqual(expected);
+  });
+
+  /** Checks that `b === 0n ? 0n : a / b - (a % b !== 0n && (a < 0n) !== (b < 0n) ? 1n : 0n)` is the quotient of `a` and `b` rounded toward negative infinity, and `0` where `b` is `0`. */
+  it('integerFloorDivide', () => {
+    const actual = Array.map(
+      [
+        [7n, 2n] as const,
+        [0n - 7n, 2n] as const,
+        [7n, 0n - 2n] as const,
+        [0n - 7n, 0n - 2n] as const,
+        [6n, 3n] as const,
+        [7n, 0n] as const,
+      ],
+      ([x, y]: readonly [bigint, bigint]) =>
+        y === 0n ? 0n : x / y - (x % y !== 0n && x < 0n !== y < 0n ? 1n : 0n),
+    );
+    const expected = [3n, -4n, -4n, 3n, 2n, 0n];
+    expect(actual).toEqual(expected);
+  });
+
+  /** Checks that `a << BigInt(n)` is `a` times 2 to the power of `n`. */
+  it('integerShiftLeft', () => {
+    const actual = Array.map([3n, 0n - 3n], (x: bigint) => x << BigInt(70));
+    const expected = [3541774862152233910272n, -3541774862152233910272n];
+    expect(actual).toEqual(expected);
+  });
+
+  /** Checks that `a < b` holds where `a` is less than `b`. */
+  it('integerLessThan', () => {
+    const actual = Array.map([0n - 1n, 2n, 3n], (x: bigint) => x < 2n);
+    const expected = [true, false, false];
+    expect(actual).toEqual(expected);
+  });
+
+  /** Checks that `a <= b` holds where `a` is at most `b`. */
+  it('integerLessEqual', () => {
+    const actual = Array.map([0n - 1n, 2n, 3n], (x: bigint) => x <= 2n);
+    const expected = [true, true, false];
+    expect(actual).toEqual(expected);
+  });
+
+  /** Checks that `a === b` holds where the integers `a` and `b` are equal. */
+  it('integerEquals', () => {
+    const actual = Array.map([0n - 1n, 2n, 3n], (x: bigint) => x === 2n);
+    const expected = [false, true, false];
     expect(actual).toEqual(expected);
   });
 });

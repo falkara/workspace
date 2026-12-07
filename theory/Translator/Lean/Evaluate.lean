@@ -95,7 +95,8 @@ def rationalOf (environment : Lean.Environment) (fuel : Nat) (expression : Lean.
     (← naturalOf environment fuel (Lean.mkApp (Lean.mkConst ``Rat.den) expression))
 
 /-- Gives the value of an expression of a type of the theory for a declaration: a rational number
-by its numerator and its denominator, a natural number, a boolean, a character, a string, and a
+by its numerator and its denominator, a natural number, an integer, a boolean, a character, a
+string, and a
 structure that the binding exports by the value of every field, or refuses with the reason where
 the type has no value or the fuel runs out. -/
 def literalOf (environment : Lean.Environment) (packageNamespace name : Lean.Name) :
@@ -106,6 +107,7 @@ def literalOf (environment : Lean.Environment) (packageNamespace name : Lean.Nam
         (Falkara.Translation.formerOf? (Falkara.Translation.rulesOf environment) ·)) with
     | .const ``Rat _, _ => rationalOf environment fuel expression
     | _, some .natural => return .natural (← naturalOf environment fuel expression)
+    | _, some .integer => return .integer (← integerOf environment fuel expression)
     | _, some .character =>
       return .character (Char.ofNat (← naturalOf environment fuel
         (Lean.mkApp (Lean.mkConst ``Char.toNat) expression)))
@@ -302,7 +304,7 @@ def foreignStructureOf? (module : Lean.Name) : Core.Value → Option Lean.Name
     if declaration.module != module then some declaration.declaration else fieldsOf fields
   | .pair first second => foreignStructureOf? module first <|> foreignStructureOf? module second
   | .array elements => elementsOf elements
-  | .rational .. | .boolean _ | .natural _ | .character _ | .string _ => none
+  | .rational .. | .boolean _ | .natural _ | .integer _ | .character _ | .string _ => none
 where
   /-- Gives a structure in another module that the value of a field holds. -/
   fieldsOf : List (String × Core.Value) → Option Lean.Name

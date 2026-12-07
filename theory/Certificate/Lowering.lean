@@ -31,8 +31,9 @@ pair, a field of a structure, of a pair that names its fields, and of a record, 
 names its fields by two distinct names among them, an application of a function and of a
 morphism, a function by a pattern without names of fields, the morphism that a function gives, a
 binding, a structure and a bundled structure of distinct fields, a declaration of the theory, and
-a primitive, the natural number of a rational literal as the argument of the literal alone, and the
-one value of the type of one value, which the lowering writes as the name {lit}`undefined`, as it
+a primitive, the natural number of a rational literal as the argument of the literal alone, the
+natural numbers of a rational fraction as its arguments alone, the second positive, and the one
+value of the type of one value, which the lowering writes as the name {lit}`undefined`, as it
 refuses a function or a binding that binds the name, so the value is the name in every environment
 that does not bind it at the outset. It leaves out a pattern that names its fields, as the lowering
 writes it as a pattern of an object, which the model takes apart only on a literal object, and the
@@ -40,8 +41,8 @@ call of a function with every argument at once, whose meaning applies the functi
 after another, which only a function that takes all of them at once matches, but for the call
 without arguments of a declaration that takes type parameters alone, which the module writes as a
 function without parameters, and whose representation states the call. The meaning leaves
-out every other term, the integer of a rational literal outside the literal among them, which
-means nothing there.
+out every other term, the integers of a rational literal and of a rational fraction outside them
+among them, which mean nothing there.
 
 A declaration of the theory is a value of the program around the term, by its name in the module
 or by the name that the file imports, so its representation is a hypothesis: the expression that
@@ -86,6 +87,10 @@ def Term.covered : Term → Bool
   | .call (.global _ []) [] => true
   | .primitive .rationalLiteral [.natural _] => true
   | .primitive .rationalLiteral _ => false
+  | .primitive .rationalFraction [.natural _, .natural (_ + 1)] => true
+  | .primitive .rationalFraction _ => false
+  | .primitive .integerLiteral [.natural _] => true
+  | .primitive .integerLiteral _ => false
   | .primitive _ arguments => Term.coveredAll arguments
   | _ => false
 
@@ -808,13 +813,14 @@ theorem lowerBody_construct {lowering : Effect.TermContext} {reference : Referen
     cases module : lowering.module <;> simp only [module] at lowered ⊢ <;> cases lowered <;>
       exact ⟨properties, _, rfl, rfl, rfl⟩
 
-/-- The expression that the rule of a primitive other than the rational literal writes from
-expressions that keep the meanings of the arguments keeps the meaning of the application, given
-the assumption of the primitive. -/
+/-- The expression that the rule of a primitive other than the rational literal, the rational
+fraction, and the integer literal writes from expressions that keep the meanings of the arguments
+keeps the meaning of the application, given the assumption of the primitive. -/
 theorem keeps_primitive {environment : Environment} {context : Context}
     {values : context.Denotation interpretation.types} {primitive : Primitive} {terms : List Term}
     {expressions : List TypeScript.Expression} {expression : TypeScript.Expression}
-    (literal : primitive ≠ .rationalLiteral)
+    (literal : primitive ≠ .rationalLiteral) (fraction : primitive ≠ .rationalFraction)
+    (integer : primitive ≠ .integerLiteral)
     (keeps : List.Forall₂ (Keeps host representation environment context values) terms
       expressions)
     (writes : Writes primitive expressions expression)
@@ -824,6 +830,7 @@ theorem keeps_primitive {environment : Environment} {context : Context}
   intro type meaning denoted
   cases primitive
   case rationalLiteral => exact absurd rfl literal
+  case rationalFraction => exact absurd rfl fraction
   case rationalNegate =>
     rcases keeps with _ | ⟨first, _ | ⟨_, _⟩⟩ <;> try cases denoted
     cases type <;> try cases denoted
@@ -1197,6 +1204,21 @@ theorem keeps_primitive {environment : Environment} {context : Context}
     cases denoted
     exact assumed _ _ environment _ _ _ _ _ _ _ (first _ _ firstDenoted)
       (second _ _ secondDenoted) (third _ _ thirdDenoted) writes
+  case integerLiteral => exact absurd rfl integer
+  case integerOfNatural | integerNegate =>
+    rcases keeps with _ | ⟨first, _ | ⟨_, _⟩⟩ <;> try cases denoted
+    cases type <;> try cases denoted
+    obtain ⟨firstMeaning, firstDenoted, denoted⟩ := Option.bind_eq_some_iff.mp denoted
+    cases denoted
+    exact assumed environment _ _ _ (first _ _ firstDenoted) writes
+  case integerAdd | integerSubtract | integerMultiply | integerFloorDivide | integerShiftLeft
+    | integerLessThan | integerLessEqual | integerEquals =>
+    rcases keeps with _ | ⟨first, _ | ⟨second, _ | ⟨_, _⟩⟩⟩ <;> try cases denoted
+    cases type <;> try cases denoted
+    obtain ⟨firstMeaning, firstDenoted, denoted⟩ := Option.bind_eq_some_iff.mp denoted
+    obtain ⟨secondMeaning, secondDenoted, denoted⟩ := Option.bind_eq_some_iff.mp denoted
+    cases denoted
+    exact assumed environment _ _ _ _ _ (first _ _ firstDenoted) (second _ _ secondDenoted) writes
   all_goals exact False.elim assumed
 
 /-- The lowering of a function of one parameter without readers binds no name {lit}`undefined` and
@@ -1820,13 +1842,42 @@ theorem sound_of_lowerBody {lowering : Effect.TermContext} (readers : lowering.r
       subst loweredTerms
       cases type <;> cases denoted
       exact assumed _ primitivesSub.1 environment n expression writes
+    by_cases fraction : primitive = .rationalFraction
+    · subst fraction
+      obtain ⟨n, d, rfl⟩ : ∃ n d, terms = [.natural n, .natural (d + 1)] := by
+        rcases terms with _ | ⟨first, _ | ⟨second, _ | ⟨_, _⟩⟩⟩
+        all_goals try cases first
+        all_goals try cases second
+        all_goals try simp [Term.covered] at covered
+        rename_i numerator denominator
+        cases denominator with
+        | zero => simp [Term.covered] at covered
+        | succ denominator => exact ⟨numerator, denominator, rfl⟩
+      simp only [Effect.lowerTerms, Effect.lowerBody, Effect.expressionOf, bind, Except.bind, pure,
+        Except.pure, Except.ok.injEq] at loweredTerms
+      subst loweredTerms
+      cases type <;> cases denoted
+      exact assumed _ primitivesSub.1 environment n d expression writes
+    by_cases integer : primitive = .integerLiteral
+    · subst integer
+      obtain ⟨n, rfl⟩ : ∃ n, terms = [.natural n] := by
+        rcases terms with _ | ⟨term, _ | ⟨_, _⟩⟩
+        all_goals try cases term
+        all_goals simp [Term.covered] at covered ⊢
+      simp only [Effect.lowerTerms, Effect.lowerBody, Effect.expressionOf, bind, Except.bind, pure,
+        Except.pure, Except.ok.injEq] at loweredTerms
+      subst loweredTerms
+      cases type <;> cases denoted
+      exact assumed _ primitivesSub.1 environment n expression writes
     · have coveredAll : Term.coveredAll terms := by
-        cases primitive <;> first | exact absurd rfl literal | exact covered
+        cases primitive <;> first | exact absurd rfl literal | exact absurd rfl fraction |
+          exact absurd rfl integer | exact covered
       have sounds := forall₂_sound_of_lowerTerms readers terms expressions coveredAll
         loweredTerms
-      exact keeps_primitive host representation literal (forall₂_keeps_of_forall₂_sound host
-        representation assumed named structured represented unbound sounds primitivesSub.2
-        globalsSub namesSub) writes (assumed primitive primitivesSub.1) type meaning denoted
+      exact keeps_primitive host representation literal fraction integer
+        (forall₂_keeps_of_forall₂_sound host representation assumed named structured represented
+          unbound sounds primitivesSub.2 globalsSub namesSub)
+        writes (assumed primitive primitivesSub.1) type meaning denoted
   | .sample _, _, covered, _ | .natural _, _, covered, _ | .functorMap _ _, _, covered, _ => by
     simp [Term.covered] at covered
 

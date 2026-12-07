@@ -411,6 +411,56 @@ theorem denote_characterNotEquals :
     (denote.{u} .characterNotEquals).down = fun a b : Char ↦ a != b :=
   rfl
 
+/-- The integer of a natural number literal is the literal at the integers, $`n`. -/
+theorem denote_integerLiteral :
+    (denote.{u} .integerLiteral).down = fun n : ℕ ↦ (OfNat.ofNat n : ℤ) :=
+  rfl
+
+/-- The integer of a natural number is its cast to the integers, $`n`. -/
+theorem denote_integerOfNatural :
+    (denote.{u} .integerOfNatural).down = fun n : ℕ ↦ (Nat.cast n : ℤ) :=
+  rfl
+
+/-- The negation of an integer is the negation of Lean, $`-x`. -/
+theorem denote_integerNegate : (denote.{u} .integerNegate).down = fun x : ℤ ↦ -x :=
+  rfl
+
+/-- The sum of two integers is the sum of Lean, $`x + y`. -/
+theorem denote_integerAdd : (denote.{u} .integerAdd).down = fun x y : ℤ ↦ x + y :=
+  rfl
+
+/-- The difference of two integers is the difference of Lean, $`x - y`. -/
+theorem denote_integerSubtract : (denote.{u} .integerSubtract).down = fun x y : ℤ ↦ x - y :=
+  rfl
+
+/-- The product of two integers is the product of Lean, $`x y`. -/
+theorem denote_integerMultiply : (denote.{u} .integerMultiply).down = fun x y : ℤ ↦ x * y :=
+  rfl
+
+/-- The quotient of two integers rounded toward negative infinity is the floor division of Lean,
+$`\lfloor x / y \rfloor`, which is 0 where $`y = 0`. -/
+theorem denote_integerFloorDivide :
+    (denote.{u} .integerFloorDivide).down = fun x y : ℤ ↦ Int.fdiv x y :=
+  rfl
+
+/-- An integer times 2 to the power of a natural number is the shift of Lean to the left,
+$`x \cdot 2^n`. -/
+theorem denote_integerShiftLeft :
+    (denote.{u} .integerShiftLeft).down = fun (x : ℤ) (n : ℕ) ↦ x <<< n :=
+  rfl
+
+/-- Whether an integer is less than another is the strict order of the integers, $`x < y`. -/
+theorem denote_integerLessThan : (denote.{u} .integerLessThan).down = fun x y : ℤ ↦ x < y :=
+  rfl
+
+/-- Whether an integer is at most another is the order of the integers, $`x \le y`. -/
+theorem denote_integerLessEqual : (denote.{u} .integerLessEqual).down = fun x y : ℤ ↦ x ≤ y :=
+  rfl
+
+/-- Whether two integers are equal is the equality of the integers, $`x = y`. -/
+theorem denote_integerEquals : (denote.{u} .integerEquals).down = fun x y : ℤ ↦ x = y :=
+  rfl
+
 end Translator.Core.Primitive
 
 open Lean Meta

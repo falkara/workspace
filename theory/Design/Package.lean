@@ -1,0 +1,281 @@
+/-
+Copyright (c) 2026 Filip Falcon. All rights reserved.
+Released under MIT license as described in the file LICENSE.
+Authors: Filip Falcon
+-/
+module
+
+public import Checker.Design.Read
+public import Lean.Data.Json.Printer
+public import TypeScript.Syntax
+
+import Lean.Data.Json.Parser
+import TypeScript.Print
+
+/-!
+# Package
+
+The module defines the files of the package of a library beside its modules and their tests, which
+the program {lit}`design` writes from the package that the design of the library names: the
+manifest of npm, {lit}`package.json`, and that of JSR, {lit}`jsr.json`, which export every module
+of the package by its path; the entry point, {lit}`src/Entrypoint.ts`, which exports every module
+as a namespace named after it; the configurations of TypeScript and of Vite+ of a published
+library; the test of the exports and that of the provenance of the files; and the readme, the
+license, and the changelog, as the design holds their texts.
+
+## Implementation Notes
+
+The manifest of npm takes the versions of the packages that a library checks and tests itself with,
+Effect and {lit}`@effect/vitest`, from the manifest of the repository that holds the theory, as
+the build of the theory reads it, so that a design gives the same package in one build and the bot
+that moves the dependencies of the repository moves those of the package with them. The manifests
+are written in the order of their fields, as {lit}`JSON.stringify` writes them, which the objects
+of {name}`Lean.Json` keep no order of. The configurations and the test of the exports are the same
+for every library, so the theory holds them as templates.
+-/
+
+public section
+
+namespace Translator.Package
+
+/-- A value of a manifest, a string, an array, or an object of fields in their order. -/
+inductive Manifest where
+  /-- A string. -/
+  | string (text : String)
+  /-- A boolean. -/
+  | boolean (value : Bool)
+  /-- An array of values. -/
+  | array (elements : List Manifest)
+  /-- An object of fields, each by its name, in order. -/
+  | object (fields : List (String × Manifest))
+  deriving Repr, BEq, Inhabited
+
+mutual
+
+/-- Gives the text of a value of a manifest at the indentation of its line, as
+{lit}`JSON.stringify` writes it at an indentation of two spaces. -/
+def Manifest.printAt (indentation : String) : Manifest → String
+  | .string text => (Lean.Json.str text).compress
+  | .boolean value => toString value
+  | .array [] => "[]"
+  | .array elements =>
+    s!"[\n{Manifest.printElements (indentation ++ "  ") elements}\n{indentation}]"
+  | .object [] => "{}"
+  | .object fields =>
+    s!"\{\n{Manifest.printFields (indentation ++ "  ") fields}\n{indentation}}"
+
+/-- Gives the text of the elements of an array of a manifest, one on a line. -/
+def Manifest.printElements (indentation : String) : List Manifest → String
+  | [] => ""
+  | [element] => indentation ++ element.printAt indentation
+  | element :: rest =>
+    indentation ++ element.printAt indentation ++ ",\n" ++ Manifest.printElements indentation rest
+
+/-- Gives the text of the fields of an object of a manifest, one on a line. -/
+def Manifest.printFields (indentation : String) : List (String × Manifest) → String
+  | [] => ""
+  | [(name, value)] => s!"{indentation}{(Lean.Json.str name).compress}: {value.printAt indentation}"
+  | (name, value) :: rest =>
+    s!"{indentation}{(Lean.Json.str name).compress}: {value.printAt indentation},\n" ++
+      Manifest.printFields indentation rest
+
+end
+
+/-- Gives the text of a file of a manifest, with a line break at its end. -/
+def Manifest.print (manifest : Manifest) : String :=
+  manifest.printAt "" ++ "\n"
+
+/-- The manifest of the repository that holds the theory, which the build of the theory reads. -/
+def repositoryManifest : String :=
+  include_str "../../package.json"
+
+/-- The packages that a library checks and tests itself with, which its manifest takes as
+development dependencies at the versions of the repository. -/
+def developmentDependencies : List String :=
+  ["@effect/vitest", "effect"]
+
+/-- Gives the version of every development dependency of a library in the manifest of the
+repository, by its name, or the reason where the manifest holds no version of one. -/
+def developmentVersionsOf (manifest : String) : Except String (List (String × String)) := do
+  let json ← Lean.Json.parse manifest
+  developmentDependencies.mapM fun dependency ↦ do
+    let .ok (.str version) := json.getObjVal? "devDependencies" >>= (·.getObjVal? dependency)
+      | throw s!"The manifest of the repository holds no version of `{dependency}`."
+    return (dependency, version)
+
+/-- The fields of the package of a library that its files take, each by its name. -/
+structure Published where
+  /-- The package as the design names it. -/
+  package : Design.Package
+  /-- The version of the package. -/
+  version : String
+  /-- What the package is. -/
+  description : String
+  /-- The license of the package, as an identifier of SPDX. -/
+  license : String
+  /-- The author of the package. -/
+  author : String
+  /-- The repository of GitHub that holds the package, its owner and its name. -/
+  repository : String
+  /-- The directory of the package in the repository. -/
+  directory : String
+  /-- The text of the readme. -/
+  readme : String
+  /-- The text of the license. -/
+  licenseText : String
+  /-- The changes of every version, below the title of the changelog. -/
+  changelog : String
+
+/-- Gives the fields of a package that its files take, or the reason where the package lacks one. -/
+def Published.of (package : Design.Package) : Except String Published := do
+  let fieldOf := fun (field : String) (value : Option String) ↦ match value with
+    | some value => pure value
+    | none => throw s!"The package `{package.name}` publishes no library without its `{field}`."
+  if package.modules.isEmpty then
+    throw s!"The package `{package.name}` publishes no library without its `modules`."
+  return {
+    package
+    version := ← fieldOf "version" package.version
+    description := ← fieldOf "description" package.description
+    license := ← fieldOf "license" package.license
+    author := ← fieldOf "author" package.author
+    repository := ← fieldOf "repository" package.repository
+    directory := ← fieldOf "directory" package.directory
+    readme := ← fieldOf "readme" package.readme
+    licenseText := ← fieldOf "licenseText" package.licenseText
+    changelog := ← fieldOf "changelog" package.changelog }
+
+/-- Gives the name of the namespace that the entry point exports a module by, the last segment of
+its path, such as {lit}`Chromaticity` for {lit}`Colorimetry/Chromaticity`. -/
+def namespaceOf (path : String) : String :=
+  (path.splitOn "/").getLast?.getD path
+
+/-- Gives every module that a package exports, the entry point at its root and every other module
+at a subpath of its path, each by its path and its subpath. -/
+def subpathsOf (package : Design.Package) : List (String × String) :=
+  ("Entrypoint", ".") :: package.modules.map fun module ↦ (module.path, s!"./{module.path}")
+
+/-- Gives the manifest of npm of a published library, given the versions of its development
+dependencies. Every module of the package is a subpath of its path, after the entry point at the
+root, which points at the files that Vite+ packs from the module. -/
+def manifestOf (published : Published) (versions : List (String × String)) : Manifest :=
+  let repository := s!"https://github.com/{published.repository}"
+  .object ([
+    ("name", .string published.package.name),
+    ("version", .string published.version),
+    ("description", .string published.description)] ++
+    (if published.package.keywords.isEmpty then []
+      else [("keywords", .array (published.package.keywords.map .string))]) ++ [
+    ("homepage", .string s!"{repository}/tree/main/{published.directory}#readme"),
+    ("bugs", .object [("url", .string s!"{repository}/issues")]),
+    ("license", .string published.license),
+    ("author", .string published.author),
+    ("repository", .object [("type", .string "git"), ("url", .string s!"git+{repository}.git"),
+      ("directory", .string published.directory)]),
+    ("files", .array [.string "dist"]),
+    ("type", .string "module"),
+    ("sideEffects", .boolean false),
+    ("imports", .object [("#jsr.json", .string "./jsr.json"),
+      ("#package.json", .string "./package.json"), ("#src/*", .string "./src/*.ts")]),
+    ("exports", .object ((subpathsOf published.package).map fun (module, subpath) ↦
+      (subpath, .object [("types", .string s!"./dist/{module}.d.mts"),
+        ("default", .string s!"./dist/{module}.mjs")]))),
+    ("publishConfig", .object [("access", .string "public")]),
+    ("scripts", .object [("prepack", .string "vp pack")]),
+    ("devDependencies", .object (versions.map fun (name, version) ↦ (name, .string version)))] ++
+    (if published.package.peerDependencies.isEmpty then []
+      else [("peerDependencies", .object (published.package.peerDependencies.map
+        fun (name, range) ↦ (name, .string range)))]))
+
+/-- Gives the manifest of JSR of a published library, which exports the same modules as its
+manifest of npm and publishes what Vite+ packs, the readme, and the license. -/
+def jsrManifestOf (published : Published) : Manifest :=
+  .object [
+    ("$schema", .string "https://jsr.io/schema/config-file.v1.json"),
+    ("name", .string published.package.name),
+    ("license", .string published.license),
+    ("exports", .object ((subpathsOf published.package).map fun (module, subpath) ↦
+      (subpath, .string s!"./dist/{module}.mjs"))),
+    ("publish", .object [("include", .array [.string "dist", .string "README.md",
+      .string "LICENSE"])])]
+
+/-- Gives the entry point of a library, given the header of the file, which exports every module of
+the package as a namespace named after the last segment of its path. -/
+def entrypointOf (header : String) (package : Design.Package) : TypeScript.Module where
+  header
+  imports := []
+  statements := package.modules.map fun module ↦
+    .exportNamespace (namespaceOf module.path) s!"#src/{module.path}"
+
+/-- Gives the test of the provenance of the files of a library, given the header of the file, the
+paths of the files that the program {lit}`design` writes with its header, and the package: the
+files that open with the header of the program are those, and the files that open with the header
+of the translator are the modules that it writes from the theory and their tests. -/
+def provenanceTestOf (header : String) (written : List String) (package : Design.Package) :
+    String :=
+  let quoted := fun (texts : List String) ↦
+    ", ".intercalate (texts.map fun text ↦ s!"'{text}'")
+  let translated := package.modules.filterMap fun module ↦
+    module.theory.map fun _ ↦ s!"./src/{module.path}"
+  s!"// {header}
+import \{ describe, expect, it } from '@effect/vitest';
+
+// The files that the design program writes, by their paths from the package, but this test, which `import.meta.glob` leaves out.
+const designed = [{quoted written}];
+// The modules that the translator writes from the theory, by their paths from the package without their extension.
+const translated = [{quoted translated}];
+
+describe('provenance', () => \{
+  it('opens every file that the design program writes with its header, every module that the translator writes and its test with the header of the translator, and no other file of the package', () => \{
+    // Every file of the package by its path and its text, but its dependencies and what Vite+ packs.
+    const files = Object.entries(
+      import.meta.glob(['./**/*', '!./dist/**'], \{ query: '?raw', import: 'default', eager: true }),
+    );
+    // The files whose first line is a header of a program, a comment of TypeScript or of Markdown that opens with `Written by`, the program, and `from`.
+    const headedBy = (program: string): ReadonlyArray<string> =>
+      files
+        .filter(([, text]) => text.startsWith(`// Written by $\{program} from`) || text.startsWith(`<!-- Written by $\{program} from`))
+        .map(([path]) => path)
+        .sort();
+
+    expect(headedBy('the design program')).toEqual([...designed].sort());
+    expect(headedBy('the translator')).toEqual(
+      files
+        .map(([path]) => path)
+        .filter((path) => translated.some((module) => path === `$\{module}.ts` || path === `$\{module}.test.ts`))
+        .sort(),
+    );
+  });
+});
+"
+
+/-- The configurations of TypeScript and of Vite+ of a published library and the test of its
+exports, each by its path from the package and its text, as the theory holds them. -/
+def templates : List (String × String) := [
+  ("tsconfig.json", include_str "Templates/tsconfig.json.template"),
+  ("tsconfig.app.json", include_str "Templates/tsconfig.app.json.template"),
+  ("tsconfig.node.json", include_str "Templates/tsconfig.node.json.template"),
+  ("tsconfig.test.json", include_str "Templates/tsconfig.test.json.template"),
+  ("vite.config.ts", include_str "Templates/vite.config.ts.template"),
+  ("package.test.ts", include_str "Templates/package.test.ts.template")]
+
+/-- Gives every file of the package of a published library beside its modules and their tests,
+each by its path from the package and its text, given the header of the files of TypeScript, the
+paths of the modules and the tests that the program {lit}`design` writes, and the versions of the
+development dependencies. A file of TypeScript opens with the header, and a manifest, a
+configuration, and a text of Markdown or of the license carry none. -/
+def filesOf (header : String) (modules : List String) (published : Published)
+    (versions : List (String × String)) : List (String × String) :=
+  let typeScript := templates.filter (·.1.endsWith ".ts") |>.map fun (path, text) ↦
+    (path, s!"// {header}\n{text}")
+  -- The test of the provenance names no file of its own, as `import.meta.glob` leaves it out.
+  let written := ((typeScript.map (·.1)) ++ ["src/Entrypoint.ts"] ++ modules).map (s!"./{·}")
+  [("package.json", (manifestOf published versions).print),
+    ("jsr.json", (jsrManifestOf published).print),
+    ("src/Entrypoint.ts", (entrypointOf header published.package).print),
+    ("provenance.test.ts", provenanceTestOf header written published.package)] ++
+    typeScript ++ templates.filter (!·.1.endsWith ".ts") ++
+    [("README.md", published.readme), ("LICENSE", published.licenseText),
+      ("CHANGELOG.md", s!"# {published.package.name}\n\n{published.changelog}")]
+
+end Translator.Package

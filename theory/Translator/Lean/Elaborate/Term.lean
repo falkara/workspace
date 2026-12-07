@@ -266,6 +266,22 @@ def TermTree.toTerm (context : Elaborate.TermContext) : Nat → TermTree → Exc
           match primitive, explicit with
           | .rationalLiteral, [.literal value _] => pure (.primitive primitive [.natural value])
           | .rationalLiteral, _ => throw (.noTestExpression source)
+          | .integerLiteral, [.literal value _] => pure (.primitive primitive [.natural value])
+          | .integerLiteral, _ => throw (.noTestExpression source)
+          -- The quotient of two literals, the second positive, is the fraction of their natural
+          -- numbers, where the target implements the fraction.
+          | .rationalQuotient, [numerator, denominator] => do
+            match ← translate numerator, ← translate denominator with
+            | .primitive .rationalLiteral [.natural numerator],
+                .primitive .rationalLiteral [.natural (denominator + 1)] =>
+              if (context.unavailable .rationalFraction).isNone then
+                return .primitive .rationalFraction
+                  [.natural numerator, .natural (denominator + 1)]
+              else
+                return .primitive primitive
+                  [.primitive .rationalLiteral [.natural numerator],
+                    .primitive .rationalLiteral [.natural (denominator + 1)]]
+            | numerator, denominator => return .primitive primitive [numerator, denominator]
           | .streamZip, [function, first, second] =>
             let paired := match function with
               | .apply pair _ [_, _] _ _ => Translation.isStructural context.rules .pair pair

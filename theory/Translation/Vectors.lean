@@ -87,6 +87,9 @@ namespace Falkara.Translation.Vectors
 /-- The rational number of a literal. -/
 def rationalLiteral : Rat := 7
 
+/-- The rational number of the fraction of two literals. -/
+def rationalFraction : Rat := 3 / 4
+
 /-- The negation of a rational number. -/
 def rationalNegate : Rat := -3
 
@@ -495,9 +498,46 @@ def characterEquals : List Bool := "aA".toList.map fun character ↦ character =
 /-- Whether the characters of a string differ from the letter {lit}`a`. -/
 def characterNotEquals : List Bool := "aA".toList.map fun character ↦ character != 'a'
 
+/-- An integer of a literal beyond the integers that a number holds exactly. -/
+def integerLiteral : ℤ := 123456789012345678901234567890
+
+/-- The integer of a natural number. -/
+def integerOfNatural : ℤ := ((42 : ℕ) : ℤ)
+
+/-- The negation of an integer. -/
+def integerNegate : ℤ := -(7 : ℤ)
+
+/-- The sum of two integers. -/
+def integerAdd : ℤ := (2 : ℤ) + 3
+
+/-- The difference of two integers, below 0. -/
+def integerSubtract : ℤ := (2 : ℤ) - 5
+
+/-- The product of two integers. -/
+def integerMultiply : ℤ := (6 : ℤ) * 7
+
+/-- The quotients of 7 and of its negation by 2 and by its negation, rounded toward negative
+infinity, of 6 by 3, which is exact, and of 7 by 0, which is 0. -/
+def integerFloorDivide : List ℤ :=
+  [(7, 2), (-7, 2), (7, -2), (-7, -2), (6, 3), (7, 0)].map fun ((x, y) : ℤ × ℤ) ↦ Int.fdiv x y
+
+/-- An integer times 2 to the power of 70, beyond the integers that a number holds exactly, and of
+its negation. -/
+def integerShiftLeft : List ℤ := [(3 : ℤ), -3].map fun (x : ℤ) ↦ x <<< (70 : ℕ)
+
+/-- Whether -1, 2, and 3 are less than 2. -/
+def integerLessThan : List Bool := [(-1 : ℤ), 2, 3].map fun x ↦ decide (x < 2)
+
+/-- Whether -1, 2, and 3 are at most 2. -/
+def integerLessEqual : List Bool := [(-1 : ℤ), 2, 3].map fun x ↦ decide (x ≤ 2)
+
+/-- Whether -1, 2, and 3 are 2. -/
+def integerEquals : List Bool := [(-1 : ℤ), 2, 3].map fun x ↦ decide (x = 2)
+
 end Falkara.Translation.Vectors
 
 translation_vector rationalLiteral Falkara.Translation.Vectors.rationalLiteral
+translation_vector rationalFraction Falkara.Translation.Vectors.rationalFraction
 translation_vector rationalNegate Falkara.Translation.Vectors.rationalNegate
 translation_vector rationalAdd Falkara.Translation.Vectors.rationalAdd
 translation_vector rationalSubtract Falkara.Translation.Vectors.rationalSubtract
@@ -586,3 +626,14 @@ translation_vector arrayMap Falkara.Translation.Vectors.arrayMap
 translation_vector characterToUpper Falkara.Translation.Vectors.arrayMap
 translation_vector characterEquals Falkara.Translation.Vectors.characterEquals
 translation_vector characterNotEquals Falkara.Translation.Vectors.characterNotEquals
+translation_vector integerLiteral Falkara.Translation.Vectors.integerLiteral
+translation_vector integerOfNatural Falkara.Translation.Vectors.integerOfNatural
+translation_vector integerNegate Falkara.Translation.Vectors.integerNegate
+translation_vector integerAdd Falkara.Translation.Vectors.integerAdd
+translation_vector integerSubtract Falkara.Translation.Vectors.integerSubtract
+translation_vector integerMultiply Falkara.Translation.Vectors.integerMultiply
+translation_vector integerFloorDivide Falkara.Translation.Vectors.integerFloorDivide
+translation_vector integerShiftLeft Falkara.Translation.Vectors.integerShiftLeft
+translation_vector integerLessThan Falkara.Translation.Vectors.integerLessThan
+translation_vector integerLessEqual Falkara.Translation.Vectors.integerLessEqual
+translation_vector integerEquals Falkara.Translation.Vectors.integerEquals

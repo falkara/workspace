@@ -107,6 +107,8 @@ inductive Value where
   | boolean (value : Bool)
   /-- A natural number. -/
   | natural (value : Nat)
+  /-- An integer. -/
+  | integer (value : Int)
   /-- A character. -/
   | character (value : Char)
   /-- A string. -/

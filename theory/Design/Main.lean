@@ -63,10 +63,34 @@ public def main (arguments : List String) : IO Unit := do
         fun (form, declaration) ↦
           (directory / s!"{form.name}.theory.ts", (form.moduleOf declaration).print))
     return
+  if let [file, directory] := arguments then
+    let some (name, "library") :=
+        Translator.designFileOf? ((System.FilePath.mk file).fileName.getD "")
+      | throw (IO.userError (← Translator.CheckRefusal.arguments.render.toString))
+    Lean.initSearchPath (← Lean.findSysroot)
+    Translator.Lean.Source.enableInitializers
+    let environment ← Lean.importModules
+      -- The boxes of Falkara Workspace, which the operations of the palette name.
+      #[{ module := `Translation.Rules }, { module := `Workspace }] {} (loadExts := true)
+    let files ← Translator.runIn environment
+      (Translator.libraryFilesOf name (← IO.FS.readFile file))
+    let directory := System.FilePath.mk directory
+    -- The modules carry the header of the program, and the diagnostics, which are JSON, carry
+    -- none, so they are written over whatever their path holds.
+    let (programs, diagnostics) := files.partition (·.1.endsWith ".ts")
+    -- The files of the library are those of its source.
+    let source := directory / "src"
+    let held ← if ← source.pathExists then do pure (← source.walkDir).toList else pure []
+    Translator.writeOwnFiles "the design program" held
+      (programs.map fun (fileName, text) ↦ (directory / fileName, text))
+    diagnostics.forM fun (fileName, text) ↦ IO.FS.writeFile (directory / fileName) text
+    return
   let [directoryOfTheory, file, directory] := arguments
     | throw (IO.userError (← Translator.CheckRefusal.arguments.render.toString))
   let some (name, kind) := Translator.designFileOf? ((System.FilePath.mk file).fileName.getD "")
     | throw (IO.userError (← Translator.CheckRefusal.arguments.render.toString))
+  if kind == "library" then
+    throw (IO.userError (← Translator.CheckRefusal.arguments.render.toString))
   Lean.initSearchPath (← Lean.findSysroot)
   Translator.Lean.Source.enableInitializers
   let modules ← Translator.Lean.Source.modulesOf directoryOfTheory

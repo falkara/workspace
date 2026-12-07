@@ -32,7 +32,8 @@ A rational number, an option, a sum, and a structure are values of the host, as 
 and the model never looks into them, so what they represent is a relation that the representation
 gives, the option and the sum by the values that they hold, and every other type of the covered
 fragment is represented by the values of JavaScript that the translator writes for it: a boolean, a
-natural number as a number, a string, a character as the string of its code point, the one value
+natural number as a number, an integer as a bigint, a string, a character as the string of its code
+point, the one value
 of the type of one value as {lit}`undefined`, a list as an array, and a pair without names as an
 array of two elements. A pair that names its fields and a record are represented by every value
 whose properties of those names represent the fields, whatever else it holds, as the lowering writes
@@ -110,6 +111,7 @@ def Represents : (type : SemanticType) → Value → type.Denotation interpretat
   | .unit, value, _ => value = .undefined
   | .character, value, x => value = .string (String.singleton x)
   | .natural, value, x => value = .number x
+  | .integer, value, x => value = .bigInt x
   | .named reference, value, x => representation.structures reference value x
   | .option item, value, x =>
     ∃ inner, representation.option value inner ∧ Option.Rel (Represents item) inner x
@@ -211,6 +213,10 @@ def Assumption : Primitive → Prop
     Writes .rationalLiteral [.literal (.bigInt n)] expression →
     Computes host representation environment expression .rational
       ((Primitive.denote.{0} .rationalLiteral).down n)
+  | .rationalFraction => ∀ environment (n d : ℕ) expression,
+    Writes .rationalFraction [.literal (.bigInt n), .literal (.bigInt (d + 1))] expression →
+    Computes host representation environment expression .rational
+      ((Primitive.denote.{0} .rationalFraction).down n (d + 1))
   | .rationalNegate => ∀ environment rational x expression,
     Computes host representation environment rational .rational x →
     Writes .rationalNegate [rational] expression →
@@ -421,6 +427,68 @@ def Assumption : Primitive → Prop
     Writes .characterNotEquals [left, right] expression →
     Computes host representation environment expression .boolean
       ((Primitive.denote.{0} .characterNotEquals).down x y)
+  | .integerLiteral => ∀ environment (n : ℕ) expression,
+    Writes .integerLiteral [.literal (.bigInt n)] expression →
+    Computes host representation environment expression .integer
+      ((Primitive.denote.{0} .integerLiteral).down n)
+  | .integerOfNatural => ∀ environment count n expression,
+    Computes host representation environment count .natural n →
+    Writes .integerOfNatural [count] expression →
+    Computes host representation environment expression .integer
+      ((Primitive.denote.{0} .integerOfNatural).down n)
+  | .integerNegate => ∀ environment integer x expression,
+    Computes host representation environment integer .integer x →
+    Writes .integerNegate [integer] expression →
+    Computes host representation environment expression .integer
+      ((Primitive.denote.{0} .integerNegate).down x)
+  | .integerAdd => ∀ environment left right x y expression,
+    Computes host representation environment left .integer x →
+    Computes host representation environment right .integer y →
+    Writes .integerAdd [left, right] expression →
+    Computes host representation environment expression .integer
+      ((Primitive.denote.{0} .integerAdd).down x y)
+  | .integerSubtract => ∀ environment left right x y expression,
+    Computes host representation environment left .integer x →
+    Computes host representation environment right .integer y →
+    Writes .integerSubtract [left, right] expression →
+    Computes host representation environment expression .integer
+      ((Primitive.denote.{0} .integerSubtract).down x y)
+  | .integerMultiply => ∀ environment left right x y expression,
+    Computes host representation environment left .integer x →
+    Computes host representation environment right .integer y →
+    Writes .integerMultiply [left, right] expression →
+    Computes host representation environment expression .integer
+      ((Primitive.denote.{0} .integerMultiply).down x y)
+  | .integerFloorDivide => ∀ environment left right x y expression,
+    Computes host representation environment left .integer x →
+    Computes host representation environment right .integer y →
+    Writes .integerFloorDivide [left, right] expression →
+    Computes host representation environment expression .integer
+      ((Primitive.denote.{0} .integerFloorDivide).down x y)
+  | .integerShiftLeft => ∀ environment integer count x n expression,
+    Computes host representation environment integer .integer x →
+    Computes host representation environment count .natural n →
+    Writes .integerShiftLeft [integer, count] expression →
+    Computes host representation environment expression .integer
+      ((Primitive.denote.{0} .integerShiftLeft).down x n)
+  | .integerLessThan => ∀ environment left right x y expression,
+    Computes host representation environment left .integer x →
+    Computes host representation environment right .integer y →
+    Writes .integerLessThan [left, right] expression →
+    Computes host representation environment expression .boolean
+      (@decide ((Primitive.denote.{0} .integerLessThan).down x y) (Int.decLt x y))
+  | .integerLessEqual => ∀ environment left right x y expression,
+    Computes host representation environment left .integer x →
+    Computes host representation environment right .integer y →
+    Writes .integerLessEqual [left, right] expression →
+    Computes host representation environment expression .boolean
+      (@decide ((Primitive.denote.{0} .integerLessEqual).down x y) (Int.decLe x y))
+  | .integerEquals => ∀ environment left right x y expression,
+    Computes host representation environment left .integer x →
+    Computes host representation environment right .integer y →
+    Writes .integerEquals [left, right] expression →
+    Computes host representation environment expression .boolean
+      (@decide ((Primitive.denote.{0} .integerEquals).down x y) (Int.decEq x y))
   | .arrayLength => ∀ item environment list xs expression,
     Computes host representation environment list (.array item) xs →
     Writes .arrayLength [list] expression →

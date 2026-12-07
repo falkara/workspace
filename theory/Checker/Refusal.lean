@@ -76,6 +76,8 @@ inductive DesignRefusal where
   /-- A parameter of a box is a text of Lean, which the checker, holding no elaborator, cannot
   read. -/
   | elaborationUnavailable (box parameter : String)
+  /-- The kernel of Lean computes a property of the value of a box of a library to be false. -/
+  | falseProperty (box statement : String)
   deriving Repr, BEq
 
 /-- Gives the name of the way that a refusal of a design refuses, the name of its constructor. -/
@@ -98,13 +100,14 @@ def DesignRefusal.kind : DesignRefusal → String
   | .noInput => "noInput"
   | .noOutput => "noOutput"
   | .elaborationUnavailable .. => "elaborationUnavailable"
+  | .falseProperty .. => "falseProperty"
 
 /-- The names of every way that a design is refused, in the order of the constructors. -/
 def DesignRefusal.kinds : List String :=
   ["designJson", "unknownPrimitive", "unknownPort", "missingInput", "missingParameter",
     "cyclicDesign", "parameterSyntax", "parameterType", "wireMismatch", "undeterminedType",
     "kernelRefusal", "untranslatable", "designConstructor", "loopWithoutDelay", "notAPair",
-    "noInput", "noOutput", "elaborationUnavailable"]
+    "noInput", "noOutput", "elaborationUnavailable", "falseProperty"]
 
 /-- The list of the kinds names the kind of every refusal of a design. -/
 theorem DesignRefusal.kind_mem_kinds (refusal : DesignRefusal) :
@@ -117,7 +120,7 @@ def DesignRefusal.box? : DesignRefusal → Option String
   | .unknownPrimitive box _ | .unknownPort box _ | .missingInput box _ | .missingParameter box _
   | .parameterSyntax box .. | .parameterType box .. | .wireMismatch box .. | .undeterminedType box _
   | .kernelRefusal box _ | .untranslatable box _ | .designConstructor box _ | .notAPair box ..
-  | .elaborationUnavailable box _ => some box
+  | .elaborationUnavailable box _ | .falseProperty box _ => some box
 
 /-- Gives the port that a refusal of a design names, the input port where it names a wire into it,
 where it names one. -/
@@ -163,5 +166,7 @@ def DesignRefusal.render : DesignRefusal → String
   | .noOutput => "The diagram has no output, so it gives no machine of its signals."
   | .elaborationUnavailable box parameter => s!"The parameter `{parameter}` of `{box}` is a text \
       of Lean, which only the program `design` elaborates; the checker takes a value."
+  | .falseProperty box statement => s!"The kernel of Lean computes the property of `{box}` that it \
+      {statement} to be false."
 
 end Translator

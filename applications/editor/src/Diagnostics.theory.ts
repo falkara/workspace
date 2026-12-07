@@ -23,6 +23,7 @@ export const refusalKinds = [
   'noInput',
   'noOutput',
   'elaborationUnavailable',
+  'falseProperty',
 ] as const;
 
 /** A refusal of a design: the way that Lean refuses it, the box, the port, and the parameter that it names where it names them, and its message. */

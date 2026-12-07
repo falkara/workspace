@@ -35,12 +35,12 @@ def Documentation.print (documentation : Documentation) : String :=
     {String.join (documentation.addresses.map (s!" * @see {·}\n"))} */\n"
 
 /-- Gives the text of a symbol: the name of its member after the namespace of its module, and the
-name of a declaration of the file alone. -/
+name of a declaration of the file or of a global value alone. -/
 def Symbol.print : Symbol → String
   | .effect qualifier member => s!"{qualifier}.{member}"
   | .theory qualifier _ member => s!"{qualifier}.{member}"
   | .package qualifier _ member => s!"{qualifier}.{member}"
-  | .declared member => member
+  | .declared member | .global member => member
 
 /-- Gives the text of a literal, a string with every backslash, quote, and line break escaped, and a
 string of lines with every backslash, backtick, and opening of a substitution escaped. -/
@@ -60,6 +60,13 @@ def BinaryOperator.print : BinaryOperator → String
   | .lessEqual => "<="
   | .strictEquals => "==="
   | .strictNotEquals => "!=="
+  | .lessThan => "<"
+  | .add => "+"
+  | .subtract => "-"
+  | .multiply => "*"
+  | .divide => "/"
+  | .remainder => "%"
+  | .shiftLeft => "<<"
 
 /-- Gives the precedence of an operator of two operands, as the table of the operators of
 JavaScript ranks it, where an operator of a greater precedence binds tighter.
@@ -70,13 +77,17 @@ def BinaryOperator.precedence : BinaryOperator → Nat
   | .or => 3
   | .and => 4
   | .strictEquals | .strictNotEquals => 8
-  | .lessEqual => 9
+  | .lessEqual | .lessThan => 9
+  | .shiftLeft => 10
+  | .add | .subtract => 11
+  | .multiply | .divide | .remainder => 12
 
 /-- Gives the text of a type that a keyword names. -/
 def Keyword.print : Keyword → String
   | .string => "string"
   | .boolean => "boolean"
   | .number => "number"
+  | .bigint => "bigint"
   | .void => "void"
   | .never => "never"
   | .unknown => "unknown"

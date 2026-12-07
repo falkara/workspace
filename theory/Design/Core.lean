@@ -46,7 +46,25 @@ structure Design.Check where
   values : List Value
   deriving Repr, BEq
 
-/-- A design in the core: the bindings of its boxes and the checks of its streams. -/
+/-- A property of the value of a box of a library in the core: the boolean term that the kernel of
+Lean computes to be true, which names every value that a module of the library exports by the name
+of its export. -/
+structure Design.Property where
+  /-- The id of the box in the design. -/
+  box : String
+  /-- The name of the export of the box. -/
+  name : String
+  /-- What the property states of the value. -/
+  statement : String
+  /-- The boolean term that the property holds of. -/
+  holds : Term
+  /-- The values that the term names, each by the path of the module that exports it and the name
+  of its export, in the order that the term first names them. -/
+  exports : List (String × String)
+  deriving Repr, BEq
+
+/-- A design in the core: the bindings of its boxes, the checks of its streams, and the properties
+of the values of a library. -/
 structure Design where
   /-- The name of the design. -/
   name : String
@@ -54,6 +72,9 @@ structure Design where
   bindings : List Design.Binding
   /-- The checks of the boxes whose terms are streams, in the order of their bindings. -/
   checks : List Design.Check
+  /-- The properties of the values of a library, in the order of its boxes, none for another
+  design. -/
+  properties : List Design.Property := []
   deriving Repr, BEq
 
 end Translator.Core

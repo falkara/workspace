@@ -89,6 +89,13 @@ the operators of TypeScript, as an Effect user writes them, and so is the capita
 which {lit}`toUpperCase` gives a letter from {lit}`a` to {lit}`z` alone, as Lean gives every other
 character as it is, where {lit}`toUpperCase` would give the capital of {lit}`ß`, {lit}`SS`, and of
 many other letters.
+
+An integer is a bigint, and its arithmetic and its order are the operators of TypeScript on
+bigints, as the module {lit}`BigInt` of Effect, which a file imports by that name, would hide the
+global {lit}`BigInt` that gives the integer of a natural number, a number. The quotient rounded
+toward negative infinity corrects the quotient of TypeScript, which truncates toward 0, by 1 where
+a remainder is left and the operands differ in sign, and is 0 where the divisor is 0, as Lean
+divides.
 -/
 
 public section
@@ -100,6 +107,9 @@ def rule : Core.Primitive → Target.Rule
   | .rationalLiteral =>
     .implemented (.call (.symbol (.effect "Rational" "fromBigInt")) [.argument 0])
       (.assumption "`Rational.fromBigInt(n)` is the rational number `n`")
+  | .rationalFraction =>
+    .implemented (.call (.symbol (.effect "Rational" "makeUnsafe")) [.argument 0, .argument 1])
+      (.assumption "`Rational.makeUnsafe(n, d)` is the rational number `n / d` for a positive `d`")
   | .rationalNegate =>
     .implemented (.call (.symbol (.effect "Rational" "negate")) [.argument 0])
       (.assumption "`Rational.negate(x)` is `-x`")
@@ -417,6 +427,50 @@ def rule : Core.Primitive → Target.Rule
   | .characterNotEquals =>
     .implemented (.binary .strictNotEquals (.argument 0) (.argument 1))
       (.assumption "`a !== b` holds where the characters `a` and `b` differ")
+  | .integerLiteral =>
+    .implemented (.argument 0) (.assumption "`nn` is the integer `n`")
+  | .integerOfNatural =>
+    .implemented (.call (.symbol (.global "BigInt")) [.argument 0])
+      (.assumption "`BigInt(n)` is the integer of the natural number `n`, which a number holds \
+        exactly")
+  | .integerNegate =>
+    .implemented (.binary .subtract (.literal (.bigInt 0)) (.argument 0))
+      (.assumption "`0n - a` is `-a`")
+  | .integerAdd =>
+    .implemented (.binary .add (.argument 0) (.argument 1)) (.assumption "`a + b` is `a + b`")
+  | .integerSubtract =>
+    .implemented (.binary .subtract (.argument 0) (.argument 1))
+      (.assumption "`a - b` is `a - b`")
+  | .integerMultiply =>
+    .implemented (.binary .multiply (.argument 0) (.argument 1))
+      (.assumption "`a * b` is `a * b`")
+  | .integerFloorDivide =>
+    .implemented
+      (.conditional (.binary .strictEquals (.argument 1) (.literal (.bigInt 0)))
+        (.literal (.bigInt 0))
+        (.binary .subtract (.binary .divide (.argument 0) (.argument 1))
+          (.conditional
+            (.binary .and
+              (.binary .strictNotEquals (.binary .remainder (.argument 0) (.argument 1))
+                (.literal (.bigInt 0)))
+              (.binary .strictNotEquals (.binary .lessThan (.argument 0) (.literal (.bigInt 0)))
+                (.binary .lessThan (.argument 1) (.literal (.bigInt 0)))))
+            (.literal (.bigInt 1)) (.literal (.bigInt 0)))))
+      (.assumption "`b === 0n ? 0n : a / b - (a % b !== 0n && (a < 0n) !== (b < 0n) ? 1n : 0n)` \
+        is the quotient of `a` and `b` rounded toward negative infinity, and `0` where `b` is `0`")
+  | .integerShiftLeft =>
+    .implemented
+      (.binary .shiftLeft (.argument 0) (.call (.symbol (.global "BigInt")) [.argument 1]))
+      (.assumption "`a << BigInt(n)` is `a` times 2 to the power of `n`")
+  | .integerLessThan =>
+    .implemented (.binary .lessThan (.argument 0) (.argument 1))
+      (.assumption "`a < b` holds where `a` is less than `b`")
+  | .integerLessEqual =>
+    .implemented (.binary .lessEqual (.argument 0) (.argument 1))
+      (.assumption "`a <= b` holds where `a` is at most `b`")
+  | .integerEquals =>
+    .implemented (.binary .strictEquals (.argument 0) (.argument 1))
+      (.assumption "`a === b` holds where the integers `a` and `b` are equal")
 where
   /-- The page of {lit}`Stream.paginate` that a step of a resumption takes: the {lit}`Take` of its
   output, or of the exit of its result, and its next state where it goes on. -/

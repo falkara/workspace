@@ -11,7 +11,10 @@ public import Falkara.Presentation.Colorimetry.Illuminant
 public import Falkara.Presentation.Colorimetry.Observer
 public import Falkara.Presentation.Colorimetry.Tristimulus
 public import Falkara.Presentation.Colorimetry.Wavelength
+public import Falkara.Presentation.Layout
+public import Falkara.Presentation.Length
 public import Falkara.Presentation.Rational
+public import Falkara.Presentation.Viewport
 public import Falkara.Simulation.Coalgebra
 public import Falkara.Simulation.Coalgebra.DeterministicAutomaton
 public import Falkara.Simulation.Coalgebra.MealyMachine

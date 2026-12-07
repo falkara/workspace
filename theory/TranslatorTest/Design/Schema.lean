@@ -11,10 +11,11 @@ meta import TypeScript.Print
 
 The module defines the checks of the forms of JSON that the editor and Lean exchange against the
 reading of a design, the diagnostics that Lean writes, and the reading and the writing of a value.
-Every sample design file of the editor in {lit}`applications/editor/designs` takes the form of a
-design file and reads, the samples hold an object of every definition of the form, and every field
-of every object of a sample, left out of it, makes the reading refuse where the form requires the
-field and read where the form takes it as optional. Diagnostics with a refusal that names a box and
+Every sample design file of the editor in {lit}`applications/editor/designs`, the library of
+{lit}`libraries/presentation`, and the sample library {lit}`Length` take the form of a design file and read, the samples hold an object
+of every definition of the form, and every field of every object of a sample, left out of it,
+makes the reading refuse where the form requires the field and read where the form takes it as
+optional. Diagnostics with a refusal that names a box and
 a port, a box and a parameter, a box alone, or none, a type, a term, and a run whose term, state,
 and selections take every case of their unions take the form of the diagnostics, as do diagnostics
 without a run, and every object that they hold has the fields of the form alone. A rational number,
@@ -111,6 +112,17 @@ open Translator Translator.Schema
             | .ok value => (objectsOf form fuel field.shape value).map fun (path, rest) ↦
               (.inl field.name :: path, rest)
             | .error _ => []
+        -- An object of a union holds every field of its case, each required.
+        | some (.union _ _ cases) =>
+          let tag := (json.getObjVal? "_tag" >>= Lean.Json.getStr?).toOption
+          match cases.find? fun case ↦ some case.tag == tag with
+          | some case =>
+            let held : List ObjectField := case.fields.map ({ toField := · })
+            ([], name, held) :: held.flatMap fun field ↦ match json.getObjVal? field.name with
+              | .ok value => (objectsOf form fuel field.shape value).map fun (path, rest) ↦
+                (.inl field.name :: path, rest)
+              | .error _ => []
+          | none => []
         | _ => []
       | _, _ => []
   -- A value of JSON without a field of the object at a path.
@@ -131,7 +143,10 @@ open Translator Translator.Schema
       include_str "../../../applications/editor/designs/wireMismatch.design.json"),
     ("Accumulator.wiring",
       include_str "../../../applications/editor/designs/Accumulator.wiring.json"),
-    ("Twice.wiring", include_str "../../../applications/editor/designs/Twice.wiring.json")]
+    ("Twice.wiring", include_str "../../../applications/editor/designs/Twice.wiring.json"),
+    ("Presentation.library",
+      include_str "../../../libraries/presentation/Presentation.library.json"),
+    ("Length.library", include_str "Length.library.json")]
   let parsed := samples.filterMap fun (name, text) ↦
     (Lean.Json.parse text).toOption.map (name, text, ·)
   -- Diagnostics with a refusal that names a box and a port, a box and a parameter, a box alone, and

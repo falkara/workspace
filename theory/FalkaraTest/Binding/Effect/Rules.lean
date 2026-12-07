@@ -30,6 +30,7 @@ open Translator
 
 /--
 info: rationalLiteral: Rational.fromBigInt(a) (assumption)
+rationalFraction: Rational.makeUnsafe(a, b) (assumption)
 rationalNegate: Rational.negate(a) (assumption)
 rationalAdd: Rational.sum(a, b) (assumption)
 rationalSubtract: Rational.subtract(a, b) (assumption)
@@ -101,6 +102,17 @@ arrayMap: Array.map(b, a) (assumption)
 characterToUpper: 'a' <= a && a <= 'z' ? a.toUpperCase() : a (assumption)
 characterEquals: a === b (assumption)
 characterNotEquals: a !== b (assumption)
+integerLiteral: a (assumption)
+integerOfNatural: BigInt(a) (assumption)
+integerNegate: 0n - a (assumption)
+integerAdd: a + b (assumption)
+integerSubtract: a - b (assumption)
+integerMultiply: a * b (assumption)
+integerFloorDivide: b === 0n ? 0n : a / b - (a % b !== 0n && a < 0n !== b < 0n ? 1n : 0n) (assumption)
+integerShiftLeft: a << BigInt(b) (assumption)
+integerLessThan: a < b (assumption)
+integerLessEqual: a <= b (assumption)
+integerEquals: a === b (assumption)
 -/
 #guard_msgs in
 #eval IO.print (String.join (Translator.Core.Primitive.all.map fun primitive ↦

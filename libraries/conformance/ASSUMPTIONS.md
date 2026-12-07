@@ -31,6 +31,13 @@ An assumption states what an expression of Effect gives, and the audit of the ru
 - Assumes: `Rational.fromBigInt(n)` is the rational number `n`
 - Vectors: `Falkara.Translation.Vectors.rationalLiteral`
 
+### `rationalFraction`
+
+- Read from:
+- Written as: `Rational.makeUnsafe($0, $1)`
+- Assumes: `Rational.makeUnsafe(n, d)` is the rational number `n / d` for a positive `d`
+- Vectors: `Falkara.Translation.Vectors.rationalFraction`
+
 ### `rationalNegate`
 
 - Read from: `Neg.neg` at `Rat`
@@ -471,6 +478,83 @@ An assumption states what an expression of Effect gives, and the audit of the ru
 - Written as: `$0 !== $1`
 - Assumes: `a !== b` holds where the characters `a` and `b` differ
 - Vectors: `Falkara.Translation.Vectors.characterNotEquals`
+
+### `integerLiteral`
+
+- Read from: `OfNat.ofNat` at `Int`
+- Written as: `$0`
+- Assumes: `nn` is the integer `n`
+- Vectors: `Falkara.Translation.Vectors.integerLiteral`
+
+### `integerOfNatural`
+
+- Read from: `Nat.cast` at `Int`
+- Written as: `BigInt($0)`
+- Assumes: `BigInt(n)` is the integer of the natural number `n`, which a number holds exactly
+- Vectors: `Falkara.Translation.Vectors.integerOfNatural`
+
+### `integerNegate`
+
+- Read from: `Neg.neg` at `Int`
+- Written as: `0n - $0`
+- Assumes: `0n - a` is `-a`
+- Vectors: `Falkara.Translation.Vectors.integerNegate`
+
+### `integerAdd`
+
+- Read from: `HAdd.hAdd` at `Int`
+- Written as: `$0 + $1`
+- Assumes: `a + b` is `a + b`
+- Vectors: `Falkara.Translation.Vectors.integerAdd`
+
+### `integerSubtract`
+
+- Read from: `HSub.hSub` at `Int`
+- Written as: `$0 - $1`
+- Assumes: `a - b` is `a - b`
+- Vectors: `Falkara.Translation.Vectors.integerSubtract`
+
+### `integerMultiply`
+
+- Read from: `HMul.hMul` at `Int`
+- Written as: `$0 * $1`
+- Assumes: `a * b` is `a * b`
+- Vectors: `Falkara.Translation.Vectors.integerMultiply`
+
+### `integerFloorDivide`
+
+- Read from: `Int.fdiv`
+- Written as: `$1 === 0n ? 0n : $0 / $1 - ($0 % $1 !== 0n && $0 < 0n !== $1 < 0n ? 1n : 0n)`
+- Assumes: `b === 0n ? 0n : a / b - (a % b !== 0n && (a < 0n) !== (b < 0n) ? 1n : 0n)` is the quotient of `a` and `b` rounded toward negative infinity, and `0` where `b` is `0`
+- Vectors: `Falkara.Translation.Vectors.integerFloorDivide`
+
+### `integerShiftLeft`
+
+- Read from: `HShiftLeft.hShiftLeft` at `Int`
+- Written as: `$0 << BigInt($1)`
+- Assumes: `a << BigInt(n)` is `a` times 2 to the power of `n`
+- Vectors: `Falkara.Translation.Vectors.integerShiftLeft`
+
+### `integerLessThan`
+
+- Read from: `LT.lt` at `Int`
+- Written as: `$0 < $1`
+- Assumes: `a < b` holds where `a` is less than `b`
+- Vectors: `Falkara.Translation.Vectors.integerLessThan`
+
+### `integerLessEqual`
+
+- Read from: `LE.le` at `Int`
+- Written as: `$0 <= $1`
+- Assumes: `a <= b` holds where `a` is at most `b`
+- Vectors: `Falkara.Translation.Vectors.integerLessEqual`
+
+### `integerEquals`
+
+- Read from: `Eq` at `Int`
+- Written as: `$0 === $1`
+- Assumes: `a === b` holds where the integers `a` and `b` are equal
+- Vectors: `Falkara.Translation.Vectors.integerEquals`
 
 ## Structural rules
 

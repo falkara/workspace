@@ -5,6 +5,7 @@ Authors: Filip Falcon
 -/
 module
 
+public import Checker.Design.Read
 public import Design.Core
 public import Translator.Refusal
 public import TypeScript.Syntax
@@ -27,6 +28,11 @@ and every module of Effect by name. The test of {lit}`@effect/vitest` checks eve
 a stream against the values that the kernel of Lean computes for the first elements of the term, as
 a vector checks a rule, and imports the program as the namespace {lit}`Design`.
 
+The module defines as well the modules of Effect that a library of the core takes, one for every
+module that the boxes of the library export their values from, such as {lit}`src/Length.ts`, each
+of which exports the expression of the term of every box of its module by the name and with the
+comment of its export.
+
 ## Implementation Notes
 
 The test checks that the program computes what the kernel of Lean computes for the terms of the
@@ -39,18 +45,23 @@ public section
 
 namespace Translator.Effect
 
+/-- Tells whether a name is one that a program binds a term to, a name that opens with a letter,
+{lit}`_`, or {lit}`$`, goes on with letters, digits, {lit}`_`, and {lit}`$`, and is no reserved word
+of JavaScript. -/
+def isBindingName (name : String) : Bool :=
+  match name.toList with
+  | first :: rest =>
+    (first.isAlpha || first == '_' || first == '$') &&
+      rest.all (fun character ↦ character.isAlphanum || character == '_' || character == '$') &&
+      !TypeScript.reservedWords.contains name
+  | [] => false
+
 /-- Gives the name of TypeScript that the term of a box binds to, the words of its id between
 hyphens in camel case, such as {lit}`box1` for {lit}`box-1`, where the words give a name that is no
 reserved word of JavaScript. -/
 def bindingNameOf? (id : String) : Option String :=
   let name := TypeScript.camelCaseOf ((id.splitOn "-").filter (!·.isEmpty))
-  match name.toList with
-  | first :: rest =>
-    if (first.isAlpha || first == '_' || first == '$') &&
-        rest.all (fun character ↦ character.isAlphanum || character == '_' || character == '$') &&
-        !TypeScript.reservedWords.contains name then some name
-    else none
-  | [] => none
+  if isBindingName name then some name else none
 
 /-- Gives the name of the package of a theory by the directory of the theory, which the program of
 a design imports it by, such as {lit}`@falkara/simulation` for {lit}`Simulation`. -/
@@ -88,6 +99,72 @@ def designModuleOf (theory : Lean.Name) (package header : String) (design : Core
     if effect.isEmpty then [] else
       [.named false (effect.map fun (module, usage) ↦ ⟨usage == .type, module⟩) "effect"]
   return { header, imports := [imports], statements }
+
+/-- Gives the module of TypeScript of every module of a library, by the path of the module from the
+source of the library, such as {lit}`Length`, in the order that the boxes first name the modules,
+given the namespace of the library, the header of the files, and the boxes of the library, or
+refuses where the term of a box has no expression. Every module exports the expression of the term
+of every box that names it, after the boxes wired into it, by the name and with the comment of its
+export, and imports every module of Effect that the expressions name by name. -/
+def libraryModulesOf (theory : Lean.Name) (header : String) (boxes : List Design.Box)
+    (design : Core.Design) : Except Refusal (List (String × TypeScript.Module)) := do
+  let exports := design.bindings.filterMap fun binding ↦
+    ((boxes.find? (·.id == binding.box)).bind (·.exported)).map (binding, ·)
+  let modules := (boxes.filterMap fun box ↦ box.exported.map (·.module)).eraseDups
+  modules.mapM fun module ↦ do
+    let statements ← (exports.filter (·.2.module == module)).mapM fun (binding, exported) ↦ do
+      return TypeScript.Statement.constant
+        (some { text := exported.documentation, addresses := exported.see })
+        true exported.name none (← bindingExpressionOf theory binding)
+    let effect := TypeScript.effectImportsOf (statements.flatMap TypeScript.Statement.symbols)
+    let imports : List TypeScript.Import := if effect.isEmpty then [] else
+      [.named false (effect.map fun (module, usage) ↦ ⟨usage == .type, module⟩) "effect"]
+    return (module, { header, imports := [imports], statements })
+
+/-- Gives the test of {lit}`@effect/vitest` of every module of a library whose values state
+properties, by the path of the module from the source of the library, such as {lit}`Length`, in
+the order that the boxes first name the modules, given the namespace of the library, the header of
+the files, and the boxes of the library, or refuses where the term of a property has no
+expression. The test describes every value of its module that states properties by the name of its
+export, checks that the term of every property is true, and imports every value that the terms
+name by name from its module, such as {lit}`import { inch } from '#src/Length';`. -/
+def libraryTestModulesOf (theory : Lean.Name) (header : String) (boxes : List Design.Box)
+    (design : Core.Design) : Except Refusal (List (String × TypeScript.Module)) := do
+  let moduleOf := fun (box : String) ↦
+    ((boxes.find? (·.id == box)).bind (·.exported)).map (·.module)
+  let modules := (boxes.filterMap fun box ↦ box.exported.map (·.module)).eraseDups.filter
+    fun module ↦ design.properties.any (moduleOf ·.box == some module)
+  modules.mapM fun module ↦ do
+    let properties := design.properties.filter (moduleOf ·.box == some module)
+    -- The values in the order of the file, as a test names no value that another follows from.
+    let described := boxes.filterMap fun box ↦
+      (properties.find? (·.box == box.id)).map fun property ↦ (box.id, property.name)
+    let statements ← described.mapM fun (box, name) ↦ do
+      let tests ← (properties.filter (·.box == box)).mapM fun property ↦ do
+        let holds ← lowerTerm { theory, readers := [] } property.holds
+        return TypeScript.Statement.expression none
+          (.call (.identifier "it")
+            [.literal (.string property.statement),
+              .arrow [] [] .inline none (.block
+                [.expression none (.call (.member (.call (.identifier "expect") [holds]) "toBe")
+                  [.literal (.boolean true)])])])
+      return TypeScript.Statement.expression none
+        (.call (.identifier "describe")
+          [.literal (.string name), .arrow [] [] .inline none (.block tests)])
+    let effect := TypeScript.effectImportsOf (statements.flatMap (·.symbols))
+    let exports := (properties.flatMap (·.exports)).eraseDups
+    let imported := (exports.map (·.1)).eraseDups.mergeSort fun first second ↦
+      decide (first ≤ second)
+    return (module, {
+      header
+      imports := [
+        .named false [⟨false, "describe"⟩, ⟨false, "expect"⟩, ⟨false, "it"⟩] "@effect/vitest" ::
+          if effect.isEmpty then [] else
+            [.named false (effect.map fun (module, usage) ↦ ⟨usage == .type, module⟩) "effect"],
+        imported.map fun source ↦
+          .named false (((exports.filter (·.1 == source)).map (·.2)).mergeSort
+            (fun first second ↦ decide (first ≤ second)) |>.map (⟨false, ·⟩)) s!"#src/{source}"]
+      statements })
 
 /-- Gives the test of a design, given the header of the file and the path of the program of the
 design, such as {lit}`./Twice.design`, which checks the first elements of every box whose term is a

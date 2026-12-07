@@ -1,3 +1,4 @@
+// Written by the design program from the design `Presentation`, so every change by hand is lost when the design program runs.
 import { defineConfig } from 'vite-plus';
 
 export default defineConfig({

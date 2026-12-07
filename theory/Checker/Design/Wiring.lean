@@ -228,23 +228,62 @@ grammar. -/
 def Grammar.imageName (field : String) : Lean.Name :=
   .str `Checker.Image field
 
-/-- Gives the term of Lean of a value with its type, a rational number as the numeral of a natural
-number or the fraction of two, in lowest terms, negated where it is negative, and a boolean as one
-of the two values of the booleans, or refuses with the
-reason where a denominator is zero or the values of a stream take two types. -/
-def Grammar.valueOf (grammar : Grammar) : Value → Except String (Lean.Expr × Lean.Expr)
+/-- The constants of the values that a box takes alone, each a closed term of Lean: the rational
+numbers, the numeral, the negation and the fraction of natural numbers, and the booleans and their
+two values. -/
+structure Literals where
+  /-- The type of the rational numbers. -/
+  rational : Lean.Expr
+  /-- The rational number of a natural number, as a function of the natural number. -/
+  natural : Lean.Expr
+  /-- The negation of a rational number, as a function of the number. -/
+  negate : Lean.Expr
+  /-- The fraction of two natural numbers, as a function of the numerator and the denominator. -/
+  fraction : Lean.Expr
+  /-- The type of the booleans. -/
+  boolean : Lean.Expr
+  /-- The boolean that holds. -/
+  booleanTrue : Lean.Expr
+  /-- The boolean that does not hold. -/
+  booleanFalse : Lean.Expr
+  deriving Repr, BEq
+
+/-- Gives the constants of the values that a box takes alone that the grammar holds. -/
+def Grammar.literals (grammar : Grammar) : Literals where
+  rational := grammar.rational
+  natural := grammar.natural
+  negate := grammar.negate
+  fraction := grammar.fraction
+  boolean := grammar.boolean
+  booleanTrue := grammar.booleanTrue
+  booleanFalse := grammar.booleanFalse
+
+/-- Gives the term of Lean of a value that a box takes alone with its type, a rational number as the
+numeral of a natural number or the fraction of two, in lowest terms, negated where it is negative,
+and a boolean as one of the two values of the booleans, or refuses with the reason where a
+denominator is zero or the value is neither. -/
+def Literals.valueOf (literals : Literals) : Value → Except String (Lean.Expr × Lean.Expr)
   | .rational numerator denominator =>
     if denominator == 0 then throw "a rational number takes a positive denominator" else
     let divisor := numerator.natAbs.gcd denominator
     let magnitude := if denominator / divisor == 1 then
-        Lean.mkApp grammar.natural (Lean.mkRawNatLit (numerator.natAbs / divisor))
-      else Lean.mkApp2 grammar.fraction (Lean.mkRawNatLit (numerator.natAbs / divisor))
+        Lean.mkApp literals.natural (Lean.mkRawNatLit (numerator.natAbs / divisor))
+      else Lean.mkApp2 literals.fraction (Lean.mkRawNatLit (numerator.natAbs / divisor))
         (Lean.mkRawNatLit (denominator / divisor))
-    let signed := if numerator < 0 then Lean.mkApp grammar.negate magnitude.headBeta
+    let signed := if numerator < 0 then Lean.mkApp literals.negate magnitude.headBeta
       else magnitude
-    pure (signed.headBeta, grammar.rational)
+    pure (signed.headBeta, literals.rational)
   | .boolean value =>
-    pure (if value then grammar.booleanTrue else grammar.booleanFalse, grammar.boolean)
+    pure (if value then literals.booleanTrue else literals.booleanFalse, literals.boolean)
+  | .pair .. | .stream .. => throw "the value is neither a rational number nor a boolean"
+
+/-- Gives the term of Lean of a value with its type, a rational number and a boolean as
+{name}`Literals.valueOf` gives them, a pair as the pair of its components, and a stream as the
+stream that opens with its values and goes on with its last value forever, or refuses with the
+reason where a denominator is zero or the values of a stream take two types. -/
+def Grammar.valueOf (grammar : Grammar) : Value → Except String (Lean.Expr × Lean.Expr)
+  | .rational numerator denominator => grammar.literals.valueOf (.rational numerator denominator)
+  | .boolean value => grammar.literals.valueOf (.boolean value)
   | .pair first second => do
     let (firstValue, firstType) ← grammar.valueOf first
     let (secondValue, secondType) ← grammar.valueOf second

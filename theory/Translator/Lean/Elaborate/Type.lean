@@ -94,6 +94,7 @@ def Tree.toType (context : Elaborate.Context) : Tree → Except Refusal Core.Typ
     | some .unit, [] => pure .unit
     | some .character, [] => pure .character
     | some .natural, [] => pure .natural
+    | some .integer, [] => pure .integer
     | some .option, [element] => return .option (← element.toType context)
     | some .array, [element] => return .array (← element.toType context)
     | some .stream, [element] => return .stream (← element.toType context)

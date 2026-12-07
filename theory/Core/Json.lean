@@ -12,12 +12,14 @@ public import Lean.Data.Json.FromToJson.Basic
 # Json
 
 The module defines the JSON of the terms of the core, the form in which the image of the checker
-holds the term of every operation of the palette that the reading of the theory gives.
+holds the term of every operation of the palette that the reading of the theory gives and the
+reference to the combinator of every field of the grammar.
 
 ## Implementation Notes
 
-The instances are derived by Lean, as the JSON is read back only by the checker, which is built
-from the same declarations, so no form of it is stated for a reader of another language.
+The instances for the terms of the core are derived by Lean, as the JSON is read back only by the
+checker, which is built from the same declarations, so no form of it is stated for a reader of
+another language.
 -/
 
 public section
@@ -31,6 +33,7 @@ instance characterToJson : Lean.ToJson Char where
 /-- Reads a character from the string of the character alone. -/
 instance characterFromJson : Lean.FromJson Char where
   fromJson? json := do
+    -- The string that the JSON holds.
     let text ← json.getStr?
     match text.toList with
     | [character] => pure character

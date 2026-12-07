@@ -52,7 +52,7 @@ mutual
 /-- Gives the polarities at which a type parameter occurs in a type, {name}`true` for a positive
 occurrence and {name}`false` for a negative one, given the polarity of the type. -/
 def polaritiesOf (parameter : String) (positive : Bool) : Core.TypeTerm → List Bool
-  | .rational | .string | .boolean | .unit | .character | .natural | .target => []
+  | .rational | .string | .boolean | .unit | .character | .natural | .integer | .target => []
   | .parameter name => if name == parameter then [positive] else []
   | .option element | .array element | .stream element | .sequence element =>
     polaritiesOf parameter positive element
@@ -130,7 +130,8 @@ mutual
 
 /-- Tells whether a type names a type parameter. -/
 def TypeTerm.mentions (name : String) : Core.TypeTerm → Bool
-  | .rational | .string | .boolean | .unit | .character | .natural | .target => false
+  | .rational | .string | .boolean | .unit | .character | .natural | .integer | .target =>
+    false
   | .parameter parameter => parameter == name
   | .option element | .array element | .stream element | .sequence element =>
     TypeTerm.mentions name element
@@ -177,6 +178,7 @@ def headOf : Core.TypeTerm → Option String
   | .unit => some "PUnit"
   | .character => some "Char"
   | .natural => some "Nat"
+  | .integer => some "Int"
   | .option _ => some "Option"
   | .array _ => some "Array"
   | .stream _ => some "Stream'"
