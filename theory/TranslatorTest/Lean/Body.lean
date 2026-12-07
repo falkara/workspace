@@ -79,21 +79,23 @@ readonly str: (v: V) => { readonly tone: Tone; readonly next: (key: Key) => V };
 #eval show Lean.MetaM Unit from do
   -- The organ is no module that a file writes, as it plays its tones by the first element of a
   -- stream, so the check lowers the function that transposes it alone.
-  let core ← Translator.coreModuleOf `Geometry `TranslatorTest.Fixture.Organ
+  let core ← Translator.coreModuleOf `TranslatorTest.Fixture.Organ
   let context : Translator.Lean.Elaborate.TermContext := {
     rules := ← Translator.Lean.rulesOf, streams := []
     unavailable := Translator.Target.unavailableOf Translator.Effect.rule }
-  let .ok body ← Translator.Lean.bodyOf context `Geometry ``Geometry.Organ.transpose
+  let .ok body ← Translator.Lean.bodyOf context ``Geometry.Organ.transpose
     | Lean.throwError "The organ that transposes an organ has no body."
   let declarations := core.declarations.filter fun
-    | .function reference .. => reference.declaration == ``Geometry.Organ.transpose
+    | .function name .. => name == ``Geometry.Organ.transpose
     | .bundle .. => true
     | _ => false
   match Translator.Effect.lowerModule
-      { theory := `TranslatorTest, mainModule := core.module, channels := false }
+      {
+        theory := `TranslatorTest, mainModule := core.module
+        namingOf := ← Translator.namingOf `Geometry, channels := false }
       { core with declarations := declarations.map fun
-          | .function reference documentation typeParameters bundled monad signature _ =>
-            .function reference documentation typeParameters bundled monad signature (some body)
+          | .function name documentation typeParameters bundled monad signature _ =>
+            .function name documentation typeParameters bundled monad signature (some body)
           | declaration => declaration } with
   | .ok statements => IO.print (Translator.TypeScript.Statement.printBlock statements)
   | .error refusal => Lean.throwError refusal.render

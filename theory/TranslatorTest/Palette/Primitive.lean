@@ -31,6 +31,18 @@ stand apart from the reading of the theory.
 
 open Translator
 
+/-- Gives the naming of Effect of a declaration of the checks: the walker takes the name of its
+module, {lit}`Geometry.Walker`, the functions of the walker take their last word in that module,
+the identity functor takes its last word in the module {lit}`Geometry`, and every other declaration
+takes its name in no module. -/
+meta def geometryNamingOf : Lean.Name → Effect.Naming
+  | `Geometry.Walker =>
+    { module := `Geometry.Walker, words := ["Walker"], takesModuleName := true }
+  | `Geometry.Walker.retrace => { module := `Geometry.Walker, words := ["retrace"] }
+  | `Geometry.Walker.drift => { module := `Geometry.Walker, words := ["drift"] }
+  | `Geometry.id => { module := `Geometry, words := ["id"] }
+  | declaration => { module := .anonymous, words := [declaration.toString] }
+
 /-- info: ["Map output", "Mealy machine", "Behavior"] -/
 #guard_msgs in
 #eval ["mapOutput", "MealyMachine", "behavior"].map Palette.titleOf
@@ -51,9 +63,7 @@ info: [("Walker.make",
 -/
 #guard_msgs in
 #eval show Lean.MetaM Unit from do
-  let walker : Core.Reference :=
-    { declaration := `Geometry.Walker, module := `Geometry.Walker, words := ["Walker"],
-      takesModuleName := true }
+  let walker : Lean.Name := `Geometry.Walker
   let walkerOf : Core.TypeTerm :=
     .named walker [.type (.parameter "Input"), .type (.parameter "State")] [[false], []]
   let module : Core.Module Core.TypeTerm Core.Argument Core.Schema := {
@@ -63,23 +73,19 @@ info: [("Walker.make",
       .bundle walker ⟨"A walker.", []⟩ ⟨"Creates a walker.", []⟩
         (.own ⟨"Creates a walker from its fields.", []⟩ ⟨"Tells whether a value is a walker.", []⟩)
         [⟨"Input", .type, none⟩, ⟨"State", .type, none⟩,
-          ⟨"Monad", .constructor,
-            some (.constructor (.identity
-              { declaration := `Geometry.id, module := `Geometry, words := ["id"] }))⟩]
+          ⟨"Monad", .constructor, some (.constructor (.identity `Geometry.id))⟩]
         none
         [⟨"structure", ⟨"The step.", []⟩,
           .function [] [.mk "state" (.parameter "State")]
             (.function [] [.mk "input" (.parameter "Input")]
               (.apply (.parameter "Monad") (.parameter "State")))⟩],
-      .function
-        { declaration := `Geometry.Walker.retrace, module := `Geometry.Walker,
-          words := ["retrace"] }
+      .function `Geometry.Walker.retrace
         ⟨"The walker that reverses every input.", []⟩ ["Input"] ["State"] none
         (.function [] [.mk "walker" walkerOf,
           .mk "reverse" (.function [] [.mk "input" (.parameter "Input")] (.parameter "Input"))]
           walkerOf)
         none] }
-  match Palette.primitivesOf `Geometry `Geometry
+  match Palette.primitivesOf `Geometry `Geometry geometryNamingOf
       [(`Geometry.Walker, "abbrev Walker"), (`Geometry.Walker.retrace, "def Walker.retrace")]
       module with
   | .ok primitives => IO.println (repr (primitives.map fun primitive ↦
@@ -91,11 +97,10 @@ info: [("Walker.make",
 /-- error: `Geometry.Walker.drift` has no primitive in the palette, as its type parameter `Trace` occurs in the type of no port and no parameter, so no wire determines it. -/
 #guard_msgs in
 #eval show Lean.MetaM Unit from do
-  if let .error refusal := Palette.primitivesOf `Geometry `Geometry
+  if let .error refusal := Palette.primitivesOf `Geometry `Geometry geometryNamingOf
       [(`Geometry.Walker.drift, "def Walker.drift")]
       { module := `Geometry.Walker, functorClass := none, declarations := [
-        .function
-          { declaration := `Geometry.Walker.drift, module := `Geometry.Walker, words := ["drift"] }
+        .function `Geometry.Walker.drift
           ⟨"The trace of a state.", []⟩ ["State", "Trace"] [] none
           (.function [] [.mk "state" (.parameter "State")] (.parameter "Trace")) none] }
   then Lean.throwError refusal.render
@@ -122,10 +127,9 @@ info: ([some (["input"], ["output"], ["factor"]), some (["input"], ["output"], [
 /-- error: `Geometry.Walker.drift` has no primitive in the palette, as Lean holds no range of its source. -/
 #guard_msgs in
 #eval show Lean.MetaM Unit from do
-  if let .error refusal := Palette.primitivesOf `Geometry `Geometry []
+  if let .error refusal := Palette.primitivesOf `Geometry `Geometry geometryNamingOf []
       { module := `Geometry.Walker, functorClass := none, declarations := [
-        .function
-          { declaration := `Geometry.Walker.drift, module := `Geometry.Walker, words := ["drift"] }
+        .function `Geometry.Walker.drift
           ⟨"The state after a state.", []⟩ ["State"] [] none
           (.function [] [.mk "state" (.parameter "State")] (.parameter "State")) none] }
   then Lean.throwError refusal.render

@@ -79,6 +79,11 @@ structure Image where
 a string. -/
 def Image.packageName : Lean.Name := `Checker.Image.package
 
+/-- The name of the definition of the image that holds the module of the theory that every
+declaration that a term of the core of the image names lies in, as the JSON of the pairs of the
+declarations and their modules. -/
+def Image.modulesName : Lean.Name := `Checker.Image.modules
+
 /-- Gives the identity of an image, the hash of its bytes in sixteen hexadecimal digits. -/
 def Image.identityOf (bytes : ByteArray) : String :=
   let digits := Nat.toDigits 16 bytes.hash.toNat

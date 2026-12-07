@@ -98,7 +98,7 @@ inductive Value where
   | rational (numerator : Int) (denominator : Nat)
   /-- A structure of the module being written by its declaration and the value of every field,
   each with the name of its field. -/
-  | structure (declaration : Reference) (fields : List (String × Value))
+  | structure (declaration : Lean.Name) (fields : List (String × Value))
   /-- A pair of two values. -/
   | pair (first second : Value)
   /-- A finite list of values, in order. -/
@@ -200,7 +200,7 @@ inductive Root where
   | own (primitive guard : Documentation)
   /-- The declaration that labels the structure that the bundled structure applies, with the
   documentation of its primitive constructor. -/
-  | label (reference : Reference) (primitive : Documentation)
+  | label (declaration : Lean.Name) (primitive : Documentation)
   deriving Repr, DecidableEq
 
 /-- A declaration of the core, with its types, the arguments of its type constructors, and its
@@ -208,56 +208,64 @@ schemas. -/
 inductive Declaration (τ κ σ : Type) where
   /-- A structure of data, with the documentation of its schema and of its constructor, and the
   schema of every field. -/
-  | data (reference : Reference) (documentation schema constructor : Documentation)
+  | data (declaration : Lean.Name) (documentation schema constructor : Documentation)
       (fields : List (Field σ))
   /-- A refinement of a schema by a condition, with the documentation of its schema. -/
-  | refinement (reference : Reference) (documentation schema : Documentation) (base : σ)
-      (condition : Reference)
+  | refinement (declaration : Lean.Name) (documentation schema : Documentation) (base : σ)
+      (condition : Lean.Name)
   /-- A structure with type parameters or a field of a type other than data, with the
   documentation of its constructor. -/
-  | structure (reference : Reference) (documentation constructor : Documentation)
+  | structure (declaration : Lean.Name) (documentation constructor : Documentation)
       (typeParameters : List (TypeParameter κ)) (fields : List (Field τ))
   /-- A bundled structure, with the documentation of its constructor, its root, its type parameters
   in the order of a target, the declaration that labels its structure at its functors, where a
   target names them, and its fields. -/
-  | bundle (reference : Reference) (documentation constructor : Documentation) (root : Root)
+  | bundle (declaration : Lean.Name) (documentation constructor : Documentation) (root : Root)
       (typeParameters : List (TypeParameter κ)) (extended : Option τ) (fields : List (Field τ))
   /-- A functor on types or a type constructor, as a type lambda by its object. -/
-  | lambda (reference : Reference) (documentation : Documentation)
+  | lambda (declaration : Lean.Name) (documentation : Documentation)
       (typeParameters : List (TypeParameter κ)) (object : τ)
   /-- A curried functor, as a type lambda with a type parameter for the type it maps, by its
   object and the structure that the object gives, where its declaration names its fields. -/
-  | curried (reference : Reference) (documentation : Documentation)
+  | curried (declaration : Lean.Name) (documentation : Documentation)
       (typeParameters : List (TypeParameter κ)) (parameter : String) (object : τ)
       (record : Option (Record τ))
   /-- A class of functors, with the documentation of its constructor and of the predicates of its
   axioms, the name of its functor, its fields, and its laws. -/
-  | functorClass (reference : Reference) (documentation constructor axioms : Documentation)
+  | functorClass (declaration : Lean.Name) (documentation constructor axioms : Documentation)
       (functor : String) (fields : List (Field τ)) (laws : List (Law τ))
   /-- A type alias. -/
-  | alias (reference : Reference) (documentation : Documentation)
+  | alias (declaration : Lean.Name) (documentation : Documentation)
       (typeParameters : List (TypeParameter κ)) (type : τ)
   /-- A function by its type parameters, those of its bundled parameters after them, the monad
   that it is written at, where its definition takes one, its signature, and its body, where a
   target takes the function from the theory. -/
-  | function (reference : Reference) (documentation : Documentation)
+  | function (declaration : Lean.Name) (documentation : Documentation)
       (typeParameters bundledParameters : List String) (monad : Option FunctionMonad)
       (signature : τ) (body : Option Body)
   /-- A value by its type and its value. -/
-  | value (reference : Reference) (documentation : Documentation) (type : τ) (value : Value)
+  | value (declaration : Lean.Name) (documentation : Documentation) (type : τ) (value : Value)
   /-- The instance of the class of functors that a functor, a curried functor, or a type
   constructor takes, by the type parameters of the instance, and the action of the functor on a
   morphism at a value, by the names of the morphism and the value, where a target takes the
   instance from the theory. -/
-  | «instance» (reference : Reference) (documentation : Documentation)
+  | «instance» (declaration : Lean.Name) (documentation : Documentation)
       (typeParameters : List (TypeParameter κ)) (body : Option Body)
   /-- The constructor of a bundled structure whose monad is a type parameter at the monad of the
   computations, by the type parameters of the structure but its monad, the name of its monad, the
   declaration that states the monad of the computations, and the fields of the structure. -/
-  | computationConstructor (reference : Reference) (documentation : Documentation)
-      (typeParameters : List (TypeParameter κ)) (monad : String) (computation : Reference)
+  | computationConstructor (declaration : Lean.Name) (documentation : Documentation)
+      (typeParameters : List (TypeParameter κ)) (monad : String) (computation : Lean.Name)
       (fields : List (Field τ))
   deriving Repr, BEq
+
+/-- Gives the declaration of the theory that a declaration of the core states. -/
+def Declaration.declaration {τ κ σ : Type} : Declaration τ κ σ → Lean.Name
+  | .data declaration .. | .refinement declaration .. | .structure declaration ..
+  | .bundle declaration .. | .lambda declaration .. | .curried declaration ..
+  | .functorClass declaration .. | .alias declaration .. | .function declaration ..
+  | .value declaration .. | .instance declaration .. | .computationConstructor declaration .. =>
+    declaration
 
 /-- A module of the core, the declarations of a module of the theory in the order of their lines,
 with the class of functors that the theory gives a counterpart, where it gives one. -/
@@ -267,7 +275,7 @@ structure Module (τ κ σ : Type) where
   /-- The declarations of the module. -/
   declarations : List (Declaration τ κ σ)
   /-- The class of functors. -/
-  functorClass : Option Reference
+  functorClass : Option Lean.Name
   deriving Repr, BEq
 
 end Translator.Core

@@ -2,6 +2,7 @@ module
 
 public meta import Translator.Lean.Reify
 public meta import Translator.Lean.Reify.Term
+public meta import Translator.Target.Effect.Naming
 import Binding.Effect.Simulation.Coalgebra
 import Binding.Effect.Simulation.Coalgebra.MealyMachine
 import Binding.Effect.Simulation.Coalgebra.StreamCoalgebra
@@ -40,10 +41,16 @@ public section
 
 open Translator Translator.Lean
 
+/-- Gives the naming of every declaration of the theory in Effect, given the namespace of its
+package, whose words the checks write a constructor, a bundle, and a function of the theory by. -/
+meta def namingOf (packageNamespace : Lean.Name) : Lean.MetaM (Lean.Name → Effect.Naming) :=
+  return Effect.namingOf packageNamespace (Source.declaringModuleOf (← Lean.getEnv))
+
 /-- Gives the lines of the text of a tree, a node on every line, indented by its depth, with the
-explicit arguments of an application alone, as its other arguments are types and instances, and
-the body of a binding and of a pair taken apart at the depth of the node. -/
-meta def linesOf : Nat → Nat → TermTree → List String
+explicit arguments of an application alone, as its other arguments are types and instances, the
+body of a binding and of a pair taken apart at the depth of the node, and a constructor, a bundle,
+and a function of the theory by the words of its naming. -/
+meta def linesOf (namingOf : Lean.Name → Effect.Naming) : Nat → Nat → TermTree → List String
   | 0, _, _ => ["…"]
   | fuel + 1, depth, tree =>
     let indentation := "".pushn ' ' (2 * depth)
@@ -61,31 +68,32 @@ meta def linesOf : Nat → Nat → TermTree → List String
       let written := match head with
         | .plain => ""
         | .projection field _ => s!" [projection {field}]"
-        | .constructor reference _ _ => s!" [constructor {"".intercalate reference.words}]"
-        | .bundle reference fields _ =>
-          s!" [bundle {"".intercalate reference.words}: {", ".intercalate (fields.map
+        | .constructor name _ _ => s!" [constructor {"".intercalate (namingOf name).words}]"
+        | .bundle name fields _ =>
+          s!" [bundle {"".intercalate (namingOf name).words}: {", ".intercalate (fields.map
             fun (field : String × Bool) ↦ if field.2 then s!"{field.1} type" else field.1)}]"
-        | .function reference _ => s!" [function {"".intercalate reference.words}]"
+        | .function name _ => s!" [function {"".intercalate (namingOf name).words}]"
       let named := match fields with
         | some fields => s!" \{{", ".intercalate (fields.map Prod.snd)}}"
         | none => ""
       s!"{indentation}{constant}{written}{named}" :: arguments.flatMap fun
-        | .mk argument true => linesOf fuel (depth + 1) argument
+        | .mk argument true => linesOf namingOf fuel (depth + 1) argument
         | .mk _ false => []
     | .call function arguments _ =>
-      s!"{indentation}call" :: (function :: arguments).flatMap (linesOf fuel (depth + 1))
+      s!"{indentation}call" ::
+        (function :: arguments).flatMap (linesOf namingOf fuel (depth + 1))
     | .lambda name _ used body _ _ =>
       s!"{indentation}fun {nameOf name}{if used then "" else " (unused)"}" ::
-        linesOf fuel (depth + 1) body
+        linesOf namingOf fuel (depth + 1) body
     | .bind name value body _ =>
-      s!"{indentation}have {nameOf name}" :: linesOf fuel (depth + 1) value ++
-        linesOf fuel depth body
+      s!"{indentation}have {nameOf name}" :: linesOf namingOf fuel (depth + 1) value ++
+        linesOf namingOf fuel depth body
     | .destructure pair fields first second body _ =>
       let named := match fields with
         | some fields => s!" \{{", ".intercalate (fields.map Prod.snd)}}"
         | none => ""
       s!"{indentation}take apart into {nameOf first}, {nameOf second}{named}" ::
-        linesOf fuel (depth + 1) pair ++ linesOf fuel depth body
+        linesOf namingOf fuel (depth + 1) pair ++ linesOf namingOf fuel depth body
     | .other _ => [s!"{indentation}other"]
 
 /--
@@ -96,6 +104,7 @@ info: [("Option.some", "plain", ["Geometry.Point.mk"]),
 #guard_msgs in
 #eval show Lean.MetaM (List (String × String × List String)) from do
   let rules ← rulesOf
+  let namingOf ← namingOf `Geometry
   Lean.Meta.forallTelescope (← Lean.getConstInfo ``Geometry.pointAt_first).type
     fun _ conclusion ↦ do
       let .app (.app (.app _ sides) left) right := conclusion | return []
@@ -104,18 +113,19 @@ info: [("Option.some", "plain", ["Geometry.Point.mk"]),
           let written := match head with
             | .plain => "plain"
             | .projection field _ => s!"projection {field}"
-            | .constructor reference fields _ =>
-              s!"constructor of {"".intercalate reference.words} with {", ".intercalate fields}"
-            | .bundle reference _ _ => s!"bundle {"".intercalate reference.words}"
-            | .function reference _ => s!"function {"".intercalate reference.words}"
+            | .constructor name fields _ =>
+              s!"constructor of {"".intercalate (namingOf name).words} with {
+                ", ".intercalate fields}"
+            | .bundle name _ _ => s!"bundle {"".intercalate (namingOf name).words}"
+            | .function name _ => s!"function {"".intercalate (namingOf name).words}"
           let explicit := arguments.filterMap fun
             | .mk (.apply name _ _ _ _) true => some name.toString
             | .mk (.bound name _) true => some name
             | _ => none
           [(constant.toString, written, explicit)]
         | _ => []
-      let right ← reifyTerm rules `Geometry (fuelOf right) (some sides) right
-      let left ← reifyTerm rules `Geometry (fuelOf left) (some sides) left
+      let right ← reifyTerm rules (fuelOf right) (some sides) right
+      let left ← reifyTerm rules (fuelOf left) (some sides) left
       let inner := match right with
         | .apply _ _ [_, .mk inner _] _ _ => summary inner
         | _ => []
@@ -153,8 +163,8 @@ info: fun Output
 #eval show Lean.MetaM Unit from do
   let information ← Lean.getConstInfo ``Falkara.Simulation.StreamCoalgebra.mapOutput
   let some value := information.value? | return
-  let tree ← reifyTerm (← rulesOf) `Falkara.Simulation (fuelOf value) (some information.type) value
-  IO.print ("\n".intercalate (linesOf 256 0 tree))
+  let tree ← reifyTerm (← rulesOf) (fuelOf value) (some information.type) value
+  IO.print ("\n".intercalate (linesOf (← namingOf `Falkara.Simulation) 256 0 tree))
 
 /--
 info: fun Input
@@ -215,5 +225,5 @@ info: fun Input
 #eval show Lean.MetaM Unit from do
   let information ← Lean.getConstInfo ``Falkara.Simulation.MealyMachine.series
   let some value := information.value? | return
-  let tree ← reifyTerm (← rulesOf) `Falkara.Simulation (fuelOf value) (some information.type) value
-  IO.print ("\n".intercalate (linesOf 256 0 tree))
+  let tree ← reifyTerm (← rulesOf) (fuelOf value) (some information.type) value
+  IO.print ("\n".intercalate (linesOf (← namingOf `Falkara.Simulation) 256 0 tree))

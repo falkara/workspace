@@ -19,6 +19,13 @@ The checks compare the printed schemas with the text that the translator writes 
 
 open Translator Translator.Effect
 
+/-- Gives the naming of a declaration that the checks name: its module and its words, and for every
+other declaration its name as its one word in no module. -/
+private meta def fixtureNamingOf : Lean.Name → Naming
+  | `MarkedStructure => { module := `Point, words := ["MarkedStructure"] }
+  | `Coordinate => { module := `Fixture.Coordinate, words := ["Coordinate"] }
+  | declaration => { module := .anonymous, words := [declaration.toString] }
+
 /--
 info: Schema.Rational
 Schema.String
@@ -28,18 +35,11 @@ Coordinate.Coordinate
 -/
 #guard_msgs in
 #eval
-  let context : Effect.Context := { theory := `Fixture, mainModule := `Point, channels := false }
+  let context : Effect.Context :=
+    { theory := `Fixture, mainModule := `Point, namingOf := fixtureNamingOf, channels := false }
   IO.print ("\n".intercalate
     ([lowerSchema context .rational, lowerSchema context .string, lowerSchema context .boolean,
         lowerSchema context
-          (.option (.array
-            (.named
-              { declaration := `MarkedStructure
-                module := `Point
-                words := ["MarkedStructure"] }))),
-        lowerSchema context
-          (.named
-            { declaration := `Coordinate
-              module := `Fixture.Coordinate
-              words := ["Coordinate"] })].map
+          (.option (.array (.named `MarkedStructure))),
+        lowerSchema context (.named `Coordinate)].map
       (·.print)))

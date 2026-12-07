@@ -6,6 +6,7 @@ Authors: Filip Falcon
 module
 
 public import Core.Type
+public import Translator.Target.Effect.Naming
 public import TypeScript.Syntax
 
 import Translator.Path
@@ -47,26 +48,30 @@ namespace Translator.Effect
 
 /-- What a lowering of a type knows beyond the type: the theory of the package, after whose
 namespace the modules take their paths, the module of the theory being written, whose declarations
-take their names alone, and whether a stream carries the channels {lit}`E` and {lit}`R`. -/
+take their names alone, the naming of every declaration of the theory, and whether a stream carries
+the channels {lit}`E` and {lit}`R`. -/
 structure Context where
   /-- The namespace of the theory of the package. -/
   theory : Lean.Name
   /-- The module of the theory being written. -/
   mainModule : Lean.Name
+  /-- The naming of a declaration of the theory, by the name of the declaration. -/
+  namingOf : Lean.Name → Naming
   /-- Whether a stream carries the channels {lit}`E` and {lit}`R`. -/
   channels : Bool
 
-/-- Gives the name of TypeScript that a reference takes in a file of a module of the theory: its
+/-- Gives the name of TypeScript that a declaration takes in a file of a module of the theory: its
 words in Pascal case, as a symbol of its module where the module is another, which the file
 imports as a namespace after the last word of the module. -/
-def nameOf (context : Context) (reference : Core.Reference) : TypeScript.TypeName :=
-  match reference.module with
+def nameOf (context : Context) (declaration : Lean.Name) : TypeScript.TypeName :=
+  let naming := context.namingOf declaration
+  match naming.module with
   | .str _ last =>
-    if reference.module == context.mainModule then
-      .identifier (TypeScript.pascalCaseOf reference.words)
-    else .symbol (.theory last (pathOf context.theory reference.module)
-      (TypeScript.pascalCaseOf reference.words))
-  | _ => .identifier (TypeScript.pascalCaseOf reference.words)
+    if naming.module == context.mainModule then
+      .identifier (TypeScript.pascalCaseOf naming.words)
+    else .symbol (.theory last (pathOf context.theory naming.module)
+      (TypeScript.pascalCaseOf naming.words))
+  | _ => .identifier (TypeScript.pascalCaseOf naming.words)
 
 mutual
 

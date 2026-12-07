@@ -85,7 +85,7 @@ structure Representation (interpretation : Interpretation) where
   /-- The sum of values that a value holds, the failure of a result as the left summand. -/
   result : Value → Value ⊕ Value → Prop
   /-- The structure of the theory that a value represents. -/
-  structures : (reference : Reference) → Value → interpretation.types.named reference → Prop
+  structures : (reference : Lean.Name) → Value → interpretation.types.named reference → Prop
   /-- The value of a type parameter that a value represents, by the name of the parameter. -/
   parameters : (name : String) → Value → interpretation.types.parameters name → Prop
   /-- The computation that a value represents, given what represents the values that it gives. -/

@@ -388,7 +388,7 @@ def boundOf : Nat → TermTree → List (Lean.FVarId × String)
 /-- Gives the binding of the core that the term of a checked box takes, where the boxes wired into
 it are locals by the names of their bindings, or refuses with the reason where the term has no term
 of the core. -/
-def bindingOf (context : Elaborate.Context) (packageNamespace : Lean.Name)
+def bindingOf (context : Elaborate.Context)
     (unavailable : Core.Primitive → Option String) (locals : List (String × Lean.Expr))
     (checked : Checked) : Lean.MetaM (Except DesignRefusal (Core.Design.Binding × String)) := do
   let some arguments := checked.arguments.mapM fun
@@ -400,7 +400,7 @@ def bindingOf (context : Elaborate.Context) (packageNamespace : Lean.Name)
   let printed ← printedOf term
   tryCatch
     (do
-      match ← termOf context packageNamespace unavailable checked.type term with
+      match ← termOf context unavailable checked.type term with
       | (_, .ok core) =>
         return .ok ({ box := checked.box, name := checked.name, term := core }, printed)
       | (tree, .error refusal) =>
@@ -418,14 +418,14 @@ def bindingOf (context : Elaborate.Context) (packageNamespace : Lean.Name)
 /-- Gives the check of a checked box whose term is a stream or a sequence, the values of its first
 five elements that the kernel of Lean computes, none for every other box, or refuses with the
 reason where an element has no value. -/
-def checkOf (rules : List Translation.Rule) (packageNamespace : Lean.Name) (checked : Checked) :
+def checkOf (rules : List Translation.Rule) (checked : Checked) :
     Lean.MetaM (Except DesignRefusal (Option Core.Design.Check)) := do
   let isStream := match checked.type with
     | .app (.const former _) _ => Translation.formerOf? rules former == some .stream ||
         Translation.formerOf? rules former == some .sequence
     | _ => false
   if !isStream then return .ok none
-  match Evaluate.prefixOf (← Lean.getEnv) packageNamespace (.mkSimple checked.box) unfoldingDepth
+  match Evaluate.prefixOf (← Lean.getEnv) (.mkSimple checked.box) unfoldingDepth
       checked.type checked.value 5 with
   | .ok values => return .ok (some { box := checked.box, name := checked.name, values })
   | .error refusal => return .error (.untranslatable checked.box
@@ -433,7 +433,7 @@ def checkOf (rules : List Translation.Rule) (packageNamespace : Lean.Name) (chec
 
 /-- Gives what Lean makes of the checked boxes of a design, each under a local that binds its term
 to its name for the boxes after it, by the locals of the boxes before it. -/
-def outcomeOf (context : Elaborate.Context) (packageNamespace : Lean.Name)
+def outcomeOf (context : Elaborate.Context)
     (unavailable : Core.Primitive → Option String) (name : String)
     (locals : List (String × Lean.Expr)) : List Checked → Lean.MetaM Outcome
   | [] => return {
@@ -442,12 +442,11 @@ def outcomeOf (context : Elaborate.Context) (packageNamespace : Lean.Name)
       terms := []
       design := { name, bindings := [], checks := [] } }
   | checked :: rest => do
-    let binding ← bindingOf context packageNamespace unavailable locals checked
-    let check ← checkOf context.rules packageNamespace checked
+    let binding ← bindingOf context unavailable locals checked
+    let check ← checkOf context.rules checked
     let type ← printedOf checked.type
     Lean.Meta.withLetDecl (.mkSimple checked.name) checked.type checked.value fun bound ↦ do
-      let outcome ← outcomeOf context packageNamespace unavailable name
-        ((checked.box, bound) :: locals) rest
+      let outcome ← outcomeOf context unavailable name ((checked.box, bound) :: locals) rest
       let (refusals, terms, bindings) := match binding with
         | .ok (binding, printed) => ([], [(checked.box, printed)], [binding])
         | .error refusal => ([refusal], [], [])
@@ -481,7 +480,7 @@ def elaborate (context : Elaborate.Context) (packageNamespace : Lean.Name)
       | .ok none => return (refusals, checked)
       | .error refusal => return (refusals ++ [refusal], checked)
     let cycle := if cyclic.isEmpty then [] else [DesignRefusal.cyclicDesign (cyclic.map (·.id))]
-    let outcome ← outcomeOf context packageNamespace unavailable design.name [] checked
+    let outcome ← outcomeOf context unavailable design.name [] checked
     return { outcome with refusals := refusals ++ cycle ++ outcome.refusals }
 
 end Translator.Lean.Design

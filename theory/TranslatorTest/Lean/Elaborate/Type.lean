@@ -100,40 +100,26 @@ info: some (Translator.Core.TypeTerm.function
 
 /--
 info: some (Translator.Core.TypeTerm.product
-  (some { declaration := `binaryProductFunctor,
-     module := `Functor,
-     words := ["BinaryProductFunctor"],
-     takesModuleName := false })
+  (some `binaryProductFunctor)
   [Translator.Core.NamedType.mk "output" (Translator.Core.TypeTerm.parameter "Output"),
    Translator.Core.NamedType.mk "next" (Translator.Core.TypeTerm.target)])
 -/
 #guard_msgs in
 #eval (Tree.toType { rules := formers, identity := none }
-  (.record
-    { declaration := `binaryProductFunctor
-      module := `Functor
-      words := ["BinaryProductFunctor"] }
+  (.record `binaryProductFunctor
     [.mk "output" (.parameter "Output" (.const `Output [])), .mk "next" (.target (.const `T []))]
     (.const `record []))).toOption
 
 /--
 info: some (Translator.Core.TypeTerm.named
-  { declaration := `StreamCoalgebra,
-    module := `StreamCoalgebra,
-    words := ["StreamCoalgebra"],
-    takesModuleName := false }
+  `StreamCoalgebra
   [Translator.Core.Argument.type (Translator.Core.TypeTerm.parameter "Output"),
    Translator.Core.Argument.type (Translator.Core.TypeTerm.parameter "State")]
   [[true], [true, false]])
 -/
 #guard_msgs in
-#eval (Tree.toType
-  { rules := formers
-    identity := some { declaration := `Functor.id, module := `Functor, words := ["Id"] } }
-  (.declared
-    { declaration := `StreamCoalgebra
-      module := `StreamCoalgebra
-      words := ["StreamCoalgebra"] }
+#eval (Tree.toType { rules := formers, identity := some `Functor.id }
+  (.declared `StreamCoalgebra
     false
     [.mk (.parameter "Output" (.const `Output [])) false .required [true],
       .mk (.constant `Id [] (.const `Id [])) true (.defaulted true) [true],
@@ -141,30 +127,21 @@ info: some (Translator.Core.TypeTerm.named
     (.const `StreamCoalgebra []))).toOption
 
 /--
-info: (some (Translator.Core.Constructor.option),
- some (Translator.Core.Constructor.identity
-   { declaration := `Functor.id, module := `Functor, words := ["Id"], takesModuleName := false }))
+info: (some (Translator.Core.Constructor.option), some (Translator.Core.Constructor.identity `Functor.id))
 -/
 #guard_msgs in
 #eval
-  let context : Elaborate.Context := {
-    rules := formers
-    identity := some { declaration := `Functor.id, module := `Functor, words := ["Id"] } }
+  let context : Elaborate.Context := { rules := formers, identity := some `Functor.id }
   ((Tree.toConstructor context (.constant `Option [] (.const `Option []))).toOption,
     (Tree.toConstructor context (.constant `Id [] (.const `Id []))).toOption)
 
 /--
-info: some (Translator.Core.Schema.option
-  (Translator.Core.Schema.array
-    (Translator.Core.Schema.named
-      { declaration := `Point, module := `Point, words := ["Point"], takesModuleName := false })))
+info: some (Translator.Core.Schema.option (Translator.Core.Schema.array (Translator.Core.Schema.named `Point)))
 -/
 #guard_msgs in
 #eval (Tree.toSchema { rules := formers, identity := none }
   (.constant `Option
-    [.constant `Array
-      [.declared { declaration := `Point, module := `Point, words := ["Point"] } true []
-        (.const `Point [])]
+    [.constant `Array [.declared `Point true [] (.const `Point [])]
       (.const `Array [])]
     (.const `Option []))).toOption
 
@@ -189,7 +166,6 @@ error: `Pair` has no schema in TypeScript, as it is neither a structure whose ev
 #guard_msgs in
 #eval show Lean.MetaM Unit from do
   if let .error refusal := Tree.toSchema { rules := formers, identity := none }
-      (.declared { declaration := `Pair, module := `Pair, words := ["Pair"] } false []
-        (.const `Pair []))
+      (.declared `Pair false [] (.const `Pair []))
   then
     Lean.throwError refusal.render

@@ -7,7 +7,6 @@ module
 
 public import Core.Type
 public import Palette.Refusal
-public import TypeScript.Name
 
 /-!
 # Type
@@ -60,10 +59,11 @@ inductive TypeTerm where
 
 mutual
 
-/-- Gives the type of the palette that a type of the core takes, given the type parameters that a
-primitive takes at the identity, or refuses with the declaration of the primitive and the kind of
-the type where the palette has no type for it. -/
-def typeOf (name : Lean.Name) (identities : List String) :
+/-- Gives the type of the palette that a type of the core takes, given the name that every
+declaration of the theory takes as a type and the type parameters that a primitive takes at the
+identity, or refuses with the declaration of the primitive and the kind of the type where the
+palette has no type for it. -/
+def typeOf (nameOf : Lean.Name → String) (name : Lean.Name) (identities : List String) :
     Core.TypeTerm → Except PaletteRefusal TypeTerm
   | .parameter parameter => pure (.variable parameter)
   | .rational => pure .rational
@@ -71,30 +71,28 @@ def typeOf (name : Lean.Name) (identities : List String) :
   | .string => pure .string
   | .unit => pure .unit
   | .product none [.mk _ first, .mk _ second] =>
-    return .product (← typeOf name identities first) (← typeOf name identities second)
+    return .product (← typeOf nameOf name identities first) (← typeOf nameOf name identities second)
   | .product none _ => throw (.paletteType name "a product of other than two components")
   | .product (some presentation) fields =>
-    return .record (TypeScript.pascalCaseOf presentation.words)
-      (← fieldsOf name identities fields)
-  | .stream element => return .stream (← typeOf name identities element)
-  | .sequence element => return .sequence (← typeOf name identities element)
-  | .named reference arguments _ =>
-    return .named (TypeScript.pascalCaseOf reference.words)
-      (← argumentsOf name identities arguments)
+    return .record (nameOf presentation) (← fieldsOf nameOf name identities fields)
+  | .stream element => return .stream (← typeOf nameOf name identities element)
+  | .sequence element => return .sequence (← typeOf nameOf name identities element)
+  | .named declaration arguments _ =>
+    return .named (nameOf declaration) (← argumentsOf nameOf name identities arguments)
   | .function [] parameters result =>
-    return .function ((← fieldsOf name identities parameters).map Prod.snd)
-      (← typeOf name identities result)
+    return .function ((← fieldsOf nameOf name identities parameters).map Prod.snd)
+      (← typeOf nameOf name identities result)
   | .function .. => throw (.paletteType name "a function with type parameters of its own")
   | .morphism (.mk _ domain) codomain => do
-    let parameter ← typeOf name identities domain
+    let parameter ← typeOf nameOf name identities domain
     -- A morphism to a function type takes the parameters of the function type after its own.
-    match codomain, ← typeOf name identities codomain with
+    match codomain, ← typeOf nameOf name identities codomain with
     | .function [] .., .function parameters result =>
       return .function (parameter :: parameters) result
     | _, result => return .function [parameter] result
-  | .apply (.identity _) argument => typeOf name identities argument
+  | .apply (.identity _) argument => typeOf nameOf name identities argument
   | .apply (.parameter constructor) argument =>
-    if identities.contains constructor then typeOf name identities argument
+    if identities.contains constructor then typeOf nameOf name identities argument
     else throw (.paletteType name "the object of a type constructor")
   | .apply .. => throw (.paletteType name "the object of a type constructor")
   | .target => throw (.paletteType name "the object of a type lambda")
@@ -111,19 +109,19 @@ def typeOf (name : Lean.Name) (identities : List String) :
 
 /-- Gives the names and the types of the palette that fields or parameters of the core take, in
 order. -/
-def fieldsOf (name : Lean.Name) (identities : List String) :
+def fieldsOf (nameOf : Lean.Name → String) (name : Lean.Name) (identities : List String) :
     List Core.NamedType → Except PaletteRefusal (List (String × TypeTerm))
   | [] => pure []
   | .mk field type :: rest =>
-    return (field, ← typeOf name identities type) :: (← fieldsOf name identities rest)
+    return (field, ← typeOf nameOf name identities type) :: (← fieldsOf nameOf name identities rest)
 
 /-- Gives the types of the palette that arguments of a declaration of the core take, in order, or
 refuses where an argument is a type constructor. -/
-def argumentsOf (name : Lean.Name) (identities : List String) :
+def argumentsOf (nameOf : Lean.Name → String) (name : Lean.Name) (identities : List String) :
     List Core.Argument → Except PaletteRefusal (List TypeTerm)
   | [] => pure []
   | .type type :: rest =>
-    return (← typeOf name identities type) :: (← argumentsOf name identities rest)
+    return (← typeOf nameOf name identities type) :: (← argumentsOf nameOf name identities rest)
   | .constructor _ :: _ => throw (.paletteType name "a type constructor as an argument")
 
 end

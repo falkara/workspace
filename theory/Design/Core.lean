@@ -6,6 +6,7 @@ Authors: Filip Falcon
 module
 
 public import Core.Declaration
+import Core.References
 
 /-!
 # Core
@@ -13,7 +14,7 @@ public import Core.Declaration
 The module defines a design of the editor in the core: a binding of the term of every box to a
 name, in an order where every box follows the boxes wired into it, and the values that the kernel
 of Lean computes for the first elements of every box whose term is a stream, which a target checks
-its program against.
+its program against, and the declarations of the theory that a design names.
 
 ## Implementation Notes
 
@@ -76,5 +77,12 @@ structure Design where
   design. -/
   properties : List Design.Property := []
   deriving Repr, BEq
+
+/-- Gives the declarations of the theory that a design names, in its bindings, its checks, and its
+properties, each once, in the order in which the design first names them. -/
+def Design.references (design : Design) : List Lean.Name :=
+  (design.bindings.flatMap (·.term.references) ++
+    design.checks.flatMap (·.values.flatMap Value.references) ++
+    design.properties.flatMap (·.holds.references)).eraseDups
 
 end Translator.Core

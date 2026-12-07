@@ -21,6 +21,19 @@ The checks compare the printed declarations with the text that the translator wr
 
 open Translator Translator.Effect
 
+/-- Gives the naming of a declaration that the checks name, each in the module
+{lit}`Fixture.Coordinate`, whose name the structure {lit}`Coordinate` takes, and for every other
+declaration its name as its one word in no module. -/
+private meta def fixtureNamingOf : Lean.Name → Naming
+  | `Coordinate =>
+    { module := `Fixture.Coordinate, words := ["Coordinate"], takesModuleName := true }
+  | `Filename => { module := `Fixture.Coordinate, words := ["Filename"] }
+  | `isFilename => { module := `Fixture.Coordinate, words := ["IsFilename"] }
+  | `Shelf => { module := `Fixture.Coordinate, words := ["Shelf"] }
+  | `origin => { module := `Fixture.Coordinate, words := ["Origin"] }
+  | `shelfFunctor => { module := `Fixture.Coordinate, words := ["ShelfFunctor"] }
+  | declaration => { module := .anonymous, words := [declaration.toString] }
+
 /--
 info: /** A schema of a coordinate. */
 export const Coordinate = Schema.Struct({
@@ -54,30 +67,22 @@ readonly type: Option.Option<this['Target']>;
 #guard_msgs in
 #eval
   let context : Context :=
-    { theory := `Fixture, mainModule := `Fixture.Coordinate, channels := false }
-  let coordinate : Core.Reference :=
-    { declaration := `Coordinate, module := `Fixture.Coordinate, words := ["Coordinate"]
-      takesModuleName := true }
+    { theory := `Fixture, mainModule := `Fixture.Coordinate, namingOf := fixtureNamingOf
+      channels := false }
+  let coordinate : Lean.Name := `Coordinate
   let documentation := fun (text : String) ↦ ({ text, addresses := [] } : Core.Documentation)
   IO.print (TypeScript.Statement.printBlock
     ([Core.Declaration.data coordinate (documentation "A coordinate.")
         (documentation "A schema of a coordinate.") (documentation "Brands a coordinate.")
         [{ name := "value", documentation := documentation "The value of the coordinate."
            type := .rational }],
-      .refinement
-        { declaration := `Filename, module := `Fixture.Coordinate, words := ["Filename"] }
-        (documentation "A filename.") (documentation "A schema of a filename.") .string
-        { declaration := `isFilename, module := `Fixture.Coordinate, words := ["IsFilename"] },
-      .alias { declaration := `Shelf, module := `Fixture.Coordinate, words := ["Shelf"] }
-        (documentation "A shelf of items.") [{ name := "Item", kind := .type, default := none }]
-        (.option (.parameter "Item")),
-      .value { declaration := `origin, module := `Fixture.Coordinate, words := ["Origin"] }
-        (documentation "The coordinate at the origin.") (.named coordinate [] [])
+      .refinement `Filename (documentation "A filename.")
+        (documentation "A schema of a filename.") .string `isFilename,
+      .alias `Shelf (documentation "A shelf of items.")
+        [{ name := "Item", kind := .type, default := none }] (.option (.parameter "Item")),
+      .value `origin (documentation "The coordinate at the origin.") (.named coordinate [] [])
         (.structure coordinate [("value", .rational 1 2)]),
-      .lambda
-        { declaration := `shelfFunctor, module := `Fixture.Coordinate, words := ["ShelfFunctor"] }
-        (documentation "The functor of the shelves.") [] (.option .target),
-      .instance
-        { declaration := `shelfFunctor, module := `Fixture.Coordinate, words := ["ShelfFunctor"] }
+      .lambda `shelfFunctor (documentation "The functor of the shelves.") [] (.option .target),
+      .instance `shelfFunctor
         (documentation "The instance of the functor of the shelves.") [] none].flatMap
       (lowerDeclaration context none)))

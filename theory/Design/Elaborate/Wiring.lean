@@ -323,7 +323,7 @@ def elaborate (context : Elaborate.Context) (packageNamespace : Lean.Name)
   Lean.Elab.Term.TermElabM.run' do
     match ← (bindingsOf context.rules primitives behavior design).run with
     | .ok (checked, run) =>
-      return { ← outcomeOf context packageNamespace unavailable design.name [] checked with
+      return { ← outcomeOf context unavailable design.name [] checked with
         run := some run }
     | .error refusals => return {
         refusals

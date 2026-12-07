@@ -36,17 +36,16 @@ public section
 namespace Translator.Lean
 
 /-- Gives the tree of the term that the declaration of a vector gives and the value that the kernel
-of Lean computes for it, given the namespace of the theory of the package whose functions the term
-applies, or the anonymous name for a vector of a primitive, which applies none, and the declaration,
-or refuses with the reason where the declaration has no value or the kernel computes none. -/
-def reifyVector (packageNamespace declaration : Lean.Name) :
+of Lean computes for it, or refuses with the reason where the declaration has no value or the kernel
+computes none. -/
+def reifyVector (declaration : Lean.Name) :
     Lean.MetaM (TermTree × Core.Expected) := do
   let rules ← rulesOf
   let environment ← Lean.getEnv
   let information ← Lean.getConstInfo declaration
   let some value := information.value?
     | Lean.throwError (Refusal.render (.noValue declaration information.type))
-  let tree ← reifyTerm rules packageNamespace (fuelOf value) (some information.type) value
+  let tree ← reifyTerm rules (fuelOf value) (some information.type) value
   let expression := Lean.mkConst declaration
   let expected ← match information.type with
     | .app (.app (.const former _) _) _ =>
@@ -54,35 +53,35 @@ def reifyVector (packageNamespace declaration : Lean.Name) :
       -- and a resumption its prefixes up to four steps.
       match Falkara.Translation.formerOf? rules former with
       | some .monadicStream =>
-        pure (Evaluate.prefixResultsOf environment packageNamespace declaration unfoldingDepth
+        pure (Evaluate.prefixResultsOf environment declaration unfoldingDepth
           information.type expression 4 |>.map Core.Expected.prefixes)
       | some .resumption =>
-        pure (Evaluate.resumptionPrefixesOf environment packageNamespace declaration
+        pure (Evaluate.resumptionPrefixesOf environment declaration
           unfoldingDepth information.type expression 4 |>.map Core.Expected.resumptionPrefixes)
-      | _ => pure (Evaluate.valueOf environment packageNamespace declaration unfoldingDepth
+      | _ => pure (Evaluate.valueOf environment declaration unfoldingDepth
         information.type expression |>.map Core.Expected.value)
     | .app (.app (.app (.const former _) _) _) _ =>
       -- A computation of the model of Effect gives its result, and a resumption in the model the
       -- results of its prefixes up to four steps.
       match Falkara.Translation.formerOf? rules former with
       | some .reader =>
-        pure (Evaluate.resultOf environment packageNamespace declaration unfoldingDepth
+        pure (Evaluate.resultOf environment declaration unfoldingDepth
           information.type expression
-          (Evaluate.literalOf environment packageNamespace declaration unfoldingDepth) |>.map
+          (Evaluate.literalOf environment declaration unfoldingDepth) |>.map
             Core.Expected.result)
       | some .monadicResumption =>
-        pure (Evaluate.resumptionPrefixesOf environment packageNamespace declaration
+        pure (Evaluate.resumptionPrefixesOf environment declaration
           unfoldingDepth information.type expression 4 |>.map Core.Expected.resumptionPrefixes)
-      | _ => pure (Evaluate.valueOf environment packageNamespace declaration unfoldingDepth
+      | _ => pure (Evaluate.valueOf environment declaration unfoldingDepth
         information.type expression |>.map Core.Expected.value)
     | .app (.const former _) _ =>
       if Falkara.Translation.formerOf? rules former == some .stream ||
           Falkara.Translation.formerOf? rules former == some .sequence then
-        pure (Evaluate.prefixOf environment packageNamespace declaration unfoldingDepth
+        pure (Evaluate.prefixOf environment declaration unfoldingDepth
           information.type expression 3 |>.map Core.Expected.prefix)
-      else pure (Evaluate.valueOf environment packageNamespace declaration unfoldingDepth
+      else pure (Evaluate.valueOf environment declaration unfoldingDepth
         information.type expression |>.map Core.Expected.value)
-    | type => pure (Evaluate.valueOf environment packageNamespace declaration unfoldingDepth
+    | type => pure (Evaluate.valueOf environment declaration unfoldingDepth
         type expression |>.map Core.Expected.value)
   match expected with
   | .ok expected => return (tree, expected)

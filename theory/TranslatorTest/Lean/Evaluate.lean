@@ -45,7 +45,7 @@ info: [Translator.Core.Value.rational 1 2, Translator.Core.Value.rational (-3) 1
 #eval show Lean.MetaM (List Translator.Core.Value) from do
   let environment ← Lean.getEnv
   [``Checks.half, ``Checks.minusThree, ``Checks.pointFive].mapM fun name ↦
-    match Translator.Lean.Evaluate.valueOf environment .anonymous name 256 (Lean.mkConst ``Rat)
+    match Translator.Lean.Evaluate.valueOf environment name 256 (Lean.mkConst ``Rat)
         (Lean.mkConst name) with
     | .ok value => pure value
     | .error refusal => Lean.throwError refusal.render

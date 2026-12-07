@@ -31,7 +31,7 @@ meta def formers : List Falkara.Translation.Rule :=
 
 /--
 info: Except.ok (Translator.Core.Declaration.alias
-  { declaration := `Shelf, module := `Shelf, words := ["Shelf"], takesModuleName := true }
+  `Shelf
   { text := "A shelf.", addresses := [] }
   [{ name := "Box",
      kind := Translator.Core.ParameterKind.constructor,
@@ -44,9 +44,7 @@ info: Except.ok (Translator.Core.Declaration.alias
 #guard_msgs in
 #eval show Except String _ from
   (Declaration.toCore { rules := formers, identity := none }
-    (.alias
-      { declaration := `Shelf, module := `Shelf, words := ["Shelf"], takesModuleName := true }
-      { text := "A shelf.", addresses := [] }
+    (.alias `Shelf { text := "A shelf.", addresses := [] }
       [{ name := "Box", kind := .constructor
          default := some (.constant `Option [] (.const `Option [])) },
         { name := "Item", kind := .type, default := some (.constant `Rat [] (.const `Rat [])) }]
@@ -57,8 +55,7 @@ info: Except.ok (Translator.Core.Declaration.alias
 #guard_msgs in
 #eval
   (Declaration.toCore { rules := formers, identity := none }
-    (.bundle
-      { declaration := `Shelf, module := `Shelf, words := ["Shelf"], takesModuleName := true }
+    (.bundle `Shelf
       { text := "A shelf.", addresses := [] } { text := "Creates a shelf.", addresses := [] }
       (.own { text := "Creates a shelf from its fields.", addresses := [] }
         { text := "Tells whether a value is a shelf.", addresses := [] }) []
@@ -76,8 +73,7 @@ error: `Nat` has no declaration in TypeScript, as the theory never gives it a co
 #guard_msgs in
 #eval show Lean.MetaM Unit from do
   if let .error refusal := Declaration.toCore { rules := formers, identity := none }
-      (.structure
-        { declaration := `Shelf, module := `Shelf, words := ["Shelf"], takesModuleName := true }
+      (.structure `Shelf
         { text := "A shelf.", addresses := [] } { text := "Creates a shelf.", addresses := [] } []
         [{ name := "count"
            documentation := { text := "The count.", addresses := [] }

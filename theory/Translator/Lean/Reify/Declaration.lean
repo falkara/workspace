@@ -353,7 +353,7 @@ def reifyFunctor (context : Reify.Context) : Nat → Lean.Expr → Lean.MetaM Tr
             | .app (.app (.const toOpposite _) _) inner =>
               if Translation.isStructural rules .toOpposite toOpposite then inner else object
             | object => object
-          return .declared (← declarationReferenceOf context.packageNamespace curriedName) false
+          return .declared curriedName false
             [.mk (← reify context fuel object) false .required []] functor
       if Translation.isStructural rules .typeFunctor name then
         -- The functor of a type constructor takes the type lambda of the type constructor.
@@ -368,7 +368,7 @@ def reifyFunctor (context : Reify.Context) : Nat → Lean.Expr → Lean.MetaM Tr
             return DeclaredArgument.mk (← reifyFunctor context fuel argument) true .required []
           return .mk (← reify context fuel argument) (isTypeConstructorType argumentType)
             .required []
-      return .declared (← declarationReferenceOf context.packageNamespace name) false typed functor
+      return .declared name false typed functor
     | _, _ => return .other functor
 
 /-- Gives the tree of a morphism of an axiom of a functor: a variable by its name, an identity, a
@@ -591,21 +591,20 @@ the theory gives it a counterpart: the declaration, and the instance of the clas
 a functor, a curried functor, or a type constructor takes, every function in a monad at the
 identity monad alone where the reading takes it alone, or refuses with the reason where the
 declaration has none. -/
-def reifyDeclaration (packageNamespace name : Lean.Name) (identityAlone : Bool := false) :
+def reifyDeclaration (name : Lean.Name) (identityAlone : Bool := false) :
     Lean.MetaM (List (Core.Declaration Tree Tree Tree)) := do
   let environment ← Lean.getEnv
   unless ExportTypeScript.isExported environment name do
     Lean.throwError (Refusal.render (.notExported name))
-  let reference ← declarationReferenceOf packageNamespace name
   let rules ← rulesOf
-  let context : Reify.Context := { rules, packageNamespace, target := none }
+  let context : Reify.Context := { rules, target := none }
   let comment := fun () ↦ documentationOf (Source.commentOf environment name)
   let derived := fun (role : ExportTypeScript.Derived) ↦
     documentationOf (Source.derivedCommentOf environment name role)
   -- A functor takes an instance of the class of functors, which the theory must give.
   let instanceOf := fun (typeParameters : List (Core.TypeParameter Tree)) ↦ do
     if (← functorClassOf).isNone then Lean.throwError (Refusal.render (.noInstanceClass name))
-    return Core.Declaration.instance reference (← derived .instance) typeParameters none
+    return Core.Declaration.instance name (←derived .instance) typeParameters none
   let kind ← kindOf name
   -- A function takes its signature after its type parameters, with a type parameter for every
   -- field whose value is a type of a bundled structure among its parameters, such as `State` of a
@@ -615,7 +614,7 @@ def reifyDeclaration (packageNamespace name : Lean.Name) (identityAlone : Bool :
       (rest : Lean.Expr) (value? : Option Lean.Expr) ↦
     unbundledOf rest value? fun bundledParameters unbundled ↦ do
       let unbundled ← normalizedOf rules unbundled
-      return [Core.Declaration.function reference documentation
+      return [Core.Declaration.function name documentation
         (typeParameters.map (·.name)) (← bundledParameters.mapM binderNameOf) monad
         (← reify context (fuelOf unbundled) unbundled) none]
   -- A function in a monad is read at every monad that it is written at, each under the name of the
@@ -641,14 +640,13 @@ def reifyDeclaration (packageNamespace name : Lean.Name) (identityAlone : Bool :
     match kind with
     | .dataStructure =>
       let fields ← fieldsOf name (← fieldTypesOf name parameters)
-      return [.data reference (← comment ()) (← derived .schema) (← derived .constructor) fields]
+      return [.data name (←comment ()) (← derived .schema) (← derived .constructor) fields]
     | .structure =>
       let fields ← fieldsOf name (← fieldTypesOf name parameters)
-      return [.structure reference (← comment ()) (← derived .constructor) typeParameters fields]
+      return [.structure name (←comment ()) (← derived .constructor) typeParameters fields]
     | .refinement base condition =>
-      return [.refinement reference (← comment ()) (← derived .schema)
-        (← reify context (fuelOf base) base)
-        (← declarationReferenceOf packageNamespace condition)]
+      return [.refinement name (←comment ()) (← derived .schema)
+        (← reify context (fuelOf base) base) condition]
     | .bundled =>
       let some value := value? | Lean.throwError (Refusal.render (.valuelessType name))
       let .const structureName _ := value.getAppFn
@@ -672,8 +670,7 @@ def reifyDeclaration (packageNamespace name : Lean.Name) (identityAlone : Bool :
           | some label => do
             let primitive ← documentationOf
               (Source.derivedCommentOf environment label .primitiveConstructor)
-            pure (Core.Root.label (← declarationReferenceOf packageNamespace label)
-              { primitive with addresses := (← comment ()).addresses })
+            pure (Core.Root.label label { primitive with addresses := (← comment ()).addresses })
           | none => pure (.own (← derived .primitiveConstructor) (← derived .guard))
         let fields ← fieldsOf structureName fields
         -- A functor that a target names nowhere, such as the identity functor, leaves the fields
@@ -692,8 +689,7 @@ def reifyDeclaration (packageNamespace name : Lean.Name) (identityAlone : Bool :
               let bundled ← bundledParameters.mapM fun parameter ↦ do
                 return DeclaredArgument.mk (← reify context (fuelOf parameter) parameter) false
                   .required []
-              pure (some (Tree.declared (← declarationReferenceOf packageNamespace label) false
-                (arguments ++ bundled) value))
+              pure (some (Tree.declared label false (arguments ++ bundled) value))
             catch _ => pure none
           | none => pure none
         -- A kind of system whose monad is a type parameter takes its constructor at the monad of
@@ -703,17 +699,16 @@ def reifyDeclaration (packageNamespace name : Lean.Name) (identityAlone : Bool :
               parameter.kind == .constructor && parameter.default.isSome),
             ← effectLabelOf? rules with
           | some monad, some effect =>
-            pure [Core.Declaration.computationConstructor reference (← derived .effectConstructor)
-              (ordered.filter (·.default.isNone)) monad.name
-              (← declarationReferenceOf packageNamespace effect) fields]
+            pure [Core.Declaration.computationConstructor name (←derived .effectConstructor)
+              (ordered.filter (·.default.isNone)) monad.name effect fields]
           | _, _ => pure []
-        return [.bundle reference (← comment ()) (← derived .constructor) root ordered extended
+        return [.bundle name (←comment ()) (← derived .constructor) root ordered extended
           fields] ++ computationConstructor
     | .functor =>
       let some value := value? | Lean.throwError (Refusal.render (.valuelessFunctor name))
       lambdaObjectOf rules value rest fun target object ↦ do
         let object ← reify { context with target := target.fvarId? } (fuelOf object) object
-        return [.lambda reference (← comment ()) typeParameters object,
+        return [.lambda name (←comment ()) typeParameters object,
           ← instanceOf typeParameters]
     | .typeConstructor =>
       let some value := value? | Lean.throwError (Refusal.render (.valuelessTypeConstructor name))
@@ -723,7 +718,7 @@ def reifyDeclaration (packageNamespace name : Lean.Name) (identityAlone : Bool :
       Lean.Meta.withLocalDeclD `target domain fun target ↦ do
         let object := Lean.mkApp value target
         let object ← reify { context with target := target.fvarId? } (fuelOf object) object
-        return [.lambda reference (← comment ()) typeParameters object,
+        return [.lambda name (←comment ()) typeParameters object,
           ← instanceOf typeParameters]
     | .functorClass =>
       let some value := value? | Lean.throwError (Refusal.render (.valuelessType name))
@@ -732,7 +727,7 @@ def reifyDeclaration (packageNamespace name : Lean.Name) (identityAlone : Bool :
       functorFieldsOf rules value fun functor fields axioms ↦ do
         let laws ← axioms.mapM fun (field, statement) ↦
           lawOf context structureName functor field statement
-        return [.functorClass reference (← comment ()) (← derived .constructor) (← derived .axioms)
+        return [.functorClass name (←comment ()) (← derived .constructor) (← derived .axioms)
           (← binderNameOf functor) (← fieldsOf structureName fields) laws]
     | .curriedFunctor =>
       let some value := value? | Lean.throwError (Refusal.render (.valuelessFunctor name))
@@ -744,12 +739,12 @@ def reifyDeclaration (packageNamespace name : Lean.Name) (identityAlone : Bool :
           let objectContext := { context with target := target.fvarId? }
           let record ← curriedRecordOf objectContext name object
           let objectParameter ← typeParameterOf context parameter
-          return [.curried reference (← comment ()) typeParameters objectParameter.name
+          return [.curried name (←comment ()) typeParameters objectParameter.name
               (← reify objectContext (fuelOf object) object) record,
             ← instanceOf (typeParameters ++ [objectParameter])]
     | .type =>
       let some value := value? | Lean.throwError (Refusal.render (.valuelessType name))
-      return [.alias reference (← comment ()) typeParameters (← reify context (fuelOf value) value)]
+      return [.alias name (←comment ()) typeParameters (← reify context (fuelOf value) value)]
     | .function => functionOf (← comment ()) typeParameters none rest value?
     | .value =>
       -- The value is evaluated apart from the reading, by the kernel of Lean alone, from the right
@@ -760,25 +755,26 @@ def reifyDeclaration (packageNamespace name : Lean.Name) (identityAlone : Bool :
           | some (_, _, right) => pure right
           | none => Lean.throwError (Refusal.render (.noValueEquality equation))
         | none => pure (Lean.mkConst name)
-      let value ← match Evaluate.valueOf environment packageNamespace name unfoldingDepth rest
+      let value ← match Evaluate.valueOf environment name unfoldingDepth rest
           expression with
         | .ok value => pure value
         | .error refusal => Lean.throwError refusal.render
-      if let some structureName := Evaluate.foreignStructureOf? reference.module value then
+      let moduleOf := Source.declaringModuleOf environment
+      if let some structureName := Evaluate.foreignStructureOf? moduleOf (moduleOf name) value then
         Lean.throwError (Refusal.render (.foreignStructureValue name structureName))
-      return [.value reference (← comment ()) (← reify context (fuelOf rest) rest) value]
+      return [.value name (←comment ()) (← reify context (fuelOf rest) rest) value]
 
 /-- Gives the trees of a module of the core that a module of the theory takes: the declarations of
 the module that the theory gives a counterpart, in the order of their lines, every function in a
 monad at the identity monad alone where the reading takes it alone, and the class of functors, where
 the theory gives one a counterpart. -/
-def reifyModule (packageNamespace module : Lean.Name) (identityAlone : Bool := false) :
+def reifyModule (module : Lean.Name) (identityAlone : Bool := false) :
     Lean.MetaM (Core.Module Tree Tree Tree) := do
   let source := Source.moduleOf (← Lean.getEnv) module
   return {
     module
     declarations := ← source.declarations.flatMapM fun name ↦
-      reifyDeclaration packageNamespace name identityAlone
-    functorClass := ← (← functorClassOf).mapM (declarationReferenceOf packageNamespace) }
+      reifyDeclaration name identityAlone
+    functorClass := ← functorClassOf }
 
 end Translator.Lean

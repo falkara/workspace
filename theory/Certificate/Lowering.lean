@@ -136,7 +136,7 @@ mutual
 
 /-- Gives every declaration of the theory that a term names, with the number of the arguments
 that the term calls it with at once, or none where the term names it without a call, in order. -/
-def Term.globals : Term → List (Reference × Option ℕ)
+def Term.globals : Term → List (Lean.Name × Option ℕ)
   | .array terms | .primitive _ terms => Term.globalsAll terms
   | .element term _ | .field term _ | .morphism term | .functorMap _ term | .lambda _ term _ =>
     term.globals
@@ -152,13 +152,13 @@ def Term.globals : Term → List (Reference × Option ℕ)
 
 /-- Gives every declaration of the theory that the terms of a list name, with the number of their
 arguments, in order. -/
-def Term.globalsAll : List Term → List (Reference × Option ℕ)
+def Term.globalsAll : List Term → List (Lean.Name × Option ℕ)
   | [] => []
   | term :: rest => term.globals ++ Term.globalsAll rest
 
 /-- Gives every declaration of the theory that the values of the fields name, with the number of
 their arguments, in order. -/
-def Term.globalsFields : List (String × Term) → List (Reference × Option ℕ)
+def Term.globalsFields : List (String × Term) → List (Lean.Name × Option ℕ)
   | [] => []
   | (_, term) :: rest => term.globals ++ Term.globalsFields rest
 
@@ -191,35 +191,36 @@ def Term.boundNamesFields : List (String × Term) → List String
 end
 
 /-- Gives every name that the expression of a declaration of the theory may read in the module of
-the declaration, at every monad that a function is written at. -/
-def Reference.valueNames (reference : Reference) : List String :=
-  [Effect.valueNameOf reference,
-    Effect.valueNameOf (Effect.functionReferenceOf (some (.computation "" "")) reference)]
+the declaration, by the naming of the declaration, at every monad that a function is written at. -/
+def _root_.Translator.Effect.Naming.valueNames (naming : Effect.Naming) : List String :=
+  [Effect.valueNameOf naming,
+    Effect.valueNameOf (Effect.functionNamingOf (some (.computation "" "")) naming)]
 
 /-- Gives every name that the constructor of a structure of the theory, or the primitive constructor
-of a bundled structure, may read in the module of the structure. -/
-def Reference.constructorNames (reference : Reference) : List String :=
-  [Effect.constructorNameOf reference, Effect.primitiveNameOf reference]
+of a bundled structure, may read in the module of the structure, by the naming of the structure. -/
+def _root_.Translator.Effect.Naming.constructorNames (naming : Effect.Naming) : List String :=
+  [Effect.constructorNameOf naming, Effect.primitiveNameOf naming]
 
 /-- Gives every name that the expression of a declaration of the theory that a term names, or the
 constructor of a structure or of a bundled structure of an interpretation, may read in the module
-that the term is written in, where it is written in one, as a declaration of another module is a
-name that the file imports. -/
-def Term.readNames (interpretation : Interpretation) (module : Option Lean.Name) (term : Term) :
-    List String :=
-  let inModule := fun reference : Reference ↦ module.any fun written ↦
-    @decide (reference.module = written) (nameDecEq _ _)
-  ((term.globals.map (·.1)).filter inModule).flatMap Reference.valueNames ++
+that the term is written in, where it is written in one, given the naming of every declaration, as
+a declaration of another module is a name that the file imports. -/
+def Term.readNames (interpretation : Interpretation) (namingOf : Lean.Name → Effect.Naming)
+    (module : Option Lean.Name) (term : Term) : List String :=
+  let inModule := fun declaration : Lean.Name ↦ module.any fun written ↦
+    @decide ((namingOf declaration).module = written) (nameDecEq _ _)
+  ((term.globals.map (·.1)).filter inModule).flatMap (fun declaration ↦
+      (namingOf declaration).valueNames) ++
     ((interpretation.structures.map (·.1) ++ interpretation.bundles).filter inModule).flatMap
-      Reference.constructorNames
+      fun declaration ↦ (namingOf declaration).constructorNames
 
 /-- Tells whether no name that a term binds is a name that the expression of a declaration of the
 theory that the term names, or the constructor of a structure or of a bundled structure of an
-interpretation, may read in the module that the term is written in, so that no binding of the term
-captures one. -/
-def Term.captureFree (interpretation : Interpretation) (module : Option Lean.Name) (term : Term) :
-    Bool :=
-  term.boundNames.all fun name ↦ !(term.readNames interpretation module).contains name
+interpretation, may read in the module that the term is written in, given the naming of every
+declaration, so that no binding of the term captures one. -/
+def Term.captureFree (interpretation : Interpretation) (namingOf : Lean.Name → Effect.Naming)
+    (module : Option Lean.Name) (term : Term) : Bool :=
+  term.boundNames.all fun name ↦ !(term.readNames interpretation namingOf module).contains name
 
 end Translator.Core
 
@@ -228,8 +229,12 @@ namespace Translator.Certificate
 open Core hiding Value
 open JavaScript
 
-/-- The decision whether two references are one that the meaning of a term takes. -/
-local instance (priority := high) decidableEqReference : DecidableEq Reference := Reference.decEq
+/-- The decision whether two names of declarations are one that the meaning of a term takes. -/
+local instance (priority := high) decidableEqName : DecidableEq Lean.Name := nameDecEq
+
+/-- The comparison of two names by that decision, by which the meaning of a term looks a
+declaration up. -/
+local instance (priority := high) beqName : BEq Lean.Name := instBEqOfDecidableEq
 
 variable {interpretation : Interpretation} (host : Host)
   (representation : Representation interpretation)
@@ -239,7 +244,7 @@ an environment to a value that represents the value of the declaration, by itsel
 names it without a call, and called with all its arguments at once otherwise, with none where it
 takes type parameters alone and is written as a function without parameters. -/
 def Global (lowering : Effect.TermContext) (environment : Environment) :
-    Reference × Option ℕ → Prop
+    Lean.Name × Option ℕ → Prop
   | (reference, arity) => ∀ type value expression,
     interpretation.globals.lookup reference = some ⟨type, value⟩ →
     Effect.lowerBody lowering (.global reference []) = .ok (.expression expression) →
@@ -252,7 +257,7 @@ def Global (lowering : Effect.TermContext) (environment : Environment) :
 represents it holds every field as a property, and the constructor that the lowering calls on the
 object of its fields builds from it a value that represents the structure of the values of the
 fields. -/
-def Structure (lowering : Effect.TermContext) (environment : Environment) (reference : Reference)
+def Structure (lowering : Effect.TermContext) (environment : Environment) (reference : Lean.Name)
     (interpreted : StructureInterpretation interpretation.types reference) : Prop :=
   (∀ value x name type project, representation.structures reference value x →
     interpreted.fields.lookup? interpretation.types name = some ⟨type, project⟩ →
@@ -269,7 +274,7 @@ def Structure (lowering : Effect.TermContext) (environment : Environment) (refer
 constructor that the lowering calls on the object of the fields of the structure, the primitive
 constructor of its root, gives, at every value of {lit}`this`, a value that holds every property of
 the object. -/
-def Bundle (lowering : Effect.TermContext) (environment : Environment) (reference : Reference) :
+def Bundle (lowering : Effect.TermContext) (environment : Environment) (reference : Lean.Name) :
     Prop :=
   ∀ constructor, Effect.lowerBody lowering (.construct reference none []) =
       .ok (.expression (.call constructor [.object []])) →
@@ -293,7 +298,7 @@ expression keeps the meaning of the term in every context whose variables the en
 represents. -/
 def Sound (lowering : Effect.TermContext) (term : Term) (expression : TypeScript.Expression) :
     Prop :=
-  ∀ (primitives : List Primitive) (globals : List (Reference × Option ℕ)) (names : List String)
+  ∀ (primitives : List Primitive) (globals : List (Lean.Name × Option ℕ)) (names : List String)
     (environment : Environment), term.primitives ⊆ primitives → term.globals ⊆ globals →
     term.boundNames ⊆ names →
     (∀ primitive ∈ primitives, Assumption host representation primitive) →
@@ -489,7 +494,7 @@ theorem bind?_of_extend? :
 section Hypotheses
 
 variable {lowering : Effect.TermContext} {primitives : List Primitive}
-  {globals : List (Reference × Option ℕ)} {names : List String} {environment : Environment}
+  {globals : List (Lean.Name × Option ℕ)} {names : List String} {environment : Environment}
   {context : Context} {values : context.Denotation interpretation.types}
   (assumed : ∀ primitive ∈ primitives, Assumption host representation primitive)
   (named : ∀ global ∈ globals, ∀ scope : Environment, (∀ entry ∈ scope, entry.1 ∈ names) →
@@ -780,7 +785,7 @@ theorem filter_readers {lowering : Effect.TermContext} (readers : lowering.reade
 
 /-- The lowering of a declaration of the theory applied to arguments calls the expression of the
 declaration with the expressions of the arguments, where it has arguments. -/
-theorem lowerBody_global {lowering : Effect.TermContext} {reference : Reference}
+theorem lowerBody_global {lowering : Effect.TermContext} {reference : Lean.Name}
     {terms : List Term} {body : TypeScript.Body}
     (lowered : Effect.lowerBody lowering (.global reference terms) = .ok body) :
     ∃ expression expressions,
@@ -798,7 +803,7 @@ theorem lowerBody_global {lowering : Effect.TermContext} {reference : Reference}
 
 /-- The lowering of a structure gives the call of a constructor on the object of the expressions of
 its fields, the constructor that the lowering of the structure without fields calls. -/
-theorem lowerBody_construct {lowering : Effect.TermContext} {reference : Reference}
+theorem lowerBody_construct {lowering : Effect.TermContext} {reference : Lean.Name}
     {carrier : Option TypeTerm} {fields : List (String × Term)} {body : TypeScript.Body}
     (lowered : Effect.lowerBody lowering (.construct reference carrier fields) = .ok body) :
     ∃ properties constructor, Effect.lowerFields lowering fields = .ok properties ∧
@@ -1937,11 +1942,12 @@ end
 /-- The expression that the lowering gives a declaration of the theory is a name that the file
 imports, or, in the module of the declaration, a name among those that the expression of the
 declaration may read there. -/
-theorem reads_of_lowerBody_global {lowering : Effect.TermContext} {reference : Reference}
+theorem reads_of_lowerBody_global {lowering : Effect.TermContext} {reference : Lean.Name}
     {expression : TypeScript.Expression}
     (lowered : Effect.lowerBody lowering (.global reference []) = .ok (.expression expression)) :
-    (∃ symbol, expression = .symbol symbol) ∨ ∃ name ∈ reference.valueNames,
-      lowering.module.any (fun written ↦ @decide (reference.module = written) (nameDecEq _ _)) ∧
+    (∃ symbol, expression = .symbol symbol) ∨ ∃ name ∈ (lowering.namingOf reference).valueNames,
+      lowering.module.any (fun written ↦
+          @decide ((lowering.namingOf reference).module = written) (nameDecEq _ _)) ∧
         expression = .identifier name := by
   simp only [Effect.lowerBody, Effect.lowerTerms, bind, Except.bind, pure, Except.pure,
     List.isEmpty_nil, ite_true] at lowered
@@ -1952,26 +1958,30 @@ theorem reads_of_lowerBody_global {lowering : Effect.TermContext} {reference : R
   · unfold Effect.theoryMemberOf
     split
     · rename_i inModule
-      refine .inr ⟨_, ?_, @decide_eq_true _ (nameDecEq _ _) (beq_iff_eq.mp inModule), rfl⟩
+      refine .inr ⟨_, ?_,
+        @decide_eq_true _ (nameDecEq _ _) (Lean.Name.instLawfulBEq.eq_of_beq inModule), rfl⟩
       split
       · -- The function at the monad that it is written at is the function itself or its form at
         -- the monad of the computations.
         cases lowering.monad with
-        | none => simp [Reference.valueNames, Effect.functionReferenceOf]
-        | some monad => cases monad <;> simp [Reference.valueNames, Effect.functionReferenceOf]
-      · simp [Reference.valueNames]
+        | none => simp [Effect.Naming.valueNames, Effect.functionNamingOf]
+        | some monad =>
+          cases monad <;> simp [Effect.Naming.valueNames, Effect.functionNamingOf]
+      · simp [Effect.Naming.valueNames]
     · exact .inl ⟨_, rfl⟩
 
 /-- The constructor that the lowering calls on the object of the fields of a structure is a name
 that the file imports, or, in the module of the structure, a name among those that the expression
 of the structure may read there. -/
-theorem reads_of_lowerBody_construct {lowering : Effect.TermContext} {reference : Reference}
+theorem reads_of_lowerBody_construct {lowering : Effect.TermContext} {reference : Lean.Name}
     {constructor : TypeScript.Expression}
     (lowered : Effect.lowerBody lowering (.construct reference none []) =
       .ok (.expression (.call constructor [.object []]))) :
-    (∃ symbol, constructor = .symbol symbol) ∨ ∃ name ∈ reference.constructorNames,
-      lowering.module.any (fun written ↦ @decide (reference.module = written) (nameDecEq _ _)) ∧
-        constructor = .identifier name := by
+    (∃ symbol, constructor = .symbol symbol) ∨
+      ∃ name ∈ (lowering.namingOf reference).constructorNames,
+        lowering.module.any (fun written ↦
+            @decide ((lowering.namingOf reference).module = written) (nameDecEq _ _)) ∧
+          constructor = .identifier name := by
   simp only [Effect.lowerBody, Effect.lowerFields, bind, Except.bind, pure, Except.pure] at lowered
   cases module : lowering.module <;>
     simp only [module, Except.ok.injEq, TypeScript.Body.expression.injEq,
@@ -1981,8 +1991,9 @@ theorem reads_of_lowerBody_construct {lowering : Effect.TermContext} {reference 
   · unfold Effect.theoryMemberOf
     split
     · rename_i inModule
-      refine .inr ⟨_, ?_, @decide_eq_true _ (nameDecEq _ _) (beq_iff_eq.mp inModule), rfl⟩
-      split <;> simp [Reference.constructorNames]
+      refine .inr ⟨_, ?_,
+        @decide_eq_true _ (nameDecEq _ _) (Lean.Name.instLawfulBEq.eq_of_beq inModule), rfl⟩
+      split <;> simp [Effect.Naming.constructorNames]
     · exact .inl ⟨_, rfl⟩
 
 /-- A name that a file imports, or a name that a scope does not bind, evaluates in an environment
@@ -2003,9 +2014,10 @@ theorem evaluates_append {scope environment : Environment} {expression : TypeScr
 /-- A term free of capture in a module binds no name that the expression of a declaration of the
 module among those that it names, or the constructor of a structure or of a bundled structure of the
 interpretation, may read in the module. -/
-theorem absent_of_captureFree {module : Option Lean.Name} {term : Term}
-    (free : term.captureFree interpretation module) {name : String}
-    (read : name ∈ term.readNames interpretation module) {scope : Environment}
+theorem absent_of_captureFree {namingOf : Lean.Name → Effect.Naming}
+    {module : Option Lean.Name} {term : Term}
+    (free : term.captureFree interpretation namingOf module) {name : String}
+    (read : name ∈ term.readNames interpretation namingOf module) {scope : Environment}
     (inside : ∀ entry ∈ scope, entry.1 ∈ term.boundNames) : ∀ entry ∈ scope, entry.1 ≠ name := by
   intro entry member same
   simp only [Term.captureFree, List.all_eq_true] at free
@@ -2022,7 +2034,8 @@ of the theory that the term names, at the number of arguments it gives it, of ev
 the theory, and of every bundled structure, and an environment that binds no name
 {lit}`undefined`. -/
 theorem computes_of_lowerBody {lowering : Effect.TermContext} (readers : lowering.readers = [])
-    {term : Term} (covered : term.covered) (free : term.captureFree interpretation lowering.module)
+    {term : Term} (covered : term.covered)
+    (free : term.captureFree interpretation lowering.namingOf lowering.module)
     {body : TypeScript.Body} (lowered : Effect.lowerBody lowering term = .ok body)
     {environment : Environment}
     (assumed : ∀ primitive ∈ term.primitives, Assumption host representation primitive)
@@ -2042,7 +2055,8 @@ theorem computes_of_lowerBody {lowering : Effect.TermContext} (readers : lowerin
   -- represented in every environment that extends the environment by such names.
   have reads : ∀ scope : Environment, (∀ entry ∈ scope, entry.1 ∈ term.boundNames) →
       ∀ expression, ((∃ symbol, expression = .symbol symbol) ∨
-        ∃ name ∈ term.readNames interpretation lowering.module, expression = .identifier name) →
+        ∃ name ∈ term.readNames interpretation lowering.namingOf lowering.module,
+          expression = .identifier name) →
       ∀ value, Evaluates host environment expression value →
         Evaluates host (scope ++ environment) expression value := by
     intro scope inside expression shape value evaluated
@@ -2056,7 +2070,8 @@ theorem computes_of_lowerBody {lowering : Effect.TermContext} (readers : lowerin
       ∀ constructor, Effect.lowerBody lowering (.construct reference none []) =
         .ok (.expression (.call constructor [.object []])) →
       (∃ symbol, constructor = .symbol symbol) ∨
-        ∃ name ∈ term.readNames interpretation lowering.module, constructor = .identifier name :=
+        ∃ name ∈ term.readNames interpretation lowering.namingOf lowering.module,
+          constructor = .identifier name :=
     fun reference declared _ emptyLowered ↦
       (reads_of_lowerBody_construct emptyLowered).imp id fun ⟨name, read, inModule, same⟩ ↦
         ⟨name, List.mem_append_right _

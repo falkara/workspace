@@ -50,14 +50,14 @@ inductive Head where
   | projection (field : String) (parameters : Nat)
   /-- The constructor of a structure that the theory gives a counterpart, with the names that its
   fields take, after the parameters of the structure. -/
-  | constructor (reference : Core.Reference) (fields : List String) (parameters : Nat)
+  | constructor (declaration : Lean.Name) (fields : List String) (parameters : Nat)
   /-- The constructor of a bundled structure that the theory labels, at the declaration of the
   theory that the type its place expects names, with the names that its fields take and whether
   the value of each is a type, after the parameters of the structure. -/
-  | bundle (reference : Core.Reference) (fields : List (String × Bool)) (parameters : Nat)
+  | bundle (declaration : Lean.Name) (fields : List (String × Bool)) (parameters : Nat)
   /-- A function or a value that the theory gives a counterpart, and whether it is a function that
   takes no parameter beyond its type parameters, which a target calls with no arguments. -/
-  | function (reference : Core.Reference) (nullary : Bool)
+  | function (declaration : Lean.Name) (nullary : Bool)
   deriving Repr, BEq
 
 mutual

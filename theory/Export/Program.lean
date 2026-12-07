@@ -23,10 +23,10 @@ kernel of Lean alone, {lit}`<Name>.wiring.ts`, and its test, {lit}`<Name>.wiring
 files that the program {lit}`design` writes. The design of the core of the diagram binds the term
 of every box of an operation, which the image holds as the program {lit}`palette` reads it from the
 theory, and the machine, the state, the inputs, and the outputs of the diagram, which the module
-builds from the compilation of the diagram, with the combinators by the references that the image
-holds, and checks the inputs and the outputs against the values that the kernel of Lean computes.
-The module lowers and prints the design as {module}`Design.Program` does for the program
-{lit}`design`.
+builds from the compilation of the diagram, with the combinators by the declarations that the image
+names, each in the module that the image gives it, and checks the inputs and the outputs against
+the values that the kernel of Lean computes. The module lowers and prints the design as
+{module}`Design.Program` does for the program {lit}`design`.
 
 ## Implementation Notes
 
@@ -141,13 +141,13 @@ def selectionTypeOf (constantTypes : List (String × Wiring.ValueType)) (type : 
       (← selectionTypeOf constantTypes type second)
   | .constant id => constantTypes.lookup id
 
-/-- What the term of the core of the machine of a diagram names: the reference to the combinator of
-every field of the grammar that names one, the type of the values of every type of the plumbing,
+/-- What the term of the core of the machine of a diagram names: the declaration of the combinator
+of every field of the grammar that names one, the type of the values of every type of the plumbing,
 the term and the type of the value of every constant box, and the name of the binding of every leaf
 box, each by its id. -/
 structure Names where
-  /-- The reference to the combinator of every field of the grammar that names one. -/
-  references : List (String × Core.Reference)
+  /-- The declaration of the combinator of every field of the grammar that names one. -/
+  references : List (String × Lean.Name)
   /-- The type of the values of every type of the plumbing. -/
   valueTypes : List (Lean.Expr × Wiring.ValueType)
   /-- The term of the value of every constant box by its id. -/
@@ -157,12 +157,12 @@ structure Names where
   /-- The name of the binding of every leaf box by its id. -/
   leaves : List (String × String)
 
-/-- Gives the reference to the combinator of a field of the grammar, or refuses with the reason
+/-- Gives the declaration of the combinator of a field of the grammar, or refuses with the reason
 where the image holds none. -/
-def Names.referenceOf (names : Names) (field : String) : Except String Core.Reference :=
+def Names.referenceOf (names : Names) (field : String) : Except String Lean.Name :=
   match names.references.lookup field with
-  | some reference => pure reference
-  | none => throw s!"The image holds no reference to the combinator `{field}`."
+  | some declaration => pure declaration
+  | none => throw s!"The image holds no declaration of the combinator `{field}`."
 
 /-- Gives the term of the core of the machine of a term of the grammar, the term that the reading
 of the theory gives the term of Lean that {name}`Wiring.Term.toExpr` builds, every leaf box the
@@ -275,6 +275,19 @@ def designOf (image : Image) (design : Design) (diagram : Image.Diagram) :
       { box := "inputs", name := "inputs", values := inputValues },
       { box := "outputs", name := "outputs", values := outputValues }] }
 
+/-- Gives the module of the theory that every declaration that a design of the core names lies in,
+as the image holds it, or refuses with the first declaration whose module the image does not hold,
+as the checker reads no record of the theory. -/
+def modulesOf (image : Image) (design : Core.Design) :
+    Except DesignRefusal (List (Lean.Name × Lean.Name)) := do
+  let modules : List (Lean.Name × Lean.Name) ← (jsonOf image Image.modulesName).mapError
+    (DesignRefusal.untranslatable design.name ·)
+  match design.references.find? fun declaration ↦ (modules.lookup declaration).isNone with
+  | some declaration =>
+    throw (.untranslatable design.name
+      s!"The image holds no module of the declaration `{declaration}`.")
+  | none => pure modules
+
 /-- Gives the program of a diagram of signals of a name whose file holds a text and the test of the
 program, the texts that the program {lit}`design` writes to {lit}`<Name>.wiring.ts` and
 {lit}`<Name>.wiring.test.ts`, checked against the image, or refuses with the reasons. -/
@@ -291,11 +304,18 @@ def programOf (image : Image) (name text : String) :
       | .str _ last => last
       | _ => ""
     let header := Effect.designHeaderOf name
-    match Effect.designModuleOf theory (Effect.packageNameOf directory) header core with
-    | .error refusal =>
-      return .error [.untranslatable name (← refusal.render.toString)]
-    | .ok program =>
-      return .ok (program.print,
-        (Effect.designTestModuleOf header s!"./{name}.wiring" core).print)
+    -- The image gives the module of every declaration that the design names, or the design has no
+    -- program.
+    match modulesOf image core with
+    | .error refusal => return .error [refusal]
+    | .ok modules =>
+      let namingOf := Effect.namingOf theory fun declaration ↦
+        (modules.lookup declaration).getD .anonymous
+      match Effect.designModuleOf theory namingOf (Effect.packageNameOf directory) header core with
+      | .error refusal =>
+        return .error [.untranslatable name (← refusal.render.toString)]
+      | .ok program =>
+        return .ok (program.print,
+          (Effect.designTestModuleOf namingOf header s!"./{name}.wiring" core).print)
 
 end Translator.Export

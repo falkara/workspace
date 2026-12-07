@@ -197,7 +197,7 @@ where
 kernel of Lean computes its operand to be true, by the locals of the checked boxes and their closed
 terms, or refuses with the reason where its operand has no boolean term, the kernel computes it to
 be false or to no boolean, or the term has no term of the core. -/
-def propertyOf (context : Elaborate.Context) (packageNamespace : Lean.Name)
+def propertyOf (context : Elaborate.Context)
     (unavailable : Core.Primitive → Option String) (literals : Wiring.Literals)
     (operations : List Palette.Operation) (locals : List ((String × String) × Lean.Expr))
     (closed : List Lean.Expr) (checked : Checked) (property : Design.Property) :
@@ -226,7 +226,7 @@ def propertyOf (context : Elaborate.Context) (packageNamespace : Lean.Name)
     throwThe DesignRefusal (.untranslatable checked.box s!"The property of `{checked.box}` that \
       it {property.statement} names `{name}` of `{module}` beside a value of another module by \
       the same name.")
-  match ← termOf context packageNamespace unavailable type term with
+  match ← termOf context unavailable type term with
   | (_, .ok holds) =>
     return { box := checked.box, name := checked.name, statement := property.statement, holds,
              exports }
@@ -236,7 +236,7 @@ def propertyOf (context : Elaborate.Context) (packageNamespace : Lean.Name)
 /-- Gives the properties of the core of the values of the checked boxes of a library, in the order
 of the boxes, and the refusals of the properties that the kernel of Lean computes to be false or
 that have no term of the core, where every checked box is a local by the name of its export. -/
-def propertiesOf (context : Elaborate.Context) (packageNamespace : Lean.Name)
+def propertiesOf (context : Elaborate.Context)
     (unavailable : Core.Primitive → Option String) (literals : Wiring.Literals)
     (operations : List Palette.Operation) (design : Design) (checked : List Checked) :
     Lean.MetaM (List DesignRefusal × List Core.Design.Property) :=
@@ -256,15 +256,14 @@ where
         | return (refusals, properties)
       exported.properties.foldlM (init := (refusals, properties)) fun (refusals, properties)
           property ↦ do
-        match ← (propertyOf context packageNamespace unavailable literals operations locals
-            closed box property).run with
+        match ← (propertyOf context unavailable literals operations locals closed box
+            property).run with
         | .ok property => return (refusals, properties ++ [property])
         | .error refusal => return (refusals ++ [refusal], properties)
 
-/-- Gives what Lean makes of a library, given the context of a translation into the core, the
-namespace of the library, and the reason why the target does not implement a primitive, where it
-does not. -/
-def elaborate (context : Elaborate.Context) (packageNamespace : Lean.Name)
+/-- Gives what Lean makes of a library, given the context of a translation into the core and the
+reason why the target does not implement a primitive, where it does not. -/
+def elaborate (context : Elaborate.Context)
     (unavailable : Core.Primitive → Option String) (design : Design) : Lean.MetaM Outcome := do
   let some literals ← Palette.literalsOf context.rules
     | return {
@@ -279,9 +278,9 @@ def elaborate (context : Elaborate.Context) (packageNamespace : Lean.Name)
     | .ok none => return (refusals, checked)
     | .error refusal => return (refusals ++ [refusal], checked)
   let cycle := if cyclic.isEmpty then [] else [DesignRefusal.cyclicDesign (cyclic.map (·.id))]
-  let outcome ← outcomeOf context packageNamespace unavailable design.name [] checked
+  let outcome ← outcomeOf context unavailable design.name [] checked
   let (falseProperties, properties) ←
-    propertiesOf context packageNamespace unavailable literals operations design checked
+    propertiesOf context unavailable literals operations design checked
   return { outcome with
     refusals := duplicateExportsOf design ++ refusals ++ cycle ++ outcome.refusals ++
       falseProperties

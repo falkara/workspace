@@ -22,20 +22,8 @@ open Translator Translator.Lean
 
 /--
 info: ("pointAt_eq",
- [Translator.Core.Variable.value
-    "first"
-    (Translator.Core.Draw.schema
-      { declaration := `Geometry.Coordinate,
-        module := `TranslatorTest.Fixture.Coordinate,
-        words := ["Coordinate"],
-        takesModuleName := true }),
-  Translator.Core.Variable.value
-    "second"
-    (Translator.Core.Draw.schema
-      { declaration := `Geometry.Coordinate,
-        module := `TranslatorTest.Fixture.Coordinate,
-        words := ["Coordinate"],
-        takesModuleName := true })],
+ [Translator.Core.Variable.value "first" (Translator.Core.Draw.schema `Geometry.Coordinate),
+  Translator.Core.Variable.value "second" (Translator.Core.Draw.schema `Geometry.Coordinate)],
  [true],
  Translator.Core.Comparison.values)
 -/

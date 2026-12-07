@@ -23,6 +23,14 @@ Mathlib refuses.
 
 open Translator
 
+/-- Gives the name that a declaration of the checks takes as a type: the last word of the name of
+the functor of binary products and of the walker in Pascal case, and the name of every other
+declaration. -/
+meta def geometryNameOf : Lean.Name → String
+  | `Geometry.binaryProductFunctor => "BinaryProductFunctor"
+  | `Geometry.Walker => "Walker"
+  | declaration => declaration.toString
+
 /--
 info: Translator.Palette.TypeTerm.function
   [Translator.Palette.TypeTerm.variable "State"]
@@ -32,14 +40,10 @@ info: Translator.Palette.TypeTerm.function
 -/
 #guard_msgs in
 #eval show Lean.MetaM Unit from do
-  match Palette.typeOf `Geometry.make ["Monad"]
+  match Palette.typeOf geometryNameOf `Geometry.make ["Monad"]
       (.function [] [.mk "state" (.parameter "State")]
         (.apply (.parameter "Monad")
-          (.product
-            (some {
-              declaration := `Geometry.binaryProductFunctor
-              module := `Geometry
-              words := ["binaryProductFunctor"] })
+          (.product (some `Geometry.binaryProductFunctor)
             [.mk "output" (.parameter "Output"), .mk "next" (.parameter "State")]))) with
   | .ok type => IO.println (repr type)
   | .error refusal => Lean.throwError refusal.render
@@ -53,8 +57,8 @@ info: Translator.Palette.TypeTerm.named
 -/
 #guard_msgs in
 #eval show Lean.MetaM Unit from do
-  match Palette.typeOf `Geometry.walk []
-      (.named { declaration := `Geometry.Walker, module := `Geometry, words := ["Walker"] }
+  match Palette.typeOf geometryNameOf `Geometry.walk []
+      (.named `Geometry.Walker
         [.type (.product none [.mk "fst" .rational, .mk "snd" .boolean]), .type (.stream .string),
           .type (.sequence .unit)]
         [[], [], []]) with
@@ -64,19 +68,19 @@ info: Translator.Palette.TypeTerm.named
 /-- error: `Geometry.walk` has no primitive in the palette, as the palette has no type for the object of a type constructor. -/
 #guard_msgs in
 #eval show Lean.MetaM Unit from do
-  if let .error refusal := Palette.typeOf `Geometry.walk [] (.apply (.parameter "Monad") .rational)
+  if let .error refusal := Palette.typeOf geometryNameOf `Geometry.walk []
+      (.apply (.parameter "Monad") .rational)
   then Lean.throwError refusal.render
 
 /-- error: `Geometry.walk` has no primitive in the palette, as the palette has no type for an option. -/
 #guard_msgs in
 #eval show Lean.MetaM Unit from do
-  if let .error refusal := Palette.typeOf `Geometry.walk [] (.option .rational) then
+  if let .error refusal := Palette.typeOf geometryNameOf `Geometry.walk [] (.option .rational) then
     Lean.throwError refusal.render
 
 /-- error: `Geometry.walk` has no primitive in the palette, as the palette has no type for a type constructor as an argument. -/
 #guard_msgs in
 #eval show Lean.MetaM Unit from do
-  if let .error refusal := Palette.typeOf `Geometry.walk []
-      (.named { declaration := `Geometry.Walker, module := `Geometry, words := ["Walker"] }
-        [.constructor .option] [[]])
+  if let .error refusal := Palette.typeOf geometryNameOf `Geometry.walk []
+      (.named `Geometry.Walker [.constructor .option] [[]])
   then Lean.throwError refusal.render

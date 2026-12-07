@@ -159,7 +159,7 @@ structure TermContext extends Context where
   one. -/
   monad : Option String := none
   /-- The bundled structures of the theory, whose construction takes a carrier. -/
-  bundles : List Core.Reference := []
+  bundles : List Lean.Name := []
 
 /-- Gives the text of Lean that a pattern of the core takes. -/
 def Pattern.toLean : Core.Pattern → String
@@ -225,8 +225,8 @@ def Term.toLean (context : TermContext) : Nat → Core.Term → Except String St
       -- A structure of data has no carrier.
       return s!"⟨{", ".intercalate
         (if context.bundles.contains reference then carrier :: values else values)}⟩"
-    | .global reference arguments => do
-      return s!"({reference.declaration}{String.join (← arguments.mapM fun argument ↦ do
+    | .global declaration arguments => do
+      return s!"({declaration}{String.join (← arguments.mapM fun argument ↦ do
         return s!" {← print argument}")})"
     | .primitive primitive arguments => do
       let applied := s!"({← constantOf context.toContext (.primitive primitive)}\

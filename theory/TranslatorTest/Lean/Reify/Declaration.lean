@@ -1,6 +1,7 @@
 module
 
 meta import Translator.Lean.Reify.Declaration
+meta import Translator.Target.Effect.Naming
 import Translation.Rules
 import all TranslatorTest.Fixture.Clock
 import all TranslatorTest.Fixture.Coordinate
@@ -31,22 +32,23 @@ info: [("Coordinate", "data"), ("unit", "value"), ("shift", "function")]
 -/
 #guard_msgs in
 #eval show Lean.MetaM (List (String × String)) from do
-  let module ← reifyModule `Geometry `TranslatorTest.Fixture.Coordinate
+  let module ← reifyModule `TranslatorTest.Fixture.Coordinate
+  let namingOf := Effect.namingOf `Geometry (Source.declaringModuleOf (← Lean.getEnv))
   return module.declarations.map fun declaration ↦
-    let (reference, kind) : Core.Reference × String := match declaration with
-      | .data reference .. => (reference, "data")
-      | .refinement reference .. => (reference, "refinement")
-      | .structure reference .. => (reference, "structure")
-      | .bundle reference .. => (reference, "bundle")
-      | .lambda reference .. => (reference, "lambda")
-      | .curried reference .. => (reference, "curried")
-      | .functorClass reference .. => (reference, "functorClass")
-      | .alias reference .. => (reference, "alias")
-      | .function reference .. => (reference, "function")
-      | .value reference .. => (reference, "value")
-      | .instance reference .. => (reference, "instance")
-      | .computationConstructor reference .. => (reference, "computationConstructor")
-    ("".intercalate reference.words, kind)
+    let (name, kind) : Lean.Name × String := match declaration with
+      | .data name .. => (name, "data")
+      | .refinement name .. => (name, "refinement")
+      | .structure name .. => (name, "structure")
+      | .bundle name .. => (name, "bundle")
+      | .lambda name .. => (name, "lambda")
+      | .curried name .. => (name, "curried")
+      | .functorClass name .. => (name, "functorClass")
+      | .alias name .. => (name, "alias")
+      | .function name .. => (name, "function")
+      | .value name .. => (name, "value")
+      | .instance name .. => (name, "instance")
+      | .computationConstructor name .. => (name, "computationConstructor")
+    ("".intercalate (namingOf name).words, kind)
 
 /--
 info: [("Clock", "bundle", ["V"]), ("ChimingClock", "bundle", ["B", "V"]), ("Clockwork", "bundle", ["F", "V"]),
@@ -57,33 +59,29 @@ info: [("Clock", "bundle", ["V"]), ("ChimingClock", "bundle", ["B", "V"]), ("Clo
 -/
 #guard_msgs in
 #eval show Lean.MetaM (List (String × String × List String)) from do
-  let module ← reifyModule `Geometry `TranslatorTest.Fixture.Clock
+  let module ← reifyModule `TranslatorTest.Fixture.Clock
+  let namingOf := Effect.namingOf `Geometry (Source.declaringModuleOf (← Lean.getEnv))
   return module.declarations.map fun declaration ↦
     let names := fun (parameters : List (Core.TypeParameter Tree)) ↦ parameters.map (·.name)
-    let (reference, kind, parameters) : Core.Reference × String × List String :=
+    let (name, kind, parameters) : Lean.Name × String × List String :=
       match declaration with
-      | .structure reference _ _ typeParameters _ => (reference, "structure", names typeParameters)
-      | .bundle reference _ _ _ typeParameters .. => (reference, "bundle", names typeParameters)
-      | .lambda reference _ typeParameters _ => (reference, "lambda", names typeParameters)
-      | .curried reference _ typeParameters parameter .. =>
-        (reference, "curried", names typeParameters ++ [parameter])
-      | .functorClass reference _ _ _ functor _ laws =>
-        (reference, "functorClass", functor :: laws.map (·.name))
-      | .instance reference _ typeParameters _ => (reference, "instance", names typeParameters)
-      | .data reference .. | .refinement reference .. | .alias reference .. | .function reference ..
-      | .value reference .. | .computationConstructor reference .. => (reference, "other", [])
-    ("".intercalate reference.words, kind, parameters)
+      | .structure name _ _ typeParameters _ => (name, "structure", names typeParameters)
+      | .bundle name _ _ _ typeParameters .. => (name, "bundle", names typeParameters)
+      | .lambda name _ typeParameters _ => (name, "lambda", names typeParameters)
+      | .curried name _ typeParameters parameter .. =>
+        (name, "curried", names typeParameters ++ [parameter])
+      | .functorClass name _ _ _ functor _ laws =>
+        (name, "functorClass", functor :: laws.map (·.name))
+      | .instance name _ typeParameters _ => (name, "instance", names typeParameters)
+      | .data name .. | .refinement name .. | .alias name .. | .function name ..
+      | .value name .. | .computationConstructor name .. => (name, "other", [])
+    ("".intercalate (namingOf name).words, kind, parameters)
 
 /--
-info: [Translator.Core.Value.structure
-   { declaration := `Geometry.Coordinate,
-     module := `TranslatorTest.Fixture.Coordinate,
-     words := ["Coordinate"],
-     takesModuleName := true }
-   [("value", Translator.Core.Value.rational 1 1)]]
+info: [Translator.Core.Value.structure `Geometry.Coordinate [("value", Translator.Core.Value.rational 1 1)]]
 -/
 #guard_msgs in
 #eval show Lean.MetaM (List Core.Value) from do
-  return (← reifyDeclaration `Geometry ``Geometry.unit).filterMap fun
+  return (← reifyDeclaration ``Geometry.unit).filterMap fun
     | .value _ _ _ value => some value
     | _ => none

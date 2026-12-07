@@ -76,7 +76,7 @@ info: [Translator.Core.Value.rational 1 2, Translator.Core.Value.rational (-3) 1
 #eval show Lean.MetaM (List Translator.Core.Value) from do
   let environment ← Lean.getEnv
   [``Checks.half, ``Checks.minusThree, ``Checks.pointFive].mapM fun name ↦
-    match Translator.Lean.Evaluate.valueOf environment .anonymous name 256 (Lean.mkConst ``Rat)
+    match Translator.Lean.Evaluate.valueOf environment name 256 (Lean.mkConst ``Rat)
         (Lean.mkConst name) with
     | .ok value => pure value
     | .error refusal => Lean.throwError refusal.render
@@ -90,22 +90,19 @@ info: [Translator.Core.Value.rational 1 2, Translator.Core.Value.rational (-3) 1
   [← `((1 / 2 : Rat)), ← `((-3 : Rat))].mapM fun (term : Lean.Term) ↦ do
     let expression ← Lean.Elab.Term.elabTerm term none
     Lean.Elab.Term.synthesizeSyntheticMVarsNoPostponing
-    match Translator.Lean.Evaluate.valueOf environment .anonymous `term 256 (Lean.mkConst ``Rat)
+    match Translator.Lean.Evaluate.valueOf environment `term 256 (Lean.mkConst ``Rat)
         (← Lean.instantiateMVars expression) with
     | .ok value => pure value
     | .error refusal => Lean.throwError refusal.render
 
 /--
 info: Translator.Core.Value.structure
-  { declaration := `Checks.Point,
-    module := `TranslatorTest.Lean.Evaluate.Mathlib,
-    words := ["Point"],
-    takesModuleName := false }
+  `Checks.Point
   [("x", Translator.Core.Value.rational 1 2), ("y", Translator.Core.Value.rational (-3) 1)]
 -/
 #guard_msgs in
 #eval show Lean.MetaM Translator.Core.Value from do
-  match Translator.Lean.Evaluate.valueOf (← Lean.getEnv) `Checks ``Checks.corner 256
+  match Translator.Lean.Evaluate.valueOf (← Lean.getEnv) ``Checks.corner 256
       (Lean.mkConst ``Checks.Point) (Lean.mkConst ``Checks.corner) with
   | .ok value => pure value
   | .error refusal => Lean.throwError refusal.render
@@ -117,7 +114,7 @@ error: `term` has no value in TypeScript, as `1 /
 #guard_msgs in
 #eval show Lean.Elab.TermElabM Translator.Core.Value from do
   let expression ← Lean.instantiateMVars (← Lean.Elab.Term.elabTerm (← `((1 / 2 : Rat))) none)
-  match Translator.Lean.Evaluate.valueOf (← Lean.getEnv) .anonymous `term 256
+  match Translator.Lean.Evaluate.valueOf (← Lean.getEnv) `term 256
       (Lean.mkConst ``Rat) expression with
   | .ok value => pure value
   | .error refusal => Lean.throwError refusal.render
@@ -133,11 +130,11 @@ error: `Checks.half` has no translation, as reading it takes more steps than its
 #eval show Lean.MetaM Unit from do
   let environment ← Lean.getEnv
   let readings := [
-    Translator.Lean.Evaluate.valueOf environment `Checks ``Checks.unmarkedCorner 256
+    Translator.Lean.Evaluate.valueOf environment ``Checks.unmarkedCorner 256
       (Lean.mkConst ``Checks.UnmarkedPoint) (Lean.mkConst ``Checks.unmarkedCorner),
-    Translator.Lean.Evaluate.valueOf environment `Checks ``Checks.half 256
+    Translator.Lean.Evaluate.valueOf environment ``Checks.half 256
       (Lean.mkApp (Lean.mkConst ``Option [.zero]) (Lean.mkConst ``Rat)) (Lean.mkConst ``Checks.half),
-    Translator.Lean.Evaluate.valueOf environment `Checks ``Checks.half 0 (Lean.mkConst ``Rat)
+    Translator.Lean.Evaluate.valueOf environment ``Checks.half 0 (Lean.mkConst ``Rat)
       (Lean.mkConst ``Checks.half)]
   readings.forM fun
     | .ok _ => pure ()

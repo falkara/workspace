@@ -8,12 +8,14 @@ module
 public import Checker.Design.Read
 public import Design.Core
 public import Translator.Refusal
+public import Translator.Target.Effect.Naming
 public import TypeScript.Syntax
 
 import Binding.Effect.Harness
 import Palette.Primitive
 import Translator.Target.Effect.Term
 import TypeScript.Imports
+import TypeScript.Name
 
 /-!
 # Program
@@ -73,22 +75,23 @@ def designHeaderOf (name : String) : String :=
   s!"Written by the design program from the design `{name}`, so every change by hand is lost when \
     the design program runs."
 
-/-- Gives the expression of TypeScript that the term of a binding of a design takes, or refuses
-where the rule of a primitive names an argument that an application does not give. -/
-def bindingExpressionOf (theory : Lean.Name) (binding : Core.Design.Binding) :
-    Except Refusal TypeScript.Expression :=
-  lowerTerm { theory, readers := [] } binding.term
+/-- Gives the expression of TypeScript that the term of a binding of a design takes, given the
+namespace of the theory and the naming of every declaration, or refuses where the rule of a
+primitive names an argument that an application does not give. -/
+def bindingExpressionOf (theory : Lean.Name) (namingOf : Lean.Name → Naming)
+    (binding : Core.Design.Binding) : Except Refusal TypeScript.Expression :=
+  lowerTerm { theory, namingOf, readers := [] } binding.term
 
-/-- Gives the program of a design, given the namespace of the theory, the name of its package,
-such as {lit}`@falkara/simulation`, and the header of the file, or refuses where the term of a box
-has no expression. -/
-def designModuleOf (theory : Lean.Name) (package header : String) (design : Core.Design) :
-    Except Refusal TypeScript.Module := do
+/-- Gives the program of a design, given the namespace of the theory, the naming of every
+declaration, the name of its package, such as {lit}`@falkara/simulation`, and the header of the
+file, or refuses where the term of a box has no expression. -/
+def designModuleOf (theory : Lean.Name) (namingOf : Lean.Name → Naming) (package header : String)
+    (design : Core.Design) : Except Refusal TypeScript.Module := do
   let statements ← design.bindings.mapM fun binding ↦ do
     return TypeScript.Statement.constant
       (some { text := s!"The term of the box `{binding.box}` of the design, which the kernel of \
         Lean checks.", addresses := [] })
-      true binding.name none (← bindingExpressionOf theory binding)
+      true binding.name none (← bindingExpressionOf theory namingOf binding)
   let symbols := statements.flatMap TypeScript.Statement.symbols
   let modules := (symbols.filterMap fun
     | (.package qualifier _ _, _) => some qualifier
@@ -102,12 +105,14 @@ def designModuleOf (theory : Lean.Name) (package header : String) (design : Core
 
 /-- Gives the module of TypeScript of every module of a library, by the path of the module from the
 source of the library, such as {lit}`Length`, in the order that the boxes first name the modules,
-given the namespace of the library, the header of the files, and the boxes of the library, or
-refuses where the term of a box has no expression. Every module exports the expression of the term
-of every box that names it, after the boxes wired into it, by the name and with the comment of its
-export, and imports every module of Effect that the expressions name by name. -/
-def libraryModulesOf (theory : Lean.Name) (header : String) (boxes : List Design.Box)
-    (design : Core.Design) : Except Refusal (List (String × TypeScript.Module)) := do
+given the namespace of the library, the naming of every declaration, the header of the files, and
+the boxes of the library, or refuses where the term of a box has no expression. Every module
+exports the expression of the term of every box that names it, after the boxes wired into it, by
+the name and with the comment of its export, and imports every module of Effect that the
+expressions name by name. -/
+def libraryModulesOf (theory : Lean.Name) (namingOf : Lean.Name → Naming) (header : String)
+    (boxes : List Design.Box) (design : Core.Design) :
+    Except Refusal (List (String × TypeScript.Module)) := do
   let exports := design.bindings.filterMap fun binding ↦
     ((boxes.find? (·.id == binding.box)).bind (·.exported)).map (binding, ·)
   let modules := (boxes.filterMap fun box ↦ box.exported.map (·.module)).eraseDups
@@ -115,7 +120,7 @@ def libraryModulesOf (theory : Lean.Name) (header : String) (boxes : List Design
     let statements ← (exports.filter (·.2.module == module)).mapM fun (binding, exported) ↦ do
       return TypeScript.Statement.constant
         (some { text := exported.documentation, addresses := exported.see })
-        true exported.name none (← bindingExpressionOf theory binding)
+        true exported.name none (← bindingExpressionOf theory namingOf binding)
     let effect := TypeScript.effectImportsOf (statements.flatMap TypeScript.Statement.symbols)
     let imports : List TypeScript.Import := if effect.isEmpty then [] else
       [.named false (effect.map fun (module, usage) ↦ ⟨usage == .type, module⟩) "effect"]
@@ -123,13 +128,15 @@ def libraryModulesOf (theory : Lean.Name) (header : String) (boxes : List Design
 
 /-- Gives the test of {lit}`@effect/vitest` of every module of a library whose values state
 properties, by the path of the module from the source of the library, such as {lit}`Length`, in
-the order that the boxes first name the modules, given the namespace of the library, the header of
-the files, and the boxes of the library, or refuses where the term of a property has no
-expression. The test describes every value of its module that states properties by the name of its
-export, checks that the term of every property is true, and imports every value that the terms
-name by name from its module, such as {lit}`import { inch } from '#src/Length';`. -/
-def libraryTestModulesOf (theory : Lean.Name) (header : String) (boxes : List Design.Box)
-    (design : Core.Design) : Except Refusal (List (String × TypeScript.Module)) := do
+the order that the boxes first name the modules, given the namespace of the library, the naming of
+every declaration, the header of the files, and the boxes of the library, or refuses where the
+term of a property has no expression. The test describes every value of its module that states
+properties by the name of its export, checks that the term of every property is true, and imports
+every value that the terms name by name from its module, such as
+{lit}`import { inch } from '#src/Length';`. -/
+def libraryTestModulesOf (theory : Lean.Name) (namingOf : Lean.Name → Naming) (header : String)
+    (boxes : List Design.Box) (design : Core.Design) :
+    Except Refusal (List (String × TypeScript.Module)) := do
   let moduleOf := fun (box : String) ↦
     ((boxes.find? (·.id == box)).bind (·.exported)).map (·.module)
   let modules := (boxes.filterMap fun box ↦ box.exported.map (·.module)).eraseDups.filter
@@ -141,7 +148,7 @@ def libraryTestModulesOf (theory : Lean.Name) (header : String) (boxes : List De
       (properties.find? (·.box == box.id)).map fun property ↦ (box.id, property.name)
     let statements ← described.mapM fun (box, name) ↦ do
       let tests ← (properties.filter (·.box == box)).mapM fun property ↦ do
-        let holds ← lowerTerm { theory, readers := [] } property.holds
+        let holds ← lowerTerm { theory, namingOf, readers := [] } property.holds
         return TypeScript.Statement.expression none
           (.call (.identifier "it")
             [.literal (.string property.statement),
@@ -166,10 +173,14 @@ def libraryTestModulesOf (theory : Lean.Name) (header : String) (boxes : List De
             (fun first second ↦ decide (first ≤ second)) |>.map (⟨false, ·⟩)) s!"#src/{source}"]
       statements })
 
-/-- Gives the test of a design, given the header of the file and the path of the program of the
-design, such as {lit}`./Twice.design`, which checks the first elements of every box whose term is a
-stream against the values that the kernel of Lean computes. -/
-def designTestModuleOf (header program : String) (design : Core.Design) : TypeScript.Module :=
+/-- Gives the test of a design, given the naming of every declaration, the header of the file, and
+the path of the program of the design, such as {lit}`./Twice.design`, which checks the first
+elements of every box whose term is a stream against the values that the kernel of Lean computes,
+every structure of which the test builds by the name of its constructor. -/
+def designTestModuleOf (namingOf : Lean.Name → Naming) (header program : String)
+    (design : Core.Design) : TypeScript.Module :=
+  let constructorOf := fun (declaration : Lean.Name) ↦
+    TypeScript.Expression.identifier (constructorNameOf (namingOf declaration))
   let tests := design.checks.map fun check ↦ TypeScript.Statement.expression
     (some { text := s!"Checks that the box `{check.box}` gives the first elements that the \
       kernel of Lean computes for its term, which checks the chain from the design to the \
@@ -184,7 +195,8 @@ def designTestModuleOf (header program : String) (design : Core.Design) : TypeSc
                   [.call (.symbol (Harness.symbol .streamTake))
                     [.member (.identifier "Design") check.name,
                       .literal (.number check.values.length)]]]),
-            .constant none false "expected" none (.array (check.values.map initializerOf)),
+            .constant none false "expected" none
+              (.array (check.values.map (initializerOf · constructorOf))),
             .expression none (.call (.member (.call (.identifier "expect")
               [.identifier "actual"]) "toEqual") [.identifier "expected"])])])
   let statements := [TypeScript.Statement.expression none

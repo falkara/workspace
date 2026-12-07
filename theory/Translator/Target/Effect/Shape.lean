@@ -189,7 +189,7 @@ def headOf : Core.TypeTerm → Option String
   | .computationStream .. => some "MonadicStream"
   | .resumption .. => some "Resumption"
   | .computationResumption .. => some "MonadicResumption"
-  | .named reference _ _ => some reference.declaration.toString
+  | .named declaration _ _ => some declaration.toString
   | .parameter _ | .target | .product (some _) _ | .apply .. | .function .. | .morphism .. => none
 
 /-- The form that a function takes in TypeScript: one signature, a second signature without its

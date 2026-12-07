@@ -74,21 +74,21 @@ def computationOf? (rules : List Translation.Rule) (type : Lean.Expr) :
 
 /-- Gives the data that a test draws for a value of a type, as {name}`normalizedOf` reads the type,
 or refuses with the reason where the type has none or the fuel runs out. -/
-def drawOf (rules : List Translation.Rule) (packageNamespace : Lean.Name) :
+def drawOf (rules : List Translation.Rule) :
     Nat → Lean.Expr → Lean.MetaM Core.Draw
   | 0, type => Lean.throwError (Refusal.render (.fuel type))
   | fuel + 1, type => do
     let environment ← Lean.getEnv
     -- A part of an option, a tuple, or a result is data alone, as a schema draws them.
     let dataOf := fun (part : Lean.Expr) ↦ do
-      let draw ← drawOf rules packageNamespace fuel part
+      let draw ← drawOf rules fuel part
       if draw.reads then Lean.throwError (Refusal.render (.drawnFunctionInData type))
       return draw
     -- An object that is a structure whose fields the declaration of its functor names takes a
     -- record, as a type of the theory takes one.
     if let some record ← recordOf? rules type then
       return .record (← record.fields.mapM fun (_, name, fieldType) ↦ do
-        return (name, ← drawOf rules packageNamespace fuel (← normalizedOf rules fieldType)))
+        return (name, ← drawOf rules fuel (← normalizedOf rules fieldType)))
     let morphism := match type.getAppArgs with
       | #[_, _, domain, codomain] =>
         if isApplicationOf rules .hom type then some (domain, codomain) else none
@@ -102,18 +102,18 @@ def drawOf (rules : List Translation.Rule) (packageNamespace : Lean.Name) :
           pure (if parameterName.all Char.isAlphanum then .mkSimple parameterName.decapitalize
             else `value)
         | _ => pure `value
-      return ← drawOf rules packageNamespace fuel
+      return ← drawOf rules fuel
         (.forallE name domain (codomain.liftLooseBVars 0 1) .default)
     -- A computation of the monad of Effect, as the theory states it or as it unfolds, takes the
     -- result of the value that it fails with or gives.
     if let some (failure, _, value) ← computationOf? rules type then
-      return .computation (← dataOf failure) (← drawOf rules packageNamespace fuel value)
+      return .computation (← dataOf failure) (← drawOf rules fuel value)
     match type with
-    | .mdata _ inner => drawOf rules packageNamespace fuel inner
+    | .mdata _ inner => drawOf rules fuel inner
     | .forallE name (.fvar parameter) body _ =>
       unless (← Lean.Meta.whnfR (← parameter.getType)).isSort && !body.hasLooseBVars do
         Lean.throwError (Refusal.render (.drawnFunction type))
-      return .table name.eraseMacroScopes.toString (← drawOf rules packageNamespace fuel body)
+      return .table name.eraseMacroScopes.toString (← drawOf rules fuel body)
     | .forallE .. => Lean.throwError (Refusal.render (.drawnFunction type))
     | .app (.const former _) element =>
       if Translation.formerOf? rules former == some .option then
@@ -133,7 +133,7 @@ def drawOf (rules : List Translation.Rule) (packageNamespace : Lean.Name) :
             (← kindOf name) matches .dataStructure do
           Lean.throwError (Refusal.render (.undrawnDeclaration name))
         testModuleOf name
-        return .schema (← declarationReferenceOf packageNamespace name)
+        return .schema name
     | _ => undrawn rules type
 where
   /-- Gives the three values of a type variable or of the state space of a system that is a
@@ -153,7 +153,7 @@ where
 /-- Gives the variable that a test draws for a binder of a theorem, with the hypothesis that it
 states where it is one, or neither where it binds a type variable or an instance, or refuses with
 the reason where it has no data or states no hypothesis that a test can skip the values of. -/
-def variableOf (rules : List Translation.Rule) (packageNamespace name : Lean.Name)
+def variableOf (rules : List Translation.Rule) (name : Lean.Name)
     (statements : List Lean.Expr) (effect : Bool) (binder : Lean.Expr) :
     Lean.MetaM (Option Core.Variable × Option (Bool × TermTree × TermTree)) := do
   let environment ← Lean.getEnv
@@ -165,8 +165,8 @@ def variableOf (rules : List Translation.Rule) (packageNamespace name : Lean.Nam
   if ← Lean.Meta.isProp type then
     let hypothesis := fun (equal : Bool) (sides left right : Lean.Expr) ↦ do
       return (none, some (equal,
-        ← reifyTerm rules packageNamespace (fuelOf left) (some sides) left,
-        ← reifyTerm rules packageNamespace (fuelOf right) (some sides) right))
+        ← reifyTerm rules (fuelOf left) (some sides) left,
+        ← reifyTerm rules (fuelOf right) (some sides) right))
     return ← match type.getAppFn, type.getAppArgs.toList with
       | .const ``Ne _, [sides, left, right] => hypothesis false sides left right
       | .const ``Eq _, [sides, left, right] => hypothesis true sides left right
@@ -181,7 +181,7 @@ def variableOf (rules : List Translation.Rule) (packageNamespace name : Lean.Nam
     if Translation.formerOf? rules stream == some .stream then
       -- A stream is drawn as a prefix of it, which has a first element where the theorem takes
       -- the first element of the stream.
-      let elementDraw ← drawOf rules packageNamespace (fuelOf element) element
+      let elementDraw ← drawOf rules (fuelOf element) element
       if elementDraw.reads then Lean.throwError (Refusal.render (.drawnFunctionInData type))
       let headed := statements.any fun statement ↦ (statement.find? fun
         | .app (.app (.const head _) _) taken =>
@@ -199,12 +199,11 @@ def variableOf (rules : List Translation.Rule) (packageNamespace name : Lean.Nam
       match fields with
       | [(field, shape)] =>
         return (← fieldNameOf structureName field,
-          ← drawOf rules packageNamespace (fuelOf shape) shape)
+          ← drawOf rules (fuelOf shape) shape)
       | _ => Lean.throwError (Refusal.render (.drawnSystemFields declaration))
     testModuleOf declaration
-    return (some (.system binderName (← declarationReferenceOf packageNamespace declaration) field
-      table effect), none)
-  return (some (.value binderName (← drawOf rules packageNamespace (fuelOf type) type)), none)
+    return (some (.system binderName declaration field table effect), none)
+  return (some (.value binderName (← drawOf rules (fuelOf type) type)), none)
 
 /-- Runs a computation on the tree of a theorem of the theory under its variables and the leading
 {lit}`have`s of its conclusion, and refuses with the reason that the computation gives, or where
@@ -247,7 +246,7 @@ where
   readUnder (rules : List Translation.Rule) (documentation : Except Refusal Core.Documentation)
       (binders : List Lean.Expr) (conclusion : Lean.Expr) (effect : Bool) : Lean.MetaM α := do
     let statements := conclusion :: (← binders.mapM Lean.Meta.inferType)
-    let read ← binders.mapM (variableOf rules packageNamespace name statements effect)
+    let read ← binders.mapM (variableOf rules name statements effect)
     let variables := read.filterMap (·.1)
     let streams := variables.filterMap fun
       | .stream streamName .. => some streamName
@@ -264,7 +263,7 @@ where
     match fuel, conclusion with
     | 0, .letE .. => Lean.throwError (Refusal.render (.fuel conclusion))
     | fuel + 1, .letE haveName type value body _ =>
-      let tree ← reifyTerm rules packageNamespace (fuelOf value) (some type) value
+      let tree ← reifyTerm rules (fuelOf value) (some type) value
       Lean.Meta.withLetDecl haveName type value fun binder ↦
         underHaves rules streams testName documentation variables hypotheses
           (haves ++ [(haveName.toString, tree)]) effect fuel (body.instantiate1 binder)
@@ -283,9 +282,9 @@ where
               variables
               hypotheses
               haves
-              left := ← reifyTerm rules packageNamespace (fuelOf leftStream) (some streamType)
+              left := ← reifyTerm rules (fuelOf leftStream) (some streamType)
                 leftStream
-              right := ← reifyTerm rules packageNamespace (fuelOf rightStream) (some streamType)
+              right := ← reifyTerm rules (fuelOf rightStream) (some streamType)
                 rightStream
               comparison := .computation (← binderNameOf count) streams.head?
               effect }
@@ -318,8 +317,8 @@ where
         variables
         hypotheses
         haves
-        left := ← reifyTerm rules packageNamespace (fuelOf left) (some type) left
-        right := ← reifyTerm rules packageNamespace (fuelOf right) (some type) right
+        left := ← reifyTerm rules (fuelOf left) (some type) left
+        right := ← reifyTerm rules (fuelOf right) (some type) right
         comparison }
       match computation tree with
       | .ok value => return value
@@ -331,7 +330,7 @@ functor and at the object, and the instance of a functor for its application to 
 every type argument that is no functor and at the instance of every functor among them, every type
 argument at the three values, or refuses with the reason where the functor applies no declaration or
 the fuel runs out. -/
-def lawInstanceOf (rules : List Translation.Rule) (packageNamespace : Lean.Name) :
+def lawInstanceOf (rules : List Translation.Rule) :
     Nat → Lean.Expr → Lean.MetaM Core.LawInstance
   | 0, functor => Lean.throwError (Refusal.render (.fuel functor))
   | fuel + 1, functor => do
@@ -342,14 +341,13 @@ def lawInstanceOf (rules : List Translation.Rule) (packageNamespace : Lean.Name)
         let .const curriedName _ := curried.getAppFn
           | Lean.throwError (Refusal.render (.noTypeLambda curried))
         let arguments ← typeArgumentsOf rules curried.getAppFn curried.getAppArgs.toList
-        return .mk (← declarationReferenceOf packageNamespace curriedName)
-          (List.replicate (arguments.length + 1) .values) []
+        return .mk curriedName (List.replicate (arguments.length + 1) .values) []
     let arguments ← typeArgumentsOf rules functor.getAppFn functor.getAppArgs.toList
     let functors ← arguments.filterM fun argument ↦
       return isFunctorType rules (← Lean.Meta.inferType argument)
-    return .mk (← declarationReferenceOf packageNamespace name)
+    return .mk name
       ((arguments.filter (!functors.contains ·)).map fun _ ↦ .values)
-      (← functors.mapM (lawInstanceOf rules packageNamespace fuel))
+      (← functors.mapM (lawInstanceOf rules fuel))
 
 /-- Gives the tests of the laws of the class of functors at the instance of a functor, given the
 type parameters of the instance by their names and their kinds: the instance at every type
@@ -359,14 +357,13 @@ the axiom of the class draws them, and a value of the functor as the value of th
 it, and a functor that takes functors at its sample, a declaration that applies it to functors with
 instances, or refuses with the reason where the theory gives no class of functors, the rules give
 the functor no equation or no sample, or two values of the functor have no comparison. -/
-def instanceLawsOf (packageNamespace functor : Lean.Name)
+def instanceLawsOf (functor : Lean.Name)
     (typeParameters : List (String × Core.ParameterKind)) :
     Lean.MetaM (List Core.InstanceLaw) := do
   let rules ← rulesOf
   let environment ← Lean.getEnv
   let some functorClass ← functorClassOf
     | Lean.throwError (Refusal.render (.noInstanceClass functor))
-  let reference ← declarationReferenceOf packageNamespace functor
   let (lawInstance, value) ← if typeParameters.any (·.2 == .functor) then
       -- A functor that takes functors takes its instance and its value at its sample, the object
       -- of the functor that the sample gives at a type parameter.
@@ -376,7 +373,7 @@ def instanceLawsOf (packageNamespace functor : Lean.Name)
       let some sampleValue := information.value?
         | Lean.throwError (Refusal.render (.noInstanceSample functor))
       Lean.Meta.forallTelescope information.type fun parameters functorType ↦ do
-        let lawInstance ← lawInstanceOf rules packageNamespace unfoldingDepth
+        let lawInstance ← lawInstanceOf rules unfoldingDepth
           (sampleValue.beta parameters)
         let (.const _ levels, some source) := (functorType.getAppFn, functorType.getAppArgs[0]?)
           | Lean.throwError (Refusal.render (.noFunctorType functorType))
@@ -385,7 +382,7 @@ def instanceLawsOf (packageNamespace functor : Lean.Name)
           let type ← normalizedOf rules (Lean.mkAppN (.const objectConstant levels)
             (functorType.getAppArgs ++ #[Lean.mkAppN
               (.const sample (information.levelParams.map .param)) parameters, object]))
-          let draw ← drawOf rules packageNamespace (fuelOf type) type
+          let draw ← drawOf rules (fuelOf type) type
           unless draw.compares do Lean.throwError (Refusal.render (.noEquivalence type))
           return (lawInstance, draw)
     else
@@ -400,9 +397,9 @@ def instanceLawsOf (packageNamespace functor : Lean.Name)
         let requirements ← match ← computationOf? rules type with
           | some (_, .fvar requirements, _) => pure (some (← requirements.getUserName).toString)
           | _ => pure none
-        let draw ← drawOf rules packageNamespace (fuelOf type) type
+        let draw ← drawOf rules (fuelOf type) type
         unless draw.compares do Lean.throwError (Refusal.render (.noEquivalence type))
-        return (.mk reference (typeParameters.map fun (name, _) ↦
+        return (.mk functor (typeParameters.map fun (name, _) ↦
             if some name == requirements then .requirements else .values) [],
           draw)
   parametersOf rules (← Lean.getConstInfo functorClass) fun _ _ classValue? ↦ do
@@ -416,7 +413,7 @@ def instanceLawsOf (packageNamespace functor : Lean.Name)
         let morphisms ← binders.toList.filterMapM fun binder ↦ do
           let type ← Lean.Meta.inferType binder
           if (← Lean.Meta.whnfR type).isSort then return none
-          return some (← binderNameOf binder, ← drawOf rules packageNamespace (fuelOf type) type)
+          return some (← binderNameOf binder, ← drawOf rules (fuelOf type) type)
         return {
           documentation := ← documentationOf (Source.fieldCommentOf environment structureName field)
           «instance» := lawInstance

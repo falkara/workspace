@@ -98,40 +98,39 @@ def documentationOf (documentation : Core.Documentation) : TypeScript.Documentat
   { text := documentation.text, addresses := documentation.addresses }
 
 /-- Gives the name that a declaration takes as a type, its words in Pascal case. -/
-def typeNameOf (reference : Core.Reference) : String :=
-  TypeScript.pascalCaseOf reference.words
+def typeNameOf (naming : Naming) : String :=
+  TypeScript.pascalCaseOf naming.words
 
 /-- Gives the name that a declaration takes as a value, its words in camel case. -/
-def valueNameOf (reference : Core.Reference) : String :=
-  TypeScript.camelCaseOf reference.words
+def valueNameOf (naming : Naming) : String :=
+  TypeScript.camelCaseOf naming.words
 
-/-- Gives the reference that a function takes at the monad that it is written at: at the monad of
+/-- Gives the naming that a function takes at the monad that it is written at: at the monad of
 the computations, the words of the function without a final {lit}`M`, followed by {lit}`Effect`,
-and the reference itself at every other monad. -/
-def functionReferenceOf (monad : Option Core.FunctionMonad) (reference : Core.Reference) :
-    Core.Reference :=
+and the naming itself at every other monad. -/
+def functionNamingOf (monad : Option Core.FunctionMonad) (naming : Naming) : Naming :=
   if monad matches some (.computation ..) then
-    { reference with
-      words := match reference.words.getLast? with
+    { naming with
+      words := match naming.words.getLast? with
         | some last =>
           if last.endsWith "M" then
-            reference.words.dropLast ++ [String.ofList last.toList.dropLast, "Effect"]
-          else reference.words ++ ["Effect"]
+            naming.words.dropLast ++ [String.ofList last.toList.dropLast, "Effect"]
+          else naming.words ++ ["Effect"]
         | none => ["Effect"] }
-  else reference
+  else naming
 
 /-- Gives the name that the instance of the class of functors that a functor takes takes, given the
 class: the name of the class in camel case where the functor takes the name of its module, such as
 {lit}`functor`, and the name of the functor otherwise. -/
-def instanceNameOf (functorClass : Option Core.Reference) (reference : Core.Reference) : String :=
-  if reference.takesModuleName then ((functorClass.map typeNameOf).getD "").decapitalize
-  else valueNameOf reference
+def instanceNameOf (functorClass : Option Naming) (naming : Naming) : String :=
+  if naming.takesModuleName then ((functorClass.map typeNameOf).getD "").decapitalize
+  else valueNameOf naming
 
 /-- Gives the parameters and the type of the instance of the class of functors that a functor
 takes, given the class: an instance of every functor among the type parameters, named as the
 functor in camel case, and the instance of the class at the functor. -/
-def instanceSignatureOf (context : Context) (functorClass : Option Core.Reference)
-    (reference : Core.Reference) (typeParameters : List (Core.TypeParameter Core.Argument)) :
+def instanceSignatureOf (context : Context) (functorClass : Option Lean.Name)
+    (naming : Naming) (typeParameters : List (Core.TypeParameter Core.Argument)) :
     List TypeScript.Parameter × TypeScript.TypeExpression :=
   let className := (functorClass.map (nameOf context)).getD (.identifier "")
   (typeParameters.filterMap fun parameter ↦
@@ -140,23 +139,23 @@ def instanceSignatureOf (context : Context) (functorClass : Option Core.Referenc
           (some (.reference className [.reference (.identifier parameter.name) []])))
       else none,
     .reference className
-      [.reference (.identifier (typeNameOf reference))
+      [.reference (.identifier (typeNameOf naming))
         (typeParameters.map fun parameter ↦ .reference (.identifier parameter.name) [])])
 
 /-- Gives the name of the constructor of a structure: {lit}`make` where it takes the name of its
 module, and its words in camel case otherwise. -/
-def constructorNameOf (reference : Core.Reference) : String :=
-  if reference.takesModuleName then "make" else valueNameOf reference
+def constructorNameOf (naming : Naming) : String :=
+  if naming.takesModuleName then "make" else valueNameOf naming
 
 /-- Gives the name of the primitive constructor of a bundled structure: {lit}`of` where it takes the
 name of its module, and its words in camel case followed by {lit}`Of` otherwise. -/
-def primitiveNameOf (reference : Core.Reference) : String :=
-  if reference.takesModuleName then "of" else s!"{valueNameOf reference}Of"
+def primitiveNameOf (naming : Naming) : String :=
+  if naming.takesModuleName then "of" else s!"{valueNameOf naming}Of"
 
 /-- Gives the name of a constant that the module of a root keeps to itself, such as its brand: the
 name alone where the root takes the name of its module, and after the name of the root otherwise. -/
-def privateNameOf (reference : Core.Reference) (name : String) : String :=
-  if reference.takesModuleName then name else s!"{typeNameOf reference}{name}"
+def privateNameOf (naming : Naming) (name : String) : String :=
+  if naming.takesModuleName then name else s!"{typeNameOf naming}{name}"
 
 /-- Gives the type of TypeScript that holds every value of a type of a field: a function type of a
 function of the same parameters at {lit}`never` into {lit}`unknown`, and {lit}`unknown` for every
@@ -170,13 +169,13 @@ def broadestOf : TypeScript.TypeExpression → TypeScript.TypeExpression
 /-- Gives the expression of a member of the module that holds a declaration, in a module: the name
 alone where the module is the same, and the symbol of the module of the declaration otherwise,
 which the file imports as a namespace after the last word of the module of the theory. -/
-def theoryMemberOf (theory module : Lean.Name) (reference : Core.Reference) (member : String) :
+def theoryMemberOf (theory module : Lean.Name) (naming : Naming) (member : String) :
     TypeScript.Expression :=
-  if reference.module == module then .identifier member
-  else .symbol (.theory (match reference.module with
+  if naming.module == module then .identifier member
+  else .symbol (.theory (match naming.module with
       | .str _ last => last
       | _ => "")
-    (pathOf theory reference.module) member)
+    (pathOf theory naming.module) member)
 
 /-- Gives the type of TypeScript that the object of a type lambda that is a parameter takes at a
 type, {lit}`HKT.Kind<F, never, never, never, X>`. -/
@@ -189,9 +188,7 @@ def kindOf (functor : String) (object : TypeScript.TypeExpression) : TypeScript.
 value for every field, the constructor of the module being written unless a constructor is given,
 as a test names it in the module of the package, a pair as a tuple, a list as an array, a boolean,
 a natural number, and an integer as their literals, and a character and a string as a string. -/
-def initializerOf (value : Core.Value)
-    (constructorOf : Core.Reference → TypeScript.Expression :=
-      fun declaration ↦ .identifier (constructorNameOf declaration)) :
+def initializerOf (value : Core.Value) (constructorOf : Lean.Name → TypeScript.Expression) :
     TypeScript.Expression :=
   match value with
   | .rational numerator 1 =>
@@ -268,10 +265,13 @@ def typeParametersOf (context : Context) (types : List Core.TypeTerm)
 
 /-- Gives the declarations of TypeScript that a declaration of the core takes in a file of a
 module of the theory, with the class of functors, where the theory gives one. -/
-def lowerDeclaration (context : Context) (functorClass : Option Core.Reference) :
-    Core.Declaration Core.TypeTerm Core.Argument Core.Schema → List TypeScript.Statement
-  | .data reference documentation schema constructor fields =>
-    let typeName := typeNameOf reference
+def lowerDeclaration (context : Context) (functorClass : Option Lean.Name)
+    (declaration : Core.Declaration Core.TypeTerm Core.Argument Core.Schema) :
+    List TypeScript.Statement :=
+  let naming := context.namingOf declaration.declaration
+  match declaration with
+  | .data _ documentation schema constructor fields =>
+    let typeName := typeNameOf naming
     [.constant (some (documentationOf schema)) true typeName none
         (.call
           (.member
@@ -283,35 +283,35 @@ def lowerDeclaration (context : Context) (functorClass : Option Core.Reference) 
           [.call (.symbol (.effect "Schema" "brand")) [.literal (.string typeName)]]),
       .typeAlias (some (documentationOf documentation)) true typeName []
         (.query (.qualified typeName "Type")),
-      .constant (some (documentationOf constructor)) true (constructorNameOf reference) none
+      .constant (some (documentationOf constructor)) true (constructorNameOf naming) none
         (.call
           (.instantiation (.symbol (.effect "Brand" "nominal"))
             [.reference (.identifier typeName) []])
           [])]
-  | .refinement reference documentation schema base condition =>
-    let typeName := typeNameOf reference
+  | .refinement _ documentation schema base condition =>
+    let typeName := typeNameOf naming
     [.constant (some (documentationOf schema)) true typeName none
         (.call (.member (lowerSchema context base) "pipe")
           [.call (.symbol (.effect "Schema" "check"))
               [.call (.symbol (.effect "Schema" "makeFilter"))
-                [theoryMemberOf context.theory context.mainModule condition
-                  (valueNameOf condition)]],
+                [theoryMemberOf context.theory context.mainModule (context.namingOf condition)
+                  (valueNameOf (context.namingOf condition))]],
             .call (.symbol (.effect "Schema" "brand")) [.literal (.string typeName)]]),
       .typeAlias (some (documentationOf documentation)) true typeName []
         (.query (.qualified typeName "Type"))]
-  | .structure reference documentation constructor typeParameters fields =>
-    let typeName := typeNameOf reference
+  | .structure _ documentation constructor typeParameters fields =>
+    let typeName := typeNameOf naming
     let arguments := typeParameters.map fun parameter ↦
       TypeScript.TypeExpression.reference (.identifier parameter.name) []
     [.interface (some (documentationOf documentation)) true typeName
         (typeParametersOf context (fields.map (·.type)) typeParameters) none
         (membersOf context fields),
-      .constant (some (documentationOf constructor)) true (constructorNameOf reference) none
+      .constant (some (documentationOf constructor)) true (constructorNameOf naming) none
         (.arrow (typeParameters.map fun parameter ↦ .mk .inferred parameter.name none none)
           [.mk (.identifier "fields") (some (.reference (.identifier typeName) arguments))] .inline
           none (.expression (.identifier "fields")))]
-  | .bundle reference documentation constructor root typeParameters extended fields =>
-    let typeName := typeNameOf reference
+  | .bundle _ documentation constructor root typeParameters extended fields =>
+    let typeName := typeNameOf naming
     -- The constructor leaves every parameter with a default value at its default, such as the
     -- identity monad of a kind of system, as TypeScript infers no type through a type lambda that
     -- a parameter applies.
@@ -330,7 +330,7 @@ def lowerDeclaration (context : Context) (functorClass : Option Core.Reference) 
         .inline
         (some (.reference (.identifier typeName)
           (constructed.map fun parameter ↦ .reference (.identifier parameter.name) [])))
-        (.expression (.call (.identifier (primitiveNameOf reference)) [.identifier "fields"]))
+        (.expression (.call (.identifier (primitiveNameOf naming)) [.identifier "fields"]))
     -- A functor among the parameters takes an instance of the class of functors in a call of its
     -- own before the fields, so TypeScript infers the other parameters from the fields, and the
     -- constructor leaves every instance unused, named as its functor after an underscore.
@@ -347,24 +347,25 @@ def lowerDeclaration (context : Context) (functorClass : Option Core.Reference) 
         (typeParametersOf context (fields.map (·.type)) typeParameters) extension
         (brand ++ membersOf context fields)
     let made := TypeScript.Statement.constant (some (documentationOf constructor)) true
-      (constructorNameOf reference) none constructorValue
+      (constructorNameOf naming) none constructorValue
     match root with
     -- A bundled structure that applies the structure of a root takes a primitive constructor at
     -- every monad, which a function of the theory calls at the monad of its result, and which
     -- passes the fields to the primitive constructor of the root.
     | .label label primitive =>
       [interfaceOf (extended.map (lowerType context)) [], made,
-        .constant (some (documentationOf primitive)) true (primitiveNameOf reference) none
+        .constant (some (documentationOf primitive)) true (primitiveNameOf naming) none
           (.arrow (generics typeParameters)
             [.mk (.identifier "fields") (some (.object (membersOf context fields)))] .inline
             (some (.reference (.identifier typeName)
               (typeParameters.map fun parameter ↦ .reference (.identifier parameter.name) [])))
             (.expression (.call
-              (theoryMemberOf context.theory context.mainModule label (primitiveNameOf label))
+              (theoryMemberOf context.theory context.mainModule (context.namingOf label)
+                (primitiveNameOf (context.namingOf label)))
               [.identifier "fields"])))]
     | .own primitive guard =>
-      let typeId := privateNameOf reference "TypeId"
-      let prototype := privateNameOf reference "Prototype"
+      let typeId := privateNameOf naming "TypeId"
+      let prototype := privateNameOf naming "Prototype"
       let pipeable :=
         TypeScript.TypeExpression.reference (.symbol (.effect "Pipeable" "Pipeable")) []
       let brand := TypeScript.Member.computed typeId (.query (.identifier typeId))
@@ -376,7 +377,7 @@ def lowerDeclaration (context : Context) (functorClass : Option Core.Reference) 
             .computed typeId (.identifier typeId)]),
         interfaceOf (some pipeable) [brand],
         made,
-        .constant (some (documentationOf primitive)) true (primitiveNameOf reference) none
+        .constant (some (documentationOf primitive)) true (primitiveNameOf naming) none
           (.arrow
             [.mk .inferred "Fields"
               (some (.object ((membersOf context fields).map fun
@@ -393,14 +394,14 @@ def lowerDeclaration (context : Context) (functorClass : Option Core.Reference) 
                 else .reference (.symbol (.effect "HKT" "TypeLambda")) []))))
             (.expression (.call (.symbol (.effect "Predicate" "hasProperty"))
               [.identifier "u", .identifier typeId])))]
-  | .lambda reference documentation typeParameters object =>
-    [.interface (some (documentationOf documentation)) true (typeNameOf reference)
+  | .lambda _ documentation typeParameters object =>
+    [.interface (some (documentationOf documentation)) true (typeNameOf naming)
       (typeParametersOf context [object] typeParameters)
       (some (.reference (.symbol (.effect "HKT" "TypeLambda")) []))
       [.property none "type" (lowerType context object)]]
-  | .curried reference documentation typeParameters parameter object record =>
+  | .curried _ documentation typeParameters parameter object record =>
     let lambda := fun (type : TypeScript.TypeExpression) ↦ TypeScript.Statement.interface
-      (some (documentationOf documentation)) true (typeNameOf reference)
+      (some (documentationOf documentation)) true (typeNameOf naming)
       (typeParametersOf context [object] typeParameters ++
         [.mk (varianceOf parameter [object]) parameter none none])
       (some (.reference (.symbol (.effect "HKT" "TypeLambda")) []))
@@ -417,8 +418,8 @@ def lowerDeclaration (context : Context) (functorClass : Option Core.Reference) 
             .property (some (documentationOf documentation)) name
               (.reference (.identifier parameterName) [])),
         lambda (.reference (.identifier record.name) (record.arguments.map (lowerType context)))]
-  | .functorClass reference documentation constructor axioms functor fields laws =>
-    let typeName := typeNameOf reference
+  | .functorClass _ documentation constructor axioms functor fields laws =>
+    let typeName := typeNameOf naming
     let generic : TypeScript.TypeParameter :=
       .mk .inferred functor (some (.reference (.symbol (.effect "HKT" "TypeLambda")) [])) none
     let instanceType := TypeScript.TypeExpression.reference (.identifier typeName)
@@ -429,11 +430,11 @@ def lowerDeclaration (context : Context) (functorClass : Option Core.Reference) 
         (some (.reference (.symbol (.effect "HKT" "TypeClass"))
           [.reference (.identifier functor) []]))
         (membersOf context fields),
-      .constant (some (documentationOf constructor)) true (constructorNameOf reference) none
+      .constant (some (documentationOf constructor)) true (constructorNameOf naming) none
         (.arrow [generic] [.mk (.identifier "fields") (some instanceType)] .inline none
           (.expression (.identifier "fields"))),
       .constant (some (documentationOf axioms)) true
-        (if reference.takesModuleName then "axioms" else s!"{valueNameOf reference}Axioms") none
+        (if naming.takesModuleName then "axioms" else s!"{valueNameOf naming}Axioms") none
         (.arrow [generic]
           [.mk (.identifier "instance") (some instanceType),
             .mk (.identifier "equivalence")
@@ -444,32 +445,34 @@ def lowerDeclaration (context : Context) (functorClass : Option Core.Reference) 
                     (some (kindOf functor (.reference (.identifier "X") [])))]
                 (.keyword .boolean)))]
           .lines none (.expression (.parenthesized (.object (laws.map (lawOf context))))))]
-  | .alias reference documentation typeParameters type =>
-    [.typeAlias (some (documentationOf documentation)) true (typeNameOf reference)
+  | .alias _ documentation typeParameters type =>
+    [.typeAlias (some (documentationOf documentation)) true (typeNameOf naming)
       (typeParametersOf context [type] typeParameters) (lowerType context type)]
-  | .function reference documentation typeParameters bundledParameters monad signature _ =>
+  | .function _ documentation typeParameters bundledParameters monad signature _ =>
     [functionStatementOf context (documentationOf documentation)
-      (typeNameOf (functionReferenceOf monad reference)) (typeParameters ++ bundledParameters) monad
+      (typeNameOf (functionNamingOf monad naming)) (typeParameters ++ bundledParameters) monad
       signature]
-  | .value reference documentation type value =>
-    [.constant (some (documentationOf documentation)) true (valueNameOf reference)
-      (some (lowerType context type)) (initializerOf value)]
+  | .value _ documentation type value =>
+    [.constant (some (documentationOf documentation)) true (valueNameOf naming)
+      (some (lowerType context type))
+      (initializerOf value fun structureName ↦
+        .identifier (constructorNameOf (context.namingOf structureName)))]
   | .instance .. => []
-  | .computationConstructor reference documentation typeParameters monad computation fields =>
+  | .computationConstructor _ documentation typeParameters monad computation fields =>
     -- The constructor takes the failures and the requirements of Effect after the type parameters
     -- of the structure, and the structure takes the monad of Effect at them in place of its monad.
     let channels := ["E", "R"].map fun name ↦ TypeScript.TypeParameter.mk .inferred name none none
     let effect := TypeScript.TypeExpression.reference (nameOf context computation)
       [.reference (.identifier "E") [], .reference (.identifier "R") []]
     [.constant (some (documentationOf documentation)) true
-      (s!"{constructorNameOf reference}Effect") none
+      (s!"{constructorNameOf naming}Effect") none
       (.arrow ((typeParameters.map (typeParameterOf context .inferred)) ++ channels)
         [.mk (.identifier "fields")
           (some (substitute monad effect 256 (.object (membersOf context fields))))]
         .inline
-        (some (.reference (.identifier (typeNameOf reference))
+        (some (.reference (.identifier (typeNameOf naming))
           (typeParameters.map (fun parameter ↦ .reference (.identifier parameter.name) []) ++
             [effect])))
-        (.expression (.call (.identifier (primitiveNameOf reference)) [.identifier "fields"])))]
+        (.expression (.call (.identifier (primitiveNameOf naming)) [.identifier "fields"])))]
 
 end Translator.Effect

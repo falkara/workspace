@@ -26,6 +26,18 @@ The checks compare the printed tests with the text that the translator writes by
 
 open Translator Translator.Effect
 
+/-- Gives the naming that the checks give a declaration: a function by its word in the module of
+its namespace, and a structure, a class, and an instance by the name of its module. -/
+meta def fixtureNamingOf : Lean.Name → Naming
+  | `Organ => { module := `Fixture.Organ, words := ["Organ"], takesModuleName := true }
+  | `Organ.play => { module := `Fixture.Organ, words := ["play"] }
+  | `Bell.peal => { module := `Fixture.Bell, words := ["peal"] }
+  | `Gear => { module := `Fixture.Gear, words := ["Gear"], takesModuleName := true }
+  | `Gear.train => { module := `Fixture.Gear, words := ["train"] }
+  | `wheel => { module := `Fixture.Wheel, words := ["Wheel"], takesModuleName := true }
+  | `chime => { module := `Fixture.Chime, words := ["Chime"], takesModuleName := true }
+  | declaration => { module := .anonymous, words := [declaration.toString] }
+
 /--
 info: // A file of tests.
 import { describe, expect, it } from '@effect/vitest';
@@ -61,23 +73,17 @@ expect(actual).toEqual(expected);
 -/
 #guard_msgs in
 #eval show Lean.MetaM Unit from do
-  let organ : Core.Reference :=
-    { declaration := `Organ, module := `Fixture.Organ, words := ["Organ"], takesModuleName := true }
-  let play : Core.Reference :=
-    { declaration := `Organ.play, module := `Fixture.Organ, words := ["play"] }
-  let peal : Core.Reference :=
-    { declaration := `Bell.peal, module := `Fixture.Bell, words := ["peal"] }
   let system : Core.Specification := {
     name := "play_eq"
     documentation := { text := "The tones of an organ.", addresses := [] }
     variables :=
-      [.system "organ" organ "str"
+      [.system "organ" `Organ "str"
           (.table "v" (.record [("tone", .values), ("next", .table "key" .values)])) false,
         .value "state" .values, .stream "keys" .values true]
     hypotheses := [{ equal := false, left := .bound "state", right := .element (.sample "keys") 0 }]
     haves := [("step", .apply (.field (.bound "organ") "str") (.bound "state"))]
-    left := .global play [.bound "organ", .bound "state", .bound "keys"]
-    right := .global peal [.bound "step"]
+    left := .global `Organ.play [.bound "organ", .bound "state", .bound "keys"]
+    right := .global `Bell.peal [.bound "step"]
     comparison := .prefix (some "keys") true }
   let value : Core.Specification := {
     name := "origin"
@@ -88,7 +94,7 @@ expect(actual).toEqual(expected);
     left := .primitive .rationalLiteral [.natural 0]
     right := .primitive .rationalLiteral [.natural 0]
     comparison := .values }
-  match [system, value].mapM (lowerSpecification `Fixture) with
+  match [system, value].mapM (lowerSpecification `Fixture fixtureNamingOf) with
   | .ok tests =>
     IO.print (TypeScript.Module.print (testModuleOf "A file of tests." "Fixture/Organ"
       (fun path ↦ if path == "Bell" then 0 else 1) tests))
@@ -120,27 +126,18 @@ expect(Gear.axioms(Chime.gear<0 | 1 | 2, never>(), (self, that) => Equal.equals(
 -/
 #guard_msgs in
 #eval show Lean.MetaM Unit from do
-  let gear : Core.Reference :=
-    { declaration := `Gear, module := `Fixture.Gear, words := ["Gear"], takesModuleName := true }
-  let train : Core.Reference :=
-    { declaration := `Gear.train, module := `Fixture.Gear, words := ["train"] }
-  let wheel : Core.Reference :=
-    { declaration := `wheel, module := `Fixture.Wheel, words := ["Wheel"],
-      takesModuleName := true }
-  let chime : Core.Reference :=
-    { declaration := `chime, module := `Fixture.Chime, words := ["Chime"], takesModuleName := true }
   let composite : Core.InstanceLaw := {
     documentation := { text := "A gear preserves composition.", addresses := [] }
-    «instance» := .mk train [] [.mk wheel [.values] [], .mk wheel [.values] []]
+    «instance» := .mk `Gear.train [] [.mk `wheel [.values] [], .mk `wheel [.values] []]
     law := "map_comp"
     morphisms := [("f", .table "x" .values), ("g", .table "y" .values)]
     value := .table "setting" (.record [("tone", .values), ("next", .values)]) }
   let effect : Core.InstanceLaw := {
     documentation := { text := "A gear preserves identity morphisms.", addresses := [] }
-    «instance» := .mk chime [.values, .requirements] []
+    «instance» := .mk `chime [.values, .requirements] []
     law := "map_id"
     morphisms := []
     value := .computation .values .values }
   IO.print (TypeScript.Module.print (testModuleOf "A file of tests." "Fixture/Gear"
     (fun path ↦ if path == "Gear" then 0 else 1)
-    ([composite, effect].map (lowerInstanceLaw `Fixture gear))))
+    ([composite, effect].map (lowerInstanceLaw `Fixture fixtureNamingOf `Gear))))

@@ -115,7 +115,6 @@ open Translator Translator.Lean
 
 meta section
 
-deriving instance Lean.ToExpr for Core.Reference
 deriving instance Lean.ToExpr for Core.Primitive
 deriving instance Lean.ToExpr for Core.TypeTerm, Core.Constructor, Core.Argument, Core.NamedType
 deriving instance Lean.ToExpr for Core.Pattern
@@ -125,8 +124,7 @@ deriving instance Lean.ToExpr for Core.Body
 deriving instance Lean.ToExpr for Core.SemanticType
 
 -- The instances take the names that Lean gives an instance of a type of another library.
-attribute [nolint defsWithUnderscore] instToExprReference_translatorTest
-  instToExprReference_translatorTest.toExpr instToExprPrimitive_translatorTest
+attribute [nolint defsWithUnderscore] instToExprPrimitive_translatorTest
   instToExprPrimitive_translatorTest.toExpr instToExprTypeTerm_translatorTest
   instToExprConstructor_translatorTest instToExprArgument_translatorTest
   instToExprNamedType_translatorTest instToExprPattern_translatorTest
@@ -135,17 +133,17 @@ attribute [nolint defsWithUnderscore] instToExprReference_translatorTest
   instToExprBody_translatorTest instToExprBody_translatorTest.toExpr
   instToExprSemanticType_translatorTest instToExprSemanticType_translatorTest.toExpr
 
-/-- Gives the bundled structures of a package, each by its reference, its type parameters, and its
+/-- Gives the bundled structures of a package, each by its name, its type parameters, and its
 fields, as the core declares them. -/
-def bundlesOf (package : Lean.Name) : Lean.MetaM (List (Core.Reference ×
+def bundlesOf (package : Lean.Name) : Lean.MetaM (List (Lean.Name ×
     List (Core.TypeParameter Core.Argument) × List (Core.Field Core.TypeTerm))) := do
   let environment ← Lean.getEnv
   let names := (environment.header.moduleNames.toList.filter package.isPrefixOf).flatMap
     fun module ↦ (Source.moduleOf environment module).declarations
   names.flatMapM fun name ↦ do
     unless (← kindOf name) matches .bundled do return []
-    return (← declarationsOf package name).filterMap fun
-      | .bundle reference _ _ _ typeParameters _ fields => some (reference, typeParameters, fields)
+    return (← declarationsOf name).filterMap fun
+      | .bundle bundle _ _ _ typeParameters _ fields => some (bundle, typeParameters, fields)
       | _ => none
 
 /-- Gives the interpretation, as an expression of Lean, of the type parameters, the monad, and the
@@ -158,18 +156,18 @@ semantic type and its value, whose type the kernel checks against the semantic t
 other definition whose type is closed by its value with its semantic type. -/
 def interpretationOf (package : Lean.Name) (value : Lean.Expr)
     (parameters : List (String × Lean.Expr) := []) (monad : Lean.Expr := Lean.mkConst ``Id [0])
-    (bundles : List Core.Reference := [])
-    (entries : Lean.Expr → Lean.MetaM (List (Core.Reference × Core.SemanticType × Lean.Expr)) :=
+    (bundles : List Lean.Name := [])
+    (entries : Lean.Expr → Lean.MetaM (List (Lean.Name × Core.SemanticType × Lean.Expr)) :=
       fun _ ↦ pure []) :
     Lean.MetaM Lean.Expr := do
   let environment ← Lean.getEnv
-  let context ← contextOf package
+  let context ← contextOf
   let used := value.getUsedConstants.toList.filter package.isPrefixOf
-  let reference := Lean.mkConst ``Core.Reference
+  let reference := Lean.mkConst ``Lean.Name
   let semanticType := Lean.mkConst ``Core.SemanticType
   -- The semantic type that a closed type of Lean takes, as the reading gives its type of the core.
   let semanticOf := fun (type : Lean.Expr) ↦ do
-    return (← coreTypeOf context package type).bind (·.semantic? {})
+    return (← coreTypeOf context type).bind (·.semantic? {})
   let structures ← used.filterMapM fun name ↦ do
     unless Lean.isStructure environment name do return none
     let fields ← (Lean.getStructureFields environment name).toList.mapM fun field ↦ do
@@ -177,15 +175,15 @@ def interpretationOf (package : Lean.Name) (value : Lean.Expr)
       let type ← Lean.Meta.forallTelescope projection fun _ result ↦ pure result
       return (← semanticOf type).map (field.toString, ·)
     let some fields := fields.mapM id | return none
-    return some (name, ← declarationReferenceOf package name, fields)
-  -- A structure stands for its type, decided by the equality of references that the kernel
-  -- reduces, and every other reference for the empty type.
+    return some (name, fields)
+  -- A structure stands for its type, decided by the equality of names that the kernel reduces,
+  -- and every other name of a declaration for the empty type.
   let named ← Lean.Meta.withLocalDeclD `reference reference fun bound ↦ do
     let type ← structures.foldrM (init := Lean.mkConst ``PEmpty [.one])
-      fun (name, core, _) rest ↦ do
+      fun (name, _) rest ↦ do
         return Lean.mkApp5 (Lean.mkConst ``ite [.succ .one]) (Lean.mkSort .one)
-          (← Lean.Meta.mkEq bound (Lean.toExpr core))
-          (Lean.mkApp2 (Lean.mkConst ``Core.Reference.decEq) bound (Lean.toExpr core))
+          (← Lean.Meta.mkEq bound (Lean.toExpr name))
+          (Lean.mkApp2 (Lean.mkConst ``Core.nameDecEq) bound (Lean.toExpr name))
           (Lean.mkConst name) rest
     Lean.Meta.mkLambdaFVars #[bound] type
   -- A type parameter stands for its type, decided by the equality of strings that the kernel
@@ -203,7 +201,7 @@ def interpretationOf (package : Lean.Name) (value : Lean.Expr)
   let structureFamily ← Lean.Meta.withLocalDeclD `reference reference fun bound ↦
     Lean.Meta.mkLambdaFVars #[bound]
       (Lean.mkApp2 (Lean.mkConst ``Core.StructureInterpretation) types bound)
-  let structureEntries ← structures.mapM fun (name, core, fields) ↦ do
+  let structureEntries ← structures.mapM fun (name, fields) ↦ do
     let fieldTypes := Lean.toExpr fields
     let values := Lean.mkApp2 (Lean.mkConst ``Core.Context.Denotation) types fieldTypes
     -- The structure of the values of the fields, each the first component of the rest before it.
@@ -218,8 +216,8 @@ def interpretationOf (package : Lean.Name) (value : Lean.Expr)
         Lean.Meta.mkAppM ``Prod.mk #[Lean.mkApp (Lean.mkConst (name.str field)) bound, rest]
       Lean.Meta.mkLambdaFVars #[bound] tuple
     return Lean.mkApp4 (Lean.mkConst ``Sigma.mk [.zero, .zero]) reference structureFamily
-      (Lean.toExpr core) (Lean.mkAppN (Lean.mkConst ``Core.StructureInterpretation.mk)
-        #[types, Lean.toExpr core, fieldTypes, make, project])
+      (Lean.toExpr name) (Lean.mkAppN (Lean.mkConst ``Core.StructureInterpretation.mk)
+        #[types, Lean.toExpr name, fieldTypes, make, project])
   let valueFamily ← Lean.Meta.withLocalDeclD `type semanticType fun bound ↦
     Lean.Meta.mkLambdaFVars #[bound]
       (Lean.mkApp2 (Lean.mkConst ``Core.SemanticType.Denotation) types bound)
@@ -229,7 +227,7 @@ def interpretationOf (package : Lean.Name) (value : Lean.Expr)
     if ← Lean.isProjectionFn name then return none
     let some type ← semanticOf information.type | return none
     return some (Lean.mkApp4 (Lean.mkConst ``Prod.mk [.zero, .zero]) reference valueType
-      (Lean.toExpr (← declarationReferenceOf package name))
+      (Lean.toExpr name)
       (Lean.mkApp4 (Lean.mkConst ``Sigma.mk [.zero, .zero]) semanticType valueFamily
         (Lean.toExpr type) (Lean.mkConst name)))
   let entriesOf := (← entries types).map fun (callee, type, entryValue) ↦
@@ -314,10 +312,10 @@ def semanticOfExpression (parameters : List (String × Lean.Expr)) :
 /-- Gives the declaration of the core that a function of a package takes at a monad, at the
 identity monad where the function is applied at {name}`Id`, and at its monad otherwise, with the
 reading of its signature, the declaration without monad where it takes none. -/
-def functionAtMonadOf (package name : Lean.Name) (atIdentity : Bool) :
+def functionAtMonadOf (name : Lean.Name) (atIdentity : Bool) :
     Lean.MetaM (Option (Core.TypeReading × Core.TypeTerm)) := do
-  let context ← contextOf package
-  let functions := (← declarationsOf package name).filterMap fun
+  let context ← contextOf
+  let functions := (← declarationsOf name).filterMap fun
     | .function _ _ _ _ monad signature _ => some (monad, signature)
     | _ => none
   let some (monad, signature) := functions.find? fun (monad, _) ↦
@@ -331,18 +329,18 @@ def functionAtMonadOf (package name : Lean.Name) (atIdentity : Bool) :
 /-- Gives the entry of the interpretation of a call of a function of a package that takes type
 parameters, at the instance that the definition of the caller applies it at, with the arguments of
 the call before its explicit parameters and the carrier of every bundled parameter by the index of
-the parameter and of the field: its reference, its semantic type at the semantic types of the
+the parameter and of the field: its name, its semantic type at the semantic types of the
 arguments and the carriers, and its value as a function of the values of that type. -/
-def calleeEntryOf (bundles : List (Core.Reference × List (Core.TypeParameter Core.Argument) ×
+def calleeEntryOf (bundles : List (Lean.Name × List (Core.TypeParameter Core.Argument) ×
       List (Core.Field Core.TypeTerm)))
-    (package : Lean.Name) (parameters : List (String × Lean.Expr)) (types : Lean.Expr)
+    (parameters : List (String × Lean.Expr)) (types : Lean.Expr)
     (callee : Lean.Name) (leading : Array Lean.Expr) (carriers : List (Nat × Nat × Lean.Expr)) :
-    Lean.MetaM (Core.Reference × Core.SemanticType × Lean.Expr) := do
+    Lean.MetaM (Lean.Name × Core.SemanticType × Lean.Expr) := do
   let environment ← Lean.getEnv
   let information ← Lean.getConstInfo callee
   let levels := information.levelParams.map fun _ ↦ Lean.Level.zero
   let atIdentity := leading.contains (Lean.mkConst ``Id [0])
-  let some (reading, signature) ← functionAtMonadOf package callee atIdentity
+  let some (reading, signature) ← functionAtMonadOf callee atIdentity
     | Lean.throwError "the callee has no declaration at the monad"
   Lean.Meta.forallTelescope (information.type.instantiateLevelParams information.levelParams levels)
     fun binders _ ↦ do
@@ -378,7 +376,7 @@ def calleeEntryOf (bundles : List (Core.Reference × List (Core.TypeParameter Co
   let value ← recordFunctionOf types (Lean.mkAppN (Lean.mkConst callee levels) leading) domains.1
     fun index field ↦ (carriers.find? fun (other, otherField, _) ↦
       other == index && otherField == field).map (·.2.2)
-  return (← declarationReferenceOf package callee, type, value)
+  return (callee, type, value)
 
 /-- Gives every application of a constant in an expression, outermost first, without the partial
 applications within it. -/
@@ -482,14 +480,14 @@ statement, every type parameter and carrier of the function and its monad and th
 where the monad is a parameter, the interpretation, the semantic type of the signature, and the
 definition as the function of the values of that type, or gives the reason why the statement has
 no such parts. -/
-def withStatement (bundles : List (Core.Reference × List (Core.TypeParameter Core.Argument) ×
+def withStatement (bundles : List (Lean.Name × List (Core.TypeParameter Core.Argument) ×
       List (Core.Field Core.TypeTerm)))
     (package name : Lean.Name) (body : Core.Body) (atIdentity : Bool)
     (computation : Array Lean.Expr → Lean.Expr → Core.SemanticType → Lean.Expr →
       Lean.Elab.TermElabM (Except String String)) :
     Lean.Elab.TermElabM (Except String String) := do
-  let context ← contextOf package
-  let functions := (← declarationsOf package name).filterMap fun
+  let context ← contextOf
+  let functions := (← declarationsOf name).filterMap fun
     | .function _ _ _ _ monad signature _ => some (monad, signature)
     | _ => none
   let some (monad, signature) := functions.find? fun (monad, _) ↦
@@ -579,7 +577,7 @@ def withStatement (bundles : List (Core.Reference × List (Core.TypeParameter Co
   let interpretation ← try
       pure (Except.ok (← interpretationOf package value parameters monadValue (bundles.map (·.1))
         fun types ↦ calls.mapM fun (callee, arguments, callCarriers) ↦
-          calleeEntryOf bundles package parameters types callee arguments callCarriers))
+          calleeEntryOf bundles parameters types callee arguments callCarriers))
     catch failure => pure (.error (← failure.toMessageData.toString))
   let interpretation ← match interpretation with
     | .ok interpretation => pure interpretation
@@ -602,7 +600,7 @@ type of Lean of every type parameter and of the carrier of every bundled structu
 and for every lawful monad where its monad is a parameter, a congruence where the kernel accepts the
 proof that the congruence of the unfold that both apply gives, and the reason otherwise, or the
 reason why the denotation does not cover the body. -/
-def denotationOf (bundles : List (Core.Reference × List (Core.TypeParameter Core.Argument) ×
+def denotationOf (bundles : List (Lean.Name × List (Core.TypeParameter Core.Argument) ×
       List (Core.Field Core.TypeTerm)))
     (package name : Lean.Name) (body : Core.Body) (atIdentity : Bool) :
     Lean.Elab.TermElabM (Except String String) :=
@@ -619,7 +617,7 @@ def instanceDenotationOf (package functor : Lean.Name) (body : Core.Body) :
   let environment ← Lean.getEnv
   let some equation := Falkara.Translation.instanceEquationOf? environment functor
     | return .error "the functor has no equation"
-  let some object := (← declarationsOf package functor).findSome? fun
+  let some object := (← declarationsOf functor).findSome? fun
       | .lambda _ _ _ object | .curried _ _ _ _ object _ => some object
       | _ => none
     | return .error "the functor has no object"
@@ -725,7 +723,7 @@ info: [("Falkara.Simulation.EffectFunctor", "rfl"),
           | return s!"the text `{text}` does not parse"
         let printed ← Lean.instantiateMVars (← Lean.Elab.Term.elabTerm parsed none)
         return if ← Lean.Meta.isDefEq printed original then "rfl" else s!"`{text}` differs"
-    let declarations ← declarationsOf `Falkara.Simulation name
+    let declarations ← declarationsOf name
     let object := declarations.findSome? fun
       | .lambda _ _ _ object | .curried _ _ _ _ object _ => some object
       | _ => none
@@ -821,9 +819,8 @@ info: [("Falkara.Simulation.MealyMachine.behavior", "rfl by the denotation"),
       (Source.moduleOf environment module).declarations.map (package, ·)
   let names ← declarations.filterM fun (_, name) ↦ return (← kindOf name) matches .function
   -- A bundled structure takes its carrier, and a structure of data its fields alone.
-  let bundles ← declarations.filterMapM fun (package, name) ↦ do
-    if (← kindOf name) matches .bundled then
-      return some (← declarationReferenceOf package name)
+  let bundles ← declarations.filterMapM fun (_, name) ↦ do
+    if (← kindOf name) matches .bundled then return some name
     return none
   let context : Elaborate.TermContext :=
     { rules, streams := [], unavailable := Target.unavailableOf Effect.rule }
@@ -883,7 +880,7 @@ info: [("Falkara.Simulation.MealyMachine.behavior", "rfl by the denotation"),
     return (package, ← bundlesOf package)
   -- Every function takes the heartbeats of a command of its own.
   names.flatMapM fun (package, name) ↦ Lean.withCurrHeartbeats do
-    match ← bodyOf context package name with
+    match ← bodyOf context name with
     | .error _ => return [(name.toString, "the body has no term of the core")]
     | .ok body =>
       -- A body that the denotation covers closes by its denotation alone, and every other body by
@@ -932,7 +929,7 @@ info: [("Falkara.Simulation.EffectFunctor", "rfl by the denotation"),
   names.mapM fun name ↦ Lean.withCurrHeartbeats <| Lean.withoutModifyingEnv do
     let some equation := Falkara.Translation.instanceEquationOf? environment name
       | return (name.toString, "the functor has no equation")
-    let .ok body ← instanceBodyOf context `Falkara.Simulation name
+    let .ok body ← instanceBodyOf context name
       | return (name.toString, "the instance has no body of the core")
     -- An action that the denotation covers closes by its denotation alone, and every other action
     -- by the printer, with the reason why the denotation does not cover it.

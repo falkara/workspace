@@ -5,7 +5,6 @@ Authors: Filip Falcon
 -/
 module
 
-public import Core.Reference
 public import Lean.Expr
 
 /-!
@@ -13,7 +12,7 @@ public import Lean.Expr
 
 The module defines the tree of a type of the theory that {lit}`Reify` reads from Lean: the type
 with every object of a functor reduced, every type parameter by its name, every declaration that
-the theory gives a counterpart by its reference with the arguments that the counterpart takes, and
+the theory gives a counterpart by its name with the arguments that the counterpart takes, and
 every binder told apart by the way it binds, as data that {lit}`Elaborate` translates by rules
 alone.
 
@@ -53,12 +52,12 @@ inductive Tree where
   | constant (name : Lean.Name) (arguments : List Tree) (source : Lean.Expr)
   /-- An application of a declaration that the theory gives a counterpart, whether it is a type of
   data, and its arguments. -/
-  | declared (reference : Core.Reference) (data : Bool) (arguments : List DeclaredArgument)
+  | declared (declaration : Lean.Name) (data : Bool) (arguments : List DeclaredArgument)
       (source : Lean.Expr)
   /-- The object of a functor or a type constructor that is a parameter. -/
   | object (functor object : Tree) (source : Lean.Expr)
   /-- The object of a functor whose declaration names the fields of the structure it gives. -/
-  | record (reference : Core.Reference) (fields : List RecordField) (source : Lean.Expr)
+  | record (declaration : Lean.Name) (fields : List RecordField) (source : Lean.Expr)
   /-- A morphism of the category of types. -/
   | morphism (domain codomain : Tree) (source : Lean.Expr)
   /-- A function type by its explicit parameters, on which its result does not depend, and its

@@ -65,11 +65,13 @@ public section
 namespace Translator.Effect
 
 /-- What a lowering of a term knows beyond the term: the namespace of the theory, after which the
-modules of the package take their paths, and the expression that reads every variable that the
-test draws from its data, where the two differ. -/
+modules of the package take their paths, the naming of every declaration, and the expression that
+reads every variable that the test draws from its data, where the two differ. -/
 structure TermContext where
   /-- The namespace of the theory. -/
   theory : Lean.Name
+  /-- The naming of a declaration of the theory, by the name of the declaration. -/
+  namingOf : Lean.Name → Naming
   /-- The expression that reads a variable from the data of the test, by the name of the
   variable. -/
   readers : List (String × TypeScript.Expression)
@@ -78,7 +80,7 @@ structure TermContext where
   module : Option Lean.Name := none
   /-- The bundled structures of the theory, which the term builds by their primitive constructor in
   a module. -/
-  bundles : List Core.Reference := []
+  bundles : List Lean.Name := []
   /-- The functions that the modules of the package declare, by their module and their name, among
   which a term at the monad of Effect finds a function at the monad of Effect. -/
   functions : List (Lean.Name × String) := []
@@ -88,13 +90,12 @@ structure TermContext where
 
 /-- Gives the symbol of a member of the module of the package that holds a declaration, which a
 test imports as a namespace after the last word of the module of the theory. -/
-def packageOf (theory : Lean.Name) (reference : Core.Reference) (member : String) :
+def packageOf (theory : Lean.Name) (naming : Naming) (member : String) :
     TypeScript.Symbol :=
-  .package (match reference.module with
+  .package (match naming.module with
       | .str _ last => last
       | _ => "")
-    (pathOf theory reference.module) member
-
+    (pathOf theory naming.module) member
 /-- Gives the pattern of TypeScript that a pattern of the core binds a parameter to, or refuses
 where the one value of the type of one value is a component of a pair. -/
 def bindingOf : Core.Pattern → Except Refusal TypeScript.Binding
@@ -187,7 +188,8 @@ def lowerBody (context : TermContext) : Core.Term → Except Refusal TypeScript.
   | .lambda binder body result =>
     if (boundOf binder.pattern).contains "undefined" then throw .undefinedBinder else do
     let typeContext : Context :=
-      { theory := context.theory, mainModule := Lean.Name.anonymous, channels := false }
+      { theory := context.theory, mainModule := Lean.Name.anonymous,
+        namingOf := context.namingOf, channels := false }
     let parameters ← match binder.pattern with
       | .unit => pure []
       | pattern => do
@@ -208,39 +210,41 @@ def lowerBody (context : TermContext) : Core.Term → Except Refusal TypeScript.
     let rest ← lowerBody { context with readers := context.readers.filter (·.1 != name) } body
     return .block (.constant none false name none (expressionOf (← lowerBody context value)) ::
       statementsOf rest)
-  | .construct reference _ fields => do
+  | .construct declaration _ fields => do
     let object := TypeScript.Expression.object (← lowerFields context fields)
+    let naming := context.namingOf declaration
     match context.module with
     -- A test builds a kind of system at the monad of Effect by its constructor there.
     | none => return .expression (.call
-        (.symbol (packageOf context.theory reference
-          (if context.monad matches some (.computation ..) && context.bundles.contains reference
-            then s!"{constructorNameOf reference}Effect" else constructorNameOf reference)))
+        (.symbol (packageOf context.theory naming
+          (if context.monad matches some (.computation ..) && context.bundles.contains declaration
+            then s!"{constructorNameOf naming}Effect" else constructorNameOf naming)))
         [object])
     -- A module builds a bundled structure by its primitive constructor.
     | some module => return .expression (.call
-        (theoryMemberOf context.theory module reference
-          (if context.bundles.contains reference then primitiveNameOf reference
-            else constructorNameOf reference))
+        (theoryMemberOf context.theory module naming
+          (if context.bundles.contains declaration then primitiveNameOf naming
+            else constructorNameOf naming))
         [object])
-  | .global reference arguments => do
+  | .global declaration arguments => do
     let arguments ← lowerTerms context arguments
+    let naming := context.namingOf declaration
     -- A term at the monad of Effect calls a function in a monad at the monad of Effect, where the
     -- function is written there, and the function itself otherwise.
     let name := if context.functions.contains
-        (reference.module, valueNameOf (functionReferenceOf context.monad reference)) then
-        valueNameOf (functionReferenceOf context.monad reference)
-      else valueNameOf reference
+        (naming.module, valueNameOf (functionNamingOf context.monad naming)) then
+        valueNameOf (functionNamingOf context.monad naming)
+      else valueNameOf naming
     -- A value of the theory is the constant itself, which takes no arguments.
     match context.module with
     | none =>
       return .expression
-        (if arguments.isEmpty then .symbol (packageOf context.theory reference name)
-          else .call (.symbol (packageOf context.theory reference name)) arguments)
+        (if arguments.isEmpty then .symbol (packageOf context.theory naming name)
+          else .call (.symbol (packageOf context.theory naming name)) arguments)
     | some module =>
       return .expression
-        (if arguments.isEmpty then theoryMemberOf context.theory module reference name
-          else .call (theoryMemberOf context.theory module reference name) arguments)
+        (if arguments.isEmpty then theoryMemberOf context.theory module naming name
+          else .call (theoryMemberOf context.theory module naming name) arguments)
   | .primitive primitive arguments => do
     let arguments ← lowerTerms context arguments
     match rule primitive with

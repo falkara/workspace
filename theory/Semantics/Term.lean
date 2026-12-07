@@ -64,9 +64,9 @@ function, {name}`CategoryTheory.ConcreteCategory.hom`, and makes of a function b
 of a morphism stands for its function where a function is expected, as Lean takes a morphism as its
 function there, such as the morphism that the map of a sum or of a computation maps by.
 
-Two references are one where their names are one component by component, as the module decides,
+Two names of declarations are one where they are one component by component, as the module decides,
 since Lean holds the equality of its names opaque to its kernel, which would stop the meaning of a
-term that compares two references short of a value.
+term that compares two declarations short of a value.
 
 A declaration of the theory means what an interpretation gives it: a structure a type of Lean with
 its fields, the structure of the values of its fields, and the values of the fields of a structure,
@@ -111,21 +111,12 @@ def nameDecEq : (first second : Lean.Name) → Decidable (first = second)
   | .anonymous, .str .. | .anonymous, .num .. | .str .., .anonymous | .str .., .num ..
   | .num .., .anonymous | .num .., .str .. => isFalse Lean.Name.noConfusion
 
-/-- Decides whether two references are one, field by field. -/
-def Reference.decEq : (first second : Reference) → Decidable (first = second)
-  | ⟨firstDeclaration, firstModule, firstWords, firstTakes⟩,
-    ⟨secondDeclaration, secondModule, secondWords, secondTakes⟩ =>
-    match nameDecEq firstDeclaration secondDeclaration, nameDecEq firstModule secondModule,
-      _root_.decEq firstWords secondWords, _root_.decEq firstTakes secondTakes with
-    | isTrue sameDeclaration, isTrue sameModule, isTrue sameWords, isTrue sameTakes =>
-      isTrue (by subst sameDeclaration sameModule sameWords sameTakes; rfl)
-    | isFalse differ, _, _, _ => isFalse fun same ↦ differ (Reference.mk.inj same).1
-    | _, isFalse differ, _, _ => isFalse fun same ↦ differ (Reference.mk.inj same).2.1
-    | _, _, isFalse differ, _ => isFalse fun same ↦ differ (Reference.mk.inj same).2.2.1
-    | _, _, _, isFalse differ => isFalse fun same ↦ differ (Reference.mk.inj same).2.2.2
+/-- The decision of the module whether two names are one, which the kernel of Lean reduces. -/
+local instance (priority := high) decidableEqName : DecidableEq Lean.Name := nameDecEq
 
-/-- The decision of the module whether two references are one, which the kernel of Lean reduces. -/
-local instance (priority := high) decidableEqReference : DecidableEq Reference := Reference.decEq
+/-- The comparison of two names by that decision, by which the meaning looks a declaration up, as
+the kernel of Lean does not reduce the comparison of names of Lean itself. -/
+local instance (priority := high) beqName : BEq Lean.Name := instBEqOfDecidableEq
 
 /-- A semantic type, a type of the core as the meaning reads it, whose type parameters, monad, and
 structures stand for the types of Lean that an interpretation gives them. -/
@@ -145,7 +136,7 @@ inductive SemanticType where
   /-- The integers. -/
   | integer
   /-- A structure of the theory by its declaration. -/
-  | named (reference : Reference)
+  | named (reference : Lean.Name)
   /-- A type parameter by its name. -/
   | parameter (name : String)
   /-- The options of a type. -/
@@ -183,7 +174,7 @@ inductive SemanticType where
 its declaration, a type parameter by its name, and the monad of the computations. -/
 structure Types where
   /-- The type of Lean that every structure stands for. -/
-  named : Reference → Type
+  named : Lean.Name → Type
   /-- The type of Lean that every type parameter stands for. -/
   parameters : String → Type
   /-- The monad of the computations. -/
@@ -258,7 +249,7 @@ structure TypeReading where
   /-- The type parameters of type constructors that stand for the identity. -/
   identities : List String := []
   /-- The declaration whose object at a type stands for the computations of the type. -/
-  computation : Option Reference := none
+  computation : Option Lean.Name := none
   /-- The type that the object of a type lambda maps, where the reading reads an object. -/
   target : Option SemanticType := none
 
@@ -355,7 +346,7 @@ def TypeReading.bind (reading : TypeReading) :
 function: a bundled structure among the declarations of a list as the record of its fields at the
 types of its arguments, and every other type as the reading reads it. -/
 def TypeTerm.semanticBundle? (reading : TypeReading)
-    (bundles : List (Reference × List (TypeParameter Argument) × List (Field TypeTerm))) :
+    (bundles : List (Lean.Name × List (TypeParameter Argument) × List (Field TypeTerm))) :
     TypeTerm → Option SemanticType
   | .named reference arguments variances =>
     match bundles.find? fun bundle ↦ decide (bundle.1 = reference) with
@@ -370,7 +361,7 @@ def TypeTerm.semanticBundle? (reading : TypeReading)
 the function of the rest, every bundled structure among the declarations of a list that it takes
 or gives as the record of its fields, or none where a type has none. -/
 def TypeTerm.semanticSignature? (reading : TypeReading)
-    (bundles : List (Reference × List (TypeParameter Argument) × List (Field TypeTerm))) :
+    (bundles : List (Lean.Name × List (TypeParameter Argument) × List (Field TypeTerm))) :
     TypeTerm → Option SemanticType
   | .function [] parameters result => do
     let types ← parameters.mapM fun | .mk _ type => type.semanticBundle? reading bundles
@@ -398,7 +389,7 @@ def Context.lookup? (types : Types) : (context : Context) → String →
       ⟨found.1, fun values ↦ found.2 values.2⟩
 
 /-- The interpretation of a structure of the theory by its fields. -/
-structure StructureInterpretation (types : Types) (reference : Reference) where
+structure StructureInterpretation (types : Types) (reference : Lean.Name) where
   /-- The fields by their names and semantic types, in the order of their declaration. -/
   fields : Context
   /-- The structure of the values of its fields. -/
@@ -414,15 +405,15 @@ structure Interpretation where
   /-- The instance of the class of monads on the monad of the computations. -/
   monadInstance : Monad types.monad
   /-- The interpretation of every structure that the interpretation interprets. -/
-  structures : List ((reference : Reference) × StructureInterpretation types reference)
+  structures : List ((reference : Lean.Name) × StructureInterpretation types reference)
   /-- The bundled structures, which a term builds at the record of their fields. -/
-  bundles : List Reference
+  bundles : List Lean.Name
   /-- The semantic type and the value of every function and value that the interpretation
   interprets. -/
-  globals : List (Reference × (type : SemanticType) × type.Denotation types)
+  globals : List (Lean.Name × (type : SemanticType) × type.Denotation types)
 
 /-- Gives the interpretation of a structure that an interpretation interprets, or none. -/
-def Interpretation.structure? (interpretation : Interpretation) (reference : Reference) :
+def Interpretation.structure? (interpretation : Interpretation) (reference : Lean.Name) :
     Option (StructureInterpretation interpretation.types reference) :=
   interpretation.structures.findSome? fun found ↦
     if h : found.1 = reference then some (h ▸ found.2) else none

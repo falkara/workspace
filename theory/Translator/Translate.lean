@@ -8,6 +8,7 @@ module
 public import Core.Specification
 public import Translator.Lean.Elaborate.Type
 public import Translator.Lean.Reify.Declaration
+public import Translator.Target.Effect.Naming
 public import TypeScript.Syntax
 
 import Lean.DocString
@@ -112,20 +113,25 @@ def runIn {α : Type} (environment : Lean.Environment) (computation : Lean.MetaM
 /-- Gives the context of a translation into the core: the rules of the translator, the declaration
 that labels the identity functor, and the declaration that states the monad of Effect, where the
 theory gives each a counterpart. -/
-def contextOf (packageNamespace : Lean.Name) : Lean.MetaM Elaborate.Context := do
+def contextOf : Lean.MetaM Elaborate.Context := do
   let rules ← rulesOf
   return {
     rules
-    identity := ← (identityLabelOf? (← Lean.getEnv) rules).mapM
-      (declarationReferenceOf packageNamespace)
-    effect := ← (← effectLabelOf? rules).mapM (declarationReferenceOf packageNamespace) }
+    identity := identityLabelOf? (← Lean.getEnv) rules
+    effect := ← effectLabelOf? rules }
+
+/-- Gives the naming of Effect of every declaration of the theory of a package, by the module that
+the records of the theory and of the binding give the declaration in the environment of the
+reading. -/
+def namingOf (packageNamespace : Lean.Name) : Lean.MetaM (Lean.Name → Effect.Naming) := do
+  return Effect.namingOf packageNamespace (Lean.Source.declaringModuleOf (← Lean.getEnv))
 
 /-- Gives the declarations of the core that a declaration of the theory takes, where the theory
 gives it a counterpart in TypeScript, or fails with the reason where the declaration has none. -/
-def declarationsOf (packageNamespace name : Lean.Name) :
+def declarationsOf (name : Lean.Name) :
     Lean.MetaM (List (Core.Declaration Core.TypeTerm Core.Argument Core.Schema)) := do
-  let trees ← reifyDeclaration packageNamespace name
-  match trees.mapM (Declaration.toCore (← contextOf packageNamespace)) with
+  let trees ← reifyDeclaration name
+  match trees.mapM (Declaration.toCore (← contextOf)) with
   | .ok declarations => return declarations
   | .error refusal => Lean.throwError refusal.render
 
@@ -133,22 +139,23 @@ def declarationsOf (packageNamespace name : Lean.Name) :
 gives it a counterpart in TypeScript, named without the namespace of its module, or fails with the
 reason where the declaration has none. -/
 def declarationOf (packageNamespace name : Lean.Name) : Lean.MetaM String := do
-  let declarations ← declarationsOf packageNamespace name
-  let functorClass ← (← functorClassOf).mapM (declarationReferenceOf packageNamespace)
+  let declarations ← declarationsOf name
   return TypeScript.Statement.printBlock (declarations.flatMap (Effect.lowerDeclaration
-    { theory := packageNamespace, mainModule := (← Lean.getEnv).mainModule, channels := false }
-    functorClass))
+    { theory := packageNamespace, mainModule := (← Lean.getEnv).mainModule,
+      namingOf := ← namingOf packageNamespace, channels := false }
+    (← functorClassOf)))
 
 /-- Gives the type of TypeScript that a type of the theory takes, as the translator reads it into a
 tree, translates it into the core, and lowers it into Effect, or fails with the reason where the
 type has none. -/
 def typeOf (packageNamespace : Lean.Name) (type : Lean.Expr) : Lean.MetaM String := do
-  let context ← contextOf packageNamespace
-  let tree ← reify { rules := context.rules, packageNamespace, target := none } (fuelOf type) type
+  let context ← contextOf
+  let tree ← reify { rules := context.rules, target := none } (fuelOf type) type
   match tree.toType context with
   | .ok elaborated =>
     return (Effect.lowerType
-      { theory := packageNamespace, mainModule := (← Lean.getEnv).mainModule, channels := false }
+      { theory := packageNamespace, mainModule := (← Lean.getEnv).mainModule,
+        namingOf := ← namingOf packageNamespace, channels := false }
       elaborated).print
   | .error refusal => Lean.throwError refusal.render
 
@@ -156,12 +163,13 @@ def typeOf (packageNamespace : Lean.Name) (type : Lean.Expr) : Lean.MetaM String
 type into a tree, translates it into a schema of the core, and lowers it into Effect, or fails with
 the reason where the type has none. -/
 def schemaOf (packageNamespace : Lean.Name) (type : Lean.Expr) : Lean.MetaM String := do
-  let context ← contextOf packageNamespace
-  let tree ← reify { rules := context.rules, packageNamespace, target := none } (fuelOf type) type
+  let context ← contextOf
+  let tree ← reify { rules := context.rules, target := none } (fuelOf type) type
   match tree.toSchema context with
   | .ok schema =>
     return (Effect.lowerSchema
-      { theory := packageNamespace, mainModule := (← Lean.getEnv).mainModule, channels := false }
+      { theory := packageNamespace, mainModule := (← Lean.getEnv).mainModule,
+        namingOf := ← namingOf packageNamespace, channels := false }
       schema).print
   | .error refusal => Lean.throwError refusal.render
 
@@ -215,62 +223,61 @@ def surplusOf (name : Lean.Name) : Lean.MetaM (List Refusal) := do
 declaration that the theory gives a counterpart in TypeScript and no body, every function in a
 monad at the identity monad alone where the palette of the editor reads the module, or fails with
 the reason of the first declaration without one. -/
-def coreModuleOf (packageNamespace module : Lean.Name) (identityAlone : Bool := false) :
+def coreModuleOf (module : Lean.Name) (identityAlone : Bool := false) :
     Lean.MetaM (Core.Module Core.TypeTerm Core.Argument Core.Schema) := do
   -- The module names the declarations of its own module alone and every other after the namespace
   -- of its module.
   Lean.withEnv ((← Lean.getEnv).setMainModule module) do
-  match Module.toCore (← contextOf packageNamespace)
-      (← reifyModule packageNamespace module identityAlone) with
+  match Module.toCore (← contextOf) (← reifyModule module identityAlone) with
   | .ok core => return core
   | .error refusal => Lean.throwError refusal.render
 
 /-- Gives the module of the core that a module of the theory of a package takes, as a file writes
 it, with every declaration that the theory gives a counterpart in TypeScript and the body of every
 function and instance, or fails with the reason of the first declaration or body without one. -/
-def implementedModuleOf (packageNamespace module : Lean.Name) :
+def implementedModuleOf (module : Lean.Name) :
     Lean.MetaM (Core.Module Core.TypeTerm Core.Argument Core.Schema) := do
-  let core ← coreModuleOf packageNamespace module
+  let core ← coreModuleOf module
   Lean.withEnv ((← Lean.getEnv).setMainModule module) do
-  let context ← contextOf packageNamespace
+  let context ← contextOf
   let termContext : Elaborate.TermContext :=
     { rules := context.rules, streams := [], unavailable := Target.unavailableOf Effect.rule }
   let declarations ← core.declarations.mapM fun declaration ↦ do
     match declaration with
-    | .function reference documentation typeParameters bundledParameters monad signature none =>
+    | .function name documentation typeParameters bundledParameters monad signature none =>
       do
-      let body ← match ← bodyOf termContext packageNamespace reference.declaration with
+      let body ← match ← bodyOf termContext name with
         | .ok body => pure body
         | .error refusal => Lean.throwError refusal.render
       -- A function at the identity monad takes the body whose operations of the monad the
       -- identity erases.
       let body ← match monad with
         | some .identity =>
-          match Core.Term.atIdentity reference.declaration (unfoldingDepth * 16) body.term with
+          match Core.Term.atIdentity name (unfoldingDepth * 16) body.term with
           | .ok term => pure { body with term }
           | .error refusal => Lean.throwError refusal.render
         | _ => pure body
-      return .function reference documentation typeParameters bundledParameters monad signature
+      return .function name documentation typeParameters bundledParameters monad signature
         (some body)
     -- An instance takes the action of its functor from the equation that the rules give the
     -- functor.
-    | .instance reference documentation typeParameters none => do
-      match ← instanceBodyOf termContext packageNamespace reference.declaration with
-      | .ok body => return .instance reference documentation typeParameters (some body)
+    | .instance name documentation typeParameters none => do
+      match ← instanceBodyOf termContext name with
+      | .ok body => return .instance name documentation typeParameters (some body)
       | .error refusal => Lean.throwError refusal.render
     | declaration => return declaration
   return { core with declarations }
 
 /-- Gives the file of TypeScript that holds the declarations of a module of the core of the theory
-of a package, given the functions that the modules of the package declare, by their modules and
-their names, and the bundled structures of the theory, or refuses with the reason of the first
-body without an implementation. -/
-def printedFileOf (theory : Lean.Name)
+of a package, given the naming of every declaration, the functions that the modules of the package
+declare, by their modules and their names, and the bundled structures of the theory, or refuses
+with the reason of the first body without an implementation. -/
+def printedFileOf (theory : Lean.Name) (namingOf : Lean.Name → Effect.Naming)
     (core : Core.Module Core.TypeTerm Core.Argument Core.Schema)
-    (functions : List (Lean.Name × String) := []) (bundles : List Core.Reference := []) :
+    (functions : List (Lean.Name × String) := []) (bundles : List Lean.Name := []) :
     Except Refusal String := do
-  let statements ← Effect.lowerModule { theory, mainModule := core.module, channels := false } core
-    functions bundles
+  let statements ← Effect.lowerModule
+    { theory, mainModule := core.module, namingOf, channels := false } core functions bundles
   return TypeScript.Module.print {
     header := s!"Written by the translator from `{core.module}`, so every change by hand is lost \
       when the translator runs."
@@ -282,10 +289,11 @@ that the theory gives a counterpart in TypeScript, named without the namespace o
 the body of every function and instance, or fails with the reason of the first declaration or body
 without one. -/
 def fileOf (theory packageNamespace module : Lean.Name) : Lean.MetaM String := do
-  let core ← implementedModuleOf packageNamespace module
-  match printedFileOf theory core (core.declarations.filterMap fun
-      | .function reference _ _ _ monad _ (some _) =>
-        some (module, Effect.valueNameOf (Effect.functionReferenceOf monad reference))
+  let core ← implementedModuleOf module
+  let namingOf ← namingOf packageNamespace
+  match printedFileOf theory namingOf core (core.declarations.filterMap fun
+      | .function name _ _ _ monad _ (some _) =>
+        some (module, Effect.valueNameOf (Effect.functionNamingOf monad (namingOf name)))
       | _ => none) with
   | .ok file => return file
   | .error refusal => Lean.throwError refusal.render
@@ -297,36 +305,36 @@ where the theorem has none. -/
 def testOf (theory packageNamespace name : Lean.Name)
     (functions : List (Lean.Name × String) := []) : Lean.MetaM TypeScript.Statement := do
   let rules ← rulesOf
+  let namingOf ← namingOf packageNamespace
   reifyTheorem packageNamespace name fun tree ↦ do
     let specification ← tree.toSpecification
       { rules, streams := [], unavailable := Target.unavailableOf Effect.rule }
-    Effect.lowerSpecification theory specification functions
+    Effect.lowerSpecification theory namingOf specification functions
 
 /-- Gives the tests of TypeScript of the laws of the class of functors at every instance of a module
 of the core of the theory of a package, or fails with the reason where an instance has none. -/
 def lawTestsOf (theory : Lean.Name) (core : Core.Module Core.TypeTerm Core.Argument Core.Schema) :
     Lean.MetaM (List TypeScript.Statement) := do
   let some functorClass := core.functorClass | return []
+  let namingOf ← namingOf theory
   core.declarations.flatMapM fun
-    | .instance reference _ typeParameters (some _) => do
-      return (← instanceLawsOf theory reference.declaration
+    | .instance name _ typeParameters (some _) => do
+      return (← instanceLawsOf name
         (typeParameters.map fun parameter ↦ (parameter.name, parameter.kind))).map
-          (Effect.lowerInstanceLaw theory functorClass)
+          (Effect.lowerInstanceLaw theory namingOf functorClass)
     | _ => return []
 
 /-- Gives the term in the core of the declaration of a vector and the value that the kernel of Lean
-computes for it, given the namespace of the theory of the package whose functions the term applies,
-or the anonymous name for a vector of a primitive, or fails with the reason where the vector has no
-term or no value. -/
-def vectorTermOf (packageNamespace declaration : Lean.Name) :
+computes for it, or fails with the reason where the vector has no term or no value. -/
+def vectorTermOf (declaration : Lean.Name) :
     Lean.MetaM (Core.Term × Core.Expected) := do
   let rules ← rulesOf
-  let (tree, expected) ← reifyVector packageNamespace declaration
+  let (tree, expected) ← reifyVector declaration
   -- Every parameter of a function of a vector takes its closed type, as a target infers no type of
   -- the parameters of a function that it composes before it passes it on.
-  let context ← contextOf packageNamespace
+  let context ← contextOf
   let types ← (candidateTypesOf tree.source).eraseDups.filterMapM fun type ↦ do
-    return (← coreTypeOf context packageNamespace type).map (type, ·)
+    return (← coreTypeOf context type).map (type, ·)
   match tree.toTerm { rules, streams := [], unavailable := Target.unavailableOf Effect.rule, types }
       (tree.source.approxDepth.toNat + 256) with
   | .ok term => return (term, expected)
@@ -337,12 +345,12 @@ last word of its declaration, with a comment that names the value it checks by t
 declaration, and computing in the monad of the computations where its declaration is a computation,
 a stream, or a resumption in the model of Effect, or fails with the reason where a vector has no
 term or no value. -/
-def functionVectorsOf (packageNamespace function : Lean.Name) :
+def functionVectorsOf (function : Lean.Name) :
     Lean.MetaM (List Core.FunctionVector) := do
   let environment ← Lean.getEnv
   let rules ← rulesOf
   (Falkara.Translation.functionVectorsOf environment function).mapM fun vector ↦ do
-    let (term, expected) ← vectorTermOf packageNamespace vector.declaration
+    let (term, expected) ← vectorTermOf vector.declaration
     let documentation := Lean.Source.documentationOf environment
       s!"Checks the value that the kernel of Lean computes for {
         ((← Lean.findDocString? environment vector.declaration).getD "").decapitalize}" none
@@ -435,20 +443,19 @@ def packageFilesOf (theory : Lean.Name) (sources : List Lean.Source.Module)
   let pathOf := fun (module : Lean.Name) ↦ directory / Translator.pathOf theory module
   let cores ← sources.filterMapM fun source ↦ do
     if source.declarations.isEmpty then return none
-    return some (source.module, ← implementedModuleOf theory source.module)
+    return some (source.module, ← implementedModuleOf source.module)
   -- A term at the monad of Effect calls a function of any module at the monad of Effect, where the
   -- module writes it there.
+  let namingOf ← namingOf theory
   let functions := cores.flatMap fun (module, core) ↦ core.declarations.filterMap fun
-    | .function reference _ _ _ monad _ (some _) =>
-      some (module, Effect.valueNameOf (Effect.functionReferenceOf monad reference))
+    | .function name _ _ _ monad _ (some _) =>
+      some (module, Effect.valueNameOf (Effect.functionNamingOf monad (namingOf name)))
     | _ => none
   -- The body of a function builds a bundled structure of any module by its primitive constructor.
-  let bundles ← sources.flatMapM fun source ↦ source.declarations.filterMapM fun name ↦ do
-    if (← kindOf name) matches .bundled then
-      return some (← declarationReferenceOf theory name)
-    return none
+  let bundles ← sources.flatMapM fun source ↦ source.declarations.filterM fun name ↦ do
+    return (← kindOf name) matches .bundled
   let moduleFiles ← cores.mapM fun (module, core) ↦ do
-    match printedFileOf theory core functions bundles with
+    match printedFileOf theory namingOf core functions bundles with
     | .ok file => return ((pathOf module).addExtension "ts", file)
     | .error refusal => Lean.throwError refusal.render
   -- The package takes its entry point from the translator where it keeps no module of its own,
@@ -475,8 +482,8 @@ def packageFilesOf (theory : Lean.Name) (sources : List Lean.Source.Module)
       | some (_, core) => lawTestsOf theory core
       | none => pure []
     let vectors ← source.declarations.flatMapM fun name ↦ do
-      match (← functionVectorsOf theory name).mapM
-          (Effect.lowerFunctionVector theory functions bundles) with
+      match (← functionVectorsOf name).mapM
+          (Effect.lowerFunctionVector theory namingOf functions bundles) with
       | .ok tests => return tests
       | .error refusal => Lean.throwError refusal.render
     if source.theorems.isEmpty && laws.isEmpty && vectors.isEmpty then return none
@@ -490,7 +497,7 @@ def vectorsOf : Lean.MetaM (List Core.Vector) := do
   let environment ← Lean.getEnv
   Core.Primitive.all.flatMapM fun primitive ↦
     (Falkara.Translation.vectorsOf environment primitive).mapM fun vector ↦ do
-      let (term, expected) ← vectorTermOf .anonymous vector.declaration
+      let (term, expected) ← vectorTermOf vector.declaration
       return { primitive, term, expected }
 
 /-- Gives every function of the theory that the binding exports, a declaration that is no theorem

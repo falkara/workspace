@@ -22,6 +22,15 @@ The checks compare the printed types with the text that the translator writes by
 
 open Translator Translator.Effect
 
+/-- Gives the naming of a declaration that the checks name: its module and its words, and for every
+other declaration its name as its one word in no module. -/
+private meta def fixtureNamingOf : Lean.Name → Naming
+  | `binaryProductFunctor => { module := `Functor, words := ["BinaryProductFunctor"] }
+  | `Functor.comp => { module := `Functor, words := ["Comp"] }
+  | `Coalgebra => { module := `Coalgebra, words := ["Coalgebra"] }
+  | `Functor.id => { module := `Simulation.Functor, words := ["Id"] }
+  | declaration => { module := .anonymous, words := [declaration.toString] }
+
 /--
 info: Rational.Rational
 string
@@ -34,7 +43,8 @@ Stream.Stream<Stream.Stream<Output>, E, R>
 #guard_msgs in
 #eval
   let context : Effect.Context :=
-    { theory := .anonymous, mainModule := `Functor, channels := false }
+    { theory := .anonymous, mainModule := `Functor, namingOf := fixtureNamingOf
+      channels := false }
   IO.print ("\n".intercalate
     ([lowerType context .rational, lowerType context .string, lowerType context .boolean,
         lowerType context .unit,
@@ -53,15 +63,13 @@ HKT.Kind<Monad, never, never, never, this['Target']>
 #guard_msgs in
 #eval
   let context : Effect.Context :=
-    { theory := .anonymous, mainModule := `Functor, channels := false }
+    { theory := .anonymous, mainModule := `Functor, namingOf := fixtureNamingOf
+      channels := false }
   IO.print ("\n".intercalate
     ([lowerType context (.product none [.mk "fst" .rational, .mk "snd" .string]),
         lowerType context
           (.product
-            (some
-              { declaration := `binaryProductFunctor
-                module := `Functor
-                words := ["BinaryProductFunctor"] })
+            (some `binaryProductFunctor)
             [.mk "output" (.parameter "Output"), .mk "next" .target]),
         lowerType context (.sum .string .rational),
         lowerType context
@@ -78,19 +86,15 @@ Coalgebra.Coalgebra<Functor.Id, State>
 #guard_msgs in
 #eval
   let context : Effect.Context :=
-    { theory := .anonymous, mainModule := `Functor, channels := false }
+    { theory := .anonymous, mainModule := `Functor, namingOf := fixtureNamingOf
+      channels := false }
   IO.print ("\n".intercalate
     ([lowerType context
-          (.named { declaration := `Functor.comp, module := `Functor, words := ["Comp"] }
+          (.named `Functor.comp
             [.constructor (.parameter "Endofunctor"), .constructor .option] []),
         lowerType context
-          (.named { declaration := `Coalgebra, module := `Coalgebra, words := ["Coalgebra"] }
-            [.constructor
-                (.identity
-                  { declaration := `Functor.id
-                    module := `Simulation.Functor
-                    words := ["Id"] }),
-              .type (.parameter "State")] []),
+          (.named `Coalgebra
+            [.constructor (.identity `Functor.id), .type (.parameter "State")] []),
         lowerType context
           (.function ["X", "Y"]
             [.mk "f" (.function [] [.mk "x" (.parameter "X")] (.parameter "Y")),

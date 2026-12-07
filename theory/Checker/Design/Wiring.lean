@@ -320,9 +320,9 @@ their combinators. -/
 def Grammar.combinators : List String :=
   ["identity", "ofFunction", "series", "parallel", "feedback", "behavior"]
 
-/-- Gives the name of the definition of the image of the checker that holds the reference of the
-core to the declaration of the combinator of a field of the grammar as the JSON of the reference,
-such as {lit}`Checker.Image.Reference.series` for {lit}`series`. -/
+/-- Gives the name of the definition of the image of the checker that holds the name of the
+declaration of the combinator of a field of the grammar as the JSON of the name, such as
+{lit}`Checker.Image.Reference.series` for {lit}`series`. -/
 def Grammar.referenceName (field : String) : Lean.Name :=
   .str `Checker.Image.Reference field
 

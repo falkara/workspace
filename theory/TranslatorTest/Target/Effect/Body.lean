@@ -24,6 +24,16 @@ The checks compare the printed implementation with the text that the translator 
 
 open Translator Translator.Effect
 
+/-- The context that the checks lower in, which names the function {lit}`Chime.echo` by the word
+{lit}`Echo` in the module {lit}`Fixture.Chime`. -/
+meta def bodyContext : Context := {
+  theory := `Fixture
+  mainModule := `Fixture.Chime
+  channels := false
+  namingOf := fun
+    | `Chime.echo => { module := `Fixture.Chime, words := ["Echo"] }
+    | declaration => { module := .anonymous, words := [declaration.toString] } }
+
 /--
 info: /** Gives the inputs that a count lets through. */
 export function echo<E = never, R = never>(count: Rational.Rational, inputs: Stream.Stream<Rational.Rational, E, R>): Stream.Stream<Rational.Rational, E, R>;
@@ -38,12 +48,9 @@ return inputs;
 -/
 #guard_msgs in
 #eval show Lean.MetaM Unit from do
-  let context : Context := { theory := `Fixture, mainModule := `Fixture.Chime, channels := false }
-  let reference : Core.Reference :=
-    { declaration := `Chime.echo, module := `Fixture.Chime, words := ["Echo"] }
   let signature := Core.TypeTerm.function []
     [.mk "count" .rational, .mk "inputs" (.stream .rational)] (.stream .rational)
-  match implementationOf context [] [] reference
+  match implementationOf bodyContext [] [] `Chime.echo
       { text := "Gives the inputs that a count lets through.", addresses := [] } [] none signature
       { parameters := ["count", "inputs"], term := .bound "inputs" } with
   | .ok statement => IO.print (TypeScript.Statement.printBlock [statement])
@@ -52,12 +59,9 @@ return inputs;
 /-- error: A function or a binding binds the name `undefined`, which the one value of the type of one value takes in TypeScript, so the name would capture the value. -/
 #guard_msgs in
 #eval show Lean.MetaM Unit from do
-  let context : Context := { theory := `Fixture, mainModule := `Fixture.Chime, channels := false }
-  let reference : Core.Reference :=
-    { declaration := `Chime.echo, module := `Fixture.Chime, words := ["Echo"] }
   let signature := Core.TypeTerm.function []
     [.mk "undefined" .unit, .mk "inputs" (.stream .rational)] (.stream .rational)
-  match implementationOf context [] [] reference
+  match implementationOf bodyContext [] [] `Chime.echo
       { text := "Gives the inputs that a count lets through.", addresses := [] } [] none signature
       { parameters := ["undefined", "inputs"], term := .bound "inputs" } with
   | .ok statement => IO.print (TypeScript.Statement.printBlock [statement])
@@ -66,12 +70,9 @@ return inputs;
 /-- error: `Chime.echo` has no body in TypeScript, as it takes a stream as its last parameter and names a parameter `piped`, which the body takes for its own. -/
 #guard_msgs in
 #eval show Lean.MetaM Unit from do
-  let context : Context := { theory := `Fixture, mainModule := `Fixture.Chime, channels := false }
-  let reference : Core.Reference :=
-    { declaration := `Chime.echo, module := `Fixture.Chime, words := ["Echo"] }
   let signature := Core.TypeTerm.function []
     [.mk "piped" .rational, .mk "inputs" (.stream .rational)] (.stream .rational)
-  match implementationOf context [] [] reference
+  match implementationOf bodyContext [] [] `Chime.echo
       { text := "Gives the inputs that a count lets through.", addresses := [] } [] none signature
       { parameters := ["piped", "inputs"], term := .bound "inputs" } with
   | .ok statement => IO.print (TypeScript.Statement.printBlock [statement])

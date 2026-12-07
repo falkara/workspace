@@ -48,7 +48,7 @@ info: Translator.Lean.Tree.constant
 #eval show Lean.Elab.TermElabM Translator.Lean.Tree from do
   let type ← Lean.instantiateMVars (← Lean.Elab.Term.elabType (← `(Option Rat)))
   Translator.Lean.reify
-    { rules := ← Translator.Lean.rulesOf, packageNamespace := .anonymous, target := none }
+    { rules := ← Translator.Lean.rulesOf, target := none }
     (Translator.Lean.fuelOf type) type
 
 /--
@@ -64,7 +64,7 @@ info: Translator.Lean.Tree.constant
 #eval show Lean.Elab.TermElabM Translator.Lean.Tree from do
   let type ← Lean.instantiateMVars (← Lean.Elab.Term.elabType (← `(Rat × String)))
   Translator.Lean.reify
-    { rules := ← Translator.Lean.rulesOf, packageNamespace := .anonymous, target := none }
+    { rules := ← Translator.Lean.rulesOf, target := none }
     (Translator.Lean.fuelOf type) type
 
 /--
@@ -80,12 +80,12 @@ info: Translator.Lean.Tree.function
 #eval show Lean.MetaM Translator.Lean.Tree from do
   let type := (← Lean.getConstInfo ``isVisible).type
   Translator.Lean.reify
-    { rules := ← Translator.Lean.rulesOf, packageNamespace := .anonymous, target := none }
+    { rules := ← Translator.Lean.rulesOf, target := none }
     (Translator.Lean.fuelOf type) type
 
 /--
 info: Translator.Lean.Tree.declared
-  { declaration := `Shelf, module := `TranslatorTest.Lean.Reify, words := ["Shelf"], takesModuleName := false }
+  `Shelf
   false
   [Translator.Lean.DeclaredArgument.mk
      (Translator.Lean.Tree.constant `Rat [] (Lean.Expr.const `Rat []))
@@ -98,5 +98,5 @@ info: Translator.Lean.Tree.declared
 #eval show Lean.Elab.TermElabM Translator.Lean.Tree from do
   let type ← Lean.instantiateMVars (← Lean.Elab.Term.elabType (← `(Shelf Rat)))
   Translator.Lean.reify
-    { rules := ← Translator.Lean.rulesOf, packageNamespace := .anonymous, target := none }
+    { rules := ← Translator.Lean.rulesOf, target := none }
     (Translator.Lean.fuelOf type) type

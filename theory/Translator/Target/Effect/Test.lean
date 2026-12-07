@@ -61,34 +61,41 @@ namespace Translator.Effect
 mutual
 
 /-- Gives the schema of Effect that a test draws data from. -/
-def schemaOf (theory : Lean.Name) : Core.Draw → TypeScript.Expression
+def schemaOf (theory : Lean.Name) (namingOf : Lean.Name → Naming) :
+    Core.Draw → TypeScript.Expression
   | .values =>
     .call (.symbol (Harness.symbol .schemaLiterals))
       [.array [.literal (.number 0), .literal (.number 1), .literal (.number 2)]]
   | .unit => .symbol (Harness.symbol .schemaVoid)
   | .rational => .symbol (Harness.symbol .schemaRational)
-  | .schema reference => .symbol (packageOf theory reference (typeNameOf reference))
-  | .option element => .call (.symbol (Harness.symbol .schemaOption)) [schemaOf theory element]
+  | .schema declaration =>
+    let naming := namingOf declaration
+    .symbol (packageOf theory naming (typeNameOf naming))
+  | .option element =>
+    .call (.symbol (Harness.symbol .schemaOption)) [schemaOf theory namingOf element]
   | .tuple first second =>
     .call (.symbol (Harness.symbol .schemaTuple))
-      [.array [schemaOf theory first, schemaOf theory second]]
+      [.array [schemaOf theory namingOf first, schemaOf theory namingOf second]]
   | .result left right =>
     -- A result of Effect succeeds with a value of the right summand.
-    .call (.symbol (Harness.symbol .schemaResult)) [schemaOf theory right, schemaOf theory left]
+    .call (.symbol (Harness.symbol .schemaResult))
+      [schemaOf theory namingOf right, schemaOf theory namingOf left]
   | .record fields =>
-    .call (.symbol (Harness.symbol .schemaStruct)) [.object (fieldSchemasOf theory fields)]
-  | .table _ result => .call (.symbol (.declared "tableOf")) [schemaOf theory result]
+    .call (.symbol (Harness.symbol .schemaStruct)) [.object (fieldSchemasOf theory namingOf fields)]
+  | .table _ result => .call (.symbol (.declared "tableOf")) [schemaOf theory namingOf result]
   | .computation failure value =>
     .call (.symbol (Harness.symbol .schemaResult))
-      [schemaOf theory value, schemaOf theory failure]
+      [schemaOf theory namingOf value, schemaOf theory namingOf failure]
   | .count =>
     .call (.symbol (Harness.symbol .schemaLiterals))
       [.array ((List.range 5).map fun count ↦ .literal (.number count))]
 
 /-- Gives the properties of the schema of a record that the schemas of its fields take. -/
-def fieldSchemasOf (theory : Lean.Name) : List (String × Core.Draw) → List TypeScript.Property
+def fieldSchemasOf (theory : Lean.Name) (namingOf : Lean.Name → Naming) :
+    List (String × Core.Draw) → List TypeScript.Property
   | [] => []
-  | (name, draw) :: rest => .mk none name (schemaOf theory draw) :: fieldSchemasOf theory rest
+  | (name, draw) :: rest =>
+    .mk none name (schemaOf theory namingOf draw) :: fieldSchemasOf theory namingOf rest
 
 end
 
@@ -124,32 +131,34 @@ end
 comment, given the functions that the modules of the package declare, by their modules and their
 names, among which a test at the monad of Effect finds a function at that monad, or refuses where
 the rule of a primitive names an argument that an application does not give. -/
-def lowerSpecification (theory : Lean.Name) (specification : Core.Specification)
-    (functions : List (Lean.Name × String) := []) : Except Refusal TypeScript.Statement := do
+def lowerSpecification (theory : Lean.Name) (namingOf : Lean.Name → Naming)
+    (specification : Core.Specification) (functions : List (Lean.Name × String) := []) :
+    Except Refusal TypeScript.Statement := do
   let readers := specification.variables.filterMap fun
     | .value name draw => (readerOf draw (.identifier name)).map (name, ·)
     | .stream name .. =>
       some (name, .call (.symbol (Harness.symbol .streamFromIterable)) [.identifier name])
     | .system .. => none
   let context : TermContext := {
-    theory, readers, functions
+    theory, namingOf, readers, functions
     monad := if specification.computation then some (.computation "E" "R") else none }
   let arbitraries := specification.variables.map fun
-    | .value name draw => (name, schemaOf theory draw)
+    | .value name draw => (name, schemaOf theory namingOf draw)
     | .stream name element headed =>
       (name, .call
         (.symbol (Harness.symbol (if headed then .schemaNonEmptyArray else .schemaArray)))
-        [schemaOf theory element])
-    | .system name _ _ table _ => (s!"{name}Table", schemaOf theory table)
+        [schemaOf theory namingOf element])
+    | .system name _ _ table _ => (s!"{name}Table", schemaOf theory namingOf table)
   -- A system is given from the table of its structure by the constructor of its kind, at the monad
   -- of Effect where its every step is an effect.
   let systems := specification.variables.filterMap fun
     | .system name declaration field table computation =>
       let data := TypeScript.Expression.identifier s!"{name}Table"
+      let naming := namingOf declaration
       some (TypeScript.Statement.constant none false name none
-        (.call (.symbol (packageOf theory declaration
-            (if computation then s!"{constructorNameOf declaration}Effect"
-              else constructorNameOf declaration)))
+        (.call (.symbol (packageOf theory naming
+            (if computation then s!"{constructorNameOf naming}Effect"
+              else constructorNameOf naming)))
           [.object [.mk none field ((readerOf table data).getD data)]]))
     | _ => none
   let conditions ← specification.hypotheses.mapM fun hypothesis ↦ do
@@ -239,25 +248,27 @@ mutual
 /-- Gives the expression of an instance that a test of a law calls: the function of the instance in
 the module of the package of its functor, at its type arguments, the three values or no
 requirements, called with its instances. -/
-def lawInstanceExpressionOf (theory : Lean.Name) (functorClass : Option Core.Reference) :
-    Core.LawInstance → TypeScript.Expression
+def lawInstanceExpressionOf (theory : Lean.Name) (namingOf : Lean.Name → Naming)
+    (functorClass : Option Lean.Name) : Core.LawInstance → TypeScript.Expression
   | .mk functor typeArguments instances =>
+    let naming := namingOf functor
     let function := TypeScript.Expression.symbol
-      (packageOf theory functor (instanceNameOf functorClass functor))
+      (packageOf theory naming
+        (instanceNameOf (functorClass.map (namingOf)) naming))
     .call
       (if typeArguments.isEmpty then function
         else .instantiation function (typeArguments.map fun
           | .values => .union [.literal (.number 0), .literal (.number 1), .literal (.number 2)]
           | .requirements => .keyword .never))
-      (lawInstancesExpressionOf theory functorClass instances)
+      (lawInstancesExpressionOf theory namingOf functorClass instances)
 
 /-- Gives the expressions of the instances that an instance of a test of a law takes. -/
-def lawInstancesExpressionOf (theory : Lean.Name) (functorClass : Option Core.Reference) :
-    List Core.LawInstance → List TypeScript.Expression
+def lawInstancesExpressionOf (theory : Lean.Name) (namingOf : Lean.Name → Naming)
+    (functorClass : Option Lean.Name) : List Core.LawInstance → List TypeScript.Expression
   | [] => []
   | lawInstance :: rest =>
-    lawInstanceExpressionOf theory functorClass lawInstance ::
-      lawInstancesExpressionOf theory functorClass rest
+    lawInstanceExpressionOf theory namingOf functorClass lawInstance ::
+      lawInstancesExpressionOf theory namingOf functorClass rest
 
 end
 
@@ -266,9 +277,11 @@ instance, given the class, with the documentation of the law: a property test, n
 instance and the law, which draws every morphism of the law and a value of the functor and expects
 the predicate of the law, which the predicates of the axioms of the class give at the instance and
 at the comparison of the values of the functor, to hold. -/
-def lowerInstanceLaw (theory : Lean.Name) (functorClass : Core.Reference)
-    (law : Core.InstanceLaw) : TypeScript.Statement :=
+def lowerInstanceLaw (theory : Lean.Name) (namingOf : Lean.Name → Naming)
+    (functorClass : Lean.Name) (law : Core.InstanceLaw) : TypeScript.Statement :=
   let .mk functor .. := law.instance
+  let classNaming := namingOf functorClass
+  let naming := namingOf functor
   let arbitraries := law.morphisms ++ [("value", law.value)]
   -- Data that compare by their structure take `Equal.equals` itself as their equivalence.
   let equivalence := if law.value.reads then
@@ -278,18 +291,19 @@ def lowerInstanceLaw (theory : Lean.Name) (functorClass : Core.Reference)
     else .symbol (Harness.symbol .equalEquals)
   let predicate := TypeScript.Expression.call
     (.member
-      (.call (.symbol (packageOf theory functorClass
-          (if functorClass.takesModuleName then "axioms"
-            else s!"{valueNameOf functorClass}Axioms")))
-        [lawInstanceExpressionOf theory (some functorClass) law.instance, equivalence])
+      (.call (.symbol (packageOf theory classNaming
+          (if classNaming.takesModuleName then "axioms"
+            else s!"{valueNameOf classNaming}Axioms")))
+        [lawInstanceExpressionOf theory namingOf (some functorClass) law.instance, equivalence])
       law.law)
     (arbitraries.map fun (name, draw) ↦ (readerOf draw (.identifier name)).getD (.identifier name))
   .expression (some (documentationOf law.documentation))
     (.call (.member (.identifier "it") "prop")
-      [.literal (.string s!"{match functor.module with
+      [.literal (.string s!"{match naming.module with
           | .str _ last => last
-          | _ => ""}.{instanceNameOf (some functorClass) functor}.{law.law}"),
-        .object (arbitraries.map fun (name, draw) ↦ .mk none name (schemaOf theory draw)),
+          | _ => ""}.{instanceNameOf (some classNaming) naming}.{law.law}"),
+        .object (arbitraries.map fun (name, draw) ↦
+          .mk none name (schemaOf theory namingOf draw)),
         .arrow []
           [.mk (.object (arbitraries.map fun (name, _) ↦ (name, .identifier name))) none]
           .inline none

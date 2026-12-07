@@ -29,6 +29,23 @@ The checks compare the printed expressions with the text that the translator wri
 
 open Translator Translator.Effect
 
+/-- Gives the naming that the checks give a declaration: a function by its word in the module of
+its namespace, and a structure by the name of its module. -/
+meta def fixtureNamingOf : Lean.Name → Naming
+  | `Organ.play => { module := `Fixture.Organ, words := ["play"] }
+  | `Organ.silent => { module := `Fixture.Organ, words := ["silent"] }
+  | `Point => { module := `Fixture.Point, words := ["Point"], takesModuleName := true }
+  | `StreamCoalgebra =>
+    { module := `Fixture.StreamCoalgebra, words := ["StreamCoalgebra"], takesModuleName := true }
+  | declaration => { module := .anonymous, words := [declaration.toString] }
+
+/-- The context that the checks lower in, with a reader of the variable {lit}`value` that the test
+draws. -/
+meta def termContext : TermContext := {
+  theory := `Fixture
+  namingOf := fixtureNamingOf
+  readers := [("value", .call (.symbol (.effect "Stream" "fromIterable")) [.identifier "value"])] }
+
 /--
 info: Stream.map(Stream.fromIterable(value), (value) => value.tone)
 Organ.play(organ, keys[0], { tone: x, next: y })
@@ -39,26 +56,18 @@ Rational.fromBigInt(3n)
 -/
 #guard_msgs in
 #eval show Lean.MetaM Unit from do
-  let context : TermContext :=
-    { theory := `Fixture, readers := [("value", .call (.symbol (.effect "Stream" "fromIterable"))
-        [.identifier "value"])] }
-  let organ : Core.Reference :=
-    { declaration := `Organ.play, module := `Fixture.Organ, words := ["play"] }
-  let point : Core.Reference :=
-    { declaration := `Point, module := `Fixture.Point, words := ["Point"], takesModuleName := true }
   let terms : List Core.Term :=
     [.primitive .streamMap
         [.lambda ⟨.name "value", none⟩ (.field (.bound "value") "tone"), .bound "value"],
-      .global organ
+      .global `Organ.play
         [.bound "organ", .element (.sample "keys") 0, .pair (some ("tone", "next")) (.bound "x")
           (.bound "y")],
-      .construct point none [("first", .element (.pair none (.bound "x") (.bound "y")) 1)],
+      .construct `Point none [("first", .element (.pair none (.bound "x") (.bound "y")) 1)],
       .primitive .streamCons
         [.apply (.bound "step") (.bound "key"), .primitive .streamTail [.bound "value"]],
       .primitive .rationalLiteral [.natural 3],
-      .pair none .unit (.call (.global
-        { declaration := `Organ.silent, module := `Fixture.Organ, words := ["silent"] } []) [])]
-  match terms.mapM (lowerTerm context) with
+      .pair none .unit (.call (.global `Organ.silent []) [])]
+  match terms.mapM (lowerTerm termContext) with
   | .ok lowered => IO.print ("\n".intercalate (lowered.map (·.print)))
   | .error refusal => Lean.throwError refusal.render
 
@@ -82,16 +91,8 @@ return value;
 -/
 #guard_msgs in
 #eval show Lean.MetaM Unit from do
-  let context : TermContext :=
-    { theory := `Fixture, readers := [("value", .call (.symbol (.effect "Stream" "fromIterable"))
-        [.identifier "value"])] }
-  let streamCoalgebra : Core.Reference := {
-    declaration := `StreamCoalgebra
-    module := `Fixture.StreamCoalgebra
-    words := ["StreamCoalgebra"]
-    takesModuleName := true }
   let terms : List Core.Term :=
-    [.construct streamCoalgebra none [("structure",
+    [.construct `StreamCoalgebra none [("structure",
         .lambda ⟨.name "state", none⟩
           (.bind "step" (.apply (.field (.bound "coalgebra") "structure") (.bound "state"))
             (.pair (some ("output", "next"))
@@ -107,7 +108,7 @@ return value;
       .lambda ⟨.name "value", none⟩
         (.bind "first" (.bound "value") (.bind "second" (.bound "first") (.bound "second"))),
       .bind "value" (.number 1) (.bound "value")]
-  match terms.mapM (lowerTerm context) with
+  match terms.mapM (lowerTerm termContext) with
   | .ok lowered => IO.print ("\n".intercalate (lowered.map (·.print)))
   | .error refusal => Lean.throwError refusal.render
 
@@ -120,6 +121,6 @@ error: A pattern has no parameter in TypeScript, as it takes the one value of th
 #eval show Lean.MetaM Unit from do
   [Core.Term.primitive .sequenceDestruct [],
       .lambda ⟨.pair none .unit (.name "next"), none⟩ (.bound "next")].forM fun term ↦
-    match lowerTerm { theory := `Fixture, readers := [] } term with
+    match lowerTerm { termContext with readers := [] } term with
     | .ok _ => pure ()
     | .error refusal => Lean.logError refusal.render

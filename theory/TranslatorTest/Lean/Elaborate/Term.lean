@@ -82,14 +82,8 @@ info: Except.ok [Translator.Core.Term.pair
       (Translator.Core.Term.element (Translator.Core.Term.bound "value") 0)
       none,
     Translator.Core.Term.bound "keys"],
- Translator.Core.Term.global
-   { declaration := `play, module := `Organ, words := ["play"], takesModuleName := false }
-   [Translator.Core.Term.bound "organ"],
- Translator.Core.Term.call
-   (Translator.Core.Term.global
-     { declaration := `silent, module := `Organ, words := ["silent"], takesModuleName := false }
-     [])
-   []]
+ Translator.Core.Term.global `play [Translator.Core.Term.bound "organ"],
+ Translator.Core.Term.call (Translator.Core.Term.global `silent []) []]
 -/
 #guard_msgs in
 #eval [TermTree.apply `Prod.mk .plain
@@ -108,10 +102,9 @@ info: Except.ok [Translator.Core.Term.pair
           [argumentOf false (localOf "A"), argumentOf false (localOf "B")] none (.const `fst [])),
         argumentOf true (localOf "keys")]
       none (.const `map []),
-    .apply `play (.function { declaration := `play, module := `Organ, words := ["play"] } false)
+    .apply `play (.function `play false)
       [argumentOf false (localOf "A"), argumentOf true (localOf "organ")] none (.const `play []),
-    .apply `silent
-      (.function { declaration := `silent, module := `Organ, words := ["silent"] } true)
+    .apply `silent (.function `silent true)
       [argumentOf false (localOf "A")] none (.const `silent [])
   ].mapM (TermTree.toTerm termContext 16) |>.mapError fun _ ↦ "refused"
 
@@ -149,13 +142,9 @@ error: `unknown` has no expression in a test of TypeScript.
   let some value := information.value? | return false
   Lean.Meta.lambdaTelescope value fun parameters body ↦ do
     let rules ← rulesOf
-    let tree ← reifyTerm rules `Falkara.Simulation (fuelOf body)
+    let tree ← reifyTerm rules (fuelOf body)
       (some (← Lean.Meta.instantiateForall information.type parameters)) body
-    let streamCoalgebra : Core.Reference := {
-      declaration := `Falkara.Simulation.StreamCoalgebra
-      module := `Falkara.Simulation.Coalgebra.StreamCoalgebra
-      words := ["StreamCoalgebra"]
-      takesModuleName := true }
+    let streamCoalgebra := `Falkara.Simulation.StreamCoalgebra
     match tree.toTerm { rules, streams := [], unavailable := fun _ ↦ none } (fuelOf body) with
     | .ok term =>
       return term == .construct streamCoalgebra none [("structure",

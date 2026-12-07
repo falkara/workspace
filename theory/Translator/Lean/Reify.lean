@@ -17,8 +17,7 @@ import Lean.Meta.WHNF
 # Reify
 
 The module defines the reading of a type of the theory into its tree, the one part of the
-translator that elaborates expressions of Lean: the reference to a declaration in the environment
-of the reading, the shapes of the types that a declaration binds, the objects of functors and type
+translator that elaborates expressions of Lean: the shapes of the types that a declaration binds, the objects of functors and type
 constructors that are parameters, the fields of structures, the types of data, the objects of
 functors whose declarations name their fields, the normal form of a type, and its tree.
 
@@ -56,11 +55,6 @@ def unfoldingDepth : Nat := 256
 unfoldings of {name}`unfoldingDepth`. -/
 def fuelOf (expression : Lean.Expr) : Nat :=
   expression.approxDepth.toNat + unfoldingDepth
-
-/-- Gives the reference to a declaration of the theory in the environment of the reading, as the
-records of the theory give it. -/
-def declarationReferenceOf (packageNamespace name : Lean.Name) : Lean.MetaM Core.Reference := do
-  return Source.referenceOf (← Lean.getEnv) packageNamespace name
 
 /-- Gives the rules of the translator that the environment of the reading records. -/
 def rulesOf : Lean.MetaM (List Translation.Rule) := do
@@ -586,14 +580,11 @@ def variancesOf (rules : List Translation.Rule) : Nat → Lean.Name → Lean.Met
 
 end
 
-/-- What a reading of a type knows beyond the type: the rules of the translator, the namespace of
-the package, after which the names of its declarations take their words, and the local that stands
-for the object of a type lambda, where the type is one. -/
+/-- What a reading of a type knows beyond the type: the rules of the translator and the local that
+stands for the object of a type lambda, where the type is one. -/
 structure Reify.Context where
   /-- The rules of the translator. -/
   rules : List Translation.Rule
-  /-- The namespace of the package. -/
-  packageNamespace : Lean.Name
   /-- The local that stands for the object of a type lambda. -/
   target : Option Lean.FVarId
 
@@ -632,7 +623,7 @@ def reify (context : Reify.Context) : Nat → Lean.Expr → Lean.MetaM Tree
         -- Every argument takes the polarities of the parameter at its position, as the
         -- declaration takes it.
         let variances ← variancesOf rules unfoldingDepth name
-        return .declared (← declarationReferenceOf context.packageNamespace name) data
+        return .declared name data
           (← (← declaredArgumentsOf name arguments.toList).mapM
             fun (argument, isConstructor, role, index) ↦
               return .mk (← reify context fuel argument) isConstructor role
@@ -649,7 +640,7 @@ def reify (context : Reify.Context) : Nat → Lean.Expr → Lean.MetaM Tree
       let .const name _ := type.getAppFn | return .other type
       if isApplicationOf rules .functorObject type || isApplicationOf rules .fromOpposite type then
         if let some record ← recordOf? rules type then
-          return .record (← declarationReferenceOf context.packageNamespace record.declaration)
+          return .record record.declaration
             (← record.fields.mapM fun (_, name, fieldType) ↦
               return .mk name (← reify context fuel fieldType))
             type

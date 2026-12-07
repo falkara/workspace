@@ -12,8 +12,7 @@ public import Lean.Data.Json.FromToJson.Basic
 # Json
 
 The module defines the JSON of the terms of the core, the form in which the image of the checker
-holds the term of every operation of the palette that the reading of the theory gives and the
-reference to the combinator of every field of the grammar.
+holds the term of every operation of the palette that the reading of the theory gives.
 
 ## Implementation Notes
 
@@ -39,7 +38,7 @@ instance characterFromJson : Lean.FromJson Char where
     | [character] => pure character
     | _ => throw s!"expected one character, got `{text}`"
 
-deriving instance Lean.ToJson, Lean.FromJson for Reference, Primitive
+deriving instance Lean.ToJson, Lean.FromJson for Primitive
 deriving instance Lean.ToJson, Lean.FromJson for TypeTerm, Constructor, Argument, NamedType
 deriving instance Lean.ToJson, Lean.FromJson for Pattern, Binder, Term
 

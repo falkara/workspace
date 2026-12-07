@@ -7,6 +7,7 @@ module
 
 public import Core.Declaration
 public import Palette.Type
+public import Translator.Target.Effect.Naming
 
 import Checker.Design.Wiring
 import Translator.Target.Effect.Declaration
@@ -208,20 +209,25 @@ def plumbing : List Primitive :=
       (``Prod.snd, { lean := "pair.2", effect := "pair[1]" })]
 
 /-- Gives the primitives of a module of the core in the order of its declarations, given the
-namespaces of the theory and of the package and the definition of every declaration as the file of
-its module writes it, or refuses with the first declaration that has no primitive. -/
-def primitivesOf (theory packageNamespace : Lean.Name) (definitions : List (Lean.Name × String))
+namespaces of the theory and of the package, the naming of Effect of every declaration, and the
+definition of every declaration as the file of its module writes it, or refuses with the first
+declaration that has no primitive. -/
+def primitivesOf (theory packageNamespace : Lean.Name) (namingOf : Lean.Name → Effect.Naming)
+    (definitions : List (Lean.Name × String))
     (module : Core.Module Core.TypeTerm Core.Argument Core.Schema) :
     Except PaletteRefusal (List Primitive) :=
-  let context : Effect.Context := { theory, mainModule := module.module, channels := false }
+  let context : Effect.Context :=
+    { theory, mainModule := module.module, namingOf, channels := false }
+  -- A type takes in the palette the name that its declaration takes in Effect.
+  let nameOf := fun (declaration : Lean.Name) ↦ Effect.typeNameOf (namingOf declaration)
   let bundles := module.declarations.filterMap fun
-    | .bundle reference .. => some reference.declaration
+    | .bundle name .. => some name
     | _ => none
-  let lastOf := fun (reference : Core.Reference) ↦ match reference.declaration with
+  let lastOf := fun (name : Lean.Name) ↦ match name with
     | .str _ last => last
     | _ => ""
-  let outputNameOf := fun (reference : Core.Reference) ↦
-    ((wordsOf (lastOf reference)).getLastD "").toLower
+  let outputNameOf := fun (name : Lean.Name) ↦
+    ((wordsOf (lastOf name)).getLastD "").toLower
   let definitionOf := fun (name : Lean.Name) ↦ match definitions.lookup name with
     | some definition => pure definition
     | none => throw (PaletteRefusal.noDefinition name)
@@ -241,8 +247,8 @@ def primitivesOf (theory packageNamespace : Lean.Name) (definitions : List (Lean
     | some parameter => throw (PaletteRefusal.undeterminedImplicit name parameter)
     | none => pure ()
   module.declarations.filterMapM fun declaration ↦ match declaration with
-    | .bundle reference documentation _ _ typeParameters _ fields => do
-      let name := reference.declaration
+    | .bundle name documentation _ _ typeParameters _ fields => do
+      let naming := namingOf name
       let identities := typeParameters.filterMap fun parameter ↦ match parameter.default with
         | some (.constructor (.identity _)) => some parameter.name
         | _ => none
@@ -250,28 +256,28 @@ def primitivesOf (theory packageNamespace : Lean.Name) (definitions : List (Lean
       determine name constructed (fields.map (·.type))
       return some {
         name :=
-          s!"{name.replacePrefix packageNamespace .anonymous}.{Effect.constructorNameOf reference}"
+          s!"{name.replacePrefix packageNamespace .anonymous}.{Effect.constructorNameOf naming}"
         declaration := name
-        title := titleOf (lastOf reference)
+        title := titleOf (lastOf name)
         description := documentation.text
         typeParameters := constructed
         inputs := []
         outputs := [{
-          name := outputNameOf reference
-          type := .named (TypeScript.pascalCaseOf reference.words) (constructed.map .variable) }]
+          name := outputNameOf name
+          type := .named (nameOf name) (constructed.map .variable) }]
         parameters := ← fields.mapM fun field ↦
-          return { name := field.name, type := ← typeOf name identities field.type }
+          return { name := field.name, type := ← typeOf nameOf name identities field.type }
         source := {
           lean := ← definitionOf name
           effect := effectOf
             ((Effect.lowerDeclaration context module.functorClass declaration).filter fun
-              | .constant _ _ constant .. => constant == Effect.constructorNameOf reference
+              | .constant _ _ constant .. => constant == Effect.constructorNameOf naming
               | _ => false) } }
     -- A function at the monad of Effect takes no box, as a design builds its systems in the
     -- identity monad.
     | .function _ _ _ _ (some (.computation ..)) _ _ => pure none
-    | .function reference documentation typeParameters bundledParameters _ signature _ => do
-      let name := reference.declaration
+    | .function name documentation typeParameters bundledParameters _ signature _ => do
+      let naming := namingOf name
       let (explicit, result) := signature.parametersAndResult
       let all := typeParameters ++ bundledParameters
       -- A function without parameters takes no box where it takes type parameters, as no port and
@@ -279,24 +285,25 @@ def primitivesOf (theory packageNamespace : Lean.Name) (definitions : List (Lean
       if explicit.isEmpty && !all.isEmpty then return none
       determine name all (explicit.map fun | .mk _ type => type)
       let isPort := fun (parameter : Core.NamedType) ↦ match parameter with
-        | .mk _ (.named parameterReference ..) => bundles.contains parameterReference.declaration
+        | .mk _ (.named parameterDeclaration ..) => bundles.contains parameterDeclaration
         | _ => false
       let portsOf := fun (parameters : List Core.NamedType) ↦ parameters.mapM fun
-        | .mk parameterName type => return { name := parameterName, type := ← typeOf name [] type }
+        | .mk parameterName type =>
+          return { name := parameterName, type := ← typeOf nameOf name [] type }
       return some {
         name := (name.replacePrefix packageNamespace .anonymous).toString
         declaration := name
-        title := titleOf (lastOf reference)
+        title := titleOf (lastOf name)
         description := documentation.text
         typeParameters := all
         inputs := ← portsOf (explicit.filter isPort)
         outputs := [{
           name := match result with
-            | .named resultReference .. =>
-              if bundles.contains resultReference.declaration then outputNameOf resultReference
-              else Effect.valueNameOf reference
-            | _ => Effect.valueNameOf reference
-          type := ← typeOf name [] result }]
+            | .named resultDeclaration .. =>
+              if bundles.contains resultDeclaration then outputNameOf resultDeclaration
+              else Effect.valueNameOf naming
+            | _ => Effect.valueNameOf naming
+          type := ← typeOf nameOf name [] result }]
         parameters := ← portsOf (explicit.filter (!isPort ·))
         source := {
           lean := ← definitionOf name

@@ -131,7 +131,7 @@ a structure that the theory labels, the constructor of a structure that the theo
 counterpart, the constructor of a bundled structure that the theory labels at the declaration of
 the theory that the expected type names, a function or a value that the theory gives a
 counterpart, or nothing, in that order. -/
-def headOf (packageNamespace name : Lean.Name) (expected : Option Lean.Expr)
+def headOf (name : Lean.Name) (expected : Option Lean.Expr)
     (arguments : List Lean.Expr) : Lean.MetaM Head := do
   let environment ← Lean.getEnv
   if let some projection := environment.getProjectionFnInfo? name then
@@ -144,7 +144,7 @@ def headOf (packageNamespace name : Lean.Name) (expected : Option Lean.Expr)
   if let some (.ctorInfo constructor) := environment.find? name then
     if ExportTypeScript.isExported environment constructor.induct then
       testModuleOf constructor.induct
-      return .constructor (← declarationReferenceOf packageNamespace constructor.induct)
+      return .constructor constructor.induct
         (← (Lean.getStructureFields environment constructor.induct).toList.mapM
           (fieldNameOf constructor.induct))
         constructor.numParams
@@ -161,8 +161,7 @@ def headOf (packageNamespace name : Lean.Name) (expected : Option Lean.Expr)
           (fieldNameOf constructor.induct)
         let types ← (arguments.drop constructor.numParams).mapM fun argument ↦ do
           return (← Lean.Meta.whnfR (← Lean.Meta.inferType argument)).isSort
-        return .bundle (← declarationReferenceOf packageNamespace kind) (fields.zip types)
-          constructor.numParams
+        return .bundle kind (fields.zip types) constructor.numParams
   if ExportTypeScript.isExported environment name &&
       !(environment.find? name matches some (.thmInfo _)) then
     -- A function of the theory is applied to arguments, and a value of the theory to none.
@@ -174,7 +173,7 @@ def headOf (packageNamespace name : Lean.Name) (expected : Option Lean.Expr)
           Lean.Meta.forallTelescope (← Lean.getConstInfo name).type fun binders _ ↦
             binders.allM fun binder ↦ return !(← binder.fvarId!.getBinderInfo).isExplicit
         else pure false
-      return .function (← declarationReferenceOf packageNamespace name) nullary
+      return .function name nullary
   return .plain
 
 /-- Gives the type that an application expects of every argument, the binder of the type of its
@@ -210,7 +209,7 @@ private def mappedFunctionOf (rules : List Translation.Rule) (fuel : Nat)
 /-- Gives the tree of a term of a theorem or a definition at the type that its place expects of it,
 where the place expects one, or refuses with the reason where the type of a pair that it takes
 apart or of a stream that it maps has no reading, or the fuel runs out. -/
-def reifyTerm (rules : List Translation.Rule) (packageNamespace : Lean.Name) :
+def reifyTerm (rules : List Translation.Rule) :
     Nat → Option Lean.Expr → Lean.Expr → Lean.MetaM TermTree
   | 0, _, expression => Lean.throwError (Refusal.render (.fuel expression))
   | fuel + 1, expected, expression => do
@@ -227,22 +226,22 @@ def reifyTerm (rules : List Translation.Rule) (packageNamespace : Lean.Name) :
             | _ => pure none
           | none => pure none
         return .lambda name domain (body.hasLooseBVar 0)
-          (← reifyTerm rules packageNamespace fuel codomain (body.instantiate1 parameter))
+          (← reifyTerm rules fuel codomain (body.instantiate1 parameter))
           -- The type of the value, where it names no parameter, as a closed type the reading can
           -- type.
           (codomain.filter (!·.containsFVar parameter.fvarId!)) expression
     | .letE name type value body _ =>
-      let tree ← reifyTerm rules packageNamespace fuel (some type) value
+      let tree ← reifyTerm rules fuel (some type) value
       Lean.Meta.withLetDecl name type value fun binding ↦ do
         return .bind name tree
-          (← reifyTerm rules packageNamespace fuel expected (body.instantiate1 binding)) expression
+          (← reifyTerm rules fuel expected (body.instantiate1 binding)) expression
     | _ =>
       if let .fvar _ := expression.getAppFn then
         let arguments := expression.getAppArgs.toList
         let domains ← domainsOf arguments (← Lean.Meta.inferType expression.getAppFn)
-        return .call (← reifyTerm rules packageNamespace fuel none expression.getAppFn)
+        return .call (← reifyTerm rules fuel none expression.getAppFn)
           (← (arguments.zip domains).mapM fun (argument, domain) ↦
-            reifyTerm rules packageNamespace fuel domain argument)
+            reifyTerm rules fuel domain argument)
           expression
       let .const name _ := expression.getAppFn | return .other expression
       let destructured ← do
@@ -262,11 +261,11 @@ def reifyTerm (rules : List Translation.Rule) (packageNamespace : Lean.Name) :
           | _, _ => return false
         if !isPair then pure none else
         let fields ← recordFieldsOf? rules (← shapeOf rules fuel pair)
-        let tree ← reifyTerm rules packageNamespace fuel none pair
+        let tree ← reifyTerm rules fuel none pair
         Lean.Meta.lambdaBoundedTelescope alternative 2 fun components body ↦ do
           let #[.fvar first, .fvar second] := components | pure none
           return some (TermTree.destructure tree fields (← first.getUserName)
-            (← second.getUserName) (← reifyTerm rules packageNamespace fuel expected body)
+            (← second.getUserName) (← reifyTerm rules fuel expected body)
             expression)
       if let some tree := destructured then return tree
       let arguments := expression.getAppArgs.toList
@@ -338,7 +337,7 @@ def reifyTerm (rules : List Translation.Rule) (packageNamespace : Lean.Name) :
           | _ => pure domains
         | _, _, _, _ => pure domains
       let trees ← (arguments.zip domains).mapM fun (argument, domain) ↦
-        reifyTerm rules packageNamespace fuel domain argument
+        reifyTerm rules fuel domain argument
       let typed := trees.zipIdx.map fun (tree, index) ↦
         TermArgument.mk tree ((information.paramInfo[index]?.map (·.isExplicit)).getD true)
       match rule with
@@ -385,6 +384,6 @@ def reifyTerm (rules : List Translation.Rule) (packageNamespace : Lean.Name) :
           | _, _ => pure none
         return .apply name .plain typed fields expression
       | none =>
-        return .apply name (← headOf packageNamespace name expected arguments) typed none expression
+        return .apply name (← headOf name expected arguments) typed none expression
 
 end Translator.Lean

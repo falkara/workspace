@@ -51,7 +51,7 @@ info: [Except.ok "(ReaderT R (Except E) target)",
     (.function [] [.mk "state" (.parameter "State")]
       (.product none [.mk "fst" .rational, .mk "snd" .target])),
   LeanTarget.TypeTerm.toLean printContext
-    (.named { declaration := `Shelf, module := `Shelf, words := ["Shelf"] } [] []),
+    (.named `Shelf [] []),
   LeanTarget.Value.toLean printContext (.pair (.rational 1 2) (.rational (-3) 1))]
 
 /-- info: Except.ok "(PUnit.unit, ((Shelf.empty)))" -/
@@ -59,7 +59,5 @@ info: [Except.ok "(ReaderT R (Except E) target)",
 #eval
   let unit : Falkara.Translation.Rule :=
     { constant := `PUnit.unit, arity := 0, domain := .every, action := .structural .unitValue }
-  let empty : Core.Reference :=
-    { declaration := `Shelf.empty, module := `Shelf, words := ["empty"] }
   LeanTarget.Term.toLean { printContext with rules := unit :: printContext.rules, fields := [] } 8
-    (.pair none .unit (.call (.global empty []) []))
+    (.pair none .unit (.call (.global `Shelf.empty []) []))

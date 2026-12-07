@@ -20,24 +20,37 @@ The checks compare the printed declarations with the text that the translator wr
 
 open Translator Translator.Effect
 
+/-- Gives the naming of a declaration that the checks name, given whether the structure
+{lit}`Chime` takes the name of its module, and for every other declaration its name as its one word
+in no module. -/
+private meta def fixtureNamingOf (takesModuleName : Bool) : Lean.Name → Naming
+  | `Chime => { module := `Fixture.Chime, words := ["Chime"], takesModuleName }
+  | `Chime.next => { module := `Fixture.Chime, words := ["Next"] }
+  | `Chime.ring => { module := `Fixture.Chime, words := ["Ring"] }
+  | `Functor => { module := `Fixture.Functor, words := ["Functor"] }
+  | declaration => { module := .anonymous, words := [declaration.toString] }
+
+/-- Gives the context of the checks, which write the module {lit}`Fixture.Chime`, given whether the
+structure {lit}`Chime` takes the name of its module. -/
+private meta def fixtureContextOf (takesModuleName : Bool) : Context :=
+  { theory := `Fixture, mainModule := `Fixture.Chime, namingOf := fixtureNamingOf takesModuleName
+    channels := false }
+
 /-- info: 0 -/
 #guard_msgs in
 #eval
-  let context : Context := { theory := `Fixture, mainModule := `Fixture.Chime, channels := false }
+  let context := fixtureContextOf true
   let documentation := fun (text : String) ↦ ({ text, addresses := [] } : Core.Documentation)
-  let chime : Core.Reference :=
-    { declaration := `Chime, module := `Fixture.Chime, words := ["Chime"], takesModuleName := true }
+  let chime : Lean.Name := `Chime
   let module : Core.Module Core.TypeTerm Core.Argument Core.Schema := {
     module := `Fixture.Chime
     declarations :=
       [.instance chime (documentation "The instance of the functor of the chimes.")
           [{ name := "B", kind := .type, default := none },
             { name := "F", kind := .functor, default := none }] none,
-        .function { declaration := `Chime.next, module := `Fixture.Chime, words := ["Next"] }
-          (documentation "Gives the next state of a chime.") [] [] none
+        .function `Chime.next (documentation "Gives the next state of a chime.") [] [] none
           (.function [] [.mk "state" .rational] .rational) none]
-    functorClass :=
-      some { declaration := `Functor, module := `Fixture.Functor, words := ["Functor"] } }
+    functorClass := some `Functor }
   match lowerModule context module with
   | .ok statements => IO.print statements.length
   | .error _ => IO.print "refused"
@@ -45,13 +58,13 @@ open Translator Translator.Effect
 /-- info: refused -/
 #guard_msgs in
 #eval
-  let context : Context := { theory := `Fixture, mainModule := `Fixture.Chime, channels := false }
+  let context := fixtureContextOf false
   let documentation := { text := "Gives the next state of a chime.", addresses := [] }
   let module : Core.Module Core.TypeTerm Core.Argument Core.Schema := {
     module := `Fixture.Chime
     declarations :=
-      [.function { declaration := `Chime.next, module := `Fixture.Chime, words := ["Next"] }
-          documentation [] [] none (.function [] [.mk "state" .rational] .rational)
+      [.function `Chime.next documentation [] [] none
+          (.function [] [.mk "state" .rational] .rational)
           (some { parameters := [], term := .bound "state" })]
     functorClass := none }
   match lowerModule context module with
@@ -72,17 +85,17 @@ count: Rational.Rational,
 -/
 #guard_msgs in
 #eval
-  let context : Context := { theory := `Fixture, mainModule := `Fixture.Chime, channels := false }
+  let context := fixtureContextOf false
   let chime : Core.TypeTerm :=
-    .named { declaration := `Chime, module := `Fixture.Chime, words := ["Chime"] } [] []
+    .named `Chime [] []
   let module : Core.Module Core.TypeTerm Core.Argument Core.Schema := {
     module := `Fixture.Chime
     declarations :=
-      [.function { declaration := `Chime.next, module := `Fixture.Chime, words := ["Next"] }
+      [.function `Chime.next
           { text := "Gives the next state of a chime.", addresses := [] } [] [] none
           (.function [] [.mk "state" .rational] .rational)
           (some { parameters := ["state"], term := .bound "state" }),
-        .function { declaration := `Chime.ring, module := `Fixture.Chime, words := ["Ring"] }
+        .function `Chime.ring
           { text := "Rings a chime a count of times.", addresses := [] } [] [] none
           (.function [] [.mk "chime" chime, .mk "count" .rational] chime)
           (some { parameters := ["chime", "count"], term := .bound "chime" })]

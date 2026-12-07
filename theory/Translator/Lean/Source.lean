@@ -16,8 +16,8 @@ import Lean.Elab.DocString.Builtin
 
 The module defines what the records of the theory and of the binding give a module: the
 declarations and the theorems that the command {lit}`export_typescript` exports, in the order of
-their lines, the reference to a declaration with the words of its name, the name that a field takes
-in a target, and the documentation that the command gives a declaration, a field, or a function that
+their lines, the module that a declaration lies in, the name that a field takes in a target, and
+the documentation that the command gives a declaration, a field, or a function that
 a target derives from a declaration, with the address of every source that the last paragraph of
 the documentation of the declaration names. The module defines as well the text of the definition
 of a declaration as the file of its module writes it, from the ranges that Lean holds of the
@@ -39,12 +39,6 @@ that the role {lit}`name` names takes its page in the documentation of Mathlib. 
 reads them, so the module tells a citation by the name of its type alone and takes the address of
 its work from the renderer of Markdown that the theory registers for it, and a program records the
 addresses before it reads the theory, as Lean renders Markdown in a computation of its core.
-
-The words of a name are told apart from the theory alone, the words of the name of a declaration
-after the namespace of its package and the name of its module, so every target joins the same
-words by its own conventions, and a declaration that takes the name of its module, such as the
-structure {lit}`StreamCoalgebra` in the module {lit}`StreamCoalgebra`, keeps its name, as
-{lit}`Option.Option` of Effect does.
 
 A declaration lies in the module of the theory that declares it, and a declaration that a module of
 the binding declares, such as the model of Effect, in the module of the binding that exports it, as
@@ -102,31 +96,6 @@ def moduleOf (environment : Lean.Environment) (module : Lean.Name) : Module :=
     module
     declarations := (ordered.filter (!isTheorem ·.1)).map Prod.fst
     theorems := (ordered.filter (isTheorem ·.1)).map Prod.fst }
-
-/-- Gives the words of the name of a declaration after the namespace of its package. -/
-def wordsOf (packageNamespace name : Lean.Name) : List String :=
-  (name.replacePrefix packageNamespace .anonymous).components.map (·.toString)
-
-/-- Gives the words of the name of a declaration after the namespace of its package and the name of
-its module, such as {lit}`behavior` for {lit}`StreamCoalgebra.behavior` in the module
-{lit}`StreamCoalgebra`, and none where the declaration takes the name of its module, such as
-{lit}`StreamCoalgebra` itself. -/
-def localWordsOf (packageNamespace module name : Lean.Name) : List String :=
-  match wordsOf packageNamespace name, module with
-  | first :: rest, .str _ last => if first.toLower == last.toLower then rest else first :: rest
-  | words, _ => words
-
-/-- Gives the reference to a declaration of the theory, with the words of its name after the name
-of its module, or the words of the name of the module where the declaration takes it. -/
-def referenceOf (environment : Lean.Environment) (packageNamespace name : Lean.Name) :
-    Core.Reference :=
-  let module := declaringModuleOf environment name
-  let localWords := localWordsOf packageNamespace module name
-  {
-    declaration := name
-    module
-    words := if localWords.isEmpty then wordsOf packageNamespace name else localWords
-    takesModuleName := localWords.isEmpty }
 
 /-- Gives the name that a field of a structure takes in a target, as the clause of the command
 {lit}`export_typescript` of the declaration that labels the structure names it or else as the

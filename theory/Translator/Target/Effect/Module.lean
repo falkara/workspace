@@ -41,17 +41,19 @@ the type parameters that gives the instance that the constructor of the class ma
 action, a function of the morphism that gives a function of the value, under the name of the
 instance, with {lit}`_` after it and exported under the name itself where JavaScript reserves the
 name, or refuses where the lowering of the action refuses. -/
-def instanceImplementationOf (context : Context) (functorClass : Option Core.Reference)
-    (reference : Core.Reference) (documentation : Core.Documentation)
+def instanceImplementationOf (context : Context) (functorClass : Option Lean.Name)
+    (declaration : Lean.Name) (documentation : Core.Documentation)
     (typeParameters : List (Core.TypeParameter Core.Argument)) (body : Core.Body) :
     Except Refusal (List TypeScript.Statement) := do
-  let (parameters, instanceType) := instanceSignatureOf context functorClass reference
+  let naming := context.namingOf declaration
+  let (parameters, instanceType) := instanceSignatureOf context functorClass naming
     typeParameters
-  let [morphism, value] := body.parameters | throw (.bodyParameters reference.declaration)
+  let [morphism, value] := body.parameters | throw (.bodyParameters declaration)
   -- An action that gives an object takes it between parentheses, which TypeScript would read as a
   -- block otherwise.
   let action ← match ← lowerBody
-      { theory := context.theory, readers := [], module := some context.mainModule } body.term with
+      { theory := context.theory, namingOf := context.namingOf, readers := [],
+        module := some context.mainModule } body.term with
     | .expression (.object properties) => pure (.expression (.parenthesized (.object properties)))
     | action => pure action
   -- A morphism that the action never applies takes its name after `_`, as Oxlint takes such a name
@@ -64,7 +66,8 @@ def instanceImplementationOf (context : Context) (functorClass : Option Core.Ref
     | .block _ => false
   let make := match functorClass with
     | some functorClass =>
-      theoryMemberOf context.theory context.mainModule functorClass (constructorNameOf functorClass)
+      let classNaming := context.namingOf functorClass
+      theoryMemberOf context.theory context.mainModule classNaming (constructorNameOf classNaming)
     | none => .identifier "make"
   let instanceArgument := match instanceType with
     | .reference _ [argument] => [argument]
@@ -75,7 +78,7 @@ def instanceImplementationOf (context : Context) (functorClass : Option Core.Ref
       [.object [.mk none "map" (.arrow []
         [.mk (.identifier (if unused then s!"_{morphism}" else morphism)) none] .inline none
         (.expression (.arrow [] [.mk (.identifier value) none] .inline none action)))]]))
-  let name := instanceNameOf functorClass reference
+  let name := instanceNameOf (functorClass.map context.namingOf) naming
   let reserved := TypeScript.reservedWords.contains name
   let binding := if reserved then s!"{name}_" else name
   return [.constant (some (documentationOf documentation)) (!reserved) binding none value] ++
@@ -87,7 +90,7 @@ names, and the bundled structures of the other modules of the theory: a function
 implementation alone, which carries its documentation and its type, and an instance with its
 implementation, or refuses with the reason of the first body without an implementation. -/
 def lowerModule (context : Context) (module : Core.Module Core.TypeTerm Core.Argument Core.Schema)
-    (functions : List (Lean.Name × String) := []) (bundles : List Core.Reference := []) :
+    (functions : List (Lean.Name × String) := []) (bundles : List Lean.Name := []) :
     Except Refusal (List TypeScript.Statement) := do
   let bundles := bundles ++ module.declarations.filterMap fun
     | .bundle reference .. => some reference

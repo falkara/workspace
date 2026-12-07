@@ -26,6 +26,16 @@ The checks compare the variances and the printed declarations with their expecte
 
 open Translator Translator.Effect
 
+/-- Gives the naming of a declaration that the checks name: its module and its words, and for every
+other declaration its name as its one word in no module. -/
+private meta def fixtureNamingOf : Lean.Name → Naming
+  | `Functor.id => { module := `Functor, words := ["Id"] }
+  | `System => { module := `System, words := ["System"] }
+  | `Coordinate => { module := `System, words := ["Coordinate"] }
+  | `Machine => { module := `System, words := ["Machine"] }
+  | `Effect => { module := `System, words := ["Effect"] }
+  | declaration => { module := .anonymous, words := [declaration.toString] }
+
 /-- info: ["in", "out", "in out", "in out", ""] -/
 #guard_msgs in
 #eval
@@ -37,8 +47,7 @@ open Translator Translator.Effect
   let function : Core.TypeTerm :=
     .function [] [.mk "input" (.parameter "Input")] (.parameter "Output")
   let pair : Core.TypeTerm :=
-    .named { declaration := `Pair, module := `Pair, words := ["Pair"] }
-      [.type (.parameter "First")] [[true, false]]
+    .named `Pair [.type (.parameter "First")] [[true, false]]
   (["Input", "Output", "State"].map fun parameter ↦
     printed (varianceOf parameter
       [function, .function [] [.mk "state" (.parameter "State")] (.parameter "State")])) ++
@@ -47,10 +56,11 @@ open Translator Translator.Effect
 /-- info: "Monad extends HKT.TypeLambda = Functor.Id" -/
 #guard_msgs in
 #eval
-  (typeParameterOf { theory := .anonymous, mainModule := `Kind, channels := false } .inferred
+  (typeParameterOf
+    { theory := .anonymous, mainModule := `Kind, namingOf := fixtureNamingOf, channels := false }
+    .inferred
     { name := "Monad", kind := .functor
-      default := some (.constructor (.identity
-        { declaration := `Functor.id, module := `Functor, words := ["Id"] })) }).print
+      default := some (.constructor (.identity `Functor.id)) }).print
 
 /--
 info: /** Gives the outputs of a system. */
@@ -70,12 +80,12 @@ export type IsPositive = (value: Rational.Rational) => boolean;
 -/
 #guard_msgs in
 #eval
-  let context : Context := { theory := .anonymous, mainModule := `System, channels := false }
+  let context : Context :=
+    { theory := .anonymous, mainModule := `System, namingOf := fixtureNamingOf, channels := false }
   let system : Core.TypeTerm :=
-    .named { declaration := `System, module := `System, words := ["System"] } [] []
+    .named `System [] []
   let coordinate : Core.TypeTerm :=
-    .named { declaration := `Coordinate, module := `System, words := ["Coordinate"] }
-      [.type (.parameter "X")] [[true]]
+    .named `Coordinate [.type (.parameter "X")] [[true]]
   IO.print (TypeScript.Statement.printBlock
     [functionStatementOf context { text := "Gives the outputs of a system.", addresses := [] }
         "Outputs" ["Input", "Output"] none
@@ -103,12 +113,11 @@ export interface Relabel {
 -/
 #guard_msgs in
 #eval
-  let context : Context := { theory := .anonymous, mainModule := `System, channels := false }
-  let machine := fun (monad : Core.Constructor) ↦ Core.TypeTerm.named
-    { declaration := `Machine, module := `System, words := ["Machine"] }
+  let context : Context :=
+    { theory := .anonymous, mainModule := `System, namingOf := fixtureNamingOf, channels := false }
+  let machine := fun (monad : Core.Constructor) ↦ Core.TypeTerm.named `Machine
     [.type (.parameter "Input"), .constructor monad] [[true], [true]]
-  let effect : Core.Constructor := .named
-    { declaration := `Effect, module := `System, words := ["Effect"] }
+  let effect : Core.Constructor := .named `Effect
     [.type (.parameter "E"), .type (.parameter "R")] [[true], [true]]
   IO.print (TypeScript.Statement.printBlock
     [functionStatementOf context { text := "Joins two machines in a monad.", addresses := [] }

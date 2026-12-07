@@ -54,9 +54,9 @@ refuses where the rule of a primitive names an argument that an application does
 def vectorTestOf (context : TermContext) (name : String) (documentation : Core.Documentation)
     (term : Core.Term) (expected : Core.Expected) : Except Refusal TypeScript.Statement := do
   let actual ← lowerTerm context term
-  let constructorOf := fun (declaration : Core.Reference) ↦
-    TypeScript.Expression.symbol (packageOf context.theory declaration
-      (constructorNameOf declaration))
+  let constructorOf := fun (declaration : Lean.Name) ↦
+    let naming := context.namingOf declaration
+    TypeScript.Expression.symbol (packageOf context.theory naming (constructorNameOf naming))
   let (actual, expected) := match expected with
     | .value value => (actual, initializerOf value constructorOf)
     | .prefix values =>
@@ -135,7 +135,11 @@ def lowerVector (vector : Core.Vector) : Except Refusal TypeScript.Statement :=
   let statement := match rule vector.primitive with
     | .implemented _ (.assumption statement) => statement
     | _ => vector.primitive.word
-  vectorTestOf { theory := .anonymous, readers := [] } vector.primitive.word
+  -- A vector of a primitive names no declaration of the theory, so no naming is asked for.
+  vectorTestOf
+    { theory := .anonymous, namingOf := Effect.namingOf .anonymous fun _ ↦ .anonymous,
+      readers := [] }
+    vector.primitive.word
     { text := s!"Checks that {statement}.", addresses := [] } vector.term vector.expected
 
 /-- Gives the test of {lit}`@effect/vitest` that a vector of a function of the theory takes, which
@@ -144,11 +148,11 @@ theory, the functions that the modules of the package declare, by their modules 
 and the bundled structures of the theory, calling every function in a monad and building every kind
 of system at the monad of Effect where the vector computes in the model of Effect, or refuses where
 the rule of a primitive names an argument that an application does not give. -/
-def lowerFunctionVector (theory : Lean.Name) (functions : List (Lean.Name × String))
-    (bundles : List Core.Reference) (vector : Core.FunctionVector) :
-    Except Refusal TypeScript.Statement :=
+def lowerFunctionVector (theory : Lean.Name) (namingOf : Lean.Name → Naming)
+    (functions : List (Lean.Name × String)) (bundles : List Lean.Name)
+    (vector : Core.FunctionVector) : Except Refusal TypeScript.Statement :=
   vectorTestOf
-    { theory, readers := [], functions, bundles
+    { theory, namingOf, readers := [], functions, bundles
       monad := if vector.computation then some (.computation "E" "R") else none }
     vector.name vector.documentation vector.term vector.expected
 

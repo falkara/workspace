@@ -115,7 +115,7 @@ def carriersOf (parameters : List Lean.Expr) : Lean.MetaM (List (Lean.Expr × St
 /-- Gives the body of a function of the theory, the term of its definition by the names of the
 parameters of its signature, or refuses with the reason where the definition has no value, opens
 no function binding a name for every parameter of the signature, or has no term of the core. -/
-def bodyOf (context : Elaborate.TermContext) (packageNamespace name : Lean.Name) :
+def bodyOf (context : Elaborate.TermContext) (name : Lean.Name) :
     Lean.MetaM (Except Refusal Core.Body) := do
   parametersOf context.rules (← Lean.getConstInfo name) fun typeParameters rest value? ↦ do
     let some value := value? | return .error (.noBody name)
@@ -135,7 +135,7 @@ def bodyOf (context : Elaborate.TermContext) (packageNamespace name : Lean.Name)
       let types := carriers.map (fun (carrier, name) ↦ (carrier, Core.TypeTerm.parameter name)) ++
         (carrierCandidatesOf (fuelOf body) body).filterMap fun candidate ↦
           (carrierTypeOf context.rules carriers (fuelOf candidate) candidate).map (candidate, ·)
-      let tree ← reifyTerm context.rules packageNamespace (fuelOf body) (some expected) body
+      let tree ← reifyTerm context.rules (fuelOf body) (some expected) body
       return do
         let term ← tree.toTerm { context with types }
           (tree.source.approxDepth.toNat + unfoldingDepth)
@@ -146,7 +146,7 @@ right side of the equation that the rules of the translator give the functor, by
 morphism and the value, the last two variables of the equation, or refuses with the reason where
 the functor has no equation, the equation is no equality of a morphism at a value, or its right
 side has no term of the core. -/
-def instanceBodyOf (context : Elaborate.TermContext) (packageNamespace functor : Lean.Name) :
+def instanceBodyOf (context : Elaborate.TermContext) (functor : Lean.Name) :
     Lean.MetaM (Except Refusal Core.Body) := do
   let some equation := Falkara.Translation.instanceEquationOf? (← Lean.getEnv) functor
     | return .error (.noInstanceEquation functor)
@@ -156,7 +156,7 @@ def instanceBodyOf (context : Elaborate.TermContext) (packageNamespace functor :
     let some morphism := binders.pop.back? | return .error (.noInstanceEquality equation)
     -- The right side is read at the type of the left side as the reading gives it, the object of
     -- the functor, which names the fields of a pair where its declaration names them.
-    let tree ← reifyTerm context.rules packageNamespace (fuelOf right)
+    let tree ← reifyTerm context.rules (fuelOf right)
       (some (← shapeOf context.rules (fuelOf left) left)) right
     let parameters := [← binderNameOf morphism, ← binderNameOf value]
     return do
@@ -174,27 +174,26 @@ def candidateTypesOf : Lean.Expr → List Lean.Expr
   | _ => []
 
 /-- Gives the type of the core that a closed type of Lean takes, or none where it takes none. -/
-def coreTypeOf (context : Elaborate.Context) (packageNamespace : Lean.Name) (type : Lean.Expr) :
+def coreTypeOf (context : Elaborate.Context) (type : Lean.Expr) :
     Lean.MetaM (Option Core.TypeTerm) := do
   if type.hasFVar || type.hasMVar || type.hasLooseBVars then return none
   unless ← Lean.Meta.isType type do return none
   tryCatch
     (do
-      let tree ← reify { rules := context.rules, packageNamespace, target := none } (fuelOf type)
-        type
+      let tree ← reify { rules := context.rules, target := none } (fuelOf type) type
       return (tree.toType context).toOption)
     fun _ ↦ return none
 
 /-- Gives the tree of a term of Lean read at its type and the term of the core that the tree takes,
-or the refusal of the tree, given the context of the translation, the namespace of the package, and
-the reason why the target does not implement a primitive, where it does not. Every closed type that
-the term names where a target cannot infer it takes its type of the core. -/
-def termOf (context : Elaborate.Context) (packageNamespace : Lean.Name)
+or the refusal of the tree, given the context of the translation and the reason why the target does
+not implement a primitive, where it does not. Every closed type that the term names where a target
+cannot infer it takes its type of the core. -/
+def termOf (context : Elaborate.Context)
     (unavailable : Core.Primitive → Option String) (type term : Lean.Expr) :
     Lean.MetaM (TermTree × Except Refusal Core.Term) := do
-  let tree ← reifyTerm context.rules packageNamespace (fuelOf term) (some type) term
+  let tree ← reifyTerm context.rules (fuelOf term) (some type) term
   let types ← (candidateTypesOf term).eraseDups.filterMapM fun type ↦ do
-    return (← coreTypeOf context packageNamespace type).map (type, ·)
+    return (← coreTypeOf context type).map (type, ·)
   let fuel := tree.source.approxDepth.toNat + unfoldingDepth
   return (tree, tree.toTerm { rules := context.rules, streams := [], unavailable, types } fuel)
 

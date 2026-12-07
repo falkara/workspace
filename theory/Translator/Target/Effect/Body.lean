@@ -54,15 +54,15 @@ itself, given the bundled structures of its module and the functions that the mo
 package declare, by their modules and their names, or refuses where the body names fewer
 parameters than the signature, a parameter takes the name {lit}`undefined` or a name that the
 implementation takes for its own, or the lowering of the body refuses. -/
-def implementationOf (context : Context) (bundles : List Core.Reference)
-    (functions : List (Lean.Name × String)) (reference : Core.Reference)
+def implementationOf (context : Context) (bundles : List Lean.Name)
+    (functions : List (Lean.Name × String)) (declaration : Lean.Name)
     (documentation : Core.Documentation) (typeParameters : List String)
     (monad : Option Core.FunctionMonad) (signature : Core.TypeTerm) (body : Core.Body) :
     Except Refusal TypeScript.Statement := do
-  let reference := functionReferenceOf monad reference
+  let naming := functionNamingOf monad (context.namingOf declaration)
   let (parameters, result) := signature.parametersAndResult
   unless parameters.length == body.parameters.length do
-    throw (.bodyParameters reference.declaration)
+    throw (.bodyParameters declaration)
   -- The one value of the type of one value is the name `undefined`, which a parameter of that name
   -- would capture.
   if body.parameters.contains "undefined" then throw .undefinedBinder
@@ -84,21 +84,21 @@ def implementationOf (context : Context) (bundles : List Core.Reference)
     (if form == .pipeable then ["E", "R", "piped"] else [])
   for name in reserved do
     if ordinary.contains name || body.parameters.contains name then
-      throw (.reservedName reference.declaration name)
+      throw (.reservedName declaration name)
   let termContext : TermContext :=
-    { theory := context.theory, readers := [], module := some context.mainModule, bundles,
-      functions, monad }
+    { theory := context.theory, namingOf := context.namingOf, readers := [],
+      module := some context.mainModule, bundles, functions, monad }
   let loweredBody := arrowBodyOf (← lowerBody termContext body.term)
   let resultType := lowered.result
   -- The signatures of the interface of the function, the one with the stream and the one that waits
   -- for it, or the one with the value and the one that a pipe applies.
   let members := match functionStatementOf context (documentationOf documentation)
-      (typeNameOf reference) typeParameters monad signature with
+      (typeNameOf naming) typeParameters monad signature with
     | .interface _ _ _ _ _ members => members
     | _ => []
   match form, body.parameters.getLast?, written.getLast? with
     | .pipeable, some last, some lastParameter => do
-      let name := valueNameOf reference
+      let name := valueNameOf naming
       pure (TypeScript.Statement.function (some (documentationOf documentation)) true name
         members generics written true
         (.union [resultType, .function [] [lastParameter] resultType])
@@ -116,7 +116,7 @@ def implementationOf (context : Context) (bundles : List Core.Reference)
         else arrow
       -- A module declares no type of a signature, so a function that a pipe applies takes the type
       -- of its two signatures and every other function the type that its arrow gives.
-      pure (.constant (some (documentationOf documentation)) true (valueNameOf reference)
+      pure (.constant (some (documentationOf documentation)) true (valueNameOf naming)
         (if form == .dual then some (.object members) else none) value)
 
 end Translator.Effect

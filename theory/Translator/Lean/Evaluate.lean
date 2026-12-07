@@ -99,7 +99,7 @@ by its numerator and its denominator, a natural number, an integer, a boolean, a
 string, and a
 structure that the binding exports by the value of every field, or refuses with the reason where
 the type has no value or the fuel runs out. -/
-def literalOf (environment : Lean.Environment) (packageNamespace name : Lean.Name) :
+def literalOf (environment : Lean.Environment) (name : Lean.Name) :
     Nat → Lean.Expr → Lean.Expr → Except Refusal Core.Value
   | 0, _, expression => throw (.fuel expression)
   | fuel + 1, type, expression =>
@@ -117,7 +117,7 @@ def literalOf (environment : Lean.Environment) (packageNamespace name : Lean.Nam
       | .const ``Bool.false _ => return .boolean false
       | reduced => throw (.noBoolean expression reduced)
     | _, some .string => do
-      let characters ← literalOf environment packageNamespace name fuel
+      let characters ← literalOf environment name fuel
         (Lean.mkApp (Lean.mkConst ``List [.zero]) (Lean.mkConst ``Char))
         (Lean.mkApp (Lean.mkConst ``String.toList) expression)
       let .array characters := characters | throw (.noValue name type)
@@ -134,18 +134,18 @@ def literalOf (environment : Lean.Environment) (packageNamespace name : Lean.Nam
             ((environment.find? (structureName ++ field)).map (·.type) : Option Lean.Expr)
           | throw (.parametricStructureValue structureName)
         return (Source.fieldNameOf environment structureName field,
-          ← literalOf environment packageNamespace name fuel fieldType
+          ← literalOf environment name fuel fieldType
             (Lean.mkApp (Lean.mkConst (structureName ++ field)) expression))
-      return .structure (Source.referenceOf environment packageNamespace structureName) fields
+      return .structure structureName fields
     | .app (.app (.const product _) firstType) secondType, _ =>
       -- A pair takes the values of its two components, which the projections of its structure
       -- give.
       if Falkara.Translation.formerOf? (Falkara.Translation.rulesOf environment) product ==
           some .product then do
-        let first ← literalOf environment packageNamespace name fuel firstType
+        let first ← literalOf environment name fuel firstType
           (.proj product 0 expression)
         return .pair first
-          (← literalOf environment packageNamespace name fuel secondType
+          (← literalOf environment name fuel secondType
             (.proj product 1 expression))
       else throw (.noValue name type)
     | .app (.const former _) elementType, _ => do
@@ -155,8 +155,8 @@ def literalOf (environment : Lean.Environment) (packageNamespace name : Lean.Nam
         throw (.noValue name type)
       match ← headOf environment expression with
       | .app (.app (.app (.const ``List.cons _) _) head) tail =>
-        let first ← literalOf environment packageNamespace name fuel elementType head
-        match ← literalOf environment packageNamespace name fuel type tail with
+        let first ← literalOf environment name fuel elementType head
+        match ← literalOf environment name fuel type tail with
         | .array rest => return .array (first :: rest)
         | _ => throw (.noValue name type)
       | .app (.const ``List.nil _) _ => return .array []
@@ -166,7 +166,7 @@ def literalOf (environment : Lean.Environment) (packageNamespace name : Lean.Nam
 /-- Gives the values of the first elements of a closed expression of a stream or a sequence, at most
 as many as a length, the elements of a sequence up to its end, or refuses with the reason where an
 element has no value, the type is neither, or the fuel runs out. -/
-def prefixOf (environment : Lean.Environment) (packageNamespace name : Lean.Name) (fuel : Nat)
+def prefixOf (environment : Lean.Environment) (name : Lean.Name) (fuel : Nat)
     (type expression : Lean.Expr) (length : Nat) : Except Refusal (List Core.Value) :=
   let rules := Falkara.Translation.rulesOf environment
   match type with
@@ -175,7 +175,7 @@ def prefixOf (environment : Lean.Environment) (packageNamespace name : Lean.Name
     | some .stream =>
       -- A stream is a function of the natural numbers, so it takes every index as an argument.
       (List.range length).mapM fun index ↦
-        literalOf environment packageNamespace name fuel element
+        literalOf environment name fuel element
           (Lean.mkApp expression (Lean.mkNatLit index))
     | some .sequence => elementsOf rules element length 0
     | _ => throw (.noValue name type)
@@ -190,7 +190,7 @@ where
       let option := Lean.mkApp (.proj ``Subtype 0 expression) (Lean.mkNatLit index)
       match ← headOf environment option with
       | .app (.app (.const ``Option.some _) _) value =>
-        return (← literalOf environment packageNamespace name fuel element value) ::
+        return (← literalOf environment name fuel element value) ::
           (← elementsOf rules element remaining (index + 1))
       | _ => pure []
 
@@ -198,7 +198,7 @@ where
 the value that it fails with or the value that it gives, which a reading takes from the type and
 the expression of the value, or refuses with the reason where the type is no such computation, the
 computation reduces to no result, or the value has none. -/
-def resultOf {α : Type} (environment : Lean.Environment) (packageNamespace name : Lean.Name)
+def resultOf {α : Type} (environment : Lean.Environment) (name : Lean.Name)
     (fuel : Nat) (type expression : Lean.Expr)
     (read : Lean.Expr → Lean.Expr → Except Refusal α) : Except Refusal (Core.Value ⊕ α) := do
   if expression.hasFVar || expression.hasMVar || expression.hasLevelMVar || type.hasFVar ||
@@ -219,14 +219,14 @@ def resultOf {α : Type} (environment : Lean.Environment) (packageNamespace name
   match ← headOf environment (Lean.mkApp expression (Lean.mkConst constructor levels)) with
   | .app (.app (.app (.const ``Except.ok _) _) _) value => return .inr (← read success value)
   | .app (.app (.app (.const ``Except.error _) _) _) value =>
-    return .inl (← literalOf environment packageNamespace name fuel failure value)
+    return .inl (← literalOf environment name fuel failure value)
   | reduced => throw (.noResult expression reduced)
 
 /-- Gives the results of the computations of the prefixes of a closed expression of a stream in the
 monad of the computations that read requirements of one value, at every count from 0 to a last
 count, each as {name}`resultOf` gives it at the list of the elements, or refuses with the reason
 where the type is no such stream or a prefix has no result. -/
-def prefixResultsOf (environment : Lean.Environment) (packageNamespace name : Lean.Name)
+def prefixResultsOf (environment : Lean.Environment) (name : Lean.Name)
     (fuel : Nat) (type expression : Lean.Expr) (last : Nat) :
     Except Refusal (List (Core.Value ⊕ Core.Value)) := do
   let .app (.app (.const stream _) monad) element := type | throw (.noValue name type)
@@ -236,16 +236,16 @@ def prefixResultsOf (environment : Lean.Environment) (packageNamespace name : Le
   -- The prefix at a count is the computation of the list of its elements.
   let listType := Lean.mkApp (Lean.mkConst ``List [.zero]) element
   (List.range (last + 1)).mapM fun count ↦
-    resultOf environment packageNamespace name fuel (Lean.mkApp monad listType)
+    resultOf environment name fuel (Lean.mkApp monad listType)
       (Lean.mkApp expression (Lean.mkNatLit count))
-      (literalOf environment packageNamespace name fuel)
+      (literalOf environment name fuel)
 
 /-- Gives the prefixes of a closed expression of a resumption, or the results of the computations
 of the prefixes of a resumption in the monad of the computations that read requirements of one
 value, at every count of steps from 0 to a last count, each the outputs and the result where it is
 reached, or the value that the computation fails with, or refuses with the reason where the type is
 neither, a prefix has no result, or a value has none. -/
-def resumptionPrefixesOf (environment : Lean.Environment) (packageNamespace name : Lean.Name)
+def resumptionPrefixesOf (environment : Lean.Environment) (name : Lean.Name)
     (fuel : Nat) (type expression : Lean.Expr) (last : Nat) :
     Except Refusal (List (Core.Value ⊕ (List Core.Value × Option Core.Value))) := do
   let rules := Falkara.Translation.rulesOf environment
@@ -268,7 +268,7 @@ def resumptionPrefixesOf (environment : Lean.Environment) (packageNamespace name
       (Lean.mkApp (Lean.mkConst ``List levels) output)
       (Lean.mkApp (Lean.mkConst ``Option levels) result)
     (List.range (last + 1)).mapM fun count ↦
-      resultOf environment packageNamespace name fuel (Lean.mkApp monad prefixType)
+      resultOf environment name fuel (Lean.mkApp monad prefixType)
         (Lean.mkApp expression (Lean.mkNatLit count)) (fun _ ↦ prefixOf levels output result)
   | _ => throw (.noValue name type)
 where
@@ -276,43 +276,46 @@ where
   the list of the outputs and the option of the result, as its projections give them. -/
   prefixOf (levels : List Lean.Level) (output result value : Lean.Expr) :
       Except Refusal (List Core.Value × Option Core.Value) := do
-    let .array outputs ← literalOf environment packageNamespace name fuel
+    let .array outputs ← literalOf environment name fuel
         (Lean.mkApp (Lean.mkConst ``List levels) output) (.proj ``Prod 0 value)
       | throw (.noValue name output)
     match ← headOf environment (.proj ``Prod 1 value) with
     | .app (.app (.const ``Option.some _) _) reached =>
-      return (outputs, some (← literalOf environment packageNamespace name fuel result reached))
+      return (outputs, some (← literalOf environment name fuel result reached))
     | .app (.const ``Option.none _) _ => return (outputs, none)
     | reduced => throw (.noResult value reduced)
 
 /-- Gives the value of a closed expression of a type of the theory for a declaration of a module, as
 {name}`literalOf` gives it, or refuses with the reason where the expression or its type holds a
 variable or a metavariable. -/
-def valueOf (environment : Lean.Environment) (packageNamespace name : Lean.Name) (fuel : Nat)
+def valueOf (environment : Lean.Environment) (name : Lean.Name) (fuel : Nat)
     (type expression : Lean.Expr) : Except Refusal Core.Value :=
   if expression.hasFVar || expression.hasMVar || expression.hasLevelMVar || type.hasFVar ||
       type.hasMVar then
     throw (.openValue name expression)
-  else literalOf environment packageNamespace name fuel type expression
+  else literalOf environment name fuel type expression
 
-/-- Gives a structure that a value holds and that lies in another module than a module, where the
-value holds one, as the file of a module imports the declarations of another module as types and
-schemas and never their constructors, so a value of the module takes structures of the module
-alone, while a test imports every module of its package. -/
-def foreignStructureOf? (module : Lean.Name) : Core.Value → Option Lean.Name
+/-- Gives a structure that a value holds and that lies in another module than a module, by the
+module that every declaration lies in, where the value holds one, as the file of a module imports
+the declarations of another module as types and schemas and never their constructors, so a value
+of the module takes structures of the module alone, while a test imports every module of its
+package. -/
+def foreignStructureOf? (moduleOf : Lean.Name → Lean.Name) (module : Lean.Name) :
+    Core.Value → Option Lean.Name
   | .structure declaration fields =>
-    if declaration.module != module then some declaration.declaration else fieldsOf fields
-  | .pair first second => foreignStructureOf? module first <|> foreignStructureOf? module second
+    if moduleOf declaration != module then some declaration else fieldsOf fields
+  | .pair first second =>
+    foreignStructureOf? moduleOf module first <|> foreignStructureOf? moduleOf module second
   | .array elements => elementsOf elements
   | .rational .. | .boolean _ | .natural _ | .integer _ | .character _ | .string _ => none
 where
   /-- Gives a structure in another module that the value of a field holds. -/
   fieldsOf : List (String × Core.Value) → Option Lean.Name
     | [] => none
-    | (_, value) :: rest => foreignStructureOf? module value <|> fieldsOf rest
+    | (_, value) :: rest => foreignStructureOf? moduleOf module value <|> fieldsOf rest
   /-- Gives a structure in another module that an element holds. -/
   elementsOf : List Core.Value → Option Lean.Name
     | [] => none
-    | value :: rest => foreignStructureOf? module value <|> elementsOf rest
+    | value :: rest => foreignStructureOf? moduleOf module value <|> elementsOf rest
 
 end Translator.Lean.Evaluate

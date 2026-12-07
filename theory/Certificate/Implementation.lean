@@ -229,8 +229,8 @@ at the number of the parameters and the arrow function where the function is an 
 type, or a function of the parameters whose first statement returns where the last parameter is
 {lit}`undefined` and whose other statements give the lowered body where the last parameter is a
 stream. -/
-theorem implementationOf_eq {context : Effect.Context} {bundles : List Reference}
-    {functions : List (Lean.Name × String)} {reference : Reference}
+theorem implementationOf_eq {context : Effect.Context} {bundles : List Lean.Name}
+    {functions : List (Lean.Name × String)} {reference : Lean.Name}
     {documentation : Documentation} {typeParameters : List String}
     {monad : Option FunctionMonad} {signature : TypeTerm} {body : Body}
     {statement : TypeScript.Statement}
@@ -238,8 +238,8 @@ theorem implementationOf_eq {context : Effect.Context} {bundles : List Reference
       typeParameters monad signature body = .ok statement) :
     "undefined" ∉ body.parameters ∧ ∃ inner written,
       Effect.lowerBody
-          { theory := context.theory, readers := [], module := some context.mainModule, bundles,
-            functions, monad }
+          { theory := context.theory, namingOf := context.namingOf, readers := [],
+            module := some context.mainModule, bundles, functions, monad }
           body.term = .ok inner ∧
         Named body.parameters written ∧
       ((∃ documentation exported name type typeParameters result,
@@ -339,28 +339,30 @@ body applies, the representation in the environment of every declaration of the 
 body names, of every structure of the theory, and of every bundled structure, the assumption of
 {lit}`Function.dual` where the function is an operation on a type, and a semantic type of the last
 parameter that is a stream or a sequence where the function takes a stream last. -/
-theorem represents_of_implementationOf {context : Effect.Context} {bundles : List Reference}
-    {functions : List (Lean.Name × String)} {reference : Reference}
+theorem represents_of_implementationOf {context : Effect.Context} {bundles : List Lean.Name}
+    {functions : List (Lean.Name × String)} {reference : Lean.Name}
     {documentation : Documentation} {typeParameters : List String}
     {monad : Option FunctionMonad} {signature : TypeTerm} {body : Body}
     {statement : TypeScript.Statement}
     (implemented : Effect.implementationOf context bundles functions reference documentation
       typeParameters monad signature body = .ok statement)
     (covered : body.lambda.covered)
-    (free : body.lambda.captureFree interpretation (some context.mainModule))
+    (free : body.lambda.captureFree interpretation context.namingOf
+      (some context.mainModule))
     {environment : Environment}
     (assumed : ∀ primitive ∈ body.lambda.primitives, Assumption host representation primitive)
     (named : ∀ global ∈ body.lambda.globals, Global host representation
-      { theory := context.theory, readers := [], module := some context.mainModule, bundles,
-        functions, monad } environment global)
+      { theory := context.theory, namingOf := context.namingOf, readers := [],
+        module := some context.mainModule, bundles, functions, monad } environment global)
     (structured : ∀ reference interpreted,
       interpretation.structure? reference = some interpreted →
         Structure host representation
-          { theory := context.theory, readers := [], module := some context.mainModule, bundles,
-            functions, monad } environment reference interpreted)
+          { theory := context.theory, namingOf := context.namingOf, readers := [],
+            module := some context.mainModule, bundles, functions, monad }
+          environment reference interpreted)
     (bundled : ∀ reference ∈ interpretation.bundles, Bundle host
-      { theory := context.theory, readers := [], module := some context.mainModule, bundles,
-        functions, monad } environment reference)
+      { theory := context.theory, namingOf := context.namingOf, readers := [],
+        module := some context.mainModule, bundles, functions, monad } environment reference)
     (unbound : environment.lookup "undefined" = none)
     (dual : Effect.formOf signature.parametersAndResult.1 signature.parametersAndResult.2 = .dual →
       Dual host)

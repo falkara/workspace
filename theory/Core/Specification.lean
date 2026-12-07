@@ -46,7 +46,7 @@ inductive Draw where
   /-- A rational number. -/
   | rational
   /-- A value of a structure of data of the theory, by its schema. -/
-  | schema (reference : Reference)
+  | schema (declaration : Lean.Name)
   /-- An option of the data of its element. -/
   | option (element : Draw)
   /-- A pair of the data of its components, as a tuple. -/
@@ -100,7 +100,7 @@ inductive InstanceArgument where
 its type arguments, and the instances of the functors that it takes. -/
 inductive LawInstance where
   /-- An instance by the declaration of its functor, its type arguments, and its instances. -/
-  | mk (functor : Reference) (typeArguments : List InstanceArgument)
+  | mk (functor : Lean.Name) (typeArguments : List InstanceArgument)
       (instances : List LawInstance)
   deriving Repr, BEq
 
@@ -129,7 +129,7 @@ inductive Variable where
   | stream (name : String) (element : Draw) (headed : Bool)
   /-- A system by its name, drawn as the table of its structure, the one field of the declaration
   of its kind, with whether its every step is a computation. -/
-  | system (name : String) (declaration : Reference) (field : String) (table : Draw)
+  | system (name : String) (declaration : Lean.Name) (field : String) (table : Draw)
       (computation : Bool)
   deriving Repr, BEq
 

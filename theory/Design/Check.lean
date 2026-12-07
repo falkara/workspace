@@ -100,8 +100,9 @@ Lean refuses nothing. -/
 def outcomeDiagnosticsOf (theory : Lean.Name) (name : String) (outcome : Lean.Design.Outcome) :
     Lean.MetaM Design.Diagnostics := do
   -- The expression of Effect of every binding, or the refusal of its box.
+  let namingOf ← namingOf theory
   let lowered ← outcome.design.bindings.mapM fun binding ↦ do
-    match Effect.bindingExpressionOf theory binding with
+    match Effect.bindingExpressionOf theory namingOf binding with
     | .ok expression => return Except.ok (binding.box, binding.name, expression.print)
     | .error refusal =>
       return .error (DesignRefusal.untranslatable binding.box (← refusal.render.toString))
@@ -126,11 +127,13 @@ def designFilesOf (theory : Lean.Name) (package extension name : String)
   let diagnostics ← outcomeDiagnosticsOf theory name outcome
   let header := Effect.designHeaderOf name
   if !diagnostics.refusals.isEmpty then return (diagnostics.render, none)
-  match Effect.designModuleOf theory package header outcome.design with
+  let namingOf ← namingOf theory
+  match Effect.designModuleOf theory namingOf package header outcome.design with
   | .ok program =>
     return (diagnostics.render, some (program.print,
       if outcome.design.checks.isEmpty then none
-      else some (Effect.designTestModuleOf header s!"./{name}.{extension}" outcome.design).print))
+      else some (Effect.designTestModuleOf namingOf header s!"./{name}.{extension}"
+        outcome.design).print))
   | .error refusal =>
     return ({ diagnostics with refusals := [.untranslatable name (← refusal.render.toString)] }
       |>.render, none)
@@ -146,7 +149,7 @@ def designOf (theory : Lean.Name) (package : String) (sources : List (Lean.Name 
       Design.Diagnostics }.render, none)
   | .ok design =>
     let primitives ← designPrimitivesOf theory sources (design.boxes.map (·.primitive))
-    designFilesOf theory package "design" name (← Lean.Design.elaborate (← contextOf theory) theory
+    designFilesOf theory package "design" name (← Lean.Design.elaborate (← contextOf) theory
       (Target.unavailableOf Effect.rule) primitives design)
 
 /-- Gives the JSON text of the diagnostics of a diagram of signals of a name whose file holds a
@@ -168,7 +171,7 @@ def wiringOf (theory : Lean.Name) (package : String) (sources : List (Lean.Name 
       | some (.ok primitive) => some primitive.declaration
       | _ => none
     designFilesOf theory package "wiring" name (← Lean.Design.Wiring.elaborate
-      (← contextOf theory) theory (Target.unavailableOf Effect.rule) primitives behavior design)
+      (← contextOf) theory (Target.unavailableOf Effect.rule) primitives behavior design)
 
 /-- Gives every file that the check of a library of a name whose file holds a text gives, each by
 its path from the directory of the library and its text: the diagnostics,
@@ -188,14 +191,15 @@ def libraryFilesOf (name text : String) : Lean.MetaM (List (String × String)) :
       Design.Diagnostics }.render))]
   | .ok design =>
     let theory := Lean.Name.mkStr `Falkara name
-    let outcome ← Lean.Design.Library.elaborate (← contextOf theory) theory
+    let outcome ← Lean.Design.Library.elaborate (← contextOf)
       (Target.unavailableOf Effect.rule) design
     let diagnostics ← outcomeDiagnosticsOf theory name outcome
     if !diagnostics.refusals.isEmpty then return [(diagnosticsName, diagnostics.render)]
     let header := Effect.designHeaderOf name
+    let namingOf ← namingOf theory
     match do
-        return (← Effect.libraryModulesOf theory header design.boxes outcome.design,
-          ← Effect.libraryTestModulesOf theory header design.boxes outcome.design) with
+        return (← Effect.libraryModulesOf theory namingOf header design.boxes outcome.design,
+          ← Effect.libraryTestModulesOf theory namingOf header design.boxes outcome.design) with
     | .ok (modules, tests) =>
       let sources := modules.map (fun (module, program) ↦ (s!"src/{module}.ts", program.print)) ++
         tests.map fun (module, test) ↦ (s!"src/{module}.test.ts", test.print)

@@ -5,7 +5,7 @@ Authors: Filip Falcon
 -/
 module
 
-public import Core.Reference
+meta import Mathlib.Init -- shake: keep
 
 /-!
 # Type
@@ -78,7 +78,7 @@ inductive TypeTerm where
   | sequence (element : TypeTerm)
   /-- A product by its fields, presented as the declaration of its functor names it where it has a
   presentation. -/
-  | product (presentation : Option Reference) (fields : List NamedType)
+  | product (presentation : Option Lean.Name) (fields : List NamedType)
   /-- A binary sum, whose right summand is the one a computation goes on with. -/
   | sum (left right : TypeTerm)
   /-- A computation that reads requirements and either fails or succeeds. -/
@@ -95,7 +95,7 @@ inductive TypeTerm where
   | apply (constructor : Constructor) (argument : TypeTerm)
   /-- A declaration of the theory with its arguments, each with the polarities at which the
   declaration takes it. -/
-  | named (reference : Reference) (arguments : List Argument) (variances : List (List Bool))
+  | named (declaration : Lean.Name) (arguments : List Argument) (variances : List (List Bool))
   /-- A function by its type parameters, its parameters, and its result. -/
   | function (typeParameters : List String) (parameters : List NamedType) (result : TypeTerm)
   /-- A morphism of the category of types by its domain, with the name that a target gives its
@@ -107,12 +107,12 @@ inductive Constructor where
   /-- A type constructor that is a parameter, by its name. -/
   | parameter (name : String)
   /-- The identity, by the declaration that labels the identity functor. -/
-  | identity (label : Reference)
+  | identity (label : Lean.Name)
   /-- The options. -/
   | option
   /-- A declaration of the theory with its arguments, each with the polarities at which the
   declaration takes it. -/
-  | named (reference : Reference) (arguments : List Argument) (variances : List (List Bool))
+  | named (declaration : Lean.Name) (arguments : List Argument) (variances : List (List Bool))
 
 /-- An argument of a declaration, a type or a type constructor. -/
 inductive Argument where
@@ -153,7 +153,7 @@ inductive Schema where
   /-- The schema of the finite arrays of a type. -/
   | array (element : Schema)
   /-- The schema of a declaration of the theory. -/
-  | named (reference : Reference)
+  | named (declaration : Lean.Name)
   deriving Repr, DecidableEq
 
 end Translator.Core

@@ -17,7 +17,7 @@ The module defines the translation of the tree of a type of the theory into a ty
 type constructor, a signature, and a schema, by the formers that the rules of the translator give
 the constants of Lean, such as the rational numbers for {name}`Rat` and the options for
 {name}`Option`, and by the form of the tree otherwise: a type parameter as itself, a declaration
-that the theory gives a counterpart by its reference and its arguments, an object of a functor or a
+that the theory gives a counterpart by its name and its arguments, an object of a functor or a
 type constructor that is a parameter as its application, an object of a functor whose declaration
 names its fields as a product presented by the declaration, a morphism as a morphism, a function
 type as a function, and an implicit type as a type parameter of the function that follows it.
@@ -59,9 +59,9 @@ structure Elaborate.Context where
   /-- The rules of the translator. -/
   rules : List Falkara.Translation.Rule
   /-- The declaration that labels the identity functor. -/
-  identity : Option Core.Reference
+  identity : Option Lean.Name
   /-- The declaration that states the monad of Effect, where the theory gives one a counterpart. -/
-  effect : Option Core.Reference := none
+  effect : Option Lean.Name := none
 
 /-- Gives the arguments of a declaration in the order that a target takes them, each with the
 polarities at which the declaration takes it, from the arguments in the order of the binders with
@@ -271,8 +271,8 @@ def Tree.toSchema (context : Elaborate.Context) : Tree → Except Refusal Core.S
     | some .array, [element] => return .array (← element.toSchema context)
     | _, [] => throw (.notExported name)
     | _, _ => throw (.noSchema source)
-  | .declared reference data [] _ =>
-    if data then pure (.named reference) else throw (.noDataSchema reference.declaration)
+  | .declared declaration data [] _ =>
+    if data then pure (.named declaration) else throw (.noDataSchema declaration)
   | tree => throw (.noSchema tree.source)
 
 end Translator.Lean

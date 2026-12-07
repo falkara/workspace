@@ -22,23 +22,20 @@ open Translator.Core
 /-- info: [`Geometry.Coordinate, `Geometry.Point] -/
 #guard_msgs in
 #eval
-  let coordinate : Reference :=
-    { declaration := `Geometry.Coordinate, module := `Fixture.Coordinate, words := ["Coordinate"] }
-  let point : Reference :=
-    { declaration := `Geometry.Point, module := `Fixture.Point, words := ["Point"] }
+  let coordinate : Lean.Name := `Geometry.Coordinate
+  let point : Lean.Name := `Geometry.Point
   let documentation : Documentation := { text := "A declaration.", addresses := [] }
   let module : Module TypeTerm Argument Schema := {
     module := `Fixture.Point
     declarations :=
       [.data point documentation documentation documentation
           [{ name := "first", documentation, type := .named coordinate }],
-        .function { point with declaration := `Geometry.pointAt, words := ["PointAt"] }
-          documentation ["X"] [] none
+        .function `Geometry.pointAt documentation ["X"] [] none
           (.function []
             [.mk "coordinate" (.named coordinate [] []), .mk "value" (.parameter "X")]
             (.option (.named point [] [])))
           none,
-        .value { point with declaration := `Geometry.origin, words := ["Origin"] } documentation
-          (.named point [] []) (.structure point [("first", .rational 0 1)])]
+        .value `Geometry.origin documentation (.named point [] [])
+          (.structure point [("first", .rational 0 1)])]
     functorClass := none }
-  module.references.map (·.declaration)
+  module.references

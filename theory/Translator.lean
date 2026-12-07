@@ -22,6 +22,7 @@ public import Translator.Target
 public import Translator.Target.Effect.Body
 public import Translator.Target.Effect.Declaration
 public import Translator.Target.Effect.Module
+public import Translator.Target.Effect.Naming
 public import Translator.Target.Effect.Register
 public import Translator.Target.Effect.Schema
 public import Translator.Target.Effect.Shape
