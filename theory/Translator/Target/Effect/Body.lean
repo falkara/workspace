@@ -5,7 +5,6 @@ Authors: Filip Falcon
 -/
 module
 
-public import Core.Declaration
 public import Translator.Refusal
 public import Translator.Target.Effect.Type
 
@@ -60,7 +59,7 @@ def implementationOf (context : Context) (bundles : List Lean.Name)
     (monad : Option Core.FunctionMonad) (signature : Core.TypeTerm) (body : Core.Body) :
     Except Refusal TypeScript.Statement := do
   let naming := functionNamingOf monad (context.namingOf declaration)
-  let (parameters, result) := signature.parametersAndResult
+  let (parameters, result) := parametersAndResultOf signature
   unless parameters.length == body.parameters.length do
     throw (.bodyParameters declaration)
   -- The one value of the type of one value is the name `undefined`, which a parameter of that name
@@ -86,7 +85,8 @@ def implementationOf (context : Context) (bundles : List Lean.Name)
     if ordinary.contains name || body.parameters.contains name then
       throw (.reservedName declaration name)
   let termContext : TermContext :=
-    { theory := context.theory, namingOf := context.namingOf, readers := [],
+    { theory := context.theory, namingOf := context.namingOf
+      parametersOf := context.parametersOf, readers := []
       module := some context.mainModule, bundles, functions, monad }
   let loweredBody := arrowBodyOf (← lowerBody termContext body.term)
   let resultType := lowered.result

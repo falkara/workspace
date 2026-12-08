@@ -5,8 +5,7 @@ Authors: Filip Falcon
 -/
 module
 
-public import Binding.Effect.Rules
-public import Translator.Refusal
+public import Translator.Binding.Effect.Rules
 public import Translator.Target.Effect.Declaration
 
 import Translator.Path
@@ -65,13 +64,17 @@ public section
 namespace Translator.Effect
 
 /-- What a lowering of a term knows beyond the term: the namespace of the theory, after which the
-modules of the package take their paths, the naming of every declaration, and the expression that
-reads every variable that the test draws from its data, where the two differ. -/
+modules of the package take their paths, the naming of every declaration, what the target knows of
+the type parameters of every declaration, and the expression that reads every variable that the
+test draws from its data, where the two differ. -/
 structure TermContext where
   /-- The namespace of the theory. -/
   theory : Lean.Name
   /-- The naming of a declaration of the theory, by the name of the declaration. -/
   namingOf : Lean.Name → Naming
+  /-- What the target knows of the type parameters of a declaration of the theory, in their order,
+  by the name of the declaration. -/
+  parametersOf : Lean.Name → List DeclaredParameter
   /-- The expression that reads a variable from the data of the test, by the name of the
   variable. -/
   readers : List (String × TypeScript.Expression)
@@ -131,7 +134,8 @@ character, or a product of which a field is one, as {lit}`[value, true] as const
 {lit}`readonly [boolean, true]`. -/
 def literalTyped : Core.TypeTerm → Bool
   | .boolean | .natural | .string | .character => true
-  | .product _ fields => literalTypedFields fields
+  | .product first second => literalTyped first || literalTyped second
+  | .record _ fields => literalTypedFields fields
   | _ => false
 
 /-- Tells whether TypeScript types a value of a field of fields as the literal it is written as. -/
@@ -189,7 +193,7 @@ def lowerBody (context : TermContext) : Core.Term → Except Refusal TypeScript.
     if (boundOf binder.pattern).contains "undefined" then throw .undefinedBinder else do
     let typeContext : Context :=
       { theory := context.theory, mainModule := Lean.Name.anonymous,
-        namingOf := context.namingOf, channels := false }
+        namingOf := context.namingOf, parametersOf := context.parametersOf, channels := false }
     let parameters ← match binder.pattern with
       | .unit => pure []
       | pattern => do
@@ -247,7 +251,7 @@ def lowerBody (context : TermContext) : Core.Term → Except Refusal TypeScript.
           else .call (theoryMemberOf context.theory module naming name) arguments)
   | .primitive primitive arguments => do
     let arguments ← lowerTerms context arguments
-    match rule primitive with
+    match Binding.Effect.rule primitive with
     | .implemented template _ =>
       match template.instantiate arguments with
       | .ok expression => return .expression expression

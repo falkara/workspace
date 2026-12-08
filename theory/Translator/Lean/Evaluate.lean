@@ -5,11 +5,11 @@ Authors: Filip Falcon
 -/
 module
 
-public import Core.Declaration
+public import Translator.Core.Declaration
 public import Translator.Refusal
 
 import Lean.Structure
-import Translation.Rule
+import Translator.Rule.Basic
 import Translator.Lean.Source
 
 /-!
@@ -58,7 +58,7 @@ public section
 
 namespace Translator.Lean.Evaluate
 
-open Falkara
+open Translator.Binding.Effect
 
 /-- Gives the weak head normal form of an expression as the kernel of Lean reduces it, or refuses
 where the kernel fails. -/
@@ -104,7 +104,7 @@ def literalOf (environment : Lean.Environment) (name : Lean.Name) :
   | 0, _, expression => throw (.fuel expression)
   | fuel + 1, type, expression =>
     match type, (type.constName?.bind
-        (Falkara.Translation.formerOf? (Falkara.Translation.rulesOf environment) ·)) with
+        (Translator.Rule.formerOf? (Translator.Rule.rulesOf environment) ·)) with
     | .const ``Rat _, _ => rationalOf environment fuel expression
     | _, some .natural => return .natural (← naturalOf environment fuel expression)
     | _, some .integer => return .integer (← integerOf environment fuel expression)
@@ -140,7 +140,7 @@ def literalOf (environment : Lean.Environment) (name : Lean.Name) :
     | .app (.app (.const product _) firstType) secondType, _ =>
       -- A pair takes the values of its two components, which the projections of its structure
       -- give.
-      if Falkara.Translation.formerOf? (Falkara.Translation.rulesOf environment) product ==
+      if Translator.Rule.formerOf? (Translator.Rule.rulesOf environment) product ==
           some .product then do
         let first ← literalOf environment name fuel firstType
           (.proj product 0 expression)
@@ -150,7 +150,7 @@ def literalOf (environment : Lean.Environment) (name : Lean.Name) :
       else throw (.noValue name type)
     | .app (.const former _) elementType, _ => do
       -- A list takes the values of its elements, which its constructors hold.
-      unless Falkara.Translation.formerOf? (Falkara.Translation.rulesOf environment) former ==
+      unless Translator.Rule.formerOf? (Translator.Rule.rulesOf environment) former ==
           some .array do
         throw (.noValue name type)
       match ← headOf environment expression with
@@ -168,10 +168,10 @@ as many as a length, the elements of a sequence up to its end, or refuses with t
 element has no value, the type is neither, or the fuel runs out. -/
 def prefixOf (environment : Lean.Environment) (name : Lean.Name) (fuel : Nat)
     (type expression : Lean.Expr) (length : Nat) : Except Refusal (List Core.Value) :=
-  let rules := Falkara.Translation.rulesOf environment
+  let rules := Translator.Rule.rulesOf environment
   match type with
   | .app (.const former _) element =>
-    match Falkara.Translation.formerOf? rules former with
+    match Translator.Rule.formerOf? rules former with
     | some .stream =>
       -- A stream is a function of the natural numbers, so it takes every index as an argument.
       (List.range length).mapM fun index ↦
@@ -183,7 +183,7 @@ def prefixOf (environment : Lean.Environment) (name : Lean.Name) (fuel : Nat)
 where
   /-- Gives the elements of a sequence from an index on, at most as many as remain, up to the first
   index at which the stream of options that the sequence is gives none. -/
-  elementsOf (rules : List Falkara.Translation.Rule) (element : Lean.Expr) :
+  elementsOf (rules : List Translator.Rule) (element : Lean.Expr) :
       Nat → Nat → Except Refusal (List Core.Value)
     | 0, _ => pure []
     | remaining + 1, index => do
@@ -204,13 +204,13 @@ def resultOf {α : Type} (environment : Lean.Environment) (name : Lean.Name)
   if expression.hasFVar || expression.hasMVar || expression.hasLevelMVar || type.hasFVar ||
       type.hasMVar then
     throw (.openValue name expression)
-  let rules := Falkara.Translation.rulesOf environment
+  let rules := Translator.Rule.rulesOf environment
   let .app (.app (.app (.const reader _) requirements@(.const unit levels))
       (.app (.const except _) failure)) success := type
     | throw (.noValue name type)
-  unless Falkara.Translation.formerOf? rules reader == some .reader &&
-      Falkara.Translation.formerOf? rules except == some .except &&
-      Falkara.Translation.formerOf? rules unit == some .unit do
+  unless Translator.Rule.formerOf? rules reader == some .reader &&
+      Translator.Rule.formerOf? rules except == some .except &&
+      Translator.Rule.formerOf? rules unit == some .unit do
     throw (.noValue name type)
   -- A computation of requirements of one value runs on the value, which the type of one value
   -- holds as its constructor.
@@ -230,7 +230,7 @@ def prefixResultsOf (environment : Lean.Environment) (name : Lean.Name)
     (fuel : Nat) (type expression : Lean.Expr) (last : Nat) :
     Except Refusal (List (Core.Value ⊕ Core.Value)) := do
   let .app (.app (.const stream _) monad) element := type | throw (.noValue name type)
-  unless Falkara.Translation.formerOf? (Falkara.Translation.rulesOf environment) stream ==
+  unless Translator.Rule.formerOf? (Translator.Rule.rulesOf environment) stream ==
       some .monadicStream do
     throw (.noValue name type)
   -- The prefix at a count is the computation of the list of its elements.
@@ -248,19 +248,19 @@ neither, a prefix has no result, or a value has none. -/
 def resumptionPrefixesOf (environment : Lean.Environment) (name : Lean.Name)
     (fuel : Nat) (type expression : Lean.Expr) (last : Nat) :
     Except Refusal (List (Core.Value ⊕ (List Core.Value × Option Core.Value))) := do
-  let rules := Falkara.Translation.rulesOf environment
+  let rules := Translator.Rule.rulesOf environment
   match type with
   | .app (.app (.const resumption levels) output) result =>
     -- A resumption gives the prefix at a count by the constant whose rule is its prefix.
-    let some take := (Falkara.Translation.constantsOf rules (.structural .resumptionPrefix)).head?
+    let some take := (Translator.Rule.constantsOf rules (.structural .resumptionPrefix)).head?
       | throw (.noValue name type)
-    unless Falkara.Translation.formerOf? rules resumption == some .resumption do
+    unless Translator.Rule.formerOf? rules resumption == some .resumption do
       throw (.noValue name type)
     (List.range (last + 1)).mapM fun count ↦ do
       return .inr (← prefixOf levels output result
         (Lean.mkAppN (Lean.mkConst take levels) #[output, result, Lean.mkNatLit count, expression]))
   | .app (.app (.app (.const resumption levels) monad) output) result =>
-    unless Falkara.Translation.formerOf? rules resumption == some .monadicResumption do
+    unless Translator.Rule.formerOf? rules resumption == some .monadicResumption do
       throw (.noValue name type)
     -- The prefix at a count is the computation of the pair of the list of the outputs and the
     -- option of the result.

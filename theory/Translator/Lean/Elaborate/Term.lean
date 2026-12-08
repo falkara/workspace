@@ -5,7 +5,7 @@ Authors: Filip Falcon
 -/
 module
 
-public import Translation.Rule
+public import Translator.Rule.Basic
 public import Translator.Lean.Tree.Term
 
 /-!
@@ -68,14 +68,12 @@ public section
 
 namespace Translator.Lean
 
-open Falkara
-
 /-- What a translation of a term knows beyond the term: the rules of the translator, the streams
 that the test draws, and the reason why the target does not implement a primitive, where it does
 not. -/
 structure Elaborate.TermContext where
   /-- The rules of the translator. -/
-  rules : List Translation.Rule
+  rules : List Translator.Rule
   /-- The streams that the test draws, by their names. -/
   streams : List String
   /-- The reason why the target does not implement a primitive, where it does not. -/
@@ -156,7 +154,7 @@ def Core.Term.atIdentity (name : Lean.Name) : Nat → Core.Term → Except Refus
 
 /-- Gives the domain of the first argument of an application: the constant that it applies, a
 parameter, or none of both. -/
-def TermTree.domainOf : List TermArgument → Translation.Domain
+def TermTree.domainOf : List TermArgument → Rule.Domain
   | .mk (.apply domain _ _ _ _) _ :: _ => .constant domain
   | .mk (.bound _ _) _ :: _ => .parameter
   | _ => .every
@@ -193,7 +191,7 @@ def TermTree.toTerm (context : Elaborate.TermContext) : Nat → TermTree → Exc
             context.types.lookup domain⟩ (← translate inner) result
       | body =>
         let isUnit := match domain with
-          | .const unit _ => Translation.formerOf? context.rules unit == some .unit
+          | .const unit _ => Rule.formerOf? context.rules unit == some .unit
           | _ => false
         if isUnit && !used then return .lambda ⟨.unit, none⟩ (← translate body) result
         else if name.hasMacroScopes then throw (.unnamedBinder source)
@@ -211,7 +209,7 @@ def TermTree.toTerm (context : Elaborate.TermContext) : Nat → TermTree → Exc
         | some name => Core.Term.field pair name
         | none => .element pair index
       let explicit := TermTree.explicitOf arguments
-      match Translation.ruleOf? context.rules constant arguments.length
+      match Rule.ruleOf? context.rules constant arguments.length
           (TermTree.domainOf arguments) with
       | some rule =>
         match rule.action, explicit with
@@ -225,7 +223,7 @@ def TermTree.toTerm (context : Elaborate.TermContext) : Nat → TermTree → Exc
           -- A morphism applies as the function that its erasure keeps.
           match function with
           | .apply erased _ erasedArguments _ _ =>
-            match Translation.ruleOf? context.rules erased erasedArguments.length
+            match Rule.ruleOf? context.rules erased erasedArguments.length
                 (TermTree.domainOf erasedArguments) with
             | some { action := .erase kept, .. } =>
               match erasedArguments[kept]? with
@@ -284,7 +282,7 @@ def TermTree.toTerm (context : Elaborate.TermContext) : Nat → TermTree → Exc
             | numerator, denominator => return .primitive primitive [numerator, denominator]
           | .streamZip, [function, first, second] =>
             let paired := match function with
-              | .apply pair _ [_, _] _ _ => Translation.isStructural context.rules .pair pair
+              | .apply pair _ [_, _] _ _ => Rule.isStructural context.rules .pair pair
               | _ => false
             unless paired do throw (.zipWithoutPairs source function.source)
             return .primitive primitive [← translate first, ← translate second]
@@ -322,9 +320,9 @@ def TermTree.toTerm (context : Elaborate.TermContext) : Nat → TermTree → Exc
             -- A component of a pair as the function takes apart the elements of the stream.
             let mapped ← match function with
               | .apply projection _ [_, _] _ _ =>
-                if Translation.isStructural context.rules .first projection then
+                if Rule.isStructural context.rules .first projection then
                   pure (.lambda ⟨.name "value", none⟩ (component (.bound "value") `fst 0))
-                else if Translation.isStructural context.rules .second projection then
+                else if Rule.isStructural context.rules .second projection then
                   pure (.lambda ⟨.name "value", none⟩ (component (.bound "value") `snd 1))
                 else translate function
               | function => translate function

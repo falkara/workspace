@@ -5,7 +5,7 @@ Authors: Filip Falcon
 -/
 module
 
-public import Translation.Rule
+public import Translator.Rule.Basic
 public import Translator.Refusal
 
 import Lean.Meta.Instances
@@ -48,7 +48,7 @@ public section
 
 namespace Translator.Lean
 
-open Falkara
+open Translator.Binding.Effect
 
 /-- Gives the expressions that the translator reads of the theories, of their binding, and of the
 records of the translation: the type of every constant whose name extends the name of a declaration
@@ -57,7 +57,7 @@ every such constant that is no theorem, and every expression that unfolding reac
 def readExpressionsOf (environment : Lean.Environment) : List Lean.Expr :=
   let roots : Std.HashSet Lean.Name := Std.HashSet.ofList
     ((ExportTypeScript.exportsOf environment).map (·.declaration) ++
-      (Translation.entriesOf environment).flatMap fun
+      (Rule.entriesOf environment).flatMap fun
         | .vector vector => [vector.declaration]
         | .functionVector vector => [vector.declaration]
         | .instanceEquation equation => [equation.equation]
@@ -98,11 +98,11 @@ where
 /-- Gives a refusal for every rule of the translator that no expression that it reads meets, by the
 text of its command, and for every word of a vocabulary of the core that no rule gives a constant,
 given the rules and the expressions. -/
-def coverageOf (rules : List Translation.Rule) (expressions : List Lean.Expr) : List Refusal :=
+def coverageOf (rules : List Translator.Rule) (expressions : List Lean.Expr) : List Refusal :=
   let unread := rules.filter fun rule ↦
     match rule.action with
     | .combinator combinator =>
-      (Translation.constantsOf rules (.combinator combinator)).head? != some rule.constant
+      (Rule.constantsOf rules (.combinator combinator)).head? != some rule.constant
     | .type _ | .structural _ =>
       !expressions.any fun expression ↦ (expression.find? (·.isConstOf rule.constant)).isSome
     | .primitive _ | .erase _ =>
@@ -124,19 +124,19 @@ def coverageOf (rules : List Translation.Rule) (expressions : List Lean.Expr) : 
       | .combinator combinator => s!"combinator {combinator.word}"
       | .erase kept => s!"erase {kept}"}") ++
     ((Core.Former.all.filter fun former ↦
-      (Translation.constantsOf rules (.type former)).isEmpty).map
+      (Rule.constantsOf rules (.type former)).isEmpty).map
         fun former ↦ Refusal.ruleless "former" former.word) ++
     ((Core.Structural.all.filter fun part ↦
-      (Translation.constantsOf rules (.structural part)).isEmpty).map
+      (Rule.constantsOf rules (.structural part)).isEmpty).map
         fun part ↦ Refusal.ruleless "structural part" part.word) ++
     -- A primitive that the reading gives in place of another is given a constant by the rules of
     -- the other.
     ((Core.Primitive.all.filter fun primitive ↦
-      (Translation.constantsOf rules
+      (Rule.constantsOf rules
         (.primitive ((Core.Primitive.readFrom? primitive).getD primitive))).isEmpty).map
         fun primitive ↦ Refusal.ruleless "primitive" primitive.word) ++
     (Core.Combinator.all.filter fun combinator ↦
-      (Translation.constantsOf rules (.combinator combinator)).isEmpty).map
+      (Rule.constantsOf rules (.combinator combinator)).isEmpty).map
         fun combinator ↦ Refusal.ruleless "combinator" combinator.word
 
 end Translator.Lean

@@ -2,7 +2,7 @@ module
 
 meta import Lean.Elab.Term
 meta import Translator.Lean.Evaluate
-import Binding.Effect.ExportTypeScript
+import Translator.Binding.Effect.ExportTypeScript
 import Mathlib.Algebra.Field.Rat
 
 /-!

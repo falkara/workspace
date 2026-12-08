@@ -5,7 +5,7 @@ Authors: Filip Falcon
 -/
 module
 
-public import Lean.Message
+public import Translator.Refusal
 
 /-!
 # Refusal
@@ -23,7 +23,9 @@ translator does, so the message of every reason stands in one place.
 
 public section
 
-namespace Translator
+namespace Palette
+
+open Translator
 
 /-- A reason why the palette takes no primitive of a declaration, or the program {lit}`palette`
 writes no palette. -/
@@ -36,6 +38,8 @@ inductive PaletteRefusal where
   | undeterminedImplicit (name : Lean.Name) (parameter : String)
   /-- A declaration has no primitive in the palette, as Lean holds no range of its source. -/
   | noDefinition (name : Lean.Name)
+  /-- A declaration has no primitive in the palette, as the target Effect refuses it. -/
+  | translation (refusal : Refusal)
   /-- The rules of the translator give no grammar of the wiring of machines, which the image of the
   checker holds. -/
   | noGrammar
@@ -52,10 +56,11 @@ def PaletteRefusal.render : PaletteRefusal → Lean.MessageData
       determines it."
   | .noDefinition name => m!"`{name}` has no primitive in the palette, as Lean holds no range of \
       its source."
+  | .translation refusal => refusal.render
   | .noGrammar => m!"The rules of the translator give no grammar of the wiring of machines."
   | .arguments => m!"The palette takes the directory of the theory of a package, such as \
       `Simulation`, the file of TypeScript to write the palette of the editor into, the file to \
       write the image of the checker into, and the modules of the theory whose declarations the \
       palette offers, such as `Falkara.Simulation.Coalgebra.MealyMachine`."
 
-end Translator
+end Palette

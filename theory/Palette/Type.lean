@@ -5,8 +5,8 @@ Authors: Filip Falcon
 -/
 module
 
-public import Core.Type
 public import Palette.Refusal
+public import Translator.Target.Effect.Parameter
 
 /-!
 # Type
@@ -24,11 +24,17 @@ while every other type of the core refuses with the kind of the type.
 The object of a type constructor at a type is the type itself where the constructor is the identity
 or a type parameter at the identity, as the palette states every primitive at the identity monad,
 the default value of the monad of every kind of system, and every other object refuses.
+
+A declaration of the theory takes its arguments as the target Effect orders them, which leaves out
+every last argument at the default value of its parameter, such as the identity monad of a kind of
+system, as the palette names every type as Effect does.
 -/
 
 public section
 
-namespace Translator.Palette
+namespace Palette
+
+open Translator
 
 /-- A type of the palette, the type of a port or a parameter of a primitive. -/
 inductive TypeTerm where
@@ -52,17 +58,19 @@ inductive TypeTerm where
   /-- The sequences of a type, streams that may end. -/
   | sequence (element : TypeTerm)
   /-- A declaration of the theory by its name with the types it is applied to. -/
-  | named (name : String) (arguments : List TypeTerm)
+  | declared (name : String) (arguments : List TypeTerm)
   /-- A function by the types of its parameters and of its result. -/
   | function (parameters : List TypeTerm) (result : TypeTerm)
   deriving Repr, BEq
 
+variable (parametersOf : Lean.Name → List Effect.DeclaredParameter)
+
 mutual
 
-/-- Gives the type of the palette that a type of the core takes, given the name that every
-declaration of the theory takes as a type and the type parameters that a primitive takes at the
-identity, or refuses with the declaration of the primitive and the kind of the type where the
-palette has no type for it. -/
+/-- Gives the type of the palette that a type of the core takes, given what the target Effect
+knows of the type parameters of every declaration, the name that every declaration of the theory
+takes as a type, and the type parameters that a primitive takes at the identity, or refuses with
+the declaration of the primitive and the kind of the type where the palette has no type for it. -/
 def typeOf (nameOf : Lean.Name → String) (name : Lean.Name) (identities : List String) :
     Core.TypeTerm → Except PaletteRefusal TypeTerm
   | .parameter parameter => pure (.variable parameter)
@@ -70,32 +78,33 @@ def typeOf (nameOf : Lean.Name → String) (name : Lean.Name) (identities : List
   | .boolean => pure .boolean
   | .string => pure .string
   | .unit => pure .unit
-  | .product none [.mk _ first, .mk _ second] =>
+  | .product first second =>
     return .product (← typeOf nameOf name identities first) (← typeOf nameOf name identities second)
-  | .product none _ => throw (.paletteType name "a product of other than two components")
-  | .product (some presentation) fields =>
-    return .record (nameOf presentation) (← fieldsOf nameOf name identities fields)
+  | .record functor fields =>
+    return .record (nameOf functor) (← fieldsOf nameOf name identities fields)
   | .stream element => return .stream (← typeOf nameOf name identities element)
   | .sequence element => return .sequence (← typeOf nameOf name identities element)
-  | .named declaration arguments _ =>
-    return .named (nameOf declaration) (← argumentsOf nameOf name identities arguments)
+  | .declared declaration arguments =>
+    return .declared (nameOf declaration)
+      (← (Effect.orderedArgumentsOf (parametersOf declaration)
+        (argumentsOf nameOf name identities arguments)).mapM id)
   | .function [] parameters result =>
     return .function ((← fieldsOf nameOf name identities parameters).map Prod.snd)
       (← typeOf nameOf name identities result)
   | .function .. => throw (.paletteType name "a function with type parameters of its own")
-  | .morphism (.mk _ domain) codomain => do
+  | .morphism domain codomain => do
     let parameter ← typeOf nameOf name identities domain
     -- A morphism to a function type takes the parameters of the function type after its own.
     match codomain, ← typeOf nameOf name identities codomain with
     | .function [] .., .function parameters result =>
       return .function (parameter :: parameters) result
     | _, result => return .function [parameter] result
-  | .apply (.identity _) argument => typeOf nameOf name identities argument
-  | .apply (.parameter constructor) argument =>
+  | .object (.identity _) argument => typeOf nameOf name identities argument
+  | .object (.parameter constructor) argument =>
     if identities.contains constructor then typeOf nameOf name identities argument
     else throw (.paletteType name "the object of a type constructor")
-  | .apply .. => throw (.paletteType name "the object of a type constructor")
-  | .target => throw (.paletteType name "the object of a type lambda")
+  | .object .. => throw (.paletteType name "the object of a type constructor")
+  | .lambdaParameter => throw (.paletteType name "the object of a type lambda")
   | .character => throw (.paletteType name "a character")
   | .natural => throw (.paletteType name "a natural number")
   | .integer => throw (.paletteType name "an integer")
@@ -115,15 +124,18 @@ def fieldsOf (nameOf : Lean.Name → String) (name : Lean.Name) (identities : Li
   | .mk field type :: rest =>
     return (field, ← typeOf nameOf name identities type) :: (← fieldsOf nameOf name identities rest)
 
-/-- Gives the types of the palette that arguments of a declaration of the core take, in order, or
-refuses where an argument is a type constructor. -/
+/-- Gives the arguments of a declaration of the core, in order, each with the type of the palette
+that it takes, or with the refusal where it is a type constructor. -/
 def argumentsOf (nameOf : Lean.Name → String) (name : Lean.Name) (identities : List String) :
-    List Core.Argument → Except PaletteRefusal (List TypeTerm)
-  | [] => pure []
+    List Core.Argument → List (Core.Argument × Except PaletteRefusal TypeTerm)
+  | [] => []
   | .type type :: rest =>
-    return (← typeOf nameOf name identities type) :: (← argumentsOf nameOf name identities rest)
-  | .constructor _ :: _ => throw (.paletteType name "a type constructor as an argument")
+    (.type type, typeOf nameOf name identities type) :: argumentsOf nameOf name identities rest
+  | .typeConstructor constructor :: rest =>
+    (.typeConstructor constructor,
+      throw (.paletteType name "a type constructor as an argument")) ::
+      argumentsOf nameOf name identities rest
 
 end
 
-end Translator.Palette
+end Palette

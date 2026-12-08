@@ -3,7 +3,7 @@ module
 public import TranslatorTest.Fixture.Clock
 public import Mathlib.Data.Stream.Defs
 
-import Binding.Effect.ExportTypeScript
+import Translator.Binding.Effect.ExportTypeScript
 
 /-!
 # Bell

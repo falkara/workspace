@@ -3,13 +3,13 @@ import { type Glue, Kernel } from '@falkara/kernel';
 import { Clock, Data, Effect, FileSystem, Path, Schema } from 'effect';
 import { format } from 'vite-plus/fmt';
 
-// The configuration of the repository, whose options of oxfmt formatted the files that the program `design` wrote.
+// The configuration of the repository, whose options of oxfmt formatted the files that the program `elaborator` wrote.
 import configuration from '../../../vite.config';
 
 /** A check of the test that does not hold, with what was expected and what came. */
 class Failed extends Data.TaggedError('Failed')<{ readonly message: string }> {}
 
-/** A schema of what the test compares of the diagnostics of a design: whether Lean accepts it, every refusal, and the run that the kernel of Lean computed, which the kernel and the program `design` give alike. */
+/** A schema of what the test compares of the diagnostics of a design: whether Lean accepts it, every refusal, and the run that the kernel of Lean computed, which the kernel and the program `elaborator` give alike. */
 const Answer = Schema.Struct({
   accepted: Schema.Boolean,
   refusals: Schema.Array(
@@ -21,10 +21,10 @@ const Answer = Schema.Struct({
 /** Whether two answers agree on acceptance, refusals and run, whatever the order of the keys of their objects. */
 const sameRun = Schema.toEquivalence(Answer);
 
-/** The diagrams of signals of the editor that the kernel checks, each beside the diagnostics that the program `design` wrote of it. */
+/** The diagrams of signals of the editor that the kernel checks, each beside the diagnostics that the program `elaborator` wrote of it. */
 const samples = ['Accumulator', 'Twice', 'Threshold', 'Parity'];
 
-/** Formats a file of TypeScript by the options of oxfmt of the repository, as `vp fmt` formats the files that the program `design` writes. */
+/** Formats a file of TypeScript by the options of oxfmt of the repository, as `vp fmt` formats the files that the program `elaborator` writes. */
 const formatted = (fileName: string, text: string) =>
   Effect.promise(() => format(fileName, text, configuration.fmt)).pipe(
     Effect.flatMap(({ code, errors }) =>
@@ -37,7 +37,7 @@ const formatted = (fileName: string, text: string) =>
   );
 
 /**
- * Has the kernel of Lean, built for WebAssembly, check every sample diagram of signals of the editor in Node.js, as a command line would run it, from the glue, the module and the image that the build of the checker writes, and fails where its diagnostics differ from those of the program `design` in acceptance, refusals, or run, or where the program of the diagram and its test that the kernel gives, formatted, differ from the files that the program `design` wrote. It logs how long the kernel takes to check the image and every design. The checker has to be built into `applications/checker/build` first.
+ * Has the kernel of Lean, built for WebAssembly, check every sample diagram of signals of the editor in Node.js, as a command line would run it, from the glue, the module and the image that the build of the checker writes, and fails where its diagnostics differ from those of the program `elaborator` in acceptance, refusals, or run, or where the program of the diagram and its test that the kernel gives, formatted, differ from the files that the program `elaborator` wrote. It logs how long the kernel takes to check the image and every design. The checker has to be built into `applications/checker/build` first.
  */
 const program = Effect.gen(function* () {
   const fileSystem = yield* FileSystem.FileSystem;
@@ -86,7 +86,7 @@ const program = Effect.gen(function* () {
           ),
         );
         const printed = (yield* Clock.currentTimeMillis) - started;
-        // The program and its test, formatted, are the files that the program `design` wrote.
+        // The program and its test, formatted, are the files that the program `elaborator` wrote.
         for (const [file, text] of [
           [`${name}.wiring.ts`, program],
           [`${name}.wiring.test.ts`, test],

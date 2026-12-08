@@ -31,7 +31,7 @@ Lean.
 
 public section
 
-namespace Translator
+namespace Checker
 
 /-- A reason why Lean refuses a design of the editor, which names the box, the port, and the
 parameter that it concerns by the names of the design and every term and type as Lean prints them
@@ -59,7 +59,7 @@ inductive DesignRefusal where
   | undeterminedType (box term : String)
   /-- The kernel of Lean refuses the term of a box. -/
   | kernelRefusal (box message : String)
-  /-- The term of a box has no program, for the reason that the program {lit}`design` gives. -/
+  /-- The term of a box has no program, for the reason that the program {lit}`elaborator` gives. -/
   | untranslatable (box message : String)
   /-- The constructor of a bundled structure has no box, as a field of the structure is no function
   of nested parameters into a pair. -/
@@ -165,8 +165,8 @@ def DesignRefusal.render : DesignRefusal → String
   | .noInput => "The diagram has no input, so it gives no machine of its signals."
   | .noOutput => "The diagram has no output, so it gives no machine of its signals."
   | .elaborationUnavailable box parameter => s!"The parameter `{parameter}` of `{box}` is a text \
-      of Lean, which only the program `design` elaborates; the checker takes a value."
+      of Lean, which only the program `elaborator` elaborates; the checker takes a value."
   | .falseProperty box statement => s!"The kernel of Lean computes the property of `{box}` that it \
       {statement} to be false."
 
-end Translator
+end Checker

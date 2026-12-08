@@ -5,14 +5,14 @@ Authors: Filip Falcon
 -/
 module
 
-public import Binding.Rule
+public import Translator.Binding.Rule
 public import Translator.Refusal
 
 /-!
 # Target
 
 The module defines the audit of the rules of a target, which refuses every rule that assumes a
-statement no vector checks, as the obligation of {module}`Translation.Trust` states, every
+statement no vector checks, as the obligation of {module}`Translator.Rule.Trust` states, every
 template that holds an expression naming a variable it does not bind, and every function of the
 theory that the binding exports and no vector checks, as a target writes every such function from
 its definition by its rules, and a vector checks it at a value that the kernel of Lean computes.
@@ -21,6 +21,8 @@ its definition by its rules, and a vector checks it at a value that the kernel o
 public section
 
 namespace Translator.Target
+
+open Translator.Binding Translator.Rule
 
 /-- Gives a refusal for every rule of a target that assumes a statement of its primitive where no
 vector checks the primitive, for every rule whose template holds an expression that names a

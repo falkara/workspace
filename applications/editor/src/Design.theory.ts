@@ -1,4 +1,4 @@
-// Written by the design program from `Translator.Schema.design`, so every change by hand is lost when the design program runs.
+// Written by the elaborator from `Elaborator.Schema.design`, so every change by hand is lost when the elaborator runs.
 import { Schema } from 'effect';
 
 import * as Value from '#src/Value';
@@ -117,7 +117,7 @@ export const Box = Schema.Struct({
   name: Schema.optionalKey(Schema.String),
   /** Where the top left corner of the box lies on the canvas. */
   position: Position,
-  /** The text of every parameter of the box as it is written in Lean, by the name of the parameter. A text that is not blank is what Lean elaborates in place of the value of the parameter, which only the program `design` does. */
+  /** The text of every parameter of the box as it is written in Lean, by the name of the parameter. A text that is not blank is what Lean elaborates in place of the value of the parameter, which only the program `elaborator` does. */
   parameters: Schema.Record(Schema.String, Schema.String),
   /** The value of every parameter of the box that takes one in place of a text, written in the fields of its type rather than in Lean, by the name of the parameter, none while no parameter of the box was given a value. */
   values: Schema.optionalKey(Schema.Record(Schema.String, Value.Value)),
@@ -153,7 +153,7 @@ export const Module = Schema.Struct({
 /** A module of the package of a library: its path from the source of the library, and the module of the theory that the translator writes it from, where it writes it. */
 export type Module = typeof Module.Type;
 
-/** The package of npm that the program of a design ships as, with what a library publishes beside its modules, which the program `design` writes the files of the package from. */
+/** The package of npm that the program of a design ships as, with what a library publishes beside its modules, which the program `elaborator` writes the files of the package from. */
 export const Package = Schema.Struct({
   /** The name of the package on npm, with its scope where it has one. */
   name: Schema.String,
@@ -185,7 +185,7 @@ export const Package = Schema.Struct({
   changelog: Schema.optionalKey(Schema.String),
 });
 
-/** The package of npm that the program of a design ships as, with what a library publishes beside its modules, which the program `design` writes the files of the package from. */
+/** The package of npm that the program of a design ships as, with what a library publishes beside its modules, which the program `elaborator` writes the files of the package from. */
 export type Package = typeof Package.Type;
 
 /** A design: the boxes of an application and the wires between them, which the name of its file names. */

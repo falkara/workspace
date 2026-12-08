@@ -6,7 +6,7 @@
     "plugins": [
       {
         "name": "@effect/language-service",
-        // The modules Effect still marks unstable that the build and the development server of the editor rest on by choice: the rational numbers the values of the design language are worked out in and a value of a parameter holds, with their schema, and the services of Node.js, the files, the paths, the child processes, and the HTTP request and response with which the development server has the program `design` check a design, and the Vite plugin of Effect UI, which prerenders the document of the editor.
+        // The modules Effect still marks unstable that the build and the development server of the editor rest on by choice: the rational numbers the values of the design language are worked out in and a value of a parameter holds, with their schema, and the services of Node.js, the files, the paths, the child processes, and the HTTP request and response with which the development server has the program `elaborator` check a design, and the Vite plugin of Effect UI, which prerenders the document of the editor.
         "allowedUnstableApis": [
           "effect/Rational",
           "effect/Schema#Rational",

@@ -3,9 +3,9 @@ module
 public import TranslatorTest.Fixture.Coordinate
 
 meta import Translator.Translate
-import Binding.Effect.ExportTypeScript
-import Translation.Command
-import Translation.Rules
+import Translator.Binding.Effect.ExportTypeScript
+import Translator.Rule.Command
+import Translator.Rule.Rules
 
 import all TranslatorTest.Fixture.Clock
 import all TranslatorTest.Fixture.Lamp

@@ -19,7 +19,7 @@ on {lit}`#eval`, as {lit}`#guard` emits no message on success, which the linter
 {option}`linter.hashCommand` of Mathlib refuses.
 -/
 
-open Translator Translator.Target
+open Translator Translator.Binding Translator.Target Translator.Rule
 
 /--
 error: The rule of the target for `rationalNegate` holds an expression that names a variable it does not bind.

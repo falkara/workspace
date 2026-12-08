@@ -5,12 +5,12 @@ Authors: Filip Falcon
 -/
 module
 
-public import Translation.Rule
-public import TypeScript.Template
+public import Translator.Rule.Basic
+public import Translator.TypeScript.Template
 
-import Binding.Effect.Harness
-import Binding.Effect.Rules
-import TypeScript.Print
+import Translator.Binding.Effect.Harness
+import Translator.Binding.Effect.Rules
+import Translator.TypeScript.Print
 
 /-!
 # Register
@@ -26,8 +26,8 @@ check, and the harness of a test.
 
 ## Implementation Notes
 
-The register lists every primitive by the rule of {module}`Binding.Effect.Rules` and every function
-of the harness by {name}`Translator.Effect.Harness.all`, and takes the constants, the vectors, and
+The register lists every primitive by the rule of {module}`Translator.Binding.Effect.Rules` and every function
+of the harness by {name}`Translator.Binding.Effect.Harness.all`, and takes the constants, the vectors, and
 the model from the records of the environment, so a primitive, a vector, or a function of the
 harness that the binding adds takes its place in the register as the translator runs, and the
 workflow of the theory fails until the register is written anew.
@@ -44,6 +44,8 @@ the translator against itself.
 public section
 
 namespace Translator.Effect
+
+open Translator.Rule Translator.Binding.Effect
 
 /-- Gives the expression that a template writes, with every argument a hole named after its index,
 such as {lit}`$0`, and every argument that it takes for a function that gives a function as the
@@ -73,7 +75,7 @@ the translator, the vectors of every primitive, the model of an effect, as its d
 to its parameters, its value, and its comment, where the binding gives one, the functions that the
 binding exports and no theorem that it exports states, the version of Lean, and the tag and the
 commit of Mathlib. -/
-def registerOf (rules : List Falkara.Translation.Rule) (vectors : Core.Primitive → List Lean.Name)
+def registerOf (rules : List Translator.Rule) (vectors : Core.Primitive → List Lean.Name)
     (model : Option (String × String × String)) (unstated : List Lean.Name) (lean : String)
     (mathlib : String × String) : String :=
   -- The constants of Lean that read as a primitive, each with where its rule holds.
@@ -93,7 +95,7 @@ def registerOf (rules : List Falkara.Translation.Rule) (vectors : Core.Primitive
       | [] => "None.\n"
       | entries => "\n".intercalate (entries.map fun (primitive, lines) ↦
           s!"### `{primitive.word}`\n\n" ++ "\n".intercalate (lines.map (s!"- {·}")) ++ "\n")
-  let implementedOf := fun (lines : Core.Primitive → TypeScript.Template → Target.Trust →
+  let implementedOf := fun (lines : Core.Primitive → TypeScript.Template → Trust →
       Option (List String)) ↦ Core.Primitive.all.filterMap fun primitive ↦
     match rule primitive with
     | .implemented template trust => (lines primitive template trust).map (primitive, ·)
@@ -105,8 +107,9 @@ def registerOf (rules : List Falkara.Translation.Rule) (vectors : Core.Primitive
     "The register lists everything that Falkara assumes of Effect: the model of an effect, the \
       rule by which Effect writes every primitive of the core that the translator reads the \
       theory into, and the functions of Effect that a test measures with. The translator writes \
-      it from the rules of `Binding/Effect/Rules`, the vectors of `Translation/Vectors`, the model \
-      of `Binding/Effect/Model`, and the harness of `Binding/Effect/Harness`, beside the tests of \
+      it from the rules of `Translator/Binding/Effect/Rules`, the vectors of \
+      `Translator/Rule/Vectors`, the model of `Translator/Binding/Effect/Model`, and the \
+      harness of `Translator/Binding/Effect/Harness`, beside the tests of \
       the vectors in `Translation.test.ts`, so it lists every rule, the model, and the harness as \
       the binding states them. The lowering of the core into TypeScript is the translator's own, \
       which its checks test, and lies outside the register.\n",

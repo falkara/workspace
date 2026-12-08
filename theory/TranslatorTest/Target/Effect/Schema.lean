@@ -1,14 +1,15 @@
 module
 
 meta import Translator.Target.Effect.Schema
-meta import TypeScript.Print
+meta import Translator.TypeScript.Print
 
 /-!
 # Schema
 
-The module defines the checks of the schemas of Effect that the schemas of the core take: the
+The module defines the checks of the schemas of Effect that the types of the core take: the
 schemas of the primitive types, an option of an array of a declaration of the module being
-written, and a declaration of another module after the namespace of its module.
+written, a declaration of another module after the namespace of its module, and none for a type
+that is no type of data.
 
 ## Implementation Notes
 
@@ -32,14 +33,17 @@ Schema.String
 Schema.Boolean
 Schema.Option(Schema.Array(MarkedStructure))
 Coordinate.Coordinate
+none
 -/
 #guard_msgs in
 #eval
   let context : Effect.Context :=
-    { theory := `Fixture, mainModule := `Point, namingOf := fixtureNamingOf, channels := false }
+    { theory := `Fixture, mainModule := `Point, namingOf := fixtureNamingOf
+      parametersOf := fun _ ↦ [], channels := false }
   IO.print ("\n".intercalate
     ([lowerSchema context .rational, lowerSchema context .string, lowerSchema context .boolean,
         lowerSchema context
-          (.option (.array (.named `MarkedStructure))),
-        lowerSchema context (.named `Coordinate)].map
-      (·.print)))
+          (.option (.array (.declared `MarkedStructure []))),
+        lowerSchema context (.declared `Coordinate []),
+        lowerSchema context (.stream .rational)].map
+      fun schema ↦ (schema.map (·.print)).getD "none"))

@@ -29,7 +29,7 @@ const DesignFile = Schema.Uint8Array.pipe(
   HttpApiSchema.asUint8Array({ contentType: 'application/json' }),
 );
 
-/** A schema of the program of a design and its test, the texts that the program `design` writes, with the path of the program without its extension, `<Name>.wiring` for a diagram of signals, which the test imports it by, so that the files are named `<module>.ts` and `<module>.test.ts`. */
+/** A schema of the program of a design and its test, the texts that the program `elaborator` writes, with the path of the program without its extension, `<Name>.wiring` for a diagram of signals, which the test imports it by, so that the files are named `<module>.ts` and `<module>.test.ts`. */
 export const Program = Schema.Struct({
   /** The path of the program without its extension, as the test imports it. */
   module: Schema.String,

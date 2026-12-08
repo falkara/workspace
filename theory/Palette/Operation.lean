@@ -7,14 +7,14 @@ module
 
 public import Lean.Meta.Basic
 public import Palette.Primitive
-public import Translation.Rule
-public import TypeScript.Syntax
+public import Translator.Rule.Basic
+public import Translator.TypeScript.Syntax
 
-import Binding.Effect.Rules
+import Translator.Binding.Effect.Rules
 import Lean.DocString
 import Lean.Meta.FunInfo
 import Lean.Meta.Tactic.Delta
-import TypeScript.Print
+import Translator.TypeScript.Print
 
 /-!
 # Operation
@@ -22,7 +22,7 @@ import TypeScript.Print
 The module defines what an operation of the palette of the editor is, a box of a diagram of signals
 that takes its operands at its input ports and gives the value of the operation at its output port:
 the type of its operands, the structure of Mathlib that it belongs to, which the palette groups the
-operations by, the operation of a box of {lit}`Workspace.Box`, which takes its name, its category,
+operations by, the operation of a box of {lit}`Editor.Box`, which takes its name, its category,
 its ports, the type of its value, its description, and its term from the declaration of the box,
 and the primitive of the palette that every operation takes, with the function of TypeScript that
 the target Effect writes for the operation. The module {lit}`Palette.Operations` lists the
@@ -46,9 +46,9 @@ editor computes an operation as every program of the theory does. A port of the 
 
 public section
 
-namespace Translator.Palette
+namespace Palette
 
-open Falkara
+open Translator
 
 /-- The type of an operand or of the value of an operation. -/
 inductive Operand where
@@ -125,7 +125,7 @@ def Operand.of? (type : Lean.Expr) : Option Operand :=
   else none
 
 /-- Gives the category of a box by the name of the structure of Mathlib that holds it after
-{lit}`Workspace.Box`, such as {lit}`BooleanAlgebra`, or none for another name. -/
+{lit}`Editor.Box`, such as {lit}`BooleanAlgebra`, or none for another name. -/
 def Category.ofStructure? : String → Option Category
   | "Field" => some .field
   | "LinearOrder" => some .order
@@ -134,8 +134,8 @@ def Category.ofStructure? : String → Option Category
   | "Bool" => some .conditional
   | _ => none
 
-/-- Gives the operation of a box, a declaration {lit}`Workspace.Box.<Structure>.<name>` in a module
-of its own, such as {lit}`Workspace.Box.BooleanAlgebra.not`, read from the declaration alone: its
+/-- Gives the operation of a box, a declaration {lit}`Editor.Box.<Structure>.<name>` in a module
+of its own, such as {lit}`Editor.Box.BooleanAlgebra.not`, read from the declaration alone: its
 name by the last word of the declaration, its category by the structure that holds it, its ports
 by the names and the types of its parameters, the type of its value by the type that it gives, its
 description by the first paragraph of the comment of the declaration, and its body by the
@@ -144,8 +144,8 @@ of a category, is missing, has no comment in the environment, or takes or gives 
 operand. -/
 def Operation.ofBox (box : Lean.Name) : Lean.MetaM Operation := do
   let .str (.str container holder) name := box
-    | Lean.throwError m!"`{box}` is no box, a declaration `Workspace.Box.<Structure>.<name>`."
-  let some category := if container == `Workspace.Box then Category.ofStructure? holder else none
+    | Lean.throwError m!"`{box}` is no box, a declaration `Editor.Box.<Structure>.<name>`."
+  let some category := if container == `Editor.Box then Category.ofStructure? holder else none
     | Lean.throwError m!"`{box}` lies under no structure of a category of the palette."
   let (ports, value) ← Lean.Meta.forallTelescope (← Lean.getConstInfo box).type
     fun binders result ↦ do
@@ -168,7 +168,7 @@ def Operation.ofBox (box : Lean.Name) : Lean.MetaM Operation := do
            -- Mathlib that the notions name, which the reading of the core reads.
            body := fun operands ↦ do
              Lean.Meta.deltaExpand (← Operation.applied box operands)
-               (`Workspace).isPrefixOf }
+               (`Editor).isPrefixOf }
 
 /-- Gives the locals of the operands of an operation, each by the name of its port at the type of
 its operand, given the types of the rational numbers and of the booleans. -/
@@ -189,7 +189,7 @@ def Operation.termOf (operation : Operation) (rational boolean : Lean.Expr) :
 rational numbers and of the booleans, with the function of TypeScript that the target Effect writes
 for the operation, or fails where the rules give the function that it applies no primitive of the
 target. -/
-def Operation.primitiveOf (operation : Operation) (rules : List Translation.Rule)
+def Operation.primitiveOf (operation : Operation) (rules : List Translator.Rule)
     (rational boolean : Lean.Expr) : Lean.MetaM (Primitive × TypeScript.Expression) := do
   -- The result is an option, which `withLocalDeclsDND` takes as it takes an inhabited type.
   let some (lean, body, declaration) ← (Lean.Meta.withLocalDeclsDND
@@ -202,13 +202,13 @@ def Operation.primitiveOf (operation : Operation) (rules : List Translation.Rule
       | Lean.throwError m!"`{operation.name}` applies no constant."
     let arguments := applied.getAppArgs
     let domain := match arguments[0]?.bind (·.getAppFn.constName?) with
-      | some name => Translation.Domain.constant name
+      | some name => Rule.Domain.constant name
       | none => .every
-    let some (Translation.Action.primitive primitive) :=
-        (Translation.ruleOf? rules function arguments.size domain).map (·.action)
+    let some (Rule.Action.primitive primitive) :=
+        (Rule.ruleOf? rules function arguments.size domain).map (·.action)
       | Lean.throwError m!"No rule of the translator gives `{function}` at {arguments.size} \
           arguments a primitive."
-    let .implemented template _ := Effect.rule primitive
+    let .implemented template _ := Binding.Effect.rule primitive
       | Lean.throwError m!"The target Effect implements no primitive of `{function}`."
     -- The explicit arguments, every operand by the name of its port.
     let information ← Lean.Meta.getFunInfoNArgs applied.getAppFn arguments.size
@@ -239,4 +239,4 @@ def Operation.primitiveOf (operation : Operation) (rules : List Translation.Rule
         .mk (.identifier name) (some operand.typeScriptOf)) .inline
       (some operation.value.typeScriptOf) (.expression body))
 
-end Translator.Palette
+end Palette

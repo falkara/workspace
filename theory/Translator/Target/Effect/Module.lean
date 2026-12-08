@@ -5,14 +5,13 @@ Authors: Filip Falcon
 -/
 module
 
-public import Core.Declaration
 public import Translator.Refusal
 public import Translator.Target.Effect.Type
 
 import Translator.Target.Effect.Body
 import Translator.Target.Effect.Shape
 import Translator.Target.Effect.Term
-import TypeScript.Name
+import Translator.TypeScript.Name
 
 /-!
 # Module
@@ -46,13 +45,15 @@ def instanceImplementationOf (context : Context) (functorClass : Option Lean.Nam
     (typeParameters : List (Core.TypeParameter Core.Argument)) (body : Core.Body) :
     Except Refusal (List TypeScript.Statement) := do
   let naming := context.namingOf declaration
+  let typeParameters := orderedParametersOf typeParameters
   let (parameters, instanceType) := instanceSignatureOf context functorClass naming
     typeParameters
   let [morphism, value] := body.parameters | throw (.bodyParameters declaration)
   -- An action that gives an object takes it between parentheses, which TypeScript would read as a
   -- block otherwise.
   let action ← match ← lowerBody
-      { theory := context.theory, namingOf := context.namingOf, readers := [],
+      { theory := context.theory, namingOf := context.namingOf
+        parametersOf := context.parametersOf, readers := []
         module := some context.mainModule } body.term with
     | .expression (.object properties) => pure (.expression (.parenthesized (.object properties)))
     | action => pure action
@@ -89,7 +90,7 @@ the module, given the functions that the modules of the package declare, by thei
 names, and the bundled structures of the other modules of the theory: a function with its
 implementation alone, which carries its documentation and its type, and an instance with its
 implementation, or refuses with the reason of the first body without an implementation. -/
-def lowerModule (context : Context) (module : Core.Module Core.TypeTerm Core.Argument Core.Schema)
+def lowerModule (context : Context) (module : Core.Module Core.TypeTerm Core.Argument)
     (functions : List (Lean.Name × String) := []) (bundles : List Lean.Name := []) :
     Except Refusal (List TypeScript.Statement) := do
   let bundles := bundles ++ module.declarations.filterMap fun
@@ -105,9 +106,9 @@ def lowerModule (context : Context) (module : Core.Module Core.TypeTerm Core.Arg
     -- its body from the theory or a refusal.
     | .function .. => return []
     | .instance reference documentation typeParameters (some body) =>
-      return lowerDeclaration context module.functorClass declaration ++
+      return (← lowerDeclaration context module.functorClass declaration) ++
         (← instanceImplementationOf context module.functorClass reference documentation
           typeParameters body)
-    | _ => return lowerDeclaration context module.functorClass declaration
+    | _ => lowerDeclaration context module.functorClass declaration
 
 end Translator.Effect

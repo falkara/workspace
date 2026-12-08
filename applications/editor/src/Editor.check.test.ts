@@ -48,7 +48,7 @@ const canvasStatus = Locator.inside(
 /** The inspector, which shows what Lean says of the selected box and its texts in Lean and Effect. */
 const inspector = HtmlLocator.role('complementary', { name: 'Inspector' });
 
-/** What the program `design` writes of a design Lean accepts: a Mealy machine and the machine that maps its outputs, `box-1` and `box-2`, each with its type and its term. */
+/** What the program `elaborator` writes of a design Lean accepts: a Mealy machine and the machine that maps its outputs, `box-1` and `box-2`, each with its type and its term. */
 const accepted: Diagnostics.Diagnostics = {
   design: 'Editor',
   accepted: true,
@@ -70,7 +70,7 @@ const accepted: Diagnostics.Diagnostics = {
   },
 };
 
-/** What the program `design` writes of two Mealy machines in series, `box-3`, whose second wire carries a machine the port does not take. */
+/** What the program `elaborator` writes of two Mealy machines in series, `box-3`, whose second wire carries a machine the port does not take. */
 const wireMismatch: Diagnostics.Diagnostics = {
   design: 'Editor',
   accepted: false,
@@ -87,7 +87,7 @@ const wireMismatch: Diagnostics.Diagnostics = {
   terms: {},
 };
 
-/** What the program `design` writes of a Mealy machine, `box-1`, whose structure is no function of a state and an input. */
+/** What the program `elaborator` writes of a Mealy machine, `box-1`, whose structure is no function of a state and an input. */
 const parameterType: Diagnostics.Diagnostics = {
   design: 'Editor',
   accepted: false,
@@ -104,7 +104,7 @@ const parameterType: Diagnostics.Diagnostics = {
   terms: {},
 };
 
-/** What the program `design` writes of the machine that maps the outputs of a machine, `box-1`, with no machine wired into it. */
+/** What the program `elaborator` writes of the machine that maps the outputs of a machine, `box-1`, with no machine wired into it. */
 const missingInput: Diagnostics.Diagnostics = {
   design: 'Editor',
   accepted: false,

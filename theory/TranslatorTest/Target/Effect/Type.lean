@@ -1,7 +1,7 @@
 module
 
 meta import Translator.Target.Effect.Type
-meta import TypeScript.Print
+meta import Translator.TypeScript.Print
 
 /-!
 # Type
@@ -44,7 +44,7 @@ Stream.Stream<Stream.Stream<Output>, E, R>
 #eval
   let context : Effect.Context :=
     { theory := .anonymous, mainModule := `Functor, namingOf := fixtureNamingOf
-      channels := false }
+      parametersOf := fun _ ↦ [], channels := false }
   IO.print ("\n".intercalate
     ([lowerType context .rational, lowerType context .string, lowerType context .boolean,
         lowerType context .unit,
@@ -64,40 +64,42 @@ HKT.Kind<Monad, never, never, never, this['Target']>
 #eval
   let context : Effect.Context :=
     { theory := .anonymous, mainModule := `Functor, namingOf := fixtureNamingOf
-      channels := false }
+      parametersOf := fun _ ↦ [], channels := false }
   IO.print ("\n".intercalate
-    ([lowerType context (.product none [.mk "fst" .rational, .mk "snd" .string]),
+    ([lowerType context (.product .rational .string),
         lowerType context
-          (.product
-            (some `binaryProductFunctor)
-            [.mk "output" (.parameter "Output"), .mk "next" .target]),
+          (.record
+            `binaryProductFunctor
+            [.mk "output" (.parameter "Output"), .mk "next" .lambdaParameter]),
         lowerType context (.sum .string .rational),
         lowerType context
           (.computation (.parameter "Success") (.parameter "Failure")
             (.parameter "Requirements")),
-        lowerType context (.apply (.parameter "Monad") .target)].map
+        lowerType context (.object (.parameter "Monad") .lambdaParameter)].map
       (·.print)))
 
 /--
 info: Comp<Endofunctor, Option.OptionTypeLambda>
 Coalgebra.Coalgebra<Functor.Id, State>
 <X, Y>(f: (x: X) => Y, value: X) => Y
+<State>(state: State) => boolean
 -/
 #guard_msgs in
 #eval
   let context : Effect.Context :=
     { theory := .anonymous, mainModule := `Functor, namingOf := fixtureNamingOf
-      channels := false }
+      parametersOf := fun _ ↦ [], channels := false }
   IO.print ("\n".intercalate
     ([lowerType context
-          (.named `Functor.comp
-            [.constructor (.parameter "Endofunctor"), .constructor .option] []),
+          (.declared `Functor.comp
+            [.typeConstructor (.parameter "Endofunctor"), .typeConstructor .option]),
         lowerType context
-          (.named `Coalgebra
-            [.constructor (.identity `Functor.id), .type (.parameter "State")] []),
+          (.declared `Coalgebra
+            [.typeConstructor (.identity `Functor.id), .type (.parameter "State")]),
         lowerType context
           (.function ["X", "Y"]
             [.mk "f" (.function [] [.mk "x" (.parameter "X")] (.parameter "Y")),
               .mk "value" (.parameter "X")]
-            (.parameter "Y"))].map
+            (.parameter "Y")),
+        lowerType context (.function ["State"] [] (.morphism (.parameter "State") .boolean))].map
       (·.print)))

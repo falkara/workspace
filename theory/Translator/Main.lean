@@ -15,8 +15,8 @@ The module defines the program {lit}`translator`, which writes the declarations 
 package that the binding exports by the command {lit}`export_typescript` into files of TypeScript,
 a file for every module of the theory, as {module}`Translator.Translate` gives them. The program
 takes the directory of the theory of the package, such as {lit}`Presentation` for
-{lit}`Falkara/Presentation`, {lit}`Binding/Effect/Presentation`, and
-{lit}`Translation/Vectors/Presentation`, and the directory of the source of the package, and writes
+{lit}`Falkara/Presentation`, {lit}`Translator/Binding/Effect/Presentation`, and
+{lit}`Translator/Rule/Vectors/Presentation`, and the directory of the source of the package, and writes
 every file that the theory takes into the directory, such as {lit}`Coalgebra/MealyMachine.ts` for
 {lit}`Falkara/Simulation/Coalgebra/MealyMachine.lean`, with the entry point {lit}`Entrypoint.ts`
 and the files of tests. The program writes no path that holds a file by hand, which a file whose
@@ -41,7 +41,7 @@ A vector names no module of a package, so the suite is written once, rather than
 package, and runs against every version of Effect that a package allows.
 
 The palette of the editor, the image of the checker, and the check of a design are the programs
-{lit}`palette` and {lit}`design`, which the translator never links, so translating a package links
+{lit}`palette` and {lit}`elaborator`, which the translator never links, so translating a package links
 no elaborator of Lean.
 
 ## Implementation Notes
@@ -53,7 +53,7 @@ extensions and runs their initializers, the writing of the files for the informa
 matchers that the body of a function takes its patterns apart by, and every mode for the instances
 of the monads that a function in a monad is written at.
 
-The rules of the translator lie in a module of their own, {lit}`Translation.Rules`, which no module
+The rules of the translator lie in a module of their own, {lit}`Translator.Rule.Rules`, which no module
 of the theory imports, so the program imports it beside the theory.
 -/
 
@@ -68,10 +68,11 @@ public def main (arguments : List String) : IO Unit := do
     -- modules of their own, which the theory never imports.
     Translator.Lean.Source.enableInitializers
     let environment ← Lean.importModules
-      ((modules ++ [`Translation.Rules, `Translation.Vectors, `Translation.Instances,
-          `Translation.Values]).map ({ module := · })).toArray {}
+      ((modules ++ [`Translator.Rule.Rules, `Translator.Rule.Vectors,
+          `Translator.Rule.Instances, `Translator.Rule.Values]).map
+        ({ module := · })).toArray {}
       (loadExts := true)
-    let refusals := Translator.Lean.coverageOf (Falkara.Translation.rulesOf environment)
+    let refusals := Translator.Lean.coverageOf (Translator.Rule.rulesOf environment)
       (Translator.Lean.readExpressionsOf environment) ++
         (← Translator.runIn environment Translator.auditOf)
     unless refusals.isEmpty do
@@ -84,7 +85,9 @@ public def main (arguments : List String) : IO Unit := do
     -- its steps and the instances of its monads, which extensions of the environment hold.
     Translator.Lean.Source.enableInitializers
     let environment ← Lean.importModules
-      ([`Binding, `Translation.Rules, `Translation.Vectors].map ({ module := · })).toArray {}
+      (((← Translator.Lean.Source.bindingModules) ++
+          [`Translator.Rule.Rules, `Translator.Rule.Vectors]).map
+        ({ module := · })).toArray {}
       (loadExts := true)
     let some mathlib := Translator.mathlibOf? (← IO.FS.readFile "lake-manifest.json")
       | throw (IO.userError (← (Translator.Refusal.render .noMathlib).toString))
@@ -108,8 +111,8 @@ public def main (arguments : List String) : IO Unit := do
   -- modules.
   Translator.Lean.Source.enableInitializers
   let environment ← Lean.importModules
-    ((modules ++ [`Translation.Rules, `Translation.Instances, `Translation.Values]).map
-      ({ module := · })).toArray {}
+    ((modules ++ [`Translator.Rule.Rules, `Translator.Rule.Instances,
+        `Translator.Rule.Values]).map ({ module := · })).toArray {}
     (loadExts := true)
   let directory := System.FilePath.mk directory
   let entrypoint := directory / "Entrypoint.ts"

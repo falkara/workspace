@@ -13,7 +13,7 @@ public import Checker.Design.Read
 The module defines the derived forms of a diagram of signals, each a box that stands for a diagram
 of other boxes, as a derived form of a language stands for a phrase of its core, and the unfolding
 of a design, which puts the diagram of every derived box in the place of the box, so that the
-checker, the program {lit}`design`, and the export read the core alone.
+checker and the program {lit}`elaborator` read the core alone.
 
 A derived form is a diagram whose inputs, {lit}`Wiring.input` without a value, are the input ports
 of its box, and whose outputs, {lit}`Wiring.output`, are its output ports, each by the id of its
@@ -41,7 +41,7 @@ no wire enters.
 
 public section
 
-namespace Translator
+namespace Checker
 
 /-- A derived form: a box that stands for a diagram of other boxes. -/
 structure Design.Derived where
@@ -258,4 +258,4 @@ def Design.unfold (design : Design) (forms : List Design.Derived := Design.deriv
     Design :=
   (List.range (forms.length + 1)).foldl (fun current _ ↦ current.unfoldOnce forms) design
 
-end Translator
+end Checker

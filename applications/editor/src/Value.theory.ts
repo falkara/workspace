@@ -1,4 +1,4 @@
-// Written by the design program from `Translator.Schema.value`, so every change by hand is lost when the design program runs.
+// Written by the elaborator from `Elaborator.Schema.value`, so every change by hand is lost when the elaborator runs.
 import { Rational, Schema, SchemaTransformation } from 'effect';
 
 /** A value of a parameter of a box or of an output of a diagram of signals: a rational number, a boolean, a pair of two values, or a stream, which opens with values and goes on with one value forever. */

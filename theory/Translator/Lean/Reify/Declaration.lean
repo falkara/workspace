@@ -43,17 +43,17 @@ public section
 
 namespace Translator.Lean
 
-open Falkara
+open Translator.Binding.Effect
 
 /-- Gives the type of the functors on types that a curried functor gives, a functor from types or
 from their opposite into the functors on types, such as {lit}`Type u ⥤ Type u ⥤ Type u`, where the
 type is the type of one. -/
-def curriedTargetOf? (rules : List Translation.Rule) (type : Lean.Expr) : Option Lean.Expr :=
+def curriedTargetOf? (rules : List Translator.Rule) (type : Lean.Expr) : Option Lean.Expr :=
   match type.getAppArgs with
   | #[source, _, target, _] =>
     let fromTypes := match source with
       | .sort _ => true
-      | .app (.const opposite _) (.sort _) => Translation.isStructural rules .opposite opposite
+      | .app (.const opposite _) (.sort _) => Rule.isStructural rules .opposite opposite
       | _ => false
     if isApplicationOf rules .functor type && fromTypes && isFunctorType rules target then
       some target
@@ -67,7 +67,7 @@ with the parameter taken by {lit}`Opposite.op` where the curried functor maps th
 types, given the declaration and the type of the curried functor, or refuses where the definition
 names no object. -/
 def curriedObjectOf {m : Type → Type} [Monad m] [MonadControlT Lean.MetaM m]
-    [MonadLiftT Lean.MetaM m] {α : Type} (rules : List Translation.Rule) (declaration : Lean.Name)
+    [MonadLiftT Lean.MetaM m] {α : Type} (rules : List Translator.Rule) (declaration : Lean.Name)
     (functor functorType : Lean.Expr) (computation : Lean.Expr → Lean.Expr → m α) : m α := do
   let (.const _ levels, some source) := (functorType.getAppFn, functorType.getAppArgs[0]?)
     | monadLift (Lean.throwError (Refusal.render (.noFunctorType functorType)) : Lean.MetaM α)
@@ -84,7 +84,7 @@ def curriedObjectOf {m : Type → Type} [Monad m] [MonadControlT Lean.MetaM m]
   -- gives takes into the opposite.
   match source with
   | .app (.const opposite oppositeLevels) type =>
-    if Translation.isStructural rules .opposite opposite then
+    if Rule.isStructural rules .opposite opposite then
       let toOpposite ← monadLift (structuralConstantOf rules .toOpposite)
       Lean.Meta.withLocalDeclD name type fun parameter ↦
         computation parameter
@@ -102,7 +102,7 @@ the field {lit}`obj` or else as the field, and the type of every other field tha
 {name}`normalizedOf` reads it, and the statement of every field that is an axiom, given the type of
 the functors. -/
 def functorFieldsOf {m : Type → Type} [Monad m] [MonadControlT Lean.MetaM m]
-    [MonadLiftT Lean.MetaM m] {α : Type} (rules : List Translation.Rule) (functorType : Lean.Expr)
+    [MonadLiftT Lean.MetaM m] {α : Type} (rules : List Translator.Rule) (functorType : Lean.Expr)
     (computation : Lean.Expr → List (Lean.Name × Lean.Expr) → List (Lean.Name × Lean.Expr) →
       m α) : m α := do
   let .const structureName _ := functorType.getAppFn
@@ -204,7 +204,7 @@ def functorClassOf : Lean.MetaM (Option Lean.Name) := do
 /-- Gives the arguments of an application at the type parameters of its function, the binders over
 a type or over a functor on types, leaving out every category and its instance, such as {lit}`F`
 and {lit}`G` of {lit}`Functor.comp (Type u) _ (Type u) _ (Type u) _ F G`. -/
-def typeArgumentsOf (rules : List Translation.Rule) (function : Lean.Expr)
+def typeArgumentsOf (rules : List Translator.Rule) (function : Lean.Expr)
     (arguments : List Lean.Expr) : Lean.MetaM (List Lean.Expr) := do
   loop (← Lean.Meta.inferType function) arguments
 where
@@ -218,7 +218,7 @@ where
       -- categories, takes.
       let isCategory := domain.isSort && match next with
         | .forallE _ (.app (.const categoryClass _) category) _ .instImplicit =>
-          Translation.isStructural rules .category categoryClass && category == argument
+          Rule.isStructural rules .category categoryClass && category == argument
         | _ => false
       let kept ← loop next rest
       return if !isCategory && binderInfo != .instImplicit && isParameterType rules domain then
@@ -309,14 +309,6 @@ where
         withFields binders body several rest
           (parameters ++ [(binder, structureName ++ field, parameter)])
 
-/-- Gives the type parameters of a declaration in the order a target takes them, every parameter
-without a default value first, then the parameters that follow them, such as the state space of a
-kind of system, and then every parameter with a default value, as a target takes a type parameter
-with a default value after every other one. -/
-def orderedOf (parameters following : List Lean.Expr) : Lean.MetaM (List Lean.Expr) := do
-  let defaulted ← parameters.filterM fun parameter ↦ return (← defaultOf? parameter).isSome
-  return parameters.filter (!defaulted.contains ·) ++ following ++ defaulted
-
 /-- Gives the tree of the type parameter that a binder binds, by its name, its kind, and the tree of
 its default value, where it takes one. -/
 def typeParameterOf (context : Reify.Context) (parameter : Lean.Expr) :
@@ -326,9 +318,21 @@ def typeParameterOf (context : Reify.Context) (parameter : Lean.Expr) :
   return {
     name := ← binderNameOf parameter
     kind := if isFunctorType context.rules type.cleanupAnnotations then .functor
-      else if isTypeConstructorType type then .constructor
+      else if isTypeConstructorType type then .typeConstructor
       else .type
     default }
+
+/-- Gives the tree of every type parameter of a declaration that the theory gives a counterpart,
+in the order of the arguments that a type that names the declaration takes, each with the
+polarities at which the declaration takes it, which a target that declares the variance of a type
+parameter reads beside the type. -/
+def declaredParametersOf (context : Reify.Context) (name : Lean.Name) :
+    Lean.MetaM (List (Core.TypeParameter Tree × List Bool)) := do
+  let variances ← variancesOf context.rules unfoldingDepth name
+  parametersOf context.rules (← Lean.getConstInfo name) fun parameters _ _ ↦ do
+    let typeParameters ← parameters.toList.mapM (typeParameterOf context)
+    return typeParameters.zipIdx.map fun (parameter, index) ↦
+      (parameter, variances[index]?.getD [])
 
 /-- Gives the tree of a functor on types at the position of a type lambda: a functor that is a
 parameter, an object of a curried functor that the theory gives a counterpart, the functor of a type
@@ -343,7 +347,7 @@ def reifyFunctor (context : Reify.Context) : Nat → Lean.Expr → Lean.MetaM Tr
     | .fvar _, #[] => reify context fuel functor
     | .const name _, arguments =>
       if let #[_, _, _, _, curried, object] := arguments then
-        if Translation.isStructural rules .functorObject name then
+        if Rule.isStructural rules .functorObject name then
           let .const curriedName _ := curried.getAppFn | return .other functor
           unless ExportTypeScript.isExported environment curriedName do
             return .constant curriedName [] functor
@@ -351,11 +355,11 @@ def reifyFunctor (context : Reify.Context) : Nat → Lean.Expr → Lean.MetaM Tr
           -- takes into the opposite.
           let object := match object with
             | .app (.app (.const toOpposite _) _) inner =>
-              if Translation.isStructural rules .toOpposite toOpposite then inner else object
+              if Rule.isStructural rules .toOpposite toOpposite then inner else object
             | object => object
           return .declared curriedName false
-            [.mk (← reify context fuel object) false .required []] functor
-      if Translation.isStructural rules .typeFunctor name then
+            [.mk (← reify context fuel object) false] functor
+      if Rule.isStructural rules .typeFunctor name then
         -- The functor of a type constructor takes the type lambda of the type constructor.
         let some constructor := arguments[0]? | return .other functor
         return ← reify context fuel constructor
@@ -365,9 +369,8 @@ def reifyFunctor (context : Reify.Context) : Nat → Lean.Expr → Lean.MetaM Tr
         fun argument ↦ do
           let argumentType ← Lean.Meta.inferType argument
           if isFunctorType rules argumentType then
-            return DeclaredArgument.mk (← reifyFunctor context fuel argument) true .required []
+            return DeclaredArgument.mk (← reifyFunctor context fuel argument) true
           return .mk (← reify context fuel argument) (isTypeConstructorType argumentType)
-            .required []
       return .declared name false typed functor
     | _, _ => return .other functor
 
@@ -382,16 +385,16 @@ def morphismOf (context : Reify.Context) (functor : Lean.Expr) :
     match morphism.getAppFn, morphism.getAppArgs with
     | .fvar parameter, #[] => return .parameter (← parameter.getUserName).toString
     | .const name _, #[_, _, object] =>
-      unless Translation.isStructural rules .identityMorphism name do
+      unless Rule.isStructural rules .identityMorphism name do
         Lean.throwError (Refusal.render (.noMorphism morphism))
       return .identity (← reify context (fuelOf object) (← normalizedOf rules object))
     | .const name _, #[_, _, _, _, _, first, second] =>
-      unless Translation.isStructural rules .composition name do
+      unless Rule.isStructural rules .composition name do
         Lean.throwError (Refusal.render (.noMorphism morphism))
       return .compose (← morphismOf context functor fuel first)
         (← morphismOf context functor fuel second)
     | .const name _, #[_, _, _, _, mapped, domain, codomain, inner] =>
-      unless Translation.isStructural rules .functorMap name && mapped == functor do
+      unless Rule.isStructural rules .functorMap name && mapped == functor do
         Lean.throwError (Refusal.render (.noMorphism morphism))
       return .map (← reify context (fuelOf domain) domain)
         (← reify context (fuelOf codomain) codomain) (← morphismOf context functor fuel inner)
@@ -504,7 +507,7 @@ editor does. A run of a system in a monad, a function that gives a stream or a r
 monad, is read at the monad of Effect alone, and not at all where the reading takes the identity
 monad alone. Gives none where the function takes no monad, and refuses where Lean synthesizes no
 instance or the theory gives the monad of Effect no counterpart. -/
-def functionMonadsOf (rules : List Translation.Rule) (information : Lean.ConstantInfo)
+def functionMonadsOf (rules : List Translator.Rule) (information : Lean.ConstantInfo)
     (identityAlone : Bool := false) (fuel : Nat := unfoldingDepth) :
     Lean.MetaM (Option (List (Lean.ConstantInfo × Core.FunctionMonad))) := do
   let .defnInfo definition := information | return none
@@ -525,7 +528,7 @@ def functionMonadsOf (rules : List Translation.Rule) (information : Lean.Constan
     let applies := (value.find? fun expression ↦
       match expression.getAppFn, expression.getAppArgs[0]? with
       | .const constant _, some first =>
-        first == monad && (Translation.ruleOf? rules constant expression.getAppNumArgs
+        first == monad && (Rule.ruleOf? rules constant expression.getAppNumArgs
           .parameter).any (·.domain == .parameter)
       | _, _ => false).isSome
     -- A function of the theory that the value applies at the monad applies an operation of the
@@ -546,8 +549,8 @@ def functionMonadsOf (rules : List Translation.Rule) (information : Lean.Constan
     -- its channel.
     let run := (body.find? fun expression ↦ match expression.getAppFn with
       | .const constant _ =>
-        Translation.formerOf? rules constant == some .monadicStream ||
-          Translation.formerOf? rules constant == some .monadicResumption
+        Rule.formerOf? rules constant == some .monadicStream ||
+          Rule.formerOf? rules constant == some .monadicResumption
       | _ => false).isSome
     if !applies && !run && !identityAlone then
       let binderName ← binderNameOf monad
@@ -573,7 +576,7 @@ def functionMonadsOf (rules : List Translation.Rule) (information : Lean.Constan
       return Lean.ConstantInfo.defnInfo
         { definition with
           type := ← Lean.instantiateMVars type, value := ← Lean.instantiateMVars atValue }
-    let some identity := (Translation.constantsOf rules (.type .identity)).head?
+    let some identity := (Rule.constantsOf rules (.type .identity)).head?
       | Lean.throwError (Refusal.render (.missingRule "identity"))
     let identityReading ← atMonad (Lean.mkConst identity [level]) #[]
     if identityAlone then return some (if run then [] else [(identityReading, .identity)])
@@ -592,12 +595,12 @@ a functor, a curried functor, or a type constructor takes, every function in a m
 identity monad alone where the reading takes it alone, or refuses with the reason where the
 declaration has none. -/
 def reifyDeclaration (name : Lean.Name) (identityAlone : Bool := false) :
-    Lean.MetaM (List (Core.Declaration Tree Tree Tree)) := do
+    Lean.MetaM (List (Core.Declaration Tree Tree)) := do
   let environment ← Lean.getEnv
   unless ExportTypeScript.isExported environment name do
     Lean.throwError (Refusal.render (.notExported name))
   let rules ← rulesOf
-  let context : Reify.Context := { rules, target := none }
+  let context : Reify.Context := { rules, lambdaParameter := none }
   let comment := fun () ↦ documentationOf (Source.commentOf environment name)
   let derived := fun (role : ExportTypeScript.Derived) ↦
     documentationOf (Source.derivedCommentOf environment name role)
@@ -652,10 +655,9 @@ def reifyDeclaration (name : Lean.Name) (identityAlone : Bool := false) :
       let .const structureName _ := value.getAppFn
         | Lean.throwError (Refusal.render (.appliesNoStructure name))
       bundledFieldsOf rules value fun bundledParameters fields ↦ do
-        -- A parameter with a default value, such as the monad of a kind of system, follows the
-        -- type parameters of the fields, as a target requires.
-        let ordered ← (← orderedOf parameters.toList bundledParameters).mapM
-          (typeParameterOf context)
+        -- The type parameters of the fields follow the parameters of the declaration, as an
+        -- application of the declaration takes them.
+        let ordered ← (parameters.toList ++ bundledParameters).mapM (typeParameterOf context)
         -- The constructor takes an instance of every functor without a default value, which the
         -- class of functors gives.
         if ordered.any (fun parameter ↦ parameter.kind == .functor && parameter.default.isNone) &&
@@ -683,12 +685,10 @@ def reifyDeclaration (name : Lean.Name) (identityAlone : Bool := false) :
                   let argumentType ← Lean.Meta.inferType argument
                   if isFunctorType rules argumentType then
                     return DeclaredArgument.mk (← reifyFunctor context unfoldingDepth argument) true
-                      .required []
                   return .mk (← reify context (fuelOf argument) argument)
-                    (isTypeConstructorType argumentType) .required []
+                    (isTypeConstructorType argumentType)
               let bundled ← bundledParameters.mapM fun parameter ↦ do
                 return DeclaredArgument.mk (← reify context (fuelOf parameter) parameter) false
-                  .required []
               pure (some (Tree.declared label false (arguments ++ bundled) value))
             catch _ => pure none
           | none => pure none
@@ -696,7 +696,7 @@ def reifyDeclaration (name : Lean.Name) (identityAlone : Bool := false) :
         -- Effect as well, with every type parameter but the monad, the monad, and the fields.
         let computationConstructor ←
           match ordered.find? (fun parameter ↦
-              parameter.kind == .constructor && parameter.default.isSome),
+              parameter.kind == .typeConstructor && parameter.default.isSome),
             ← effectLabelOf? rules with
           | some monad, some effect =>
             pure [Core.Declaration.computationConstructor name (←derived .effectConstructor)
@@ -707,7 +707,7 @@ def reifyDeclaration (name : Lean.Name) (identityAlone : Bool := false) :
     | .functor =>
       let some value := value? | Lean.throwError (Refusal.render (.valuelessFunctor name))
       lambdaObjectOf rules value rest fun target object ↦ do
-        let object ← reify { context with target := target.fvarId? } (fuelOf object) object
+        let object ← reify { context with lambdaParameter := target.fvarId? } (fuelOf object) object
         return [.lambda name (←comment ()) typeParameters object,
           ← instanceOf typeParameters]
     | .typeConstructor =>
@@ -717,7 +717,7 @@ def reifyDeclaration (name : Lean.Name) (identityAlone : Bool := false) :
       -- lambda, as a functor does.
       Lean.Meta.withLocalDeclD `target domain fun target ↦ do
         let object := Lean.mkApp value target
-        let object ← reify { context with target := target.fvarId? } (fuelOf object) object
+        let object ← reify { context with lambdaParameter := target.fvarId? } (fuelOf object) object
         return [.lambda name (←comment ()) typeParameters object,
           ← instanceOf typeParameters]
     | .functorClass =>
@@ -736,7 +736,7 @@ def reifyDeclaration (name : Lean.Name) (identityAlone : Bool := false) :
       -- The object of the curried functor takes a type parameter after those of the declaration.
       curriedObjectOf rules name value rest fun parameter functor ↦
         lambdaObjectOf rules functor targetType fun target object ↦ do
-          let objectContext := { context with target := target.fvarId? }
+          let objectContext := { context with lambdaParameter := target.fvarId? }
           let record ← curriedRecordOf objectContext name object
           let objectParameter ← typeParameterOf context parameter
           return [.curried name (←comment ()) typeParameters objectParameter.name
@@ -749,7 +749,7 @@ def reifyDeclaration (name : Lean.Name) (identityAlone : Bool := false) :
     | .value =>
       -- The value is evaluated apart from the reading, by the kernel of Lean alone, from the right
       -- side of the equation that the rules give the value, where they give one.
-      let expression ← match Translation.valueEquationOf? environment name with
+      let expression ← match Rule.valueEquationOf? environment name with
         | some equation =>
           match (← Lean.getConstInfo equation).type.eq? with
           | some (_, _, right) => pure right
@@ -769,7 +769,7 @@ the module that the theory gives a counterpart, in the order of their lines, eve
 monad at the identity monad alone where the reading takes it alone, and the class of functors, where
 the theory gives one a counterpart. -/
 def reifyModule (module : Lean.Name) (identityAlone : Bool := false) :
-    Lean.MetaM (Core.Module Tree Tree Tree) := do
+    Lean.MetaM (Core.Module Tree Tree) := do
   let source := Source.moduleOf (← Lean.getEnv) module
   return {
     module

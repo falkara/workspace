@@ -62,7 +62,7 @@ of the delays for the feedback.
 
 public section
 
-namespace Translator.Wiring
+namespace Checker.Wiring
 
 /-- A function of plumbing, which gives a value from its argument by its components. -/
 inductive Selection where
@@ -865,4 +865,4 @@ def State.toJson : State → Lean.Json
   | .pair first second =>
     .mkObj [("_tag", "Pair"), ("first", first.toJson), ("second", second.toJson)]
 
-end Translator.Wiring
+end Checker.Wiring

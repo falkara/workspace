@@ -5,17 +5,17 @@ Authors: Filip Falcon
 -/
 module
 
-public import Core.Declaration
+public import Translator.Core.Declaration
 public import Translator.Lean.Elaborate.Type
 
 /-!
 # Declaration
 
 The module defines the translation of the trees of a declaration of the theory into a declaration
-of the core: every tree of a type as a type, every tree of a schema as a schema, and every default
-value of a type parameter as a type constructor where the parameter is one and as a type
-otherwise, with the extension of a bundled structure where every part of it has a translation and
-none otherwise.
+of the core: every tree of a type as a type, every tree of a field of a structure of data and of
+the base of a refinement as a type that is a type of data, and every default value of a type
+parameter as a type constructor where the parameter is one and as a type otherwise, with the
+extension of a bundled structure where every part of it has a translation and none otherwise.
 -/
 
 public section
@@ -31,8 +31,8 @@ def TypeParameter.toCore (context : Elaborate.Context) (parameter : Core.TypePar
     name := parameter.name
     kind := parameter.kind
     default := ← parameter.default.mapM fun default ↦
-      if parameter.kind == .constructor then
-        Core.Argument.constructor <$> default.toConstructor context
+      if parameter.kind == .typeConstructor then
+        Core.Argument.typeConstructor <$> default.toTypeConstructor context
       else Core.Argument.type <$> default.toType context }
 
 /-- Gives the field of the core that the tree of a field takes, by a translation of its tree. -/
@@ -71,13 +71,13 @@ def Law.toCore (context : Elaborate.Context) (law : Core.Law Tree) :
 /-- Gives the declaration of the core that the trees of a declaration take, or refuses with the
 reason of the first tree without a translation. -/
 def Declaration.toCore (context : Elaborate.Context) :
-    Core.Declaration Tree Tree Tree →
-      Except Refusal (Core.Declaration Core.TypeTerm Core.Argument Core.Schema)
+    Core.Declaration Tree Tree →
+      Except Refusal (Core.Declaration Core.TypeTerm Core.Argument)
   | .data reference documentation schema constructor fields => do
     return .data reference documentation schema constructor
-      (← fields.mapM (Field.toCore (·.toSchema context)))
+      (← fields.mapM (Field.toCore (·.toDataType context)))
   | .refinement reference documentation schema base condition => do
-    return .refinement reference documentation schema (← base.toSchema context) condition
+    return .refinement reference documentation schema (← base.toDataType context) condition
   | .structure reference documentation constructor typeParameters fields => do
     return .structure reference documentation constructor
       (← typeParameters.mapM (TypeParameter.toCore context))
@@ -117,8 +117,8 @@ def Declaration.toCore (context : Elaborate.Context) :
 
 /-- Gives the module of the core that the trees of a module take, or refuses with the reason of the
 first declaration without a translation. -/
-def Module.toCore (context : Elaborate.Context) (module : Core.Module Tree Tree Tree) :
-    Except Refusal (Core.Module Core.TypeTerm Core.Argument Core.Schema) := do
+def Module.toCore (context : Elaborate.Context) (module : Core.Module Tree Tree) :
+    Except Refusal (Core.Module Core.TypeTerm Core.Argument) := do
   return { module with declarations := ← module.declarations.mapM (Declaration.toCore context) }
 
 end Translator.Lean

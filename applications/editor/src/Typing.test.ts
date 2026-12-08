@@ -58,7 +58,7 @@ const twice: Design.Design = {
 describe('unify', () => {
   it('binds the variables of both types so that the two become one, those of the type taken to those of the type given', () => {
     const given: Palette.Type = {
-      _tag: 'Named',
+      _tag: 'Declared',
       name: 'MealyMachine',
       arguments: [
         { _tag: 'Variable', name: 'Input' },
@@ -67,7 +67,7 @@ describe('unify', () => {
       ],
     };
     const taken: Palette.Type = {
-      _tag: 'Named',
+      _tag: 'Declared',
       name: 'MealyMachine',
       arguments: [
         { _tag: 'String' },
@@ -94,14 +94,14 @@ describe('unify', () => {
     expect(
       Typing.unify(
         { _tag: 'Stream', element },
-        { _tag: 'Named', name: 'MealyMachine', arguments: [element, element, element] },
+        { _tag: 'Declared', name: 'MealyMachine', arguments: [element, element, element] },
         HashMap.empty(),
       ),
     ).toStrictEqual(Option.none());
     expect(
       Typing.unify(
-        { _tag: 'Named', name: 'MealyMachine', arguments: [element] },
-        { _tag: 'Named', name: 'MealyMachine', arguments: [element, element] },
+        { _tag: 'Declared', name: 'MealyMachine', arguments: [element] },
+        { _tag: 'Declared', name: 'MealyMachine', arguments: [element, element] },
         HashMap.empty(),
       ),
     ).toStrictEqual(Option.none());

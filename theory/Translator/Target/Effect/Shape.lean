@@ -5,7 +5,6 @@ Authors: Filip Falcon
 -/
 module
 
-public import Core.Declaration
 public import Translator.Target.Effect.Type
 
 /-!
@@ -47,16 +46,22 @@ public section
 
 namespace Translator.Effect
 
+section Polarities
+
+variable (parametersOf : Lean.Name → List DeclaredParameter)
+
 mutual
 
 /-- Gives the polarities at which a type parameter occurs in a type, {name}`true` for a positive
-occurrence and {name}`false` for a negative one, given the polarity of the type. -/
+occurrence and {name}`false` for a negative one, given what the target knows of the type parameters
+of every declaration and the polarity of the type. -/
 def polaritiesOf (parameter : String) (positive : Bool) : Core.TypeTerm → List Bool
-  | .rational | .string | .boolean | .unit | .character | .natural | .integer | .target => []
+  | .rational | .string | .boolean | .unit | .character | .natural | .integer | .lambdaParameter => []
   | .parameter name => if name == parameter then [positive] else []
   | .option element | .array element | .stream element | .sequence element =>
     polaritiesOf parameter positive element
-  | .product _ fields => namedPolaritiesOf parameter positive fields
+  | .record _ fields => namedPolaritiesOf parameter positive fields
+  | .product left right
   | .sum left right => polaritiesOf parameter positive left ++ polaritiesOf parameter positive right
   | .computation success failure requirements
   | .computationStream success failure requirements =>
@@ -67,21 +72,25 @@ def polaritiesOf (parameter : String) (positive : Bool) : Core.TypeTerm → List
   | .computationResumption element result failure requirements =>
     polaritiesOf parameter positive element ++ polaritiesOf parameter positive result ++
       polaritiesOf parameter positive failure ++ polaritiesOf parameter positive requirements
-  | .apply constructor argument =>
+  | .object constructor argument =>
     constructorPolaritiesOf parameter positive constructor ++
       polaritiesOf parameter positive argument ++ polaritiesOf parameter (!positive) argument
-  | .named _ arguments variances => argumentPolaritiesOf parameter positive arguments variances
+  | .declared declaration arguments =>
+    argumentPolaritiesOf parameter positive arguments
+      ((parametersOf declaration).map (·.polarities))
   | .function _ parameters result =>
     namedPolaritiesOf parameter (!positive) parameters ++ polaritiesOf parameter positive result
-  | .morphism (.mk _ domain) codomain =>
+  | .morphism domain codomain =>
     polaritiesOf parameter (!positive) domain ++ polaritiesOf parameter positive codomain
 
 /-- Gives the polarities at which a type parameter occurs in a type constructor. -/
 def constructorPolaritiesOf (parameter : String) (positive : Bool) :
-    Core.Constructor → List Bool
+    Core.TypeConstructor → List Bool
   | .parameter name => if name == parameter then [positive] else []
   | .identity _ | .option => []
-  | .named _ arguments variances => argumentPolaritiesOf parameter positive arguments variances
+  | .declared declaration arguments =>
+    argumentPolaritiesOf parameter positive arguments
+      ((parametersOf declaration).map (·.polarities))
 
 /-- Gives the polarities at which a type parameter occurs in the arguments of a declaration, every
 argument at every polarity at which the declaration takes it, reversed where the polarity is
@@ -93,7 +102,7 @@ def argumentPolaritiesOf (parameter : String) (positive : Bool) :
     (variances.headD []).flatMap (fun polarity ↦
       polaritiesOf parameter (positive == polarity) type) ++
       argumentPolaritiesOf parameter positive rest variances.tail
-  | .constructor constructor :: rest, variances =>
+  | .typeConstructor constructor :: rest, variances =>
     (variances.headD []).flatMap (fun polarity ↦
       constructorPolaritiesOf parameter (positive == polarity) constructor) ++
       argumentPolaritiesOf parameter positive rest variances.tail
@@ -107,14 +116,17 @@ def namedPolaritiesOf (parameter : String) (positive : Bool) : List Core.NamedTy
 end
 
 /-- Gives the variance that a type parameter declares from the polarities at which it occurs in the
-types of its declaration. -/
+types of its declaration, given what the target knows of the type parameters of every
+declaration. -/
 def varianceOf (parameter : String) (types : List Core.TypeTerm) : TypeScript.Variance :=
-  let polarities := types.flatMap (polaritiesOf parameter true)
+  let polarities := types.flatMap (polaritiesOf parametersOf parameter true)
   match polarities.contains false, polarities.contains true with
   | true, true => .invariant
   | true, false => .contravariant
   | false, true => .covariant
   | false, false => .inferred
+
+end Polarities
 
 /-- Gives the type parameter of TypeScript that a type parameter of the core takes with a variance,
 constrained to a type lambda of Effect where it is a functor or a type constructor, and with its
@@ -130,12 +142,13 @@ mutual
 
 /-- Tells whether a type names a type parameter. -/
 def TypeTerm.mentions (name : String) : Core.TypeTerm → Bool
-  | .rational | .string | .boolean | .unit | .character | .natural | .integer | .target =>
+  | .rational | .string | .boolean | .unit | .character | .natural | .integer | .lambdaParameter =>
     false
   | .parameter parameter => parameter == name
   | .option element | .array element | .stream element | .sequence element =>
     TypeTerm.mentions name element
-  | .product _ fields => fields.any (NamedType.mentions name)
+  | .record _ fields => fields.any (NamedType.mentions name)
+  | .product left right
   | .sum left right => TypeTerm.mentions name left || TypeTerm.mentions name right
   | .computation success failure requirements
   | .computationStream success failure requirements =>
@@ -145,23 +158,23 @@ def TypeTerm.mentions (name : String) : Core.TypeTerm → Bool
   | .computationResumption element result failure requirements =>
     TypeTerm.mentions name element || TypeTerm.mentions name result ||
       TypeTerm.mentions name failure || TypeTerm.mentions name requirements
-  | .apply constructor argument =>
-    Constructor.mentions name constructor || TypeTerm.mentions name argument
-  | .named _ arguments _ => arguments.any (Argument.mentions name)
+  | .object constructor argument =>
+    TypeConstructor.mentions name constructor || TypeTerm.mentions name argument
+  | .declared _ arguments => arguments.any (Argument.mentions name)
   | .function _ parameters result =>
     parameters.any (NamedType.mentions name) || TypeTerm.mentions name result
-  | .morphism domain codomain => NamedType.mentions name domain || TypeTerm.mentions name codomain
+  | .morphism domain codomain => TypeTerm.mentions name domain || TypeTerm.mentions name codomain
 
 /-- Tells whether a type constructor names a type parameter. -/
-def Constructor.mentions (name : String) : Core.Constructor → Bool
+def TypeConstructor.mentions (name : String) : Core.TypeConstructor → Bool
   | .parameter parameter => parameter == name
   | .identity _ | .option => false
-  | .named _ arguments _ => arguments.any (Argument.mentions name)
+  | .declared _ arguments => arguments.any (Argument.mentions name)
 
 /-- Tells whether an argument names a type parameter. -/
 def Argument.mentions (name : String) : Core.Argument → Bool
   | .type type => TypeTerm.mentions name type
-  | .constructor constructor => Constructor.mentions name constructor
+  | .typeConstructor constructor => TypeConstructor.mentions name constructor
 
 /-- Tells whether the type of a field or a parameter names a type parameter. -/
 def NamedType.mentions (name : String) : Core.NamedType → Bool
@@ -183,14 +196,14 @@ def headOf : Core.TypeTerm → Option String
   | .array _ => some "Array"
   | .stream _ => some "Stream'"
   | .sequence _ => some "Stream'.Seq"
-  | .product none _ => some "Prod"
+  | .product .. => some "Prod"
   | .sum .. => some "Sum"
   | .computation .. => some "ReaderT"
   | .computationStream .. => some "MonadicStream"
   | .resumption .. => some "Resumption"
   | .computationResumption .. => some "MonadicResumption"
-  | .named declaration _ _ => some declaration.toString
-  | .parameter _ | .target | .product (some _) _ | .apply .. | .function .. | .morphism .. => none
+  | .declared declaration _ => some declaration.toString
+  | .parameter _ | .lambdaParameter | .record .. | .object .. | .function .. | .morphism .. => none
 
 /-- The form that a function takes in TypeScript: one signature, a second signature without its
 last parameter where its last parameter is a stream, or a second signature without its first
@@ -287,7 +300,7 @@ no parameter names takes them as type parameters of its own, {lit}`never` by def
 is a type parameter is a type lambda, after every other type parameter. -/
 def signatureOf (context : Context) (typeParameters : List String)
     (monad : Option Core.FunctionMonad) (signature : Core.TypeTerm) : Signature :=
-  let (parameters, result) := signature.parametersAndResult
+  let (parameters, result) := parametersAndResultOf signature
   let isStream := fun (type : Core.TypeTerm) ↦ match type with
     | .stream _ | .sequence _ => true
     | _ => false
@@ -364,7 +377,7 @@ last parameter is a stream, or without its first parameter where it is an operat
 def functionStatementOf (context : Context) (documentation : TypeScript.Documentation)
     (name : String) (typeParameters : List String) (monad : Option Core.FunctionMonad)
     (signature : Core.TypeTerm) : TypeScript.Statement :=
-  let (parameters, result) := signature.parametersAndResult
+  let (parameters, result) := parametersAndResultOf signature
   let written := signatureOf context typeParameters monad signature
   let functionType := TypeScript.Statement.typeAlias (some documentation) true name []
     (.function written.typeParameters written.parameters written.result)

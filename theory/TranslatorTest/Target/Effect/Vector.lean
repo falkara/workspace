@@ -2,7 +2,7 @@ module
 
 meta import Lean.Meta.Basic
 meta import Translator.Target.Effect.Vector
-meta import TypeScript.Print
+meta import Translator.TypeScript.Print
 
 /-!
 # Vector

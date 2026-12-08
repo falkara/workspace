@@ -1,4 +1,4 @@
-// Written by the design program from the design `Presentation`, so every change by hand is lost when the design program runs.
+// Written by the elaborator from the design `Presentation`, so every change by hand is lost when the elaborator runs.
 export * as Color from '#src/Color';
 export * as Colorimetry from '#src/Colorimetry';
 export * as Chromaticity from '#src/Colorimetry/Chromaticity';

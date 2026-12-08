@@ -6,7 +6,7 @@ meta import Translator.Translate
 # Writing
 
 The module defines the checks of the writing of the files of a program of the theory: a header
-names the translator, the palette program, or the design program, as a comment of TypeScript or of
+names the translator, the palette program, or the elaborator, as a comment of TypeScript or of
 Markdown, and a text without one is written by hand; a run refuses a path that it writes and that
 holds a file by hand, and a file that the program wrote and that the run writes no longer, a stale
 file, while it writes over a file of its own, leaves a file by hand and a file of another program
@@ -20,18 +20,18 @@ Mathlib refuses.
 -/
 
 /--
-info: [some "the translator", some "the palette program", some "the design program", none, none]
+info: [some "the translator", some "the palette program", some "the elaborator", none, none]
 -/
 #guard_msgs in
 #eval ["// Written by the translator from `Falkara.Simulation`, so every change by hand is lost.",
   "// Written by the palette program from `Falkara.Simulation.Coalgebra.MealyMachine`.",
-  "<!-- Written by the design program from the design `Twice`. -->",
+  "<!-- Written by the elaborator from the design `Twice`. -->",
   "// Written by hand from `Falkara.Simulation`.",
   "export const written = 'Written by the translator from';"].map Translator.writerOf?
 
 /--
 info: ["`src/Stale.ts` is written by the translator, as its first line is its header, and the run writes it no longer, so the translator writes nothing until the file is deleted.",
-  "`src/Hand.ts` is written by hand, as its first line is no header of the translator, of the palette program, or of the design program, so the program leaves it as it is and writes nothing."]
+  "`src/Hand.ts` is written by hand, as its first line is no header of the translator, of the palette program, or of the elaborator, so the program leaves it as it is and writes nothing."]
 -/
 #guard_msgs in
 #eval show Lean.MetaM (List String) from

@@ -4,7 +4,7 @@ public import TranslatorTest.Fixture.Bell
 public import TranslatorTest.Fixture.Carillon
 public import Mathlib.Data.Seq.Defs
 
-import Binding.Effect.ExportTypeScript
+import Translator.Binding.Effect.ExportTypeScript
 import Mathlib.Data.Stream.Init
 
 /-!

@@ -1,6 +1,6 @@
 module
 
-meta import Core.Term
+meta import Translator.Core.Term
 
 /-!
 # Term

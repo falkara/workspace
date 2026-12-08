@@ -5,11 +5,11 @@ Authors: Filip Falcon
 -/
 module
 
-public import Core.Specification
+public import Translator.Core.Specification
 public import Translator.Target.Effect.Term
 
-import Binding.Effect.Harness
-import TypeScript.Imports
+import Translator.Binding.Effect.Harness
+import Translator.TypeScript.Imports
 
 /-!
 # Vector
@@ -40,12 +40,14 @@ the function, so its test lies in the package beside the tests of the theorems o
 builds every structure of its value by the constructor of its module in the package.
 
 A test of a vector names every function of Effect that observes the term of the vector by its member
-of the harness of {module}`Binding.Effect.Harness`, which the test trusts beyond the rules.
+of the harness of {module}`Translator.Binding.Effect.Harness`, which the test trusts beyond the rules.
 -/
 
 public section
 
 namespace Translator.Effect
+
+open Translator.Binding.Effect
 
 /-- Gives the test of {lit}`@effect/vitest` that a vector takes, given the context of its term, the
 name and the documentation of the test, the term, and the value that the kernel of Lean computes for
@@ -135,24 +137,27 @@ def lowerVector (vector : Core.Vector) : Except Refusal TypeScript.Statement :=
   let statement := match rule vector.primitive with
     | .implemented _ (.assumption statement) => statement
     | _ => vector.primitive.word
-  -- A vector of a primitive names no declaration of the theory, so no naming is asked for.
+  -- A vector of a primitive names no declaration of the theory, so no naming and no type
+  -- parameter is asked for.
   vectorTestOf
-    { theory := .anonymous, namingOf := Effect.namingOf .anonymous fun _ ↦ .anonymous,
-      readers := [] }
+    { theory := .anonymous, namingOf := Effect.namingOf .anonymous fun _ ↦ .anonymous
+      parametersOf := fun _ ↦ [], readers := [] }
     vector.primitive.word
     { text := s!"Checks that {statement}.", addresses := [] } vector.term vector.expected
 
 /-- Gives the test of {lit}`@effect/vitest` that a vector of a function of the theory takes, which
 checks the function that the translator writes from its definition, given the namespace of the
-theory, the functions that the modules of the package declare, by their modules and their names,
+theory, the naming and the type parameters of every declaration, the functions that the modules of
+the package declare, by their modules and their names,
 and the bundled structures of the theory, calling every function in a monad and building every kind
 of system at the monad of Effect where the vector computes in the model of Effect, or refuses where
 the rule of a primitive names an argument that an application does not give. -/
 def lowerFunctionVector (theory : Lean.Name) (namingOf : Lean.Name → Naming)
+    (parametersOf : Lean.Name → List DeclaredParameter)
     (functions : List (Lean.Name × String)) (bundles : List Lean.Name)
     (vector : Core.FunctionVector) : Except Refusal TypeScript.Statement :=
   vectorTestOf
-    { theory, namingOf, readers := [], functions, bundles
+    { theory, namingOf, parametersOf, readers := [], functions, bundles
       monad := if vector.computation then some (.computation "E" "R") else none }
     vector.name vector.documentation vector.term vector.expected
 

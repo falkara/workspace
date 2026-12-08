@@ -1,6 +1,6 @@
 module
 
-meta import Core.References
+meta import Translator.Core.References
 
 /-!
 # References
@@ -25,17 +25,17 @@ open Translator.Core
   let coordinate : Lean.Name := `Geometry.Coordinate
   let point : Lean.Name := `Geometry.Point
   let documentation : Documentation := { text := "A declaration.", addresses := [] }
-  let module : Module TypeTerm Argument Schema := {
+  let module : Module TypeTerm Argument := {
     module := `Fixture.Point
     declarations :=
       [.data point documentation documentation documentation
-          [{ name := "first", documentation, type := .named coordinate }],
+          [{ name := "first", documentation, type := .declared coordinate [] }],
         .function `Geometry.pointAt documentation ["X"] [] none
           (.function []
-            [.mk "coordinate" (.named coordinate [] []), .mk "value" (.parameter "X")]
-            (.option (.named point [] [])))
+            [.mk "coordinate" (.declared coordinate []), .mk "value" (.parameter "X")]
+            (.option (.declared point [])))
           none,
-        .value `Geometry.origin documentation (.named point [] [])
+        .value `Geometry.origin documentation (.declared point [])
           (.structure point [("first", .rational 0 1)])]
     functorClass := none }
   module.references

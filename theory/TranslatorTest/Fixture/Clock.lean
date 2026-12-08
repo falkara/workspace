@@ -3,7 +3,7 @@ module
 public import Mathlib.CategoryTheory.Endofunctor.Algebra
 public import Mathlib.CategoryTheory.Limits.Types.Products
 
-import Binding.Effect.ExportTypeScript
+import Translator.Binding.Effect.ExportTypeScript
 
 /-!
 # Clock

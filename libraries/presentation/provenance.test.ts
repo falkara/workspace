@@ -1,7 +1,7 @@
-// Written by the design program from the design `Presentation`, so every change by hand is lost when the design program runs.
+// Written by the elaborator from the design `Presentation`, so every change by hand is lost when the elaborator runs.
 import { describe, expect, it } from '@effect/vitest';
 
-// The files that the design program writes, by their paths from the package, but this test, which `import.meta.glob` leaves out.
+// The files that the elaborator writes, by their paths from the package, but this test, which `import.meta.glob` leaves out.
 const designed = ['./vite.config.ts', './package.test.ts', './src/Entrypoint.ts'];
 // The modules that the translator writes from the theory, by their paths from the package without their extension.
 const translated = [
@@ -13,7 +13,7 @@ const translated = [
 ];
 
 describe('provenance', () => {
-  it('opens every file that the design program writes with its header, every module that the translator writes and its test with the header of the translator, and no other file of the package', () => {
+  it('opens every file that the elaborator writes with its header, every module that the translator writes and its test with the header of the translator, and no other file of the package', () => {
     // Every file of the package by its path and its text, but its dependencies and what Vite+ packs.
     const files = Object.entries(
       import.meta.glob(['./**/*', '!./dist/**'], { query: '?raw', import: 'default', eager: true }),
@@ -29,7 +29,7 @@ describe('provenance', () => {
         .map(([path]) => path)
         .sort();
 
-    expect(headedBy('the design program')).toEqual([...designed].sort());
+    expect(headedBy('the elaborator')).toEqual([...designed].sort());
     expect(headedBy('the translator')).toEqual(
       files
         .map(([path]) => path)

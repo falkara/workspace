@@ -3,6 +3,15 @@ import { defineConfig, mergeConfig } from 'vite-plus';
 // The configuration that every project of Falkara Workspace starts from, read from its source, as the repository checks itself before it packs the library.
 import { workspace } from './libraries/workspace/src/Vite';
 
+// The sources of the theory and what pins its toolchain and its packages, as Lake reads every built file of Mathlib beside them.
+const theory = [
+  'theory/**/*.lean',
+  'theory/lakefile.toml',
+  'theory/lake-manifest.json',
+  'theory/lean-toolchain',
+  '!theory/.lake/**',
+];
+
 export default defineConfig(
   mergeConfig(workspace, {
     fmt: {
@@ -22,6 +31,130 @@ export default defineConfig(
           },
         },
       ],
+    },
+    run: {
+      tasks: {
+        'theory:build': {
+          // Fails the build on every warning that remains, as the builds of Mathlib do.
+          command:
+            'lake build --wfail Falkara Editor Translator Checker Palette Elaborator translator palette elaborator checker',
+          cwd: 'theory',
+          // Built files kept by Lake under `theory/.lake` instead.
+          cache: { input: theory, output: [] },
+        },
+        'theory:test': {
+          command: [
+            'lake test --wfail',
+            'lake build --wfail EditorTest TranslatorTest CheckerTest PaletteTest ElaboratorTest',
+          ],
+          cwd: 'theory',
+          dependsOn: ['theory:build'],
+          // Built files kept by Lake under `theory/.lake` instead.
+          cache: { input: theory, output: [] },
+        },
+        'theory:lint': {
+          command: [
+            'lake lint',
+            'lake exe runLinter Checker',
+            'lake exe runLinter Translator',
+            'lake exe runLinter Palette',
+            'lake exe runLinter Elaborator',
+            'lake exe mk_all --check --lib Falkara',
+            'lake exe mk_all --check --lib Editor',
+            'lake exe mk_all --check --lib Checker',
+            'lake exe mk_all --check --lib Translator',
+            'lake exe mk_all --check --lib Palette',
+            'lake exe mk_all --check --lib Elaborator',
+            // The palette, the design, and the checker take a run each, as their programs and that of the translator each declare a `main`, which one environment holds once.
+            'lake shake Falkara Editor Translator',
+            'lake shake Palette',
+            'lake shake Elaborator',
+            'lake shake Checker',
+          ],
+          cwd: 'theory',
+          dependsOn: ['theory:build'],
+          // Nothing written, as every command checks alone.
+          cache: { input: theory, output: [] },
+        },
+        'theory:audit': {
+          command: 'lake exe translator rules Presentation Simulation Cli',
+          cwd: 'theory',
+          dependsOn: ['theory:build'],
+          // Nothing written, as the command checks alone.
+          cache: { input: theory, output: [] },
+        },
+        'theory:translate': {
+          command: [
+            'lake exe translator Presentation ../libraries/presentation/src',
+            'lake exe translator Simulation ../libraries/simulation/src',
+            'lake exe translator Cli ../libraries/cli/src',
+            'lake exe translator conformance ../libraries/conformance',
+          ],
+          cwd: 'theory',
+          dependsOn: ['theory:build'],
+          // Written files kept by Git as `generate` formats them instead.
+          cache: { input: theory, output: [] },
+        },
+        'theory:palette': {
+          command: [
+            'lake exe palette Simulation ../applications/editor/src/Palette.theory.ts ../applications/checker/assets/Simulation.export Falkara.Simulation.Coalgebra.MealyMachine',
+            'lake exe elaborator schemas ../applications/editor/src',
+          ],
+          cwd: 'theory',
+          dependsOn: ['theory:build'],
+          // Written files kept by Git as `generate` formats them instead.
+          cache: { input: theory, output: [] },
+        },
+        'theory:designs': {
+          command: [
+            'lake exe elaborator Simulation ../applications/editor/designs/Twice.design.json ../applications/editor/designs',
+            'lake exe elaborator Simulation ../applications/editor/designs/Accumulator.wiring.json ../applications/editor/designs',
+            'lake exe elaborator Simulation ../applications/editor/designs/Twice.wiring.json ../applications/editor/designs',
+            'lake exe elaborator Simulation ../applications/editor/designs/Threshold.wiring.json ../applications/editor/designs',
+            'lake exe elaborator ../libraries/presentation/Presentation.library.json ../libraries/presentation',
+          ],
+          cwd: 'theory',
+          dependsOn: ['theory:build'],
+          cache: {
+            input: [
+              ...theory,
+              'applications/editor/designs/*.design.json',
+              'applications/editor/designs/*.wiring.json',
+              'libraries/presentation/Presentation.library.json',
+            ],
+            // Written files kept by Git as `generate` formats them instead.
+            output: [],
+          },
+        },
+        'checker:build': {
+          // Fails the build on every warning that remains, as the builds of Mathlib do.
+          command: 'lake build --wfail Checker checker',
+          cwd: 'theory',
+          // Built files kept by Lake under `theory/.lake` instead.
+          cache: { input: theory, output: [] },
+        },
+        'checker:wasm': {
+          command: 'make -C applications/checker/wasm',
+          dependsOn: ['checker:build'],
+          cache: {
+            // Where Emscripten lies and where the recipe takes the C of the library of Lean from, as a task sees no other variable.
+            untrackedEnv: ['EMSDK', 'EMSDK_*', 'EM_*', 'LIBRARY_C'],
+            input: [...theory, 'applications/checker/wasm/**'],
+            // Everything else of the build kept by Make under `applications/checker/build/wasm` instead.
+            output: [
+              'applications/checker/build/checker.mjs',
+              'applications/checker/build/checker.wasm',
+            ],
+          },
+        },
+        generate: {
+          command:
+            'vp fmt libraries/simulation/src libraries/cli/src libraries/presentation libraries/conformance/Translation.test.ts libraries/conformance/ASSUMPTIONS.md applications/editor/src/Palette.theory.ts applications/editor/src/Design.theory.ts applications/editor/src/Diagnostics.theory.ts applications/editor/src/Value.theory.ts applications/editor/designs',
+          dependsOn: ['theory:translate', 'theory:palette', 'theory:designs'],
+          // Run every time, as the command rewrites the files it reads.
+          cache: false,
+        },
+      },
     },
     test: {
       projects: [

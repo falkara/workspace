@@ -5,14 +5,13 @@ Authors: Filip Falcon
 -/
 module
 
-public import Core.Declaration
 public import Palette.Type
 public import Translator.Target.Effect.Naming
 
 import Checker.Design.Wiring
 import Translator.Target.Effect.Declaration
 import Translator.Target.Effect.Shape
-import TypeScript.Print
+import Translator.TypeScript.Print
 
 /-!
 # Primitive
@@ -62,7 +61,9 @@ editor names no port of the compiler and tells no delay by its shape.
 
 public section
 
-namespace Translator.Palette
+namespace Palette
+
+open Checker Translator
 
 /-- A port or a parameter of a primitive by its name and its type. -/
 structure Port where
@@ -154,7 +155,7 @@ from, where the state holds more than the one value of the type of one value; or
 other primitive, whose box takes and gives what the primitive does. -/
 def Primitive.signals? (primitive : Primitive) : Option Signals :=
   match primitive.inputs, primitive.outputs with
-  | [], [{ name := "machine", type := .named _ [input, output, state] }] =>
+  | [], [{ name := "machine", type := .declared _ [input, output, state] }] =>
     -- The ports of a leaf are those of its kind, whatever the types of its machine.
     let kind := Wiring.Kind.leaf default
     let portsOf := fun (names : List String) (type : TypeTerm) ↦
@@ -209,15 +210,16 @@ def plumbing : List Primitive :=
       (``Prod.snd, { lean := "pair.2", effect := "pair[1]" })]
 
 /-- Gives the primitives of a module of the core in the order of its declarations, given the
-namespaces of the theory and of the package, the naming of Effect of every declaration, and the
-definition of every declaration as the file of its module writes it, or refuses with the first
-declaration that has no primitive. -/
+namespaces of the theory and of the package, the naming of Effect and the type parameters of every
+declaration, and the definition of every declaration as the file of its module writes it, or
+refuses with the first declaration that has no primitive. -/
 def primitivesOf (theory packageNamespace : Lean.Name) (namingOf : Lean.Name → Effect.Naming)
+    (parametersOf : Lean.Name → List Effect.DeclaredParameter)
     (definitions : List (Lean.Name × String))
-    (module : Core.Module Core.TypeTerm Core.Argument Core.Schema) :
+    (module : Core.Module Core.TypeTerm Core.Argument) :
     Except PaletteRefusal (List Primitive) :=
   let context : Effect.Context :=
-    { theory, mainModule := module.module, namingOf, channels := false }
+    { theory, mainModule := module.module, namingOf, parametersOf, channels := false }
   -- A type takes in the palette the name that its declaration takes in Effect.
   let nameOf := fun (declaration : Lean.Name) ↦ Effect.typeNameOf (namingOf declaration)
   let bundles := module.declarations.filterMap fun
@@ -231,6 +233,9 @@ def primitivesOf (theory packageNamespace : Lean.Name) (namingOf : Lean.Name →
   let definitionOf := fun (name : Lean.Name) ↦ match definitions.lookup name with
     | some definition => pure definition
     | none => throw (PaletteRefusal.noDefinition name)
+  let loweredOf := fun (declaration : Core.Declaration Core.TypeTerm Core.Argument) ↦
+    (Effect.lowerDeclaration context module.functorClass declaration).mapError
+      PaletteRefusal.translation
   -- The source of TypeScript is the declaration that the target Effect writes, without its
   -- documentation comment, which the description of the primitive gives.
   let effectOf := fun (statements : List TypeScript.Statement) ↦
@@ -250,7 +255,7 @@ def primitivesOf (theory packageNamespace : Lean.Name) (namingOf : Lean.Name →
     | .bundle name documentation _ _ typeParameters _ fields => do
       let naming := namingOf name
       let identities := typeParameters.filterMap fun parameter ↦ match parameter.default with
-        | some (.constructor (.identity _)) => some parameter.name
+        | some (.typeConstructor (.identity _)) => some parameter.name
         | _ => none
       let constructed := (typeParameters.filter (·.default.isNone)).map (·.name)
       determine name constructed (fields.map (·.type))
@@ -264,13 +269,15 @@ def primitivesOf (theory packageNamespace : Lean.Name) (namingOf : Lean.Name →
         inputs := []
         outputs := [{
           name := outputNameOf name
-          type := .named (nameOf name) (constructed.map .variable) }]
+          type := .declared (nameOf name) (constructed.map .variable) }]
         parameters := ← fields.mapM fun field ↦
-          return { name := field.name, type := ← typeOf nameOf name identities field.type }
+          return {
+            name := field.name
+            type := ← typeOf parametersOf nameOf name identities field.type }
         source := {
           lean := ← definitionOf name
           effect := effectOf
-            ((Effect.lowerDeclaration context module.functorClass declaration).filter fun
+            ((← loweredOf declaration).filter fun
               | .constant _ _ constant .. => constant == Effect.constructorNameOf naming
               | _ => false) } }
     -- A function at the monad of Effect takes no box, as a design builds its systems in the
@@ -278,18 +285,18 @@ def primitivesOf (theory packageNamespace : Lean.Name) (namingOf : Lean.Name →
     | .function _ _ _ _ (some (.computation ..)) _ _ => pure none
     | .function name documentation typeParameters bundledParameters _ signature _ => do
       let naming := namingOf name
-      let (explicit, result) := signature.parametersAndResult
+      let (explicit, result) := Effect.parametersAndResultOf signature
       let all := typeParameters ++ bundledParameters
       -- A function without parameters takes no box where it takes type parameters, as no port and
       -- no parameter fixes them.
       if explicit.isEmpty && !all.isEmpty then return none
       determine name all (explicit.map fun | .mk _ type => type)
       let isPort := fun (parameter : Core.NamedType) ↦ match parameter with
-        | .mk _ (.named parameterDeclaration ..) => bundles.contains parameterDeclaration
+        | .mk _ (.declared parameterDeclaration ..) => bundles.contains parameterDeclaration
         | _ => false
       let portsOf := fun (parameters : List Core.NamedType) ↦ parameters.mapM fun
         | .mk parameterName type =>
-          return { name := parameterName, type := ← typeOf nameOf name [] type }
+          return { name := parameterName, type := ← typeOf parametersOf nameOf name [] type }
       return some {
         name := (name.replacePrefix packageNamespace .anonymous).toString
         declaration := name
@@ -299,15 +306,15 @@ def primitivesOf (theory packageNamespace : Lean.Name) (namingOf : Lean.Name →
         inputs := ← portsOf (explicit.filter isPort)
         outputs := [{
           name := match result with
-            | .named resultDeclaration .. =>
+            | .declared resultDeclaration .. =>
               if bundles.contains resultDeclaration then outputNameOf resultDeclaration
               else Effect.valueNameOf naming
             | _ => Effect.valueNameOf naming
-          type := ← typeOf nameOf name [] result }]
+          type := ← typeOf parametersOf nameOf name [] result }]
         parameters := ← portsOf (explicit.filter (!isPort ·))
         source := {
           lean := ← definitionOf name
-          effect := effectOf (Effect.lowerDeclaration context module.functorClass declaration) } }
+          effect := effectOf (← loweredOf declaration) } }
     | _ => pure none
 
-end Translator.Palette
+end Palette

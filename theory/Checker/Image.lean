@@ -31,7 +31,7 @@ The check of a diagram takes every leaf box as a definition of the image under t
 boxes, applied to the term of the value of every parameter, every box of an operation as the machine
 of the function that applies the value of its definition to the two components of its input, the
 constant boxes as the terms of their values, and the input boxes and the delay boxes
-as the terms of their values, compiles the diagram by {name}`Translator.Wiring.compile`, has the
+as the terms of their values, compiles the diagram by {name}`Checker.Wiring.compile`, has the
 kernel of Lean check the machine, its state, its inputs, and its outputs, and reads the first values
 of the outputs that the kernel computes, a refusal of the diagram a value of its diagnostics.
 
@@ -60,7 +60,7 @@ of a diagram is bounded where the checker takes it, by the size of the request.
 
 public section
 
-namespace Translator
+namespace Checker
 
 /-- The image of the checker, loaded and checked by the kernel of Lean: the environment of its
 constants, the grammar that its definitions give, the namespace of the boxes of the palette, and
@@ -83,6 +83,11 @@ def Image.packageName : Lean.Name := `Checker.Image.package
 declaration that a term of the core of the image names lies in, as the JSON of the pairs of the
 declarations and their modules. -/
 def Image.modulesName : Lean.Name := `Checker.Image.modules
+
+/-- The name of the definition of the image that holds what the target Effect knows of the type
+parameters of every declaration that a term of the core of the image names, as the JSON of the
+pairs of the declarations and their type parameters. -/
+def Image.parametersName : Lean.Name := `Checker.Image.parameters
 
 /-- Gives the identity of an image, the hash of its bytes in sixteen hexadecimal digits. -/
 def Image.identityOf (bytes : ByteArray) : String :=
@@ -511,4 +516,4 @@ def Image.check (image : Image) (name text : String) : Design.Diagnostics :=
       { design := name, refusals := [], types := diagram.types, terms := [], run := diagram.run }
     | .error refusals => { design := name, refusals, types := [], terms := [] }
 
-end Translator
+end Checker

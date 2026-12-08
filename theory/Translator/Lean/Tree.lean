@@ -30,16 +30,6 @@ public section
 
 namespace Translator.Lean
 
-/-- The role of an argument of a declaration that the theory gives a counterpart. -/
-inductive Role where
-  /-- An argument of a parameter without a default value. -/
-  | required
-  /-- An argument past the binders of the declaration, such as the state space of a system. -/
-  | extra
-  /-- An argument of a parameter with a default value, at that value or not. -/
-  | defaulted (atDefault : Bool)
-  deriving Repr, DecidableEq
-
 mutual
 
 /-- The tree of a type of the theory. -/
@@ -47,7 +37,7 @@ inductive Tree where
   /-- A type parameter, a local of a type, by its name. -/
   | parameter (name : String) (source : Lean.Expr)
   /-- The object of a type lambda. -/
-  | target (source : Lean.Expr)
+  | lambdaParameter (source : Lean.Expr)
   /-- An application of a constant without a counterpart to every argument it takes. -/
   | constant (name : Lean.Name) (arguments : List Tree) (source : Lean.Expr)
   /-- An application of a declaration that the theory gives a counterpart, whether it is a type of
@@ -75,9 +65,8 @@ inductive Tree where
 
 /-- An argument of a declaration that the theory gives a counterpart. -/
 inductive DeclaredArgument where
-  /-- An argument by its tree, whether its parameter is a type constructor, its role, and the
-  polarities at which the declaration takes it. -/
-  | mk (tree : Tree) (constructor : Bool) (role : Role) (variance : List Bool)
+  /-- An argument by its tree and whether its parameter is a type constructor. -/
+  | mk (tree : Tree) (constructor : Bool)
 
 /-- A field of the structure that the object of a functor gives. -/
 inductive RecordField where
@@ -95,7 +84,7 @@ deriving instance Repr, BEq for Tree, DeclaredArgument, RecordField, FunctionPar
 
 /-- Gives the expression of Lean that a tree reads. -/
 def Tree.source : Tree → Lean.Expr
-  | .parameter _ source | .target source | .constant _ _ source | .declared _ _ _ source
+  | .parameter _ source | .lambdaParameter source | .constant _ _ source | .declared _ _ _ source
   | .object _ _ source | .record _ _ source | .morphism _ _ source | .function _ _ source
   | .dependent _ source | .implicit _ source | .generic _ _ source | .other source => source
 

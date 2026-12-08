@@ -5,8 +5,10 @@ on:
     paths:
       - theory/**
       - package.json
+      - vite.config.ts
       - libraries/presentation/**
       - libraries/simulation/src/**
+      - libraries/cli/src/**
       - libraries/conformance/Translation.test.ts
       - libraries/conformance/ASSUMPTIONS.md
       - applications/editor/src/*.theory.ts
@@ -19,8 +21,10 @@ on:
     paths:
       - theory/**
       - package.json
+      - vite.config.ts
       - libraries/presentation/**
       - libraries/simulation/src/**
+      - libraries/cli/src/**
       - libraries/conformance/Translation.test.ts
       - libraries/conformance/ASSUMPTIONS.md
       - applications/editor/src/*.theory.ts
@@ -41,105 +45,15 @@ jobs:
     steps:
       - name: Check out the repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - name: Build and test the theory
-        # Installs Lean at the version that lean-toolchain pins, downloads the built files of Mathlib, builds the default targets of the theory, which checks every proof and the style, builds its checks with lake test, and runs the linters of the environment with lake lint.
+      - name: Build the theory
+        # Installs Lean at the version that lean-toolchain pins, downloads the built files of Mathlib, and builds the default targets of the theory, which checks every proof and the style. The tasks below run its checks and its linters.
         uses: leanprover/lean-action@fe408643ea7367d8c0404a8be3975bb145f5fb64 # v1.7.0
         with:
           lake-package-directory: theory
-          # Fails the build and the checks on every warning that remains, as the builds of Mathlib do.
+          # Fails the build on every warning that remains, as the builds of Mathlib do.
           build-args: --wfail
-          test-args: --wfail
-      - name: Build the translator, the palette, the design, the checker, the export, and the certificate
-        # The checker, the translator, the palette, the design, the export, and the certificate lie outside the default targets, as the tools of Mathlib do, and the steps below read their built modules.
-        working-directory: theory
-        run: lake build --wfail Checker Translator Palette Design Export Certificate translator palette design checker
-      - name: Check the translator, the palette, the design, the checker, the export, and the certificate
-        # The checks and the lint of the checker, the translator, the palette, the design, the export, and the certificate lie outside the test driver and the lint driver, as those of the cache of Mathlib do. The check of the certificate instantiates its theorem at every function of the theory that the meaning of the core covers.
-        working-directory: theory
-        run: |
-          lake build --wfail TranslatorTest
-          lake exe runLinter Checker
-          lake exe runLinter Translator
-          lake exe runLinter Palette
-          lake exe runLinter Design
-          lake exe runLinter Export
-          lake exe runLinter Certificate
-      - name: Check that the theories read every rule of the translator and that a vector checks every exported function
-        # Fails for every rule of the translator that no expression that it reads of the theories of the packages, of their binding, and of the vectors meets, and for every word of a vocabulary of the core that no rule gives a constant, as a rule that nothing reads is deleted rather than kept, and, by the audit, for every rule of Effect that assumes a statement no vector checks and every function that the binding exports and no vector checks, naming it.
-        working-directory: theory
-        run: lake exe translator rules Presentation Simulation Cli
-      - name: Lint the checks
-        # The checks have no root module, so the step names every module of their libraries, which the lint driver never lints. Each module is linted in a process of its own, as the environments that one process imports add up past the memory of the runner.
-        working-directory: theory
-        run: find FalkaraTest TranslatorTest -name '*.lean' | sed 's/\.lean$//; s|/|.|g' | sort | xargs -n 1 lake exe runLinter
-      - name: Check that the root modules import every module
-        # The checks declare the same names in several modules, so their library has no root module, as the tests of Mathlib have none.
-        working-directory: theory
-        run: |
-          lake exe mk_all --check --lib Core
-          lake exe mk_all --check --lib Falkara
-          lake exe mk_all --check --lib Workspace
-          lake exe mk_all --check --lib Translation
-          lake exe mk_all --check --lib Binding
-          lake exe mk_all --check --lib TypeScript
-          lake exe mk_all --check --lib Checker
-          lake exe mk_all --check --lib Translator
-          lake exe mk_all --check --lib Palette
-          lake exe mk_all --check --lib Design
-          lake exe mk_all --check --lib Export
-          lake exe mk_all --check --lib Semantics
-          lake exe mk_all --check --lib Certificate
-      - name: Check that every module imports what it needs alone
-        # Fails where a module imports a module it never uses or one that another import implies, as `lake shake` finds them.
-        working-directory: theory
-        # The checker, the translator, the palette, the design, the export, and the certificate lie outside the default targets, so the step names every library. The checker, the palette, the design, and the export take a run each, as their programs and that of the translator each declare a `main`, which one environment holds once.
-        run: |
-          lake shake Core Falkara Workspace Translation TypeScript Binding Semantics Translator Certificate
-          lake shake Palette
-          lake shake Design
-          lake shake Checker
-          lake shake Export
-      - name: Translate the theory into TypeScript
-        # Fails where a path that the translator writes holds a file by hand, and where a function or an instance of the theory has no body in TypeScript.
-        working-directory: theory
-        run: |
-          lake exe translator Presentation ../libraries/presentation/src
-          lake exe translator Simulation ../libraries/simulation/src
-      - name: Write the conformance suite
-        # The tests of the vectors, which check every rule of the translator that assumes a statement of Effect against the value that the kernel of Lean computes, and the register of the assumptions, every rule with its template, its trust, and its vectors, the model, the harness, and the versions of Lean and of Mathlib, both written once for every package.
-        working-directory: theory
-        run: lake exe translator conformance ../libraries/conformance
-      - name: Write the palette of the editor and the image of the checker
-        # The image is the export of Lean of every leaf of the palette, of the definitions of the grammar of the wiring of machines, and of every constant that they name, proofs included, which the checker replays through the kernel of Lean as it starts. The editor offers the declarations of the module of Mealy machines as boxes, each with the types and the definition that the theory gives it, the plumbing of a diagram of signals, the delay among the plumbing, the ports of the signals of every leaf, and the identity of the image that the program writes in the same run.
-        working-directory: theory
-        run: lake exe palette Simulation ../applications/editor/src/Palette.theory.ts ../applications/checker/assets/Simulation.export Falkara.Simulation.Coalgebra.MealyMachine
-      - name: Check the image by three kernels
-        # Lean's kernel as `leanchecker` replays it, nanoda, a kernel of its own, checks it with no axiom beside those of Lean, and the checker loads it as it does in production; all three ship with the toolchain.
-        working-directory: theory
-        run: |
-          bin="$(dirname "$(elan which lean)")"
-          "$bin/leanchecker" --from-export ../applications/checker/assets/Simulation.export
-          "$bin/nanoda_bin" ../applications/checker/nanoda.json < ../applications/checker/assets/Simulation.export
-          lake exe checker init ../applications/checker/assets/Simulation.export
-      - name: Write the schemas of a design file, of a value of a parameter, and of the diagnostics
-        # The editor reads and writes a design file and the values of its parameters and reads its diagnostics by the schemas of Effect that the theory states once, with the invariants of a design and the kinds of the refusals, which the reading of a design and the diagnostics of Lean are checked against by the checks of the design.
-        working-directory: theory
-        run: lake exe design schemas ../applications/editor/src
-      - name: Check the sample design
-        # The kernel of Lean checks every box of the design, and the program `design` writes its diagnostics, its program, and the test of its program beside the design, where the tests of the editor run the program.
-        working-directory: theory
-        run: lake exe design Simulation ../applications/editor/designs/Twice.design.json ../applications/editor/designs
-      - name: Check the sample diagrams of signals
-        # The program `design` compiles every diagram into the machine of its signals, the kernel of Lean checks the machine, its state, its inputs, and its outputs, and the program writes the diagnostics, the program, and the test of the program of each beside the diagram, where the tests of the editor run the program.
-        working-directory: theory
-        run: |
-          lake exe design Simulation ../applications/editor/designs/Accumulator.wiring.json ../applications/editor/designs
-          lake exe design Simulation ../applications/editor/designs/Twice.wiring.json ../applications/editor/designs
-          lake exe design Simulation ../applications/editor/designs/Threshold.wiring.json ../applications/editor/designs
-      - name: Check the libraries made from designs
-        # The kernel of Lean checks every value of the library and every property that it states, and the program `design` writes its diagnostics beside the design and every file of its package from it, the modules of its values, their tests, the manifests, the entry point, the configurations, the readme, the license and the changelog.
-        working-directory: theory
-        run: lake exe design ../libraries/presentation/Presentation.library.json ../libraries/presentation
+          test: false
+          lint: false
       - name: Set up Node
         uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
         with:
@@ -151,13 +65,38 @@ jobs:
         working-directory: ${{ runner.temp }}
         run: npm install --global npm@12
       - name: Install the dependencies
+        # The tasks of the theory are those of Vite+, which the root `vite.config.ts` states with their commands and their order.
         run: npm ci
-      - name: Format the generated files
-        # The translator, the palette, and the design write the files unformatted and leave their layout to oxfmt, as the repository formats every other file. They write every file of the source of Simulation, the package of Presentation, the tests of the vectors and the register of the assumptions of the conformance suite, the palette and the schemas of the editor, and the files of the sample designs beside them.
-        run: npx vp fmt libraries/simulation/src libraries/presentation libraries/conformance/Translation.test.ts libraries/conformance/ASSUMPTIONS.md applications/editor/src/Palette.theory.ts applications/editor/src/Design.theory.ts applications/editor/src/Diagnostics.theory.ts applications/editor/src/Value.theory.ts applications/editor/designs
+      - name: Build the translator, the palette, the design, and the checker
+        # The checker, the translator, the palette, and the design lie outside the default targets, as the tools of Mathlib do, and the steps below read their built modules.
+        run: npx vp run theory:build
+      - name: Check the theory, the translator, the palette, the design, and the checker
+        # Builds the checks of the theory with lake test and those of the checker, the translator, the palette, and the design, which lie outside the test driver, as those of the cache of Mathlib do. The check of the certificate instantiates its theorem at every function of the theory that the meaning of the core covers.
+        run: npx vp run theory:test
+      - name: Lint the theory, the translator, the palette, the design, and the checker
+        # Runs the linters of the environment with lake lint and on the libraries outside the lint driver, and fails where a root module misses a module of its library, and where a module imports a module it never uses or one that another import implies, as `lake shake` finds them.
+        run: npx vp run theory:lint
+      - name: Check that the theories read every rule of the translator and that a vector checks every exported function
+        # Fails for every rule of the translator that no expression that it reads of the theories of the packages, of their binding, and of the vectors meets, and for every word of a vocabulary of the core that no rule gives a constant, as a rule that nothing reads is deleted rather than kept, and, by the audit, for every rule of Effect that assumes a statement no vector checks and every function that the binding exports and no vector checks, naming it.
+        run: npx vp run theory:audit
+      - name: Lint the checks
+        # The checks have no root module, so the step names every module of their libraries, which the lint driver never lints. Each module is linted in a process of its own, as the environments that one process imports add up past the memory of the runner.
+        working-directory: theory
+        run: find FalkaraTest EditorTest TranslatorTest CheckerTest PaletteTest ElaboratorTest -name '*.lean' | sed 's/\.lean$//; s|/|.|g' | sort | xargs -n 1 lake exe runLinter
+      - name: Write every file that the theory gives
+        # The translator writes the packages of Presentation, of Simulation, and of the command line and the conformance suite, and fails where a path that it writes holds a file by hand, and where a function or an instance of the theory has no body in TypeScript. The palette writes the palette of the editor and the image of the checker, the export of Lean of every leaf of the palette and of every constant that they name, proofs included. The design writes the schemas of the editor, has the kernel of Lean check the sample design, the sample diagrams of signals, and the library of Presentation, and writes the diagnostics, the program, and the test of each beside it. Oxfmt then formats every file written, as the programs leave their layout to it.
+        run: npx vp run generate
+      - name: Check the image by three kernels
+        # Lean's kernel as `leanchecker` replays it, nanoda, a kernel of its own, checks it with no axiom beside those of Lean, and the checker loads it as it does in production; all three ship with the toolchain.
+        working-directory: theory
+        run: |
+          bin="$(dirname "$(elan which lean)")"
+          "$bin/leanchecker" --from-export ../applications/checker/assets/Simulation.export
+          "$bin/nanoda_bin" ../applications/checker/nanoda.json < ../applications/checker/assets/Simulation.export
+          lake exe checker init ../applications/checker/assets/Simulation.export
       - name: Check that the generated files match the theory
         # A file that the translator, the palette, or the design changes or writes anew means the theory changed without its files.
         run: |
-          git status --porcelain -- libraries/presentation libraries/simulation/src libraries/conformance 'applications/editor/src/*.theory.ts' applications/editor/designs applications/checker/assets
-          git diff --exit-code -- libraries/presentation libraries/simulation/src libraries/conformance 'applications/editor/src/*.theory.ts' applications/editor/designs applications/checker/assets
-          test -z "$(git status --porcelain -- libraries/presentation libraries/simulation/src libraries/conformance 'applications/editor/src/*.theory.ts' applications/editor/designs applications/checker/assets)"
+          git status --porcelain -- libraries/presentation libraries/simulation/src libraries/cli/src libraries/conformance 'applications/editor/src/*.theory.ts' applications/editor/designs applications/checker/assets
+          git diff --exit-code -- libraries/presentation libraries/simulation/src libraries/cli/src libraries/conformance 'applications/editor/src/*.theory.ts' applications/editor/designs applications/checker/assets
+          test -z "$(git status --porcelain -- libraries/presentation libraries/simulation/src libraries/cli/src libraries/conformance 'applications/editor/src/*.theory.ts' applications/editor/designs applications/checker/assets)"

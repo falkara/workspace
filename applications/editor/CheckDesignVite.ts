@@ -21,10 +21,10 @@ import * as Design from './src/Design';
 import * as Diagnostics from './src/Diagnostics';
 import * as Palette from './src/Palette';
 
-/** The name the development server gives a design it checks where the request names none it takes, as the program `design` names the files it reads and writes after the design. */
+/** The name the development server gives a design it checks where the request names none it takes, as the program `elaborator` names the files it reads and writes after the design. */
 const designName = 'Editor';
 
-/** How many of the first elements of every stream of the program of a design a run gives, twice the five the program `design` checks the program against, so that a run shows the program beyond what its test checks. */
+/** How many of the first elements of every stream of the program of a design a run gives, twice the five the program `elaborator` checks the program against, so that a run shows the program beyond what its test checks. */
 const outputCount = 10;
 
 /** The program of a design could not be loaded or failed as it ran, for a reason. */
@@ -46,20 +46,20 @@ const textOf = (value: unknown): string =>
               .join(', ')} }`
           : String(value);
 
-/** Tells whether a value the program of a design exports is a stream, whose first elements a run takes. The program `design` writes every program at the identity monad, so its streams fail with nothing and need no service. */
+/** Tells whether a value the program of a design exports is a stream, whose first elements a run takes. The program `elaborator` writes every program at the identity monad, so its streams fail with nothing and need no service. */
 const isStream = (value: unknown): value is Stream.Stream<unknown> => Stream.isStream(value);
 
 /** What a request asks of a design: its diagnostics, its diagnostics and a run of its program, or its program and the test of the program. */
 type Mode = 'check' | 'run' | 'program';
 
 /**
- * Answers a request of the editor at a root, the directory of the editor, to check a design, to run it, or to give its program: writes the design file the request posts into a directory of its own, `<Name>.wiring.json` for a diagram of signals and `<Name>.design.json` for a design of machines, under the name `?name=` gives or `Editor`, has `lake exe design Simulation <design file> <directory>` check it from the `theory` directory of the repository, two levels above the root, and answers with the diagnostics the program writes there, `<Name>.wiring.diagnostics.json` or `<Name>.design.diagnostics.json`, as JSON. The directory is removed once the answer is made.
+ * Answers a request of the editor at a root, the directory of the editor, to check a design, to run it, or to give its program: writes the design file the request posts into a directory of its own, `<Name>.wiring.json` for a diagram of signals and `<Name>.design.json` for a design of machines, under the name `?name=` gives or `Editor`, has `lake exe elaborator Simulation <design file> <directory>` check it from the `theory` directory of the repository, two levels above the root, and answers with the diagnostics the program writes there, `<Name>.wiring.diagnostics.json` or `<Name>.design.diagnostics.json`, as JSON. The directory is removed once the answer is made.
  *
- * A request of the program answers as the checker of production does: where Lean accepts the design, with the program and its test that the program `design` wrote, `<Name>.wiring.ts` and `<Name>.wiring.test.ts`, or `<Name>.design.ts` and `<Name>.design.test.ts`, the test none where the design has no stream, and the path `<Name>.wiring` or `<Name>.design` that the test imports the program by; where Lean refuses it, with the status 422 and the diagnostics.
+ * A request of the program answers as the checker of production does: where Lean accepts the design, with the program and its test that the program `elaborator` wrote, `<Name>.wiring.ts` and `<Name>.wiring.test.ts`, or `<Name>.design.ts` and `<Name>.design.test.ts`, the test none where the design has no stream, and the path `<Name>.wiring` or `<Name>.design` that the test imports the program by; where Lean refuses it, with the status 422 and the diagnostics.
  *
- * A check and a run answer as `Diagnostics.Answer`, a run with the first elements of every stream that the program of a design Lean accepts gives as well: it loads the program of the design that the program `design` wrote, `<Name>.wiring.ts` or `<Name>.design.ts`, into the server, which Node.js runs as it is, its types stripped, and takes the elements of every box whose binding is a stream. The directory of a run lies in the editor, which depends on `@falkara/simulation` and Effect, so that the program imports both by their names as the editor does, and as the tests that the program `design` writes beside the sample designs in `designs/` do. Node.js keeps every program it loaded until the server stops.
+ * A check and a run answer as `Diagnostics.Answer`, a run with the first elements of every stream that the program of a design Lean accepts gives as well: it loads the program of the design that the program `elaborator` wrote, `<Name>.wiring.ts` or `<Name>.design.ts`, into the server, which Node.js runs as it is, its types stripped, and takes the elements of every box whose binding is a stream. The directory of a run lies in the editor, which depends on `@falkara/simulation` and Effect, so that the program imports both by their names as the editor does, and as the tests that the program `elaborator` writes beside the sample designs in `designs/` do. Node.js keeps every program it loaded until the server stops.
  *
- * The program `design` writes the diagnostics and exits with 0 whatever Lean refuses, as a refusal is a value of the diagnostics. Every other end is answered with the status 500 and the reason as text: a program `design` that exits otherwise, with what it wrote, a file that cannot be written or read, or a program of the design that cannot be loaded or fails. A request other than a post is answered with the status 405, and a post of anything but JSON with the status 415, as a page of another site posts JSON to the server only with the consent of the server, which Vite gives only to its own origins, while a check elaborates the texts of the design in Lean, which can run code.
+ * The program `elaborator` writes the diagnostics and exits with 0 whatever Lean refuses, as a refusal is a value of the diagnostics. Every other end is answered with the status 500 and the reason as text: a program `elaborator` that exits otherwise, with what it wrote, a file that cannot be written or read, or a program of the design that cannot be loaded or fails. A request other than a post is answered with the status 405, and a post of anything but JSON with the status 415, as a page of another site posts JSON to the server only with the consent of the server, which Vite gives only to its own origins, while a check elaborates the texts of the design in Lean, which can run code.
  */
 const answer = (root: string, mode: Mode) =>
   Effect.gen(function* () {
@@ -76,7 +76,7 @@ const answer = (root: string, mode: Mode) =>
       });
     const fileSystem = yield* FileSystem.FileSystem;
     const path = yield* Path.Path;
-    // The directory the design file and what the program `design` writes lie in, removed with the scope of the request: one of the system for a check, one in the editor for a run.
+    // The directory the design file and what the program `elaborator` writes lie in, removed with the scope of the request: one of the system for a check, one in the editor for a run.
     const directory = yield* fileSystem.makeTempDirectoryScoped(
       run ? { directory: root, prefix: '.design-' } : { prefix: 'falkara-design-' },
     );
@@ -91,21 +91,21 @@ const answer = (root: string, mode: Mode) =>
       ),
       () => designName,
     );
-    // The kind of the design file, as the program `design` reads it by its extension: a diagram of signals, which holds a box of the plumbing, or a design of machines, as the development server elaborates the texts of Lean; a text that holds no design is left to the program to refuse.
+    // The kind of the design file, as the program `elaborator` reads it by its extension: a diagram of signals, which holds a box of the plumbing, or a design of machines, as the development server elaborates the texts of Lean; a text that holds no design is left to the program to refuse.
     const kind = Exit.match(Design.fromJson(text), {
       onFailure: () => 'design',
       onSuccess: (decoded) => (Palette.isSignals(true, decoded.boxes) ? 'wiring' : 'design'),
     });
-    // The design file, named as the program `design` reads a design.
+    // The design file, named as the program `elaborator` reads a design.
     const design = path.join(directory, `${name}.${kind}.json`);
     yield* fileSystem.writeFileString(design, text);
-    // The program `design` as it runs, from the theory, where Lake finds it.
+    // The program `elaborator` as it runs, from the theory, where Lake finds it.
     const checker = yield* ChildProcess.make(
       'lake',
-      ['exe', 'design', 'Simulation', design, directory],
+      ['exe', 'elaborator', 'Simulation', design, directory],
       { cwd: path.resolve(root, '..', '..', 'theory') },
     );
-    // What the program `design` wrote to its output and its errors, read as it runs, and the code it exited with.
+    // What the program `elaborator` wrote to its output and its errors, read as it runs, and the code it exited with.
     const [output, exitCode] = yield* Effect.all(
       [checker.all.pipe(Stream.decodeText(), Stream.mkString), checker.exitCode],
       { concurrency: 'unbounded' },
@@ -119,7 +119,7 @@ const answer = (root: string, mode: Mode) =>
       path.join(directory, `${name}.${kind}.diagnostics.json`),
     );
     const decoded = yield* Schema.decodeEffect(Diagnostics.DiagnosticsJson)(diagnostics);
-    // The program of the design and its test as the program `design` wrote them, as the checker of production gives them, or the diagnostics with 422 where Lean refuses the design, which has none.
+    // The program of the design and its test as the program `elaborator` wrote them, as the checker of production gives them, or the diagnostics with 422 where Lean refuses the design, which has none.
     if (mode === 'program') {
       const module = `${name}.${kind}`;
       if (!decoded.accepted)
@@ -137,7 +137,7 @@ const answer = (root: string, mode: Mode) =>
         { contentType: 'application/json' },
       );
     }
-    // The program of the design that the program `design` wrote, loaded where the design is run and Lean accepts it, as a design Lean refuses has none.
+    // The program of the design that the program `elaborator` wrote, loaded where the design is run and Lean accepts it, as a design Lean refuses has none.
     const program =
       run && decoded.accepted
         ? yield* path.toFileUrl(path.join(directory, `${name}.${kind}.ts`)).pipe(
@@ -177,7 +177,7 @@ const answer = (root: string, mode: Mode) =>
   );
 
 /**
- * Creates the plugin of the development server that serves `/design/capabilities`, where the editor asks what the server offers, `/design/check`, where the editor posts its design for the program `design` to check, `/design/run`, where it posts its design to be checked and run, and `/design/program`, where it posts its design for its program, as `answer` answers them. It runs in development alone, as the build serves nothing and the editor is deployed as a document of its own. The services of Node.js it reads files and runs the program `design` with live as long as the server, which closes them as it closes.
+ * Creates the plugin of the development server that serves `/design/capabilities`, where the editor asks what the server offers, `/design/check`, where the editor posts its design for the program `elaborator` to check, `/design/run`, where it posts its design to be checked and run, and `/design/program`, where it posts its design for its program, as `answer` answers them. It runs in development alone, as the build serves nothing and the editor is deployed as a document of its own. The services of Node.js it reads files and runs the program `elaborator` with live as long as the server, which closes them as it closes.
  */
 export const plugin = (): Plugin => ({
   name: 'falkara-editor-check-design',
@@ -202,7 +202,7 @@ export const plugin = (): Plugin => ({
               Effect.provideContext(services),
             ),
           );
-        // What the development server offers, which the editor asks as it starts: it checks and runs a design and gives its program, elaborates the texts of Lean, and holds the image the palette was written from, as the program `design` checks against the theory itself.
+        // What the development server offers, which the editor asks as it starts: it checks and runs a design and gives its program, elaborates the texts of Lean, and holds the image the palette was written from, as the program `elaborator` checks against the theory itself.
         server.middlewares.use(
           '/design/capabilities',
           yield* NodeHttpServer.makeHandler(

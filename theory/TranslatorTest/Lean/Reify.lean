@@ -2,8 +2,8 @@ module
 
 meta import Lean.Elab.Term
 meta import Translator.Lean.Reify
-import Binding.Effect.ExportTypeScript
-import Translation.Rules
+import Translator.Binding.Effect.ExportTypeScript
+import Translator.Rule.Rules
 
 /-!
 # Reify
@@ -48,7 +48,7 @@ info: Translator.Lean.Tree.constant
 #eval show Lean.Elab.TermElabM Translator.Lean.Tree from do
   let type ← Lean.instantiateMVars (← Lean.Elab.Term.elabType (← `(Option Rat)))
   Translator.Lean.reify
-    { rules := ← Translator.Lean.rulesOf, target := none }
+    { rules := ← Translator.Lean.rulesOf, lambdaParameter := none }
     (Translator.Lean.fuelOf type) type
 
 /--
@@ -64,7 +64,7 @@ info: Translator.Lean.Tree.constant
 #eval show Lean.Elab.TermElabM Translator.Lean.Tree from do
   let type ← Lean.instantiateMVars (← Lean.Elab.Term.elabType (← `(Rat × String)))
   Translator.Lean.reify
-    { rules := ← Translator.Lean.rulesOf, target := none }
+    { rules := ← Translator.Lean.rulesOf, lambdaParameter := none }
     (Translator.Lean.fuelOf type) type
 
 /--
@@ -80,23 +80,19 @@ info: Translator.Lean.Tree.function
 #eval show Lean.MetaM Translator.Lean.Tree from do
   let type := (← Lean.getConstInfo ``isVisible).type
   Translator.Lean.reify
-    { rules := ← Translator.Lean.rulesOf, target := none }
+    { rules := ← Translator.Lean.rulesOf, lambdaParameter := none }
     (Translator.Lean.fuelOf type) type
 
 /--
 info: Translator.Lean.Tree.declared
   `Shelf
   false
-  [Translator.Lean.DeclaredArgument.mk
-     (Translator.Lean.Tree.constant `Rat [] (Lean.Expr.const `Rat []))
-     false
-     (Translator.Lean.Role.required)
-     [true]]
+  [Translator.Lean.DeclaredArgument.mk (Translator.Lean.Tree.constant `Rat [] (Lean.Expr.const `Rat [])) false]
   (Lean.Expr.app (Lean.Expr.const `Shelf []) (Lean.Expr.const `Rat []))
 -/
 #guard_msgs in
 #eval show Lean.Elab.TermElabM Translator.Lean.Tree from do
   let type ← Lean.instantiateMVars (← Lean.Elab.Term.elabType (← `(Shelf Rat)))
   Translator.Lean.reify
-    { rules := ← Translator.Lean.rulesOf, target := none }
+    { rules := ← Translator.Lean.rulesOf, lambdaParameter := none }
     (Translator.Lean.fuelOf type) type

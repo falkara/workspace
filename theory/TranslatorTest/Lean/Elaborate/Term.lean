@@ -1,17 +1,17 @@
 module
 
-public meta import Translation.Rule
+public meta import Translator.Rule.Basic
 public meta import Translator.Lean.Elaborate.Term
 public meta import Translator.Lean.Reify
 public meta import Translator.Lean.Reify.Term
-import Binding.Effect.Simulation.Coalgebra
-import Binding.Effect.Simulation.Coalgebra.MealyMachine
-import Binding.Effect.Simulation.Coalgebra.StreamCoalgebra
-import Binding.Effect.Simulation.Functor
-import Binding.Effect.Simulation.Functor.BinaryProductFunctor
-import Binding.Effect.Simulation.Functor.EffectFunctor
-import Binding.Effect.Simulation.Functor.ExponentFunctor
-import Translation.Rules
+import Translator.Binding.Effect.Simulation.Coalgebra
+import Translator.Binding.Effect.Simulation.Coalgebra.MealyMachine
+import Translator.Binding.Effect.Simulation.Coalgebra.StreamCoalgebra
+import Translator.Binding.Effect.Simulation.Functor
+import Translator.Binding.Effect.Simulation.Functor.BinaryProductFunctor
+import Translator.Binding.Effect.Simulation.Functor.EffectFunctor
+import Translator.Binding.Effect.Simulation.Functor.ExponentFunctor
+import Translator.Rule.Rules
 import all Falkara.Simulation.Coalgebra
 import all Falkara.Simulation.Coalgebra.StreamCoalgebra
 
@@ -43,7 +43,7 @@ open Translator Translator.Lean
 
 /-- The rules that the checks translate by, as the list of the rules of the translator gives
 them. -/
-meta def termRules : List Falkara.Translation.Rule :=
+meta def termRules : List Translator.Rule :=
   [{ constant := `Prod.mk, arity := 4, domain := .every, action := .structural .pair },
     { constant := `Prod.fst, arity := 3, domain := .every, action := .structural .first },
     { constant := `Stream'.head, arity := 2, domain := .every, action := .structural .head },

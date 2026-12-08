@@ -1,7 +1,7 @@
 module
 
-meta import TypeScript.Print
-meta import TypeScript.Template
+meta import Translator.TypeScript.Print
+meta import Translator.TypeScript.Template
 
 /-!
 # Template

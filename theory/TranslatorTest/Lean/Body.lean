@@ -1,11 +1,11 @@
 module
 
-meta import Binding.Effect.Rules
+meta import Translator.Binding.Effect.Rules
 meta import Translator.Lean.Body
 meta import Translator.Translate
 meta import Translator.Target.Effect.Module
-meta import TypeScript.Print
-import Translation.Rules
+meta import Translator.TypeScript.Print
+import Translator.Rule.Rules
 
 import all TranslatorTest.Fixture.Coordinate
 import all TranslatorTest.Fixture.Organ
@@ -82,7 +82,7 @@ readonly str: (v: V) => { readonly tone: Tone; readonly next: (key: Key) => V };
   let core ← Translator.coreModuleOf `TranslatorTest.Fixture.Organ
   let context : Translator.Lean.Elaborate.TermContext := {
     rules := ← Translator.Lean.rulesOf, streams := []
-    unavailable := Translator.Target.unavailableOf Translator.Effect.rule }
+    unavailable := Translator.Binding.unavailableOf Translator.Binding.Effect.rule }
   let .ok body ← Translator.Lean.bodyOf context ``Geometry.Organ.transpose
     | Lean.throwError "The organ that transposes an organ has no body."
   let declarations := core.declarations.filter fun
@@ -92,7 +92,8 @@ readonly str: (v: V) => { readonly tone: Tone; readonly next: (key: Key) => V };
   match Translator.Effect.lowerModule
       {
         theory := `TranslatorTest, mainModule := core.module
-        namingOf := ← Translator.namingOf `Geometry, channels := false }
+        namingOf := ← Translator.namingOf `Geometry
+        parametersOf := ← Translator.effectParametersOf, channels := false }
       { core with declarations := declarations.map fun
           | .function name documentation typeParameters bundled monad signature _ =>
             .function name documentation typeParameters bundled monad signature (some body)

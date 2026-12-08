@@ -1,6 +1,6 @@
 module
 
-public meta import Translation.Rule
+public meta import Translator.Rule.Basic
 meta import Lean.Meta.Basic
 meta import Translator.Lean.Elaborate.Declaration
 
@@ -25,7 +25,7 @@ open Translator Translator.Lean
 
 /-- The rules of the formers that the checks read, as the list of the rules of the translator gives
 them. -/
-meta def formers : List Falkara.Translation.Rule :=
+meta def formers : List Translator.Rule :=
   [(`Rat, 0, .rational), (`Option, 1, .option)].map fun (constant, arity, former) ↦
     { constant, arity, domain := .every, action := .type former }
 
@@ -34,8 +34,8 @@ info: Except.ok (Translator.Core.Declaration.alias
   `Shelf
   { text := "A shelf.", addresses := [] }
   [{ name := "Box",
-     kind := Translator.Core.ParameterKind.constructor,
-     default := some (Translator.Core.Argument.constructor (Translator.Core.Constructor.option)) },
+     kind := Translator.Core.ParameterKind.typeConstructor,
+     default := some (Translator.Core.Argument.typeConstructor (Translator.Core.TypeConstructor.option)) },
    { name := "Item",
      kind := Translator.Core.ParameterKind.type,
      default := some (Translator.Core.Argument.type (Translator.Core.TypeTerm.rational)) }]
@@ -45,7 +45,7 @@ info: Except.ok (Translator.Core.Declaration.alias
 #eval show Except String _ from
   (Declaration.toCore { rules := formers, identity := none }
     (.alias `Shelf { text := "A shelf.", addresses := [] }
-      [{ name := "Box", kind := .constructor
+      [{ name := "Box", kind := .typeConstructor
          default := some (.constant `Option [] (.const `Option [])) },
         { name := "Item", kind := .type, default := some (.constant `Rat [] (.const `Rat [])) }]
       (.constant `Option [.parameter "Item" (.const `Item [])] (.const `Option [])))).mapError

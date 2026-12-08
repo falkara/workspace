@@ -1,6 +1,6 @@
 module
 
-public meta import Translation.Rule
+public meta import Translator.Rule.Basic
 public meta import Translator.Target.Lean.Print
 
 /-!
@@ -33,31 +33,31 @@ meta def printContext : LeanTarget.Context := {
     { constant := `CategoryTheory.Functor.obj, arity := 6, domain := .every,
       action := .structural .functorObject }]
   functors := ["F"]
-  target := "target" }
+  lambdaParameter := "target" }
 
 /--
 info: [Except.ok "(ReaderT R (Except E) target)",
  Except.ok "(CategoryTheory.Functor.obj F (m target))",
  Except.ok "((state : State) → (Prod Rat target))",
- Except.error "a declaration of the theory takes its arguments in the order of a target",
+ Except.error "a declaration of the theory takes its arguments without its instances",
  Except.ok "(((1 : Rat) / 2), ((-3 : Rat) / 1))"]
 -/
 #guard_msgs in
 #eval [LeanTarget.TypeTerm.toLean printContext
-    (.computation .target (.parameter "E") (.parameter "R")),
+    (.computation .lambdaParameter (.parameter "E") (.parameter "R")),
   LeanTarget.TypeTerm.toLean printContext
-    (.apply (.parameter "F") (.apply (.parameter "m") .target)),
+    (.object (.parameter "F") (.object (.parameter "m") .lambdaParameter)),
   LeanTarget.TypeTerm.toLean printContext
     (.function [] [.mk "state" (.parameter "State")]
-      (.product none [.mk "fst" .rational, .mk "snd" .target])),
+      (.product .rational .lambdaParameter)),
   LeanTarget.TypeTerm.toLean printContext
-    (.named `Shelf [] []),
+    (.declared `Shelf []),
   LeanTarget.Value.toLean printContext (.pair (.rational 1 2) (.rational (-3) 1))]
 
 /-- info: Except.ok "(PUnit.unit, ((Shelf.empty)))" -/
 #guard_msgs in
 #eval
-  let unit : Falkara.Translation.Rule :=
+  let unit : Translator.Rule :=
     { constant := `PUnit.unit, arity := 0, domain := .every, action := .structural .unitValue }
   LeanTarget.Term.toLean { printContext with rules := unit :: printContext.rules, fields := [] } 8
     (.pair none .unit (.call (.global `Shelf.empty []) []))
