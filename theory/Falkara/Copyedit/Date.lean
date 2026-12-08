@@ -6,7 +6,6 @@ Authors: Filip Falcon
 module
 
 public import Mathlib.Init -- shake: keep
-public import Std.Time.Date.Unit.Month
 public import Std.Time.Date.Unit.Year
 
 import Falkara.Linter

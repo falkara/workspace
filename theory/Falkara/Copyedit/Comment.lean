@@ -5,7 +5,7 @@ Authors: Filip Falcon
 -/
 module
 
-public import Falkara.Copyedit.Word
+public import Mathlib.Init -- shake: keep
 
 /-!
 # Comment

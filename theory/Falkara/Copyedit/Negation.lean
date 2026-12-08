@@ -5,7 +5,7 @@ Authors: Filip Falcon
 -/
 module
 
-public import Falkara.Copyedit.Apostrophe
+public import Falkara.Copyedit.Word
 
 /-!
 # Negation
