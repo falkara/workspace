@@ -1,30 +1,30 @@
 module
 
 meta import all TranslatorTest.RoundTrip
-public meta import Certificate.Implementation
+public meta import Translator.Certificate.Implementation
 public meta import Lean.Elab.Term
 meta import Lean.Elab.Tactic
 meta import Translator.Lean.Body
 meta import Translator.Lean.Reify.Declaration
 meta import Translator.Translate
-import Binding.Effect.Cli.Filename
-import Binding.Effect.Model
-import Binding.Effect.Presentation.Colorimetry.Chromaticity
-import Binding.Effect.Presentation.Colorimetry.Tristimulus
-import Binding.Effect.Simulation.Coalgebra
-import Binding.Effect.Simulation.Coalgebra.DeterministicAutomaton
-import Binding.Effect.Simulation.Coalgebra.MealyMachine
-import Binding.Effect.Simulation.Coalgebra.ResumptionCoalgebra
-import Binding.Effect.Simulation.Coalgebra.SequenceCoalgebra
-import Binding.Effect.Simulation.Coalgebra.StreamCoalgebra
-import Binding.Effect.Simulation.Functor
-import Binding.Effect.Simulation.Functor.BinaryCoproductFunctor
-import Binding.Effect.Simulation.Functor.BinaryProductFunctor
-import Binding.Effect.Simulation.Functor.EffectFunctor
-import Binding.Effect.Simulation.Functor.ExponentFunctor
-import Certificate.Implementation
-import Translation.Instances
-import Translation.Rules
+import Translator.Binding.Effect.Cli.Filename
+import Translator.Binding.Effect.Model
+import Translator.Binding.Effect.Presentation.Colorimetry.Chromaticity
+import Translator.Binding.Effect.Presentation.Colorimetry.Tristimulus
+import Translator.Binding.Effect.Simulation.Coalgebra
+import Translator.Binding.Effect.Simulation.Coalgebra.DeterministicAutomaton
+import Translator.Binding.Effect.Simulation.Coalgebra.MealyMachine
+import Translator.Binding.Effect.Simulation.Coalgebra.ResumptionCoalgebra
+import Translator.Binding.Effect.Simulation.Coalgebra.SequenceCoalgebra
+import Translator.Binding.Effect.Simulation.Coalgebra.StreamCoalgebra
+import Translator.Binding.Effect.Simulation.Functor
+import Translator.Binding.Effect.Simulation.Functor.BinaryCoproductFunctor
+import Translator.Binding.Effect.Simulation.Functor.BinaryProductFunctor
+import Translator.Binding.Effect.Simulation.Functor.EffectFunctor
+import Translator.Binding.Effect.Simulation.Functor.ExponentFunctor
+import Translator.Certificate.Implementation
+import Translator.Rule.Instances
+import Translator.Rule.Rules
 import all Falkara.Cli.Filename
 import all Falkara.Presentation.Colorimetry.Chromaticity
 import all Falkara.Presentation.Colorimetry.Tristimulus
@@ -49,7 +49,7 @@ import all Init.Data.String.Slice
 import all Init.Data.String.TakeDrop
 import all Translator.Target.Effect.Declaration
 import all Translator.Target.Effect.Term
-import all TypeScript.Name
+import all Translator.TypeScript.Name
 
 /-!
 # Lowering
@@ -157,7 +157,8 @@ def certify (quantified : Array Lean.Expr) (interpretation : Lean.Expr) (body : 
     Lean.Elab.TermElabM (Except String String) := do
   if body.lambda.primitives.any unstatedPrimitives.contains then
     return .error "the body applies a primitive whose assumption the certificate does not state"
-  let form := Effect.formOf signature.parametersAndResult.1 signature.parametersAndResult.2
+  let written := Effect.parametersAndResultOf signature
+  let form := Effect.formOf written.1 written.2
   -- Whether the last parameter takes a stream, or else a sequence, where it takes either.
   let streamed : Option Bool := match types.getLast? with
     | some (.stream _) => some true
@@ -239,8 +240,8 @@ def certify (quantified : Array Lean.Expr) (interpretation : Lean.Expr) (body : 
           (functions : List (Lean.Name × String)) (reference : Lean.Name)
           (documentation : Core.Documentation) (typeParameters : List String)
           (monad : Option Core.FunctionMonad) (statement : TypeScript.Statement),
-        Effect.formOf signature.parametersAndResult.1 signature.parametersAndResult.2 =
-          $formName →
+        Effect.formOf (Effect.parametersAndResultOf signature).1
+            (Effect.parametersAndResultOf signature).2 = $formName →
         Effect.implementationOf context bundles functions reference documentation typeParameters
           monad signature body = .ok statement →
         context.mainModule = written →
@@ -249,15 +250,18 @@ def certify (quantified : Array Lean.Expr) (interpretation : Lean.Expr) (body : 
         (∀ primitive ∈ term.primitives, primitive ∉ proved →
           Certificate.Assumption host representation primitive) →
         (∀ global ∈ term.globals, Certificate.Global host representation
-          { theory := context.theory, namingOf := context.namingOf, readers := [],
+          { theory := context.theory, namingOf := context.namingOf,
+            parametersOf := context.parametersOf, readers := [],
             module := some context.mainModule, bundles, functions, monad } environment global) →
         (∀ reference interpreted, interpretation.structure? reference = some interpreted →
           Certificate.Structure host representation
-            { theory := context.theory, namingOf := context.namingOf, readers := [],
+            { theory := context.theory, namingOf := context.namingOf,
+              parametersOf := context.parametersOf, readers := [],
               module := some context.mainModule, bundles, functions, monad }
             environment reference interpreted) →
         (∀ reference ∈ interpretation.bundles, Certificate.Bundle host
-          { theory := context.theory, namingOf := context.namingOf, readers := [],
+          { theory := context.theory, namingOf := context.namingOf,
+            parametersOf := context.parametersOf, readers := [],
             module := some context.mainModule, bundles, functions, monad }
           environment reference) →
         environment.lookup "undefined" = none → $conclusion)
@@ -408,7 +412,7 @@ info: [("Falkara.Presentation.Tristimulus.add",
       (Source.moduleOf environment module).declarations.map (package, ·)
   let names ← declarations.filterM fun (_, name) ↦ return (← kindOf name) matches .function
   let context : Elaborate.TermContext :=
-    { rules, streams := [], unavailable := Target.unavailableOf Effect.rule }
+    { rules, streams := [], unavailable := Binding.unavailableOf Binding.Effect.rule }
   names.mapM fun (package, name) ↦ do
     match ← bodyOf context name with
     | .error _ => return (name.toString, "the body has no term of the core")
@@ -514,7 +518,7 @@ info: [("Falkara.Simulation.MealyMachine.behavior",
   let names := (environment.header.moduleNames.toList.filter (`Falkara.Simulation).isPrefixOf)
     |>.flatMap fun module ↦ (Source.moduleOf environment module).declarations
   let context : Elaborate.TermContext :=
-    { rules, streams := [], unavailable := Target.unavailableOf Effect.rule }
+    { rules, streams := [], unavailable := Binding.unavailableOf Binding.Effect.rule }
   let bundles ← bundlesOf `Falkara.Simulation
   -- Every function takes the heartbeats of a command of its own.
   names.flatMapM fun name ↦ Lean.withCurrHeartbeats do
@@ -549,7 +553,7 @@ def calledNamingOf : Lean.Name → Effect.Naming
 /-- An interpretation of one declaration of the theory, the natural number 3, which takes type
 parameters alone and which a term calls with no arguments. -/
 def calledInterpretation : Core.Interpretation :=
-  { types := { named := fun _ ↦ Unit, parameters := fun _ ↦ Unit, monad := Id },
+  { types := { declared := fun _ ↦ Unit, parameters := fun _ ↦ Unit, monad := Id },
     monadInstance := inferInstanceAs (Monad Id), structures := [], bundles := [],
     globals := [(calledReference, ⟨.natural, (3 : ℕ)⟩)] }
 
@@ -581,7 +585,8 @@ example (host : JavaScript.Host)
   -- A function and a binding of the name `undefined` refuse, as the name is the one value of the
   -- type of one value, which the lowering writes for `Term.unit` and the fragment covers.
   let lowering : Effect.TermContext :=
-    { theory := `Called, namingOf := calledNamingOf, readers := [] }
+    { theory := `Called, namingOf := calledNamingOf, parametersOf := fun _ ↦ [],
+      readers := [] }
   [Effect.lowerBody lowering (.lambda ⟨.name "undefined", none⟩ (.bound "undefined"))
       matches .error .undefinedBinder,
     Effect.lowerBody lowering (.bind "undefined" (.number 1) .unit) matches .error .undefinedBinder,

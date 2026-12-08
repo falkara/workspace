@@ -5,8 +5,8 @@ Authors: Filip Falcon
 -/
 module
 
-public import Core.Declaration
-public import Translation.Rule
+public import Translator.Core.Declaration
+public import Translator.Rule.Basic
 
 /-!
 # Print
@@ -26,9 +26,9 @@ the body of a function, by the forms of Lean that the reading reads.
 The text names every constant by the rule that gives its former or its structural part, so the
 round trip names no constant of Lean beyond the rules, as the reading does.
 
-A declaration of the theory takes its arguments in the order that a target takes them, which leaves
-out every instance and moves every argument with a default value last, so a type that applies one
-has no text, and the round trip lists it with the reason rather than printing it.
+A declaration of the theory takes its arguments in the order of its binders, which leaves out
+every instance of a class and does not tell an implicit argument from an explicit one, so a type
+that applies one has no text, and the round trip lists it with the reason rather than printing it.
 
 A product takes the text of the pair of its two fields, as the object of a functor whose
 declaration names the fields is the pair that the functor gives, which the check reduces.
@@ -59,19 +59,19 @@ parameters that are functors, whose objects take the object of a functor, and th
 that stands for the object of a type lambda. -/
 structure Context where
   /-- The rules of the translator. -/
-  rules : List Falkara.Translation.Rule
+  rules : List Translator.Rule
   /-- The type parameters that are functors. -/
   functors : List String
   /-- The name of the local that stands for the object of a type lambda. -/
-  target : String
+  lambdaParameter : String
   /-- The text of Lean of every type parameter that stands for a field of a parameter, such as
   {lit}`first.V` for {lit}`FirstState`. -/
   parameters : List (String × String) := []
 
 /-- Gives the text of the constant that the rules give an action, or the reason where they give
 none. -/
-def constantOf (context : Context) (action : Falkara.Translation.Action) : Except String String :=
-  match (Falkara.Translation.constantsOf context.rules action).head? with
+def constantOf (context : Context) (action : Translator.Rule.Action) : Except String String :=
+  match (Translator.Rule.constantsOf context.rules action).head? with
   | some constant => pure constant.toString
   | none => throw s!"the rules give no constant the action {repr action}"
 
@@ -87,7 +87,7 @@ def TypeTerm.toLean (context : Context) : Core.TypeTerm → Except String String
   | .natural => constantOf context (.type .natural)
   | .integer => constantOf context (.type .integer)
   | .parameter name => pure ((context.parameters.lookup name).getD name)
-  | .target => pure context.target
+  | .lambdaParameter => pure context.lambdaParameter
   | .option element => do
     return s!"({← constantOf context (.type .option)} {← TypeTerm.toLean context element})"
   | .array element => do
@@ -96,10 +96,10 @@ def TypeTerm.toLean (context : Context) : Core.TypeTerm → Except String String
     return s!"({← constantOf context (.type .stream)} {← TypeTerm.toLean context element})"
   | .sequence element => do
     return s!"({← constantOf context (.type .sequence)} {← TypeTerm.toLean context element})"
-  | .product _ [.mk _ first, .mk _ second] => do
+  | .product first second | .record _ [.mk _ first, .mk _ second] => do
     return s!"({← constantOf context (.type .product)} {← TypeTerm.toLean context first} \
       {← TypeTerm.toLean context second})"
-  | .product .. => throw "a product of other than two fields has no pair of Lean"
+  | .record .. => throw "a record of other than two fields has no pair of Lean"
   | .sum left right => do
     return s!"({← constantOf context (.type .sum)} {← TypeTerm.toLean context left} \
       {← TypeTerm.toLean context right})"
@@ -120,7 +120,7 @@ def TypeTerm.toLean (context : Context) : Core.TypeTerm → Except String String
       ({← constantOf context (.type .reader)} {← TypeTerm.toLean context requirements} \
       ({← constantOf context (.type .except)} {← TypeTerm.toLean context failure})) \
       {← TypeTerm.toLean context element} {← TypeTerm.toLean context result})"
-  | .apply constructor argument => do
+  | .object constructor argument => do
     let argument ← TypeTerm.toLean context argument
     match constructor with
     | .parameter name =>
@@ -129,13 +129,13 @@ def TypeTerm.toLean (context : Context) : Core.TypeTerm → Except String String
       else return s!"({name} {argument})"
     | .option => return s!"({← constantOf context (.type .option)} {argument})"
     | .identity _ => return s!"({← constantOf context (.type .identity)} {argument})"
-    | .named .. => throw "a declaration of the theory takes its arguments in the order of a target"
-  | .named .. => throw "a declaration of the theory takes its arguments in the order of a target"
+    | .declared .. => throw "a declaration of the theory takes its arguments without its instances"
+  | .declared .. => throw "a declaration of the theory takes its arguments without its instances"
   | .function typeParameters parameters result => do
     let generics := String.join (typeParameters.map fun name ↦ s!"\{{name} : Type} → ")
     return s!"({generics}{← NamedType.parametersToLean context parameters}\
       {← TypeTerm.toLean context result})"
-  | .morphism (.mk _ domain) codomain => do
+  | .morphism domain codomain => do
     return s!"({← constantOf context (.structural .typeHom)} {← TypeTerm.toLean context domain} \
       {← TypeTerm.toLean context codomain})"
 

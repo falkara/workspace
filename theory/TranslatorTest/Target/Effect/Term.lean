@@ -2,7 +2,7 @@ module
 
 meta import Lean.Meta.Basic
 meta import Translator.Target.Effect.Term
-meta import TypeScript.Print
+meta import Translator.TypeScript.Print
 
 /-!
 # Term
@@ -44,6 +44,7 @@ draws. -/
 meta def termContext : TermContext := {
   theory := `Fixture
   namingOf := fixtureNamingOf
+  parametersOf := fun _ ↦ []
   readers := [("value", .call (.symbol (.effect "Stream" "fromIterable")) [.identifier "value"])] }
 
 /--
@@ -100,7 +101,7 @@ return value;
               (.field (.bound "step") "next"))))],
       .lambda
         ⟨.pair none (.name "value") (.name "rest"),
-          some (.product none [.mk "fst" .rational, .mk "snd" .rational])⟩
+          some (.product .rational .rational)⟩
         (.pair (some ("output", "next")) (.bound "value") (.bound "rest")),
       .lambda ⟨.pair (some ("output", "next")) (.name "output") (.name "state"), none⟩
         (.bound "state"),

@@ -1,6 +1,6 @@
 module
 
-import Binding.Effect.ExportTypeScript
+import Translator.Binding.Effect.ExportTypeScript
 
 /-!
 # Coordinate

@@ -50,7 +50,7 @@ describe('fromJson', () => {
     );
   });
 
-  it('reads the sample design of the program `design`, `designs/Twice.design.json`', () => {
+  it('reads the sample design of the program `elaborator`, `designs/Twice.design.json`', () => {
     const design = Schema.decodeExit(Design.Design)(twice);
 
     expect(Exit.map(design, (design) => design.boxes.map((box) => box.primitive))).toStrictEqual(
@@ -273,7 +273,7 @@ describe('setPackage', () => {
 });
 
 describe('unfold', () => {
-  /** Two accumulators in series between an input and an output, as `theory/TranslatorTest/Checker/Design/Derived.lean` unfolds them. */
+  /** Two accumulators in series between an input and an output, as `theory/CheckerTest/Design/Derived.lean` unfolds them. */
   const twoAccumulators: Design.Design = {
     boxes: [
       { id: 'values', primitive: 'Wiring.input', position: { x: 0, y: 0 }, parameters: {} },

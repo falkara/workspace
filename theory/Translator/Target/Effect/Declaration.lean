@@ -5,13 +5,13 @@ Authors: Filip Falcon
 -/
 module
 
-public import Core.Declaration
+public import Translator.Refusal
 public import Translator.Target.Effect.Type
 
 import Translator.Path
 import Translator.Target.Effect.Schema
 import Translator.Target.Effect.Shape
-import TypeScript.Name
+import Translator.TypeScript.Name
 
 /-!
 # Declaration
@@ -261,25 +261,30 @@ occurs in the given types of the declaration. -/
 def typeParametersOf (context : Context) (types : List Core.TypeTerm)
     (typeParameters : List (Core.TypeParameter Core.Argument)) : List TypeScript.TypeParameter :=
   typeParameters.map fun parameter ↦
-    typeParameterOf context (varianceOf parameter.name types) parameter
+    typeParameterOf context (varianceOf context.parametersOf parameter.name types) parameter
 
 /-- Gives the declarations of TypeScript that a declaration of the core takes in a file of a
-module of the theory, with the class of functors, where the theory gives one. -/
+module of the theory, with the class of functors, where the theory gives one, or refuses where a
+structure of data or a refinement holds a type that takes no schema. -/
 def lowerDeclaration (context : Context) (functorClass : Option Lean.Name)
-    (declaration : Core.Declaration Core.TypeTerm Core.Argument Core.Schema) :
-    List TypeScript.Statement :=
+    (declaration : Core.Declaration Core.TypeTerm Core.Argument) :
+    Except Refusal (List TypeScript.Statement) := do
   let naming := context.namingOf declaration.declaration
+  -- The reading gives a structure of data and a refinement types of data alone, so the refusal
+  -- tells a declaration that no reading gave.
+  let schemaOf := fun (type : Core.TypeTerm) ↦
+    match lowerSchema context type with
+    | some schema => pure schema
+    | none => throw (Refusal.noSchema declaration.declaration)
   match declaration with
   | .data _ documentation schema constructor fields =>
     let typeName := typeNameOf naming
-    [.constant (some (documentationOf schema)) true typeName none
+    let members ← fields.mapM fun field ↦
+      return TypeScript.Property.mk (some (documentationOf field.documentation)) field.name
+        (← schemaOf field.type)
+    return [.constant (some (documentationOf schema)) true typeName none
         (.call
-          (.member
-            (.call (.symbol (.effect "Schema" "Struct"))
-              [.object (fields.map fun field ↦
-                .mk (some (documentationOf field.documentation)) field.name
-                  (lowerSchema context field.type))])
-            "pipe")
+          (.member (.call (.symbol (.effect "Schema" "Struct")) [.object members]) "pipe")
           [.call (.symbol (.effect "Schema" "brand")) [.literal (.string typeName)]]),
       .typeAlias (some (documentationOf documentation)) true typeName []
         (.query (.qualified typeName "Type")),
@@ -290,8 +295,8 @@ def lowerDeclaration (context : Context) (functorClass : Option Lean.Name)
           [])]
   | .refinement _ documentation schema base condition =>
     let typeName := typeNameOf naming
-    [.constant (some (documentationOf schema)) true typeName none
-        (.call (.member (lowerSchema context base) "pipe")
+    return [.constant (some (documentationOf schema)) true typeName none
+        (.call (.member (← schemaOf base) "pipe")
           [.call (.symbol (.effect "Schema" "check"))
               [.call (.symbol (.effect "Schema" "makeFilter"))
                 [theoryMemberOf context.theory context.mainModule (context.namingOf condition)
@@ -300,10 +305,11 @@ def lowerDeclaration (context : Context) (functorClass : Option Lean.Name)
       .typeAlias (some (documentationOf documentation)) true typeName []
         (.query (.qualified typeName "Type"))]
   | .structure _ documentation constructor typeParameters fields =>
+    let typeParameters := orderedParametersOf typeParameters
     let typeName := typeNameOf naming
     let arguments := typeParameters.map fun parameter ↦
       TypeScript.TypeExpression.reference (.identifier parameter.name) []
-    [.interface (some (documentationOf documentation)) true typeName
+    return [.interface (some (documentationOf documentation)) true typeName
         (typeParametersOf context (fields.map (·.type)) typeParameters) none
         (membersOf context fields),
       .constant (some (documentationOf constructor)) true (constructorNameOf naming) none
@@ -311,6 +317,7 @@ def lowerDeclaration (context : Context) (functorClass : Option Lean.Name)
           [.mk (.identifier "fields") (some (.reference (.identifier typeName) arguments))] .inline
           none (.expression (.identifier "fields")))]
   | .bundle _ documentation constructor root typeParameters extended fields =>
+    let typeParameters := orderedParametersOf typeParameters
     let typeName := typeNameOf naming
     -- The constructor leaves every parameter with a default value at its default, such as the
     -- identity monad of a kind of system, as TypeScript infers no type through a type lambda that
@@ -348,7 +355,7 @@ def lowerDeclaration (context : Context) (functorClass : Option Lean.Name)
         (brand ++ membersOf context fields)
     let made := TypeScript.Statement.constant (some (documentationOf constructor)) true
       (constructorNameOf naming) none constructorValue
-    match root with
+    return match root with
     -- A bundled structure that applies the structure of a root takes a primitive constructor at
     -- every monad, which a function of the theory calls at the monad of its result, and which
     -- passes the fields to the primitive constructor of the root.
@@ -395,18 +402,20 @@ def lowerDeclaration (context : Context) (functorClass : Option Lean.Name)
             (.expression (.call (.symbol (.effect "Predicate" "hasProperty"))
               [.identifier "u", .identifier typeId])))]
   | .lambda _ documentation typeParameters object =>
-    [.interface (some (documentationOf documentation)) true (typeNameOf naming)
+    let typeParameters := orderedParametersOf typeParameters
+    return [.interface (some (documentationOf documentation)) true (typeNameOf naming)
       (typeParametersOf context [object] typeParameters)
       (some (.reference (.symbol (.effect "HKT" "TypeLambda")) []))
       [.property none "type" (lowerType context object)]]
   | .curried _ documentation typeParameters parameter object record =>
+    let typeParameters := orderedParametersOf typeParameters
     let lambda := fun (type : TypeScript.TypeExpression) ↦ TypeScript.Statement.interface
       (some (documentationOf documentation)) true (typeNameOf naming)
       (typeParametersOf context [object] typeParameters ++
-        [.mk (varianceOf parameter [object]) parameter none none])
+        [.mk (varianceOf context.parametersOf parameter [object]) parameter none none])
       (some (.reference (.symbol (.effect "HKT" "TypeLambda")) []))
       [.property none "type" type]
-    match record with
+    return match record with
     | none => [lambda (lowerType context object)]
     -- An object that is a structure whose fields the theory names takes an interface of its own,
     -- named as the theory names the structure, with a type parameter for every field, as
@@ -424,8 +433,8 @@ def lowerDeclaration (context : Context) (functorClass : Option Lean.Name)
       .mk .inferred functor (some (.reference (.symbol (.effect "HKT" "TypeLambda")) [])) none
     let instanceType := TypeScript.TypeExpression.reference (.identifier typeName)
       [.reference (.identifier functor) []]
-    [.interface (some (documentationOf documentation)) true typeName
-        [.mk (varianceOf functor (fields.map (·.type))) functor
+    return [.interface (some (documentationOf documentation)) true typeName
+        [.mk (varianceOf context.parametersOf functor (fields.map (·.type))) functor
           (some (.reference (.symbol (.effect "HKT" "TypeLambda")) [])) none]
         (some (.reference (.symbol (.effect "HKT" "TypeClass"))
           [.reference (.identifier functor) []]))
@@ -446,25 +455,26 @@ def lowerDeclaration (context : Context) (functorClass : Option Lean.Name)
                 (.keyword .boolean)))]
           .lines none (.expression (.parenthesized (.object (laws.map (lawOf context))))))]
   | .alias _ documentation typeParameters type =>
-    [.typeAlias (some (documentationOf documentation)) true (typeNameOf naming)
+    let typeParameters := orderedParametersOf typeParameters
+    return [.typeAlias (some (documentationOf documentation)) true (typeNameOf naming)
       (typeParametersOf context [type] typeParameters) (lowerType context type)]
   | .function _ documentation typeParameters bundledParameters monad signature _ =>
-    [functionStatementOf context (documentationOf documentation)
+    return [functionStatementOf context (documentationOf documentation)
       (typeNameOf (functionNamingOf monad naming)) (typeParameters ++ bundledParameters) monad
       signature]
   | .value _ documentation type value =>
-    [.constant (some (documentationOf documentation)) true (valueNameOf naming)
+    return [.constant (some (documentationOf documentation)) true (valueNameOf naming)
       (some (lowerType context type))
       (initializerOf value fun structureName ↦
         .identifier (constructorNameOf (context.namingOf structureName)))]
-  | .instance .. => []
+  | .instance .. => return []
   | .computationConstructor _ documentation typeParameters monad computation fields =>
     -- The constructor takes the failures and the requirements of Effect after the type parameters
     -- of the structure, and the structure takes the monad of Effect at them in place of its monad.
     let channels := ["E", "R"].map fun name ↦ TypeScript.TypeParameter.mk .inferred name none none
     let effect := TypeScript.TypeExpression.reference (nameOf context computation)
       [.reference (.identifier "E") [], .reference (.identifier "R") []]
-    [.constant (some (documentationOf documentation)) true
+    return [.constant (some (documentationOf documentation)) true
       (s!"{constructorNameOf naming}Effect") none
       (.arrow ((typeParameters.map (typeParameterOf context .inferred)) ++ channels)
         [.mk (.identifier "fields")

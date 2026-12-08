@@ -44,7 +44,7 @@ export type Type =
       readonly element: Type;
     }
   | {
-      readonly _tag: 'Named';
+      readonly _tag: 'Declared';
       /** The name of the declaration of the theory, such as `MealyMachine`. */
       readonly name: string;
       /** The types the declaration is applied to, in the order of its parameters. */
@@ -77,7 +77,7 @@ export const Type: Schema.Codec<Type> = Schema.Union([
   }),
   Schema.TaggedStruct('Stream', { element: Schema.suspend((): Schema.Codec<Type> => Type) }),
   Schema.TaggedStruct('Sequence', { element: Schema.suspend((): Schema.Codec<Type> => Type) }),
-  Schema.TaggedStruct('Named', {
+  Schema.TaggedStruct('Declared', {
     name: Schema.String,
     arguments: Schema.Array(Schema.suspend((): Schema.Codec<Type> => Type)),
   }),
@@ -218,7 +218,7 @@ export const find = (name: string): Option.Option<Primitive> =>
     (primitive) => primitive.name === name,
   );
 
-/** The primitives the palette offers, by whether the checker elaborates the texts of Lean: every primitive, the operations, the derived forms and the plumbing where it does, as the program `design` does in development, and otherwise only the primitives the checker of production takes, whose every parameter is a value, the operations, the derived forms, whose diagrams hold nothing else, and the plumbing. */
+/** The primitives the palette offers, by whether the checker elaborates the texts of Lean: every primitive, the operations, the derived forms and the plumbing where it does, as the program `elaborator` does in development, and otherwise only the primitives the checker of production takes, whose every parameter is a value, the operations, the derived forms, whose diagrams hold nothing else, and the plumbing. */
 export const offered = (expert: boolean): ReadonlyArray<Primitive> => [
   ...Theory.primitives.filter((primitive) => expert || primitive.leaf),
   ...Theory.operations.map((operation) => operation.primitive),
@@ -226,7 +226,7 @@ export const offered = (expert: boolean): ReadonlyArray<Primitive> => [
   ...Theory.plumbing,
 ];
 
-/** Tells whether boxes, by the names of their primitives, make a diagram of signals, by whether the checker elaborates the texts of Lean: always where it does not, as in production, where every design is a diagram of signals, even before a box of the plumbing is placed; and where it does, as the program `design` does in development, whether one of them is of the plumbing, an operation or a derived form, as only a diagram of signals has any. Its wires then carry signals, and a box of a machine takes and gives the signals of its machine, as `ofBox` gives it. */
+/** Tells whether boxes, by the names of their primitives, make a diagram of signals, by whether the checker elaborates the texts of Lean: always where it does not, as in production, where every design is a diagram of signals, even before a box of the plumbing is placed; and where it does, as the program `elaborator` does in development, whether one of them is of the plumbing, an operation or a derived form, as only a diagram of signals has any. Its wires then carry signals, and a box of a machine takes and gives the signals of its machine, as `ofBox` gives it. */
 export const isSignals = (
   expert: boolean,
   boxes: ReadonlyArray<{ readonly primitive: string }>,

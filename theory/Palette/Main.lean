@@ -44,20 +44,20 @@ and the image that the checker holds always go together.
 package take into their files. -/
 public def main (arguments : List String) : IO Unit := do
   let directoryOfTheory :: paletteFile :: imageFile :: moduleNames@(_ :: _) := arguments
-    | throw (IO.userError (← Translator.PaletteRefusal.arguments.render.toString))
+    | throw (IO.userError (← Palette.PaletteRefusal.arguments.render.toString))
   Lean.initSearchPath (← Lean.findSysroot)
   let theory := Lean.Name.mkStr `Falkara directoryOfTheory
   Translator.Lean.Source.enableInitializers
   let environment ← Lean.importModules
     -- The boxes of Falkara Workspace, which the operations of the palette name.
     (((← Translator.Lean.Source.modulesOf directoryOfTheory) ++
-        [`Translation.Rules, `Workspace]).map ({ module := · })).toArray {}
+        [`Translator.Rule.Rules, `Editor]).map ({ module := · })).toArray {}
     (loadExts := true)
   let modules ← moduleNames.mapM fun moduleName ↦ do
     let module := moduleName.toName
     return (module, ← IO.FS.readFile (Lean.modToFilePath "." module "lean"))
   -- The image is the export of Lean of its constants and of every constant that they name.
-  let (imageEnvironment, roots) ← Translator.runIn environment (Translator.imageOf theory modules)
+  let (imageEnvironment, roots) ← Translator.runIn environment (Palette.imageOf theory modules)
   IO.FS.withFile imageFile .write fun handle ↦
     IO.withStdout (.ofHandle handle) (LeanExport.dumpEnv imageEnvironment roots)
   let paletteFile := System.FilePath.mk paletteFile
@@ -67,5 +67,5 @@ public def main (arguments : List String) : IO Unit := do
       pure ((← directory.readDir).toList.map (paletteFile.withFileName ·.fileName))
     else pure []
   Translator.writeOwnFiles "the palette program" held
-    [(paletteFile, ← Translator.runIn environment (Translator.paletteOf theory theory modules
-      (Translator.Image.identityOf (← IO.FS.readBinFile imageFile))))]
+    [(paletteFile, ← Translator.runIn environment (Palette.paletteOf theory theory modules
+      (Checker.Image.identityOf (← IO.FS.readBinFile imageFile))))]

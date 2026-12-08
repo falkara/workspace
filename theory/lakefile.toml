@@ -1,15 +1,7 @@
 name = "falkara"
 license = "MIT AND CC-BY-SA-4.0"
 reservoir = false
-defaultTargets = [
-  "Core",
-  "Falkara",
-  "Workspace",
-  "Translation",
-  "TypeScript",
-  "Binding",
-  "Semantics",
-]
+defaultTargets = ["Falkara", "Editor", "Translator"]
 testDriver = "FalkaraTest"
 lintDriver = "batteries/runLinter"
 requiresModuleSystem = true
@@ -28,30 +20,24 @@ name = "mathlib"
 scope = "leanprover-community"
 rev = "v4.36.0"
 
-[[lean_lib]]
-name = "Core"
+[[require]]
+name = "importGraph"
+scope = "leanprover-community"
+rev = "v4.36.0"
 
 [[lean_lib]]
 name = "Falkara"
 
 [[lean_lib]]
-name = "Workspace"
-
-[[lean_lib]]
-name = "Translation"
-
-[[lean_lib]]
-name = "TypeScript"
-
-[[lean_lib]]
-name = "Binding"
-
-[[lean_lib]]
-name = "Semantics"
+name = "Editor"
 
 [[lean_lib]]
 name = "FalkaraTest"
 globs = ["FalkaraTest.+"]
+
+[[lean_lib]]
+name = "EditorTest"
+globs = ["EditorTest.+"]
 
 [[lean_lib]]
 name = "Checker"
@@ -63,17 +49,23 @@ name = "Translator"
 name = "Palette"
 
 [[lean_lib]]
-name = "Design"
-
-[[lean_lib]]
-name = "Export"
-
-[[lean_lib]]
-name = "Certificate"
+name = "Elaborator"
 
 [[lean_lib]]
 name = "TranslatorTest"
 globs = ["TranslatorTest.+"]
+
+[[lean_lib]]
+name = "CheckerTest"
+globs = ["CheckerTest.+"]
+
+[[lean_lib]]
+name = "PaletteTest"
+globs = ["PaletteTest.+"]
+
+[[lean_lib]]
+name = "ElaboratorTest"
+globs = ["ElaboratorTest.+"]
 
 [[lean_exe]]
 name = "translator"
@@ -86,10 +78,10 @@ root = "Palette.Main"
 supportInterpreter = true
 
 [[lean_exe]]
-name = "design"
-root = "Design.Main"
+name = "elaborator"
+root = "Elaborator.Main"
 supportInterpreter = true
 
 [[lean_exe]]
 name = "checker"
-root = "Export.Main"
+root = "Checker.Main"

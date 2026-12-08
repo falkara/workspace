@@ -493,13 +493,13 @@ export const invalidOf = (key: string, value: string): Option.Option<string> =>
         ? Option.some('Write a positive integer, such as 2.')
         : Option.none();
 
-/** Whether the checker beside the editor elaborates the texts of Lean, as the program `design` does in development, so that the palette offers every primitive and a parameter may be written in Lean. */
+/** Whether the checker beside the editor elaborates the texts of Lean, as the program `elaborator` does in development, so that the palette offers every primitive and a parameter may be written in Lean. */
 export const isExpert = (model: EditorModel): boolean => model.capabilities?.expert === true;
 
-/** Whether the editor offers Run: where the checker says it runs designs, the development server by the program of the design that the program `design` writes, and the checker of production by the run it gives of a diagram of signals, whose term the editor runs by Falkara Simulation and checks against the first values that the kernel of Lean computed. */
+/** Whether the editor offers Run: where the checker says it runs designs, the development server by the program of the design that the program `elaborator` writes, and the checker of production by the run it gives of a diagram of signals, whose term the editor runs by Falkara Simulation and checks against the first values that the kernel of Lean computed. */
 export const isRunOffered = (model: EditorModel): boolean => model.capabilities?.run === true;
 
-/** Whether the editor offers Export program: where the checker says it gives the program of a design and the test of the program, the development server by the program `design`, and the checker of production by the kernel of Lean, for a diagram of signals. */
+/** Whether the editor offers Export program: where the checker says it gives the program of a design and the test of the program, the development server by the program `elaborator`, and the checker of production by the kernel of Lean, for a diagram of signals. */
 export const isProgramOffered = (model: EditorModel): boolean =>
   model.capabilities?.program === true;
 

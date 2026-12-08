@@ -2,7 +2,7 @@ module
 
 meta import Lean.Meta.Basic
 meta import Translator.Target.Effect.Body
-meta import TypeScript.Print
+meta import Translator.TypeScript.Print
 
 /-!
 # Body
@@ -30,6 +30,7 @@ meta def bodyContext : Context := {
   theory := `Fixture
   mainModule := `Fixture.Chime
   channels := false
+  parametersOf := fun _ ↦ []
   namingOf := fun
     | `Chime.echo => { module := `Fixture.Chime, words := ["Echo"] }
     | declaration => { module := .anonymous, words := [declaration.toString] } }

@@ -8,7 +8,7 @@
 libraries/conformance/Translation.test.ts linguist-generated=true
 libraries/conformance/ASSUMPTIONS.md linguist-generated=true
 
-# The programs `palette` and `design` of the theory write the palette of the
+# The programs `palette` and `elaborator` of the theory write the palette of the
 # editor and the schemas of a design file and of its diagnostics.
 applications/editor/src/*.theory.ts linguist-generated=true
 
@@ -17,7 +17,7 @@ applications/editor/src/*.theory.ts linguist-generated=true
 libraries/simulation/src/** linguist-generated=true
 libraries/presentation/src/Colorimetry/** linguist-generated=true
 
-# The program `design` writes, beside every sample design and diagram of signals
+# The program `elaborator` writes, beside every sample design and diagram of signals
 # of the editor, the program of each that Lean accepts, its test, and the
 # diagnostics of each that it checks.
 applications/editor/designs/*.design.ts linguist-generated=true

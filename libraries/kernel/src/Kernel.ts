@@ -31,7 +31,7 @@ export class CheckerUnavailable extends Schema.TaggedError<
 ) {}
 
 /**
- * The kernel of Lean gives no program of a diagram of signals, as it refuses the diagram or the diagram has a part whose program only the program `design` gives, with the diagnostics that say why. A server answers it with 422.
+ * The kernel of Lean gives no program of a diagram of signals, as it refuses the diagram or the diagram has a part whose program only the program `elaborator` gives, with the diagnostics that say why. A server answers it with 422.
  */
 export class ProgramRefused extends Schema.TaggedError<
   ProgramRefused,
@@ -46,7 +46,7 @@ export class ProgramRefused extends Schema.TaggedError<
 ) {}
 
 /**
- * The program of Effect of a diagram of signals and its test, the texts that the program `design` writes to `<Name>.wiring.ts` and `<Name>.wiring.test.ts`, before they are formatted.
+ * The program of Effect of a diagram of signals and its test, the texts that the program `elaborator` writes to `<Name>.wiring.ts` and `<Name>.wiring.test.ts`, before they are formatted.
  */
 export interface Program {
   /** The program, which binds the term of every box to an exported constant. */

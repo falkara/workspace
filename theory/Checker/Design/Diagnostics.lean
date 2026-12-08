@@ -36,10 +36,10 @@ fields.
 
 public section
 
-namespace Translator
+namespace Checker
 
 /-- What the diagnostics of a design say of a box that the kernel of Lean checks and the program
-{lit}`design` translates into Effect. -/
+{lit}`elaborator` translates into Effect. -/
 structure Design.Term where
   /-- The term of the box in Lean. -/
   lean : String
@@ -75,14 +75,14 @@ def Design.Run.toJson (run : Design.Run) : Lean.Json :=
 structure Design.Diagnostics where
   /-- The name of the design. -/
   design : String
-  /-- The refusals of the design, in the order that the program {lit}`design` or the checker meets
-  them. -/
+  /-- The refusals of the design, in the order that the program {lit}`elaborator` or the checker
+  meets them. -/
   refusals : List DesignRefusal
   /-- The type in Lean of the term of every box that the kernel of Lean checks, by the id of the
   box. -/
   types : List (String × String)
   /-- What the diagnostics say of every box that the kernel of Lean checks and the program
-  {lit}`design` translates into Effect, by the id of the box. -/
+  {lit}`elaborator` translates into Effect, by the id of the box. -/
   terms : List (String × Design.Term)
   /-- The run of a diagram of signals that Lean accepts, none for a design and for a refused
   diagram. -/
@@ -122,4 +122,4 @@ def Design.Diagnostics.render (diagnostics : Design.Diagnostics) : String :=
           ("binding", Design.quotedOf term.binding)])))] ++
       (diagnostics.run.map fun run ↦ ("run", run.toJson.compress)).toList) ++ "\n"
 
-end Translator
+end Checker

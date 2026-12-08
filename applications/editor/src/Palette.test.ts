@@ -34,7 +34,7 @@ describe('primitives', () => {
             ? type.fields.flatMap((field) => variables(field.type))
             : type._tag === 'Stream' || type._tag === 'Sequence'
               ? variables(type.element)
-              : type._tag === 'Named'
+              : type._tag === 'Declared'
                 ? type.arguments.flatMap(variables)
                 : type._tag === 'Function'
                   ? [...type.parameters.flatMap(variables), ...variables(type.result)]

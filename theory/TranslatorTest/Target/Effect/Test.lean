@@ -2,7 +2,7 @@ module
 
 meta import Lean.Meta.Basic
 meta import Translator.Target.Effect.Test
-meta import TypeScript.Print
+meta import Translator.TypeScript.Print
 
 /-!
 # Test
@@ -94,7 +94,7 @@ expect(actual).toEqual(expected);
     left := .primitive .rationalLiteral [.natural 0]
     right := .primitive .rationalLiteral [.natural 0]
     comparison := .values }
-  match [system, value].mapM (lowerSpecification `Fixture fixtureNamingOf) with
+  match [system, value].mapM (lowerSpecification `Fixture fixtureNamingOf fun _ ↦ []) with
   | .ok tests =>
     IO.print (TypeScript.Module.print (testModuleOf "A file of tests." "Fixture/Organ"
       (fun path ↦ if path == "Bell" then 0 else 1) tests))

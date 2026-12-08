@@ -6,7 +6,7 @@ Authors: Filip Falcon
 module
 
 public import Lean.Meta.Basic
-public import Translation.Rule
+public import Translator.Rule.Basic
 public import Translator.Lean.Tree.Term
 
 import Lean.Meta.Match.MatcherApp.Basic
@@ -67,11 +67,11 @@ public section
 
 namespace Translator.Lean
 
-open Falkara
+open Translator.Binding.Effect
 
 /-- Gives the names that the fields of an object of a functor take, where the declaration of the
 functor names them, by the names of the fields in the structure. -/
-def recordFieldsOf? (rules : List Translation.Rule) (type : Lean.Expr) :
+def recordFieldsOf? (rules : List Translator.Rule) (type : Lean.Expr) :
     Lean.MetaM (Option (List (Lean.Name × String))) := do
   return (← recordOf? rules type).map fun record ↦
     record.fields.map fun (field, name, _) ↦ (field, name)
@@ -79,7 +79,7 @@ def recordFieldsOf? (rules : List Translation.Rule) (type : Lean.Expr) :
 /-- Gives the type of a term of a theorem as a target reads it, as {name}`normalizedOf` gives the
 type of a declaration, or refuses with the reason where a morphism applies to no argument it takes,
 a pair is taken apart that is no pair, or the fuel runs out. -/
-def shapeOf (rules : List Translation.Rule) : Nat → Lean.Expr → Lean.MetaM Lean.Expr
+def shapeOf (rules : List Translator.Rule) : Nat → Lean.Expr → Lean.MetaM Lean.Expr
   | 0, expression => Lean.throwError (Refusal.render (.fuel expression))
   | fuel + 1, expression => do
     if let .fvar binder := expression then
@@ -87,7 +87,7 @@ def shapeOf (rules : List Translation.Rule) : Nat → Lean.Expr → Lean.MetaM L
     if let .const name _ := expression.getAppFn then
       match expression.getAppArgs.toList with
       | [_, _, _, _, .app _ morphism, argument] =>
-        if Translation.isStructural rules .coercion name then
+        if Rule.isStructural rules .coercion name then
           let shape ← shapeOf rules fuel morphism
           let codomain := match shape, shape.getAppArgs with
             | .forallE _ _ result _, _ => some (result.instantiate1 argument)
@@ -100,8 +100,8 @@ def shapeOf (rules : List Translation.Rule) : Nat → Lean.Expr → Lean.MetaM L
             | Lean.throwError (Refusal.render (.noApplicableMorphism morphism shape))
           return codomain
       | [_, _, pair] =>
-        let first := Translation.isStructural rules .first name
-        if first || Translation.isStructural rules .second name then
+        let first := Rule.isStructural rules .first name
+        if first || Rule.isStructural rules .second name then
           let shape ← shapeOf rules fuel pair
           -- A component of a product that a functor gives is the field of its record.
           if let some (_, _, component) := (← recordOf? rules shape).bind
@@ -109,7 +109,7 @@ def shapeOf (rules : List Translation.Rule) : Nat → Lean.Expr → Lean.MetaM L
             return ← normalizedOf rules component
           match shape with
           | .app (.app (.const product _) firstType) secondType =>
-            unless Translation.formerOf? rules product == some .product do
+            unless Rule.formerOf? rules product == some .product do
               Lean.throwError (Refusal.render (.noPair pair shape))
             return if first then firstType else secondType
           | shape => Lean.throwError (Refusal.render (.noPair pair shape))
@@ -192,7 +192,7 @@ type, which keeps the functor that names the fields of a pair where the binder o
 names the product of its components alone, and the type that the function is expected at, the
 function type of its parameters into a codomain, where the codomain is given and the function
 takes a parameter for every value. -/
-private def mappedFunctionOf (rules : List Translation.Rule) (fuel : Nat)
+private def mappedFunctionOf (rules : List Translator.Rule) (fuel : Nat)
     (codomain : Option Lean.Expr) :
     List Lean.Expr → Lean.Expr → Lean.MetaM (Lean.Expr × Option Lean.Expr)
   | [], function => return (function, codomain)
@@ -209,7 +209,7 @@ private def mappedFunctionOf (rules : List Translation.Rule) (fuel : Nat)
 /-- Gives the tree of a term of a theorem or a definition at the type that its place expects of it,
 where the place expects one, or refuses with the reason where the type of a pair that it takes
 apart or of a stream that it maps has no reading, or the fuel runs out. -/
-def reifyTerm (rules : List Translation.Rule) :
+def reifyTerm (rules : List Translator.Rule) :
     Nat → Option Lean.Expr → Lean.Expr → Lean.MetaM TermTree
   | 0, _, expression => Lean.throwError (Refusal.render (.fuel expression))
   | fuel + 1, expected, expression => do
@@ -256,7 +256,7 @@ def reifyTerm (rules : List Translation.Rule) :
         let isPair ← Lean.Meta.lambdaTelescope definition fun _ body ↦ do
           match body.getAppFn, body.getAppArgs.back? with
           | .const (.str product "casesOn") _, some (.lam _ _ (.lam _ _ passed _) _) =>
-            return Translation.formerOf? rules product == some .product &&
+            return Rule.formerOf? rules product == some .product &&
               passed.getAppFn.isFVar && passed.getAppArgs == #[.bvar 1, .bvar 0]
           | _, _ => return false
         if !isPair then pure none else
@@ -270,11 +270,11 @@ def reifyTerm (rules : List Translation.Rule) :
       if let some tree := destructured then return tree
       let arguments := expression.getAppArgs.toList
       let information ← Lean.Meta.getFunInfoNArgs expression.getAppFn arguments.length
-      let domain : Translation.Domain := match arguments.head?.map Lean.Expr.getAppFn with
+      let domain : Rule.Domain := match arguments.head?.map Lean.Expr.getAppFn with
         | some (Lean.Expr.const domain _) => .constant domain
         | some (Lean.Expr.fvar _) => .parameter
         | _ => .every
-      let rule := Translation.ruleOf? rules name arguments.length domain
+      let rule := Rule.ruleOf? rules name arguments.length domain
       let domains ← domainsOf arguments (← Lean.Meta.inferType expression.getAppFn)
       -- The function that maps an option, a sum, a computation, two computations, or a stream in a
       -- monad, or that a computation binds, by the indices of the function and of the values, and

@@ -1,6 +1,6 @@
 module
 
-meta import TypeScript.Print
+meta import Translator.TypeScript.Print
 
 /-!
 # Print

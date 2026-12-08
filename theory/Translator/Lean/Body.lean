@@ -54,18 +54,18 @@ given every projection of the carrier of a parameter with the name of its type p
 parameter for a carrier of a parameter, the type of one value for the type of one value, such as
 the carrier of the machine of a function, and the product of the types of its components for a
 product, or none for any other type. -/
-def carrierTypeOf (rules : List Falkara.Translation.Rule)
+def carrierTypeOf (rules : List Translator.Rule)
     (carriers : List (Lean.Expr × String)) : Nat → Lean.Expr → Option Core.TypeTerm
   | 0, _ => none
   | fuel + 1, expression =>
     match carriers.lookup expression, expression.getAppFn, expression.getAppArgs with
     | some name, _, _ => some (.parameter name)
     | none, .const unit _, #[] =>
-      if Falkara.Translation.formerOf? rules unit == some .unit then some .unit else none
+      if Translator.Rule.formerOf? rules unit == some .unit then some .unit else none
     | none, .const product _, #[first, second] =>
-      if Falkara.Translation.formerOf? rules product == some .product then do
-        return .product none [.mk "fst" (← carrierTypeOf rules carriers fuel first),
-          .mk "snd" (← carrierTypeOf rules carriers fuel second)]
+      if Translator.Rule.formerOf? rules product == some .product then do
+        return .product (← carrierTypeOf rules carriers fuel first)
+          (← carrierTypeOf rules carriers fuel second)
       else none
     | none, _, _ => none
 
@@ -148,7 +148,7 @@ the functor has no equation, the equation is no equality of a morphism at a valu
 side has no term of the core. -/
 def instanceBodyOf (context : Elaborate.TermContext) (functor : Lean.Name) :
     Lean.MetaM (Except Refusal Core.Body) := do
-  let some equation := Falkara.Translation.instanceEquationOf? (← Lean.getEnv) functor
+  let some equation := Translator.Rule.instanceEquationOf? (← Lean.getEnv) functor
     | return .error (.noInstanceEquation functor)
   Lean.Meta.forallTelescope (← Lean.getConstInfo equation).type fun binders statement ↦ do
     let some (_, left, right) := statement.eq? | return .error (.noInstanceEquality equation)
@@ -180,7 +180,7 @@ def coreTypeOf (context : Elaborate.Context) (type : Lean.Expr) :
   unless ← Lean.Meta.isType type do return none
   tryCatch
     (do
-      let tree ← reify { rules := context.rules, target := none } (fuelOf type) type
+      let tree ← reify { rules := context.rules, lambdaParameter := none } (fuelOf type) type
       return (tree.toType context).toOption)
     fun _ ↦ return none
 

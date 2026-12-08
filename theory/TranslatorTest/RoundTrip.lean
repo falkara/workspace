@@ -1,33 +1,33 @@
 module
 
-meta import Binding.Effect.Export
-meta import Binding.Effect.Rules
+meta import Translator.Binding.Effect.Export
+meta import Translator.Binding.Effect.Rules
 meta import Lean.Elab.Deriving.ToExpr
 meta import Lean.Elab.Tactic
 meta import Lean.Elab.Term
 meta import Lean.Parser.Term
 public meta import Lean.ToExpr
-public meta import Semantics.Term
+public meta import Translator.Semantics.Term
 meta import Translator.Lean.Body
 meta import Translator.Translate
 meta import Translator.Target.Lean.Print
-import Binding.Effect.Cli.Filename
-import Binding.Effect.Presentation.Colorimetry.Chromaticity
-import Binding.Effect.Presentation.Colorimetry.Tristimulus
-import Binding.Effect.Simulation.Coalgebra
-import Binding.Effect.Simulation.Coalgebra.DeterministicAutomaton
-import Binding.Effect.Simulation.Coalgebra.MealyMachine
-import Binding.Effect.Simulation.Coalgebra.ResumptionCoalgebra
-import Binding.Effect.Simulation.Coalgebra.SequenceCoalgebra
-import Binding.Effect.Simulation.Coalgebra.StreamCoalgebra
-import Binding.Effect.Simulation.Functor
-import Binding.Effect.Simulation.Functor.BinaryCoproductFunctor
-import Binding.Effect.Simulation.Functor.BinaryProductFunctor
-import Binding.Effect.Simulation.Functor.EffectFunctor
-import Binding.Effect.Simulation.Functor.ExponentFunctor
-import Translation.Instances
-import Translation.Rules
-import all Binding.Effect.Model
+import Translator.Binding.Effect.Cli.Filename
+import Translator.Binding.Effect.Presentation.Colorimetry.Chromaticity
+import Translator.Binding.Effect.Presentation.Colorimetry.Tristimulus
+import Translator.Binding.Effect.Simulation.Coalgebra
+import Translator.Binding.Effect.Simulation.Coalgebra.DeterministicAutomaton
+import Translator.Binding.Effect.Simulation.Coalgebra.MealyMachine
+import Translator.Binding.Effect.Simulation.Coalgebra.ResumptionCoalgebra
+import Translator.Binding.Effect.Simulation.Coalgebra.SequenceCoalgebra
+import Translator.Binding.Effect.Simulation.Coalgebra.StreamCoalgebra
+import Translator.Binding.Effect.Simulation.Functor
+import Translator.Binding.Effect.Simulation.Functor.BinaryCoproductFunctor
+import Translator.Binding.Effect.Simulation.Functor.BinaryProductFunctor
+import Translator.Binding.Effect.Simulation.Functor.EffectFunctor
+import Translator.Binding.Effect.Simulation.Functor.ExponentFunctor
+import Translator.Rule.Instances
+import Translator.Rule.Rules
+import all Translator.Binding.Effect.Model
 import all Falkara.Cli.Filename
 import all Falkara.Presentation.Colorimetry.Chromaticity
 import all Falkara.Presentation.Colorimetry.Tristimulus
@@ -116,7 +116,7 @@ open Translator Translator.Lean
 meta section
 
 deriving instance Lean.ToExpr for Core.Primitive
-deriving instance Lean.ToExpr for Core.TypeTerm, Core.Constructor, Core.Argument, Core.NamedType
+deriving instance Lean.ToExpr for Core.TypeTerm, Core.TypeConstructor, Core.Argument, Core.NamedType
 deriving instance Lean.ToExpr for Core.Pattern
 deriving instance Lean.ToExpr for Core.Binder
 deriving instance Lean.ToExpr for Core.Term
@@ -126,7 +126,7 @@ deriving instance Lean.ToExpr for Core.SemanticType
 -- The instances take the names that Lean gives an instance of a type of another library.
 attribute [nolint defsWithUnderscore] instToExprPrimitive_translatorTest
   instToExprPrimitive_translatorTest.toExpr instToExprTypeTerm_translatorTest
-  instToExprConstructor_translatorTest instToExprArgument_translatorTest
+  instToExprTypeConstructor_translatorTest instToExprArgument_translatorTest
   instToExprNamedType_translatorTest instToExprPattern_translatorTest
   instToExprPattern_translatorTest.toExpr instToExprBinder_translatorTest
   instToExprBinder_translatorTest.toExpr instToExprTerm_translatorTest
@@ -353,7 +353,7 @@ def calleeEntryOf (bundles : List (Lean.Name × List (Core.TypeParameter Core.Ar
       let binderName ← binderNameOf binder
       let some type ← semanticOfExpression parameters (fuelOf argument) argument
         | Lean.throwError "a type argument of the callee has no semantic type"
-      return some ((Falkara.ExportTypeScript.nameOf? environment callee
+      return some ((Binding.Effect.ExportTypeScript.nameOf? environment callee
         (.mkSimple binderName)).getD binderName, type)
   let carrierNames := (← carriersOf explicit.toList).filterMap fun
     | (.proj _ field (.fvar parameter), carrier) =>
@@ -405,7 +405,7 @@ def callsOf (package caller : Lean.Name) (value : Lean.Expr) :
   let candidates := (value.foldConsts [] fun constant found ↦
     if package.isPrefixOf constant && constant != caller then constant :: found else found)
   candidates.eraseDups.filterMapM fun callee ↦ do
-    unless Falkara.ExportTypeScript.isExported (← Lean.getEnv) callee do return none
+    unless Binding.Effect.ExportTypeScript.isExported (← Lean.getEnv) callee do return none
     unless (← kindOf callee) matches .function do return none
     let information ← Lean.getConstInfo callee
     let leadingCount ← Lean.Meta.forallTelescope information.type fun binders _ ↦
@@ -529,8 +529,8 @@ def withStatement (bundles : List (Lean.Name × List (Core.TypeParameter Core.Ar
   let typeParameters ← bound.toList.filterMapM fun binder ↦ do
     unless (← Lean.Meta.inferType binder).isType do return none
     let binderName ← binderNameOf binder
-    return some ((Falkara.ExportTypeScript.nameOf? environment name (.mkSimple binderName)).getD
-      binderName, binder)
+    return some ((Binding.Effect.ExportTypeScript.nameOf? environment name
+      (.mkSimple binderName)).getD binderName, binder)
   -- The carrier of every bundled parameter by the name of the signature, with the parameter and
   -- the field whose value it is.
   let carriers := (← carriersOf explicit.toList).filterMap fun
@@ -615,7 +615,7 @@ type of Lean of every other variable of the equation. -/
 def instanceDenotationOf (package functor : Lean.Name) (body : Core.Body) :
     Lean.Elab.TermElabM (Except String String) := do
   let environment ← Lean.getEnv
-  let some equation := Falkara.Translation.instanceEquationOf? environment functor
+  let some equation := Translator.Rule.instanceEquationOf? environment functor
     | return .error "the functor has no equation"
   let some object := (← declarationsOf functor).findSome? fun
       | .lambda _ _ _ object | .curried _ _ _ _ object _ => some object
@@ -638,8 +638,8 @@ def instanceDenotationOf (package functor : Lean.Name) (body : Core.Body) :
   let some (codomain, _) := parameters.find? (·.2 == morphismArguments[3]!)
     | return .error "the morphism has no codomain among the variables"
   let (some objectAtDomain, some objectAtCodomain) :=
-      (object.semantic? { target := some (.parameter domain) },
-        object.semantic? { target := some (.parameter codomain) })
+      (object.semantic? { lambdaParameter := some (.parameter domain) },
+        object.semantic? { lambdaParameter := some (.parameter codomain) })
     | return .error "the object has no semantic type"
   let type := Core.SemanticType.function (.morphism (.parameter domain) (.parameter codomain))
     (.function objectAtDomain objectAtCodomain)
@@ -706,7 +706,8 @@ info: [("Falkara.Simulation.EffectFunctor", "rfl"),
   let rules ← rulesOf
   let environment ← Lean.getEnv
   let modules := environment.header.moduleNames.toList.filter fun module ↦
-    (`Falkara.Simulation).isPrefixOf module || (`Binding.Effect.Simulation).isPrefixOf module
+    (`Falkara.Simulation).isPrefixOf module ||
+      (`Translator.Binding.Effect.Simulation).isPrefixOf module
   let names := modules.flatMap fun module ↦ (Source.moduleOf environment module).declarations
   names.mapM fun name ↦ do
     -- The printed object closes against the object of the reading by `rfl`.
@@ -716,7 +717,7 @@ info: [("Falkara.Simulation.EffectFunctor", "rfl"),
         if isFunctorType rules (← Lean.Meta.inferType parameter) then
           return some (← binderNameOf parameter)
         return none
-      match LeanTarget.TypeTerm.toLean { rules, functors, target := "target" } object with
+      match LeanTarget.TypeTerm.toLean { rules, functors, lambdaParameter := "target" } object with
       | .error reason => return reason
       | .ok text =>
         let .ok parsed := Lean.Parser.runParserCategory (← Lean.getEnv) `term text
@@ -823,7 +824,7 @@ info: [("Falkara.Simulation.MealyMachine.behavior", "rfl by the denotation"),
     if (← kindOf name) matches .bundled then return some name
     return none
   let context : Elaborate.TermContext :=
-    { rules, streams := [], unavailable := Target.unavailableOf Effect.rule }
+    { rules, streams := [], unavailable := Binding.unavailableOf Binding.Effect.rule }
   -- The fields of the core take the names that the command `export_typescript` gives them: the
   -- structure of a coalgebra and the output and the next state of the product of a step, and the
   -- fields of the structures of data of Presentation, as Lean names them.
@@ -847,8 +848,8 @@ info: [("Falkara.Simulation.MealyMachine.behavior", "rfl by the denotation"),
             let carriers ← (← carriersOf parameters.toList).mapM fun (projection, name) ↦ do
               return (name, toString (← Lean.Meta.ppExpr projection))
             let printing : LeanTarget.TermContext :=
-              { rules, functors := [], target := "target", parameters := carriers, fields, monad,
-                bundles }
+              { rules, functors := [], lambdaParameter := "target", parameters := carriers, fields,
+                monad, bundles }
             let .ok text := LeanTarget.Term.toLean printing (fuelOf value) term
               | return "the core has no term of Lean"
             let names ← parameters.toList.mapM fun parameter ↦
@@ -918,16 +919,17 @@ info: [("Falkara.Simulation.EffectFunctor", "rfl by the denotation"),
   let rules ← rulesOf
   let environment ← Lean.getEnv
   let modules := environment.header.moduleNames.toList.filter fun module ↦
-    (`Falkara.Simulation).isPrefixOf module || (`Binding.Effect.Simulation).isPrefixOf module
+    (`Falkara.Simulation).isPrefixOf module ||
+      (`Translator.Binding.Effect.Simulation).isPrefixOf module
   let names := (modules.flatMap fun module ↦ (Source.moduleOf environment module).declarations)
-    |>.filter (Falkara.Translation.instanceEquationOf? environment · |>.isSome)
+    |>.filter (Translator.Rule.instanceEquationOf? environment · |>.isSome)
   let context : Elaborate.TermContext :=
-    { rules, streams := [], unavailable := Target.unavailableOf Effect.rule }
+    { rules, streams := [], unavailable := Binding.unavailableOf Binding.Effect.rule }
   let fields := [("structure", "str"), ("output", "1"), ("next", "2")]
   -- The printed action of an instance closes against the right side of its equation, at the
   -- morphism and the value of the equation.
   names.mapM fun name ↦ Lean.withCurrHeartbeats <| Lean.withoutModifyingEnv do
-    let some equation := Falkara.Translation.instanceEquationOf? environment name
+    let some equation := Translator.Rule.instanceEquationOf? environment name
       | return (name.toString, "the functor has no equation")
     let .ok body ← instanceBodyOf context name
       | return (name.toString, "the instance has no body of the core")
@@ -941,7 +943,7 @@ info: [("Falkara.Simulation.EffectFunctor", "rfl by the denotation"),
         let some (_, _, right) := statement.eq? | return "the equation is no equality"
         let original ← Lean.Meta.mkLambdaFVars (binders.extract (binders.size - 2)) right
         let printing : LeanTarget.TermContext :=
-          { rules, functors := [], target := "target", fields }
+          { rules, functors := [], lambdaParameter := "target", fields }
         let .ok text := LeanTarget.Term.toLean printing (fuelOf right) body.term
           | return "the core has no term of Lean"
         let .ok parsed := Lean.Parser.runParserCategory (← Lean.getEnv) `term

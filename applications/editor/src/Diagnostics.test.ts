@@ -52,7 +52,7 @@ describe('fromJson', () => {
     );
   });
 
-  it('reads a refusal of every kind the schema of the diagnostics names, as the program `design` wrote it from the theory', () => {
+  it('reads a refusal of every kind the schema of the diagnostics names, as the program `elaborator` wrote it from the theory', () => {
     expect(
       Diagnostics.refusalKinds.map((kind) =>
         Exit.map(

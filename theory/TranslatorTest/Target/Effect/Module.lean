@@ -1,7 +1,7 @@
 module
 
 meta import Translator.Target.Effect.Module
-meta import TypeScript.Print
+meta import Translator.TypeScript.Print
 
 /-!
 # Module
@@ -34,7 +34,7 @@ private meta def fixtureNamingOf (takesModuleName : Bool) : Lean.Name → Naming
 structure {lit}`Chime` takes the name of its module. -/
 private meta def fixtureContextOf (takesModuleName : Bool) : Context :=
   { theory := `Fixture, mainModule := `Fixture.Chime, namingOf := fixtureNamingOf takesModuleName
-    channels := false }
+    parametersOf := fun _ ↦ [], channels := false }
 
 /-- info: 0 -/
 #guard_msgs in
@@ -42,7 +42,7 @@ private meta def fixtureContextOf (takesModuleName : Bool) : Context :=
   let context := fixtureContextOf true
   let documentation := fun (text : String) ↦ ({ text, addresses := [] } : Core.Documentation)
   let chime : Lean.Name := `Chime
-  let module : Core.Module Core.TypeTerm Core.Argument Core.Schema := {
+  let module : Core.Module Core.TypeTerm Core.Argument := {
     module := `Fixture.Chime
     declarations :=
       [.instance chime (documentation "The instance of the functor of the chimes.")
@@ -60,7 +60,7 @@ private meta def fixtureContextOf (takesModuleName : Bool) : Context :=
 #eval
   let context := fixtureContextOf false
   let documentation := { text := "Gives the next state of a chime.", addresses := [] }
-  let module : Core.Module Core.TypeTerm Core.Argument Core.Schema := {
+  let module : Core.Module Core.TypeTerm Core.Argument := {
     module := `Fixture.Chime
     declarations :=
       [.function `Chime.next documentation [] [] none
@@ -87,8 +87,8 @@ count: Rational.Rational,
 #eval
   let context := fixtureContextOf false
   let chime : Core.TypeTerm :=
-    .named `Chime [] []
-  let module : Core.Module Core.TypeTerm Core.Argument Core.Schema := {
+    .declared `Chime []
+  let module : Core.Module Core.TypeTerm Core.Argument := {
     module := `Fixture.Chime
     declarations :=
       [.function `Chime.next

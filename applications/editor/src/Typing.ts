@@ -37,7 +37,7 @@ const children = (type: Palette.Type): ReadonlyArray<Palette.Type> =>
     Record: ({ fields }) => fields.map((field) => field.type),
     Stream: ({ element }) => [element],
     Sequence: ({ element }) => [element],
-    Named: ({ arguments: types }) => types,
+    Declared: ({ arguments: types }) => types,
     Function: ({ parameters, result }) => [...parameters, result],
   });
 
@@ -64,8 +64,8 @@ const isSameConstructor = (left: Palette.Type, right: Palette.Type): boolean =>
       fields.every((field, index) => right.fields[index]?.name === field.name),
     Stream: () => right._tag === 'Stream',
     Sequence: () => right._tag === 'Sequence',
-    Named: ({ name, arguments: types }) =>
-      right._tag === 'Named' && right.name === name && right.arguments.length === types.length,
+    Declared: ({ name, arguments: types }) =>
+      right._tag === 'Declared' && right.name === name && right.arguments.length === types.length,
     Function: ({ parameters }) =>
       right._tag === 'Function' && right.parameters.length === parameters.length,
   });
@@ -97,8 +97,8 @@ export const apply = (substitution: Substitution, type: Palette.Type): Palette.T
       _tag: 'Sequence',
       element: apply(substitution, element),
     }),
-    Named: ({ name, arguments: types }): Palette.Type => ({
-      _tag: 'Named',
+    Declared: ({ name, arguments: types }): Palette.Type => ({
+      _tag: 'Declared',
       name,
       arguments: types.map((argument) => apply(substitution, argument)),
     }),
@@ -285,7 +285,7 @@ export const format = (type: Palette.Type): string =>
       `{ ${fields.map((field) => `${field.name}: ${format(field.type)}`).join(', ')} }`,
     Stream: ({ element }) => `Stream ${formatOperand(element)}`,
     Sequence: ({ element }) => `Sequence ${formatOperand(element)}`,
-    Named: ({ name, arguments: types }) => [name, ...types.map(formatOperand)].join(' '),
+    Declared: ({ name, arguments: types }) => [name, ...types.map(formatOperand)].join(' '),
     Function: ({ parameters, result }) =>
       [...parameters.map(formatOperand), format(result)].join(' → '),
   });

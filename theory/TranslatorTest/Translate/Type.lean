@@ -4,8 +4,8 @@ meta import Translator.Translate
 meta import Lean.Elab.Term
 import Batteries.Tactic.Lint.Basic
 import Batteries.Tactic.Lint.Misc
-import Binding.Effect.ExportTypeScript
-import Translation.Rules
+import Translator.Binding.Effect.ExportTypeScript
+import Translator.Rule.Rules
 
 /-!
 # Type
@@ -137,12 +137,12 @@ def genericFunction {X Y : Type} (morphism : X → Y) (value : X) : Y :=
 #guard_msgs in
 #eval Translator.schemaOf .anonymous (Lean.mkConst ``UnmarkedStructure)
 
-/-- error: `Rat × Rat` has no schema in TypeScript. -/
+/-- error: `Rat × Rat` is no type of data. -/
 #guard_msgs in
 #eval show Lean.Elab.TermElabM String from do
   Translator.schemaOf .anonymous (← Lean.Elab.Term.elabType (← `(Rat × Rat)))
 
-/-- error: `Rat → Rat` has no schema in TypeScript, as a schema describes data and the type is a function. -/
+/-- error: `Rat → Rat` is no type of data, as the type is a function. -/
 #guard_msgs in
 #eval show Lean.MetaM String from do
   Translator.schemaOf .anonymous (← Lean.getConstInfo ``unnamedFunction).type
@@ -172,7 +172,7 @@ export_typescript Pair
 #eval show Lean.Elab.TermElabM String from do
   Translator.typeOf .anonymous (← Lean.Elab.Term.elabType (← `(Pair Rat (List Rat))))
 
-/-- error: `Pair` has no schema in TypeScript, as it is neither a structure whose every field takes a schema nor a refinement. -/
+/-- error: `Pair` is no type of data, as it is neither a structure whose every field is of a type of data nor a refinement. -/
 #guard_msgs in
 #eval Translator.schemaOf .anonymous (Lean.mkConst ``Pair)
 

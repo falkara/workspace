@@ -9,17 +9,17 @@ public import Checker.Design.Derived
 public import Lean.Meta.Basic
 public import Palette.Primitive
 
-import Binding.Effect.Rules
+import Translator.Binding.Effect.Rules
 import Checker.Image
-import Core.Json
-import Core.References
+import Translator.Core.Json
+import Translator.Core.References
 import Lean.AddDecl
 import Palette.Grammar
 import Palette.Module
 import Palette.Operations
 import Translator.Lean.Body
 import Translator.Translate
-import TypeScript.Print
+import Translator.TypeScript.Print
 
 /-!
 # Theory
@@ -48,9 +48,9 @@ calls the functions, and writes what they give.
 
 public section
 
-namespace Translator
+namespace Palette
 
-open Translator.Lean
+open Checker Translator Translator.Lean
 
 /-- Gives the primitives of the palette that a module of the theory of a package takes, given the
 namespaces of the theory and of the package and the text of the file of the module, whose lines give
@@ -63,8 +63,8 @@ def modulePrimitivesOf (theory packageNamespace module : Lean.Name) (text : Stri
   let definitions ← (Lean.Source.moduleOf (← Lean.getEnv) module).declarations.filterMapM
     fun name ↦ return (← Lean.findDeclarationRanges? name).map fun ranges ↦
       (name, Lean.Source.definitionOf ranges text)
-  match Palette.primitivesOf theory packageNamespace (← namingOf packageNamespace) definitions
-      core with
+  match Palette.primitivesOf theory packageNamespace (← namingOf packageNamespace)
+      (← effectParametersOf) definitions core with
   | .ok primitives => return primitives
   | .error refusal => Lean.throwError refusal.render
 
@@ -113,7 +113,7 @@ def paletteOf (theory packageNamespace : Lean.Name) (modules : List (Lean.Name �
   -- The operations take the rational numbers and the booleans that the rules of the translator
   -- give.
   let typeOf := fun (former : Translator.Core.Former) ↦
-    ((Falkara.Translation.constantsOf rules (.type former)).take 1).map (Lean.mkConst ·)
+    ((Translator.Rule.constantsOf rules (.type former)).take 1).map (Lean.mkConst ·)
   let operations ← ((typeOf .rational).zip (typeOf .boolean)).flatMapM fun (rational, boolean) ↦
     do (← Palette.operations).mapM fun operation ↦ do
       let (primitive, operate) ← operation.primitiveOf rules rational boolean
@@ -140,11 +140,11 @@ def imageOf (theory : Lean.Name) (modules : List (Lean.Name × String)) :
   let context ← contextOf
   let cores ← (← Palette.operations).mapM fun operation ↦ do
     let term ← operation.termOf grammar.rational grammar.boolean
-    -- The machine of the operation in the core, as the program `design` reads the box of an
+    -- The machine of the operation in the core, as the program `elaborator` reads the box of an
     -- operation.
     let some (machine, _) := grammar.machineOf term (← Lean.Meta.inferType term)
       | Lean.throwError m!"`{operation.name}` gives no machine."
-    let core ← match ← termOf context (Target.unavailableOf Effect.rule)
+    let core ← match ← termOf context (Binding.unavailableOf Binding.Effect.rule)
         (← Lean.Meta.inferType machine) machine with
       | (_, .ok core) => pure core
       | (_, .error refusal) => Lean.throwError refusal.render
@@ -168,13 +168,18 @@ def imageOf (theory : Lean.Name) (modules : List (Lean.Name × String)) :
   let named := combinators.map (fun (_, name) ↦ name) ++
     cores.flatMap fun (_, _, core) ↦ core.references
   let modules := named.eraseDups.map fun name ↦ (name, moduleOf name)
+  -- What the target Effect knows of the type parameters of the same declarations, which the
+  -- checker cannot read either.
+  let parametersOf ← effectParametersOf
+  let parameters := named.eraseDups.map fun name ↦ (name, parametersOf name)
   let definitions := grammar.entries.map (fun (field, value) ↦
       (Wiring.Grammar.imageName field, value)) ++ operations ++ references ++
     [(Image.modulesName, Lean.mkStrLit (Lean.toJson modules).compress),
+      (Image.parametersName, Lean.mkStrLit (Lean.toJson parameters).compress),
       (Image.packageName, Lean.mkStrLit theory.toString)]
   for (name, value) in definitions do
     Lean.addDecl (.defnDecl (Lean.mkDefinitionValEx name [] (← Lean.Meta.inferType value) value
       .abbrev .safe [name]))
   return (← Lean.getEnv, leaves.map (·.declaration) ++ definitions.map (·.1))
 
-end Translator
+end Palette

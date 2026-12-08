@@ -1,4 +1,4 @@
-// Written by the design program from the design `Twice`, so every change by hand is lost when the design program runs.
+// Written by the elaborator from the design `Twice`, so every change by hand is lost when the elaborator runs.
 import { describe, expect, it } from '@effect/vitest';
 import { Effect, Rational, Stream } from 'effect';
 

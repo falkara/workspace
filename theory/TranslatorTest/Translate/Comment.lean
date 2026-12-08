@@ -3,8 +3,8 @@ module
 public meta import Lean.Meta.Basic
 public meta import Translator.Lean.Source
 public meta import Translator.Target.Effect.Declaration
-public meta import TypeScript.Print
-import Binding.Effect.ExportTypeScript
+public meta import Translator.TypeScript.Print
+import Translator.Binding.Effect.ExportTypeScript
 import Falkara.Linter.Bibliography -- shake: keep
 
 /-!

@@ -39,7 +39,7 @@ theorem Tristimulus.ofColorStimulusFunction_one :
 
 [{cite "cie2020ilv"}[17-23-081]](https://cie.co.at/eilvterm/17-23-081) -/
 theorem Tristimulus.white_Y : Tristimulus.white.Y = 1 := by
-  decide +kernel
+  rw [Tristimulus.white_eq]
 
 /-- The tristimulus values of the white scaled so that $`Y = 100` round to $`X = 95.05` and
 $`Z = 108.88` at two decimal places, where Table 9.1 of CIE 015 gives $`X = 95.04` and
@@ -49,6 +49,7 @@ $`Z = 108.88`.
 theorem Tristimulus.white_rounded :
     (Tristimulus.white.X * 10000 + 1 / 2).floor = 9505 ∧
       (Tristimulus.white.Z * 10000 + 1 / 2).floor = 10888 := by
+  rw [Tristimulus.white_eq]
   decide +kernel
 
 end Falkara.Presentation

@@ -13,7 +13,7 @@ interface Package {
 const root = path.resolve(import.meta.dirname, '..');
 
 /**
- * Carries what `changeset version` writes into the package of every library made from a design back into its design, the version from `package.json` and the changes below the title of `CHANGELOG.md`, so that the design stays the source of every file of the package and the program `design` writes the files as Changesets left them.
+ * Carries what `changeset version` writes into the package of every library made from a design back into its design, the version from `package.json` and the changes below the title of `CHANGELOG.md`, so that the design stays the source of every file of the package and the program `elaborator` writes the files as Changesets left them.
  */
 for (const library of fs.readdirSync(path.join(root, 'libraries'))) {
   const directory = path.join(root, 'libraries', library);
@@ -27,7 +27,7 @@ for (const library of fs.readdirSync(path.join(root, 'libraries'))) {
       fs.readFileSync(path.join(directory, 'package.json'), 'utf8'),
     );
     const changelog = fs.readFileSync(path.join(directory, 'CHANGELOG.md'), 'utf8');
-    // The title that the program `design` writes above the changes, which Changesets keeps.
+    // The title that the program `elaborator` writes above the changes, which Changesets keeps.
     const title = `# ${design.package.name}\n\n`;
     if (!changelog.startsWith(title)) {
       console.error(`${path.join(directory, 'CHANGELOG.md')} opens with no title ${title.trim()}.`);

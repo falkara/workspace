@@ -51,7 +51,7 @@ def reifyVector (declaration : Lean.Name) :
     | .app (.app (.const former _) _) _ =>
       -- A stream in the model of Effect gives the results of its prefixes up to four elements,
       -- and a resumption its prefixes up to four steps.
-      match Falkara.Translation.formerOf? rules former with
+      match Translator.Rule.formerOf? rules former with
       | some .monadicStream =>
         pure (Evaluate.prefixResultsOf environment declaration unfoldingDepth
           information.type expression 4 |>.map Core.Expected.prefixes)
@@ -63,7 +63,7 @@ def reifyVector (declaration : Lean.Name) :
     | .app (.app (.app (.const former _) _) _) _ =>
       -- A computation of the model of Effect gives its result, and a resumption in the model the
       -- results of its prefixes up to four steps.
-      match Falkara.Translation.formerOf? rules former with
+      match Translator.Rule.formerOf? rules former with
       | some .reader =>
         pure (Evaluate.resultOf environment declaration unfoldingDepth
           information.type expression
@@ -75,8 +75,8 @@ def reifyVector (declaration : Lean.Name) :
       | _ => pure (Evaluate.valueOf environment declaration unfoldingDepth
         information.type expression |>.map Core.Expected.value)
     | .app (.const former _) _ =>
-      if Falkara.Translation.formerOf? rules former == some .stream ||
-          Falkara.Translation.formerOf? rules former == some .sequence then
+      if Translator.Rule.formerOf? rules former == some .stream ||
+          Translator.Rule.formerOf? rules former == some .sequence then
         pure (Evaluate.prefixOf environment declaration unfoldingDepth
           information.type expression 3 |>.map Core.Expected.prefix)
       else pure (Evaluate.valueOf environment declaration unfoldingDepth

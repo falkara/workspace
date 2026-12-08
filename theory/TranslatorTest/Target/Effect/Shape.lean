@@ -1,7 +1,7 @@
 module
 
 meta import Translator.Target.Effect.Shape
-meta import TypeScript.Print
+meta import Translator.TypeScript.Print
 
 /-!
 # Shape
@@ -47,20 +47,25 @@ private meta def fixtureNamingOf : Lean.Name → Naming
   let function : Core.TypeTerm :=
     .function [] [.mk "input" (.parameter "Input")] (.parameter "Output")
   let pair : Core.TypeTerm :=
-    .named `Pair [.type (.parameter "First")] [[true, false]]
+    .declared `Pair [.type (.parameter "First")]
+  let parametersOf : Lean.Name → List DeclaredParameter := fun
+    | `Pair => [{ default := none, polarities := [true, false] }]
+    | _ => []
   (["Input", "Output", "State"].map fun parameter ↦
-    printed (varianceOf parameter
+    printed (varianceOf parametersOf parameter
       [function, .function [] [.mk "state" (.parameter "State")] (.parameter "State")])) ++
-    [printed (varianceOf "First" [pair]), printed (varianceOf "Other" [function])]
+    [printed (varianceOf parametersOf "First" [pair]),
+      printed (varianceOf parametersOf "Other" [function])]
 
 /-- info: "Monad extends HKT.TypeLambda = Functor.Id" -/
 #guard_msgs in
 #eval
   (typeParameterOf
-    { theory := .anonymous, mainModule := `Kind, namingOf := fixtureNamingOf, channels := false }
+    { theory := .anonymous, mainModule := `Kind, namingOf := fixtureNamingOf
+      parametersOf := fun _ ↦ [], channels := false }
     .inferred
     { name := "Monad", kind := .functor
-      default := some (.constructor (.identity `Functor.id)) }).print
+      default := some (.typeConstructor (.identity `Functor.id)) }).print
 
 /--
 info: /** Gives the outputs of a system. */
@@ -81,11 +86,15 @@ export type IsPositive = (value: Rational.Rational) => boolean;
 #guard_msgs in
 #eval
   let context : Context :=
-    { theory := .anonymous, mainModule := `System, namingOf := fixtureNamingOf, channels := false }
+    { theory := .anonymous, mainModule := `System, namingOf := fixtureNamingOf
+      parametersOf := fun
+        | `Coordinate => [{ default := none, polarities := [true] }]
+        | _ => []
+      channels := false }
   let system : Core.TypeTerm :=
-    .named `System [] []
+    .declared `System []
   let coordinate : Core.TypeTerm :=
-    .named `Coordinate [.type (.parameter "X")] [[true]]
+    .declared `Coordinate [.type (.parameter "X")]
   IO.print (TypeScript.Statement.printBlock
     [functionStatementOf context { text := "Gives the outputs of a system.", addresses := [] }
         "Outputs" ["Input", "Output"] none
@@ -114,11 +123,16 @@ export interface Relabel {
 #guard_msgs in
 #eval
   let context : Context :=
-    { theory := .anonymous, mainModule := `System, namingOf := fixtureNamingOf, channels := false }
-  let machine := fun (monad : Core.Constructor) ↦ Core.TypeTerm.named `Machine
-    [.type (.parameter "Input"), .constructor monad] [[true], [true]]
-  let effect : Core.Constructor := .named `Effect
-    [.type (.parameter "E"), .type (.parameter "R")] [[true], [true]]
+    { theory := .anonymous, mainModule := `System, namingOf := fixtureNamingOf
+      parametersOf := fun
+        | `Machine | `Effect =>
+          [{ default := none, polarities := [true] }, { default := none, polarities := [true] }]
+        | _ => []
+      channels := false }
+  let machine := fun (monad : Core.TypeConstructor) ↦ Core.TypeTerm.declared `Machine
+    [.type (.parameter "Input"), .typeConstructor monad]
+  let effect : Core.TypeConstructor := .declared `Effect
+    [.type (.parameter "E"), .type (.parameter "R")]
   IO.print (TypeScript.Statement.printBlock
     [functionStatementOf context { text := "Joins two machines in a monad.", addresses := [] }
         "Join" ["E", "R", "Input"] (some (.computation "E" "R"))

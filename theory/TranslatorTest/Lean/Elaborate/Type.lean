@@ -1,6 +1,6 @@
 module
 
-public meta import Translation.Rule
+public meta import Translator.Rule.Basic
 meta import Lean.Meta.Basic
 meta import Translator.Lean.Elaborate.Type
 
@@ -31,7 +31,7 @@ open Translator Translator.Lean
 
 /-- The rules of the formers that the checks read, as the list of the rules of the translator gives
 them. -/
-meta def formers : List Falkara.Translation.Rule :=
+meta def formers : List Translator.Rule :=
   [(`Rat, 0, .rational), (`String, 0, .string), (`Bool, 0, .boolean), (`Option, 1, .option),
       (`Array, 1, .array), (`List, 1, .array), (`Sum, 2, .sum), (`ReaderT, 3, .reader),
       (`Except, 2, .except), (`Id, 1, .identity)].map
@@ -66,7 +66,7 @@ info: some (Translator.Core.TypeTerm.computation
 
 /--
 info: some (Translator.Core.TypeTerm.morphism
-  (Translator.Core.NamedType.mk "state" (Translator.Core.TypeTerm.parameter "State"))
+  (Translator.Core.TypeTerm.parameter "State")
   (Translator.Core.TypeTerm.parameter "Output"))
 -/
 #guard_msgs in
@@ -79,9 +79,7 @@ info: some (Translator.Core.TypeTerm.function
   ["X"]
   [Translator.Core.NamedType.mk
      "f"
-     (Translator.Core.TypeTerm.morphism
-       (Translator.Core.NamedType.mk "value" (Translator.Core.TypeTerm.rational))
-       (Translator.Core.TypeTerm.parameter "X")),
+     (Translator.Core.TypeTerm.morphism (Translator.Core.TypeTerm.rational) (Translator.Core.TypeTerm.parameter "X")),
    Translator.Core.NamedType.mk "a" (Translator.Core.TypeTerm.parameter "X")]
   (Translator.Core.TypeTerm.boolean))
 -/
@@ -99,47 +97,60 @@ info: some (Translator.Core.TypeTerm.function
     (.const `generic []))).toOption
 
 /--
-info: some (Translator.Core.TypeTerm.product
-  (some `binaryProductFunctor)
+info: some (Translator.Core.TypeTerm.function
+  ["X"]
+  []
+  (Translator.Core.TypeTerm.morphism (Translator.Core.TypeTerm.parameter "X") (Translator.Core.TypeTerm.boolean)))
+-/
+#guard_msgs in
+#eval (Tree.toType { rules := formers, identity := none }
+  (.generic `X
+    (.morphism (.parameter "X" (.const `X [])) (.constant `Bool [] (.const `Bool []))
+      (.const `Quiver.Hom []))
+    (.const `generic []))).toOption
+
+/--
+info: some (Translator.Core.TypeTerm.record
+  `binaryProductFunctor
   [Translator.Core.NamedType.mk "output" (Translator.Core.TypeTerm.parameter "Output"),
-   Translator.Core.NamedType.mk "next" (Translator.Core.TypeTerm.target)])
+   Translator.Core.NamedType.mk "next" (Translator.Core.TypeTerm.lambdaParameter)])
 -/
 #guard_msgs in
 #eval (Tree.toType { rules := formers, identity := none }
   (.record `binaryProductFunctor
-    [.mk "output" (.parameter "Output" (.const `Output [])), .mk "next" (.target (.const `T []))]
+    [.mk "output" (.parameter "Output" (.const `Output [])), .mk "next" (.lambdaParameter (.const `T []))]
     (.const `record []))).toOption
 
 /--
-info: some (Translator.Core.TypeTerm.named
+info: some (Translator.Core.TypeTerm.declared
   `StreamCoalgebra
   [Translator.Core.Argument.type (Translator.Core.TypeTerm.parameter "Output"),
-   Translator.Core.Argument.type (Translator.Core.TypeTerm.parameter "State")]
-  [[true], [true, false]])
+   Translator.Core.Argument.typeConstructor (Translator.Core.TypeConstructor.identity `Functor.id),
+   Translator.Core.Argument.type (Translator.Core.TypeTerm.parameter "State")])
 -/
 #guard_msgs in
 #eval (Tree.toType { rules := formers, identity := some `Functor.id }
   (.declared `StreamCoalgebra
     false
-    [.mk (.parameter "Output" (.const `Output [])) false .required [true],
-      .mk (.constant `Id [] (.const `Id [])) true (.defaulted true) [true],
-      .mk (.parameter "State" (.const `State [])) false .extra [true, false]]
+    [.mk (.parameter "Output" (.const `Output [])) false,
+      .mk (.constant `Id [] (.const `Id [])) true,
+      .mk (.parameter "State" (.const `State [])) false]
     (.const `StreamCoalgebra []))).toOption
 
 /--
-info: (some (Translator.Core.Constructor.option), some (Translator.Core.Constructor.identity `Functor.id))
+info: (some (Translator.Core.TypeConstructor.option), some (Translator.Core.TypeConstructor.identity `Functor.id))
 -/
 #guard_msgs in
 #eval
   let context : Elaborate.Context := { rules := formers, identity := some `Functor.id }
-  ((Tree.toConstructor context (.constant `Option [] (.const `Option []))).toOption,
-    (Tree.toConstructor context (.constant `Id [] (.const `Id []))).toOption)
+  ((Tree.toTypeConstructor context (.constant `Option [] (.const `Option []))).toOption,
+    (Tree.toTypeConstructor context (.constant `Id [] (.const `Id []))).toOption)
 
 /--
-info: some (Translator.Core.Schema.option (Translator.Core.Schema.array (Translator.Core.Schema.named `Point)))
+info: some (Translator.Core.TypeTerm.option (Translator.Core.TypeTerm.array (Translator.Core.TypeTerm.declared `Point [])))
 -/
 #guard_msgs in
-#eval (Tree.toSchema { rules := formers, identity := none }
+#eval (Tree.toDataType { rules := formers, identity := none }
   (.constant `Option
     [.constant `Array [.declared `Point true [] (.const `Point [])]
       (.const `Array [])]
@@ -161,11 +172,11 @@ error: `Nat` has no declaration in TypeScript, as the theory never gives it a co
     Lean.throwError refusal.render
 
 /--
-error: `Pair` has no schema in TypeScript, as it is neither a structure whose every field takes a schema nor a refinement.
+error: `Pair` is no type of data, as it is neither a structure whose every field is of a type of data nor a refinement.
 -/
 #guard_msgs in
 #eval show Lean.MetaM Unit from do
-  if let .error refusal := Tree.toSchema { rules := formers, identity := none }
+  if let .error refusal := Tree.toDataType { rules := formers, identity := none }
       (.declared `Pair false [] (.const `Pair []))
   then
     Lean.throwError refusal.render

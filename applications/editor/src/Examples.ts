@@ -28,7 +28,7 @@ export interface RunLine {
   readonly output: RunStream;
 }
 
-/** A design the editor offers to open as it is: the name of its file, its title, what it computes in one line of plain words for a person who has never seen the editor, what it computes and which boxes it shows at length, the mode it is built in, the text of its file, the design that text holds, its thumbnail, drawn from that design, the run of the design that the program `design` wrote beside it, and its run line, drawn from that run. */
+/** A design the editor offers to open as it is: the name of its file, its title, what it computes in one line of plain words for a person who has never seen the editor, what it computes and which boxes it shows at length, the mode it is built in, the text of its file, the design that text holds, its thumbnail, drawn from that design, the run of the design that the program `elaborator` wrote beside it, and its run line, drawn from that run. */
 export interface Example {
   readonly name: string;
   readonly title: string;

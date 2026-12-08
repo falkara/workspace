@@ -5,12 +5,12 @@ Authors: Filip Falcon
 -/
 module
 
-public import Core.Type
 public import Translator.Target.Effect.Naming
-public import TypeScript.Syntax
+public import Translator.Target.Effect.Parameter
+public import Translator.TypeScript.Syntax
 
 import Translator.Path
-import TypeScript.Name
+import Translator.TypeScript.Name
 
 /-!
 # Type
@@ -28,6 +28,9 @@ morphism of the category of types, which takes the parameters of the function ty
 after its own, and the type lambda of Effect that a type constructor takes: its name, the type
 lambda of the label of the identity functor, {lit}`Option.OptionTypeLambda` for the options, and
 the name of a declaration with its arguments.
+
+A declaration takes its arguments in the order of TypeScript, which {lit}`Parameter` gives from
+what the context knows of the type parameters of the declaration.
 
 ## Implementation Notes
 
@@ -48,8 +51,9 @@ namespace Translator.Effect
 
 /-- What a lowering of a type knows beyond the type: the theory of the package, after whose
 namespace the modules take their paths, the module of the theory being written, whose declarations
-take their names alone, the naming of every declaration of the theory, and whether a stream carries
-the channels {lit}`E` and {lit}`R`. -/
+take their names alone, the naming of every declaration of the theory, what the target knows of
+the type parameters of every declaration, and whether a stream carries the channels {lit}`E` and
+{lit}`R`. -/
 structure Context where
   /-- The namespace of the theory of the package. -/
   theory : Lean.Name
@@ -57,6 +61,9 @@ structure Context where
   mainModule : Lean.Name
   /-- The naming of a declaration of the theory, by the name of the declaration. -/
   namingOf : Lean.Name → Naming
+  /-- What the target knows of the type parameters of a declaration of the theory, in their order,
+  by the name of the declaration. -/
+  parametersOf : Lean.Name → List DeclaredParameter
   /-- Whether a stream carries the channels {lit}`E` and {lit}`R`. -/
   channels : Bool
 
@@ -73,6 +80,25 @@ def nameOf (context : Context) (declaration : Lean.Name) : TypeScript.TypeName :
       (TypeScript.pascalCaseOf naming.words))
   | _ => .identifier (TypeScript.pascalCaseOf naming.words)
 
+/-- Gives the name that the parameter of a morphism of the category of types takes where the
+morphism is written as a function, given the domain of the morphism: the name of the domain where
+it is a type parameter whose name is a word, such as {lit}`state` for {lit}`State`, and
+{lit}`value` otherwise. -/
+def morphismParameterNameOf : Core.TypeTerm → String
+  | .parameter name => if name.all Char.isAlphanum then name.decapitalize else "value"
+  | _ => "value"
+
+/-- Gives the parameters and the result of a type as Effect writes it, where a morphism of the
+category of types is a function: those of a function type without type parameters, the parameter of
+the domain of a morphism followed by the parameters of the function type without type parameters
+that it gives, and no parameters and the type itself otherwise. -/
+def parametersAndResultOf : Core.TypeTerm → List Core.NamedType × Core.TypeTerm
+  | .function [] parameters result => (parameters, result)
+  | .morphism domain (.function [] parameters result) =>
+    (.mk (morphismParameterNameOf domain) domain :: parameters, result)
+  | .morphism domain codomain => ([.mk (morphismParameterNameOf domain) domain], codomain)
+  | type => ([], type)
+
 mutual
 
 /-- Gives the type of TypeScript that a type of the core takes. -/
@@ -85,7 +111,7 @@ def lowerType (context : Context) : Core.TypeTerm → TypeScript.TypeExpression
   | .natural => .keyword .number
   | .integer => .keyword .bigint
   | .parameter name => .reference (.identifier name) []
-  | .target => .indexed .this (.literal (.string "Target"))
+  | .lambdaParameter => .indexed .this (.literal (.string "Target"))
   | .option element => .reference (.symbol (.effect "Option" "Option")) [lowerType context element]
   | .array element => .reference (.identifier "ReadonlyArray") [lowerType context element]
   | .stream element | .sequence element =>
@@ -93,8 +119,8 @@ def lowerType (context : Context) : Core.TypeTerm → TypeScript.TypeExpression
       (lowerType { context with channels := false } element ::
         if context.channels then [.reference (.identifier "E") [], .reference (.identifier "R") []]
         else [])
-  | .product none fields => .tuple ((fields.map (lowerNamedType context)).map (·.2))
-  | .product (some _) fields =>
+  | .product first second => .tuple [lowerType context first, lowerType context second]
+  | .record _ fields =>
     .object ((fields.map (lowerNamedType context)).map fun (name, type) ↦ .property none name type)
   | .sum left right =>
     .reference (.symbol (.effect "Result" "Result"))
@@ -114,20 +140,28 @@ def lowerType (context : Context) : Core.TypeTerm → TypeScript.TypeExpression
       [.reference (.symbol (.effect "Array" "NonEmptyReadonlyArray")) [lowerType context element],
         lowerType context failure, lowerType context result, .keyword .unknown,
         .keyword .unknown, .keyword .unknown, lowerType context requirements]
-  | .apply constructor argument =>
+  | .object constructor argument =>
     .reference (.symbol (.effect "HKT" "Kind"))
-      [lowerConstructor context constructor, .keyword .never, .keyword .never, .keyword .never,
+      [lowerTypeConstructor context constructor, .keyword .never, .keyword .never, .keyword .never,
         lowerType context argument]
-  | .named reference arguments _ =>
-    .reference (nameOf context reference) (arguments.map (lowerArgument context))
+  | .declared reference arguments =>
+    .reference (nameOf context reference) (orderedArgumentsOf (context.parametersOf reference)
+      (arguments.map fun argument ↦ (argument, lowerArgument context argument)))
   | .function typeParameters parameters result =>
-    .function (typeParameters.map fun name ↦ .mk .inferred name none none)
-      ((parameters.map (lowerNamedType context)).map fun (name, type) ↦
-        .mk (.identifier name) (some type))
-      (lowerType context result)
+    let generics := typeParameters.map fun name ↦
+      TypeScript.TypeParameter.mk .inferred name none none
+    -- A function of type parameters alone to a morphism takes the parameters of the morphism as
+    -- its own.
+    let written := (parameters.map (lowerNamedType context)).map fun (name, type) ↦
+      TypeScript.Parameter.mk (.identifier name) (some type)
+    match result, lowerType context result with
+    | .morphism .., .function [] morphismParameters morphismResult =>
+      if parameters.isEmpty then .function generics morphismParameters morphismResult
+      else .function generics written (.function [] morphismParameters morphismResult)
+    | _, lowered => .function generics written lowered
   | .morphism domain codomain =>
-    let (name, type) := lowerNamedType context domain
-    let parameter := TypeScript.Parameter.mk (.identifier name) (some type)
+    let parameter := TypeScript.Parameter.mk (.identifier (morphismParameterNameOf domain))
+      (some (lowerType context domain))
     -- A morphism to a function type takes the parameters of the function type after its own.
     match codomain, lowerType context codomain with
     | .function [] .., .function [] parameters result =>
@@ -135,17 +169,18 @@ def lowerType (context : Context) : Core.TypeTerm → TypeScript.TypeExpression
     | _, result => .function [] [parameter] result
 
 /-- Gives the type lambda of Effect that a type constructor of the core takes. -/
-def lowerConstructor (context : Context) : Core.Constructor → TypeScript.TypeExpression
+def lowerTypeConstructor (context : Context) : Core.TypeConstructor → TypeScript.TypeExpression
   | .parameter name => .reference (.identifier name) []
   | .identity label => .reference (nameOf context label) []
   | .option => .reference (.symbol (.effect "Option" "OptionTypeLambda")) []
-  | .named reference arguments _ =>
-    .reference (nameOf context reference) (arguments.map (lowerArgument context))
+  | .declared reference arguments =>
+    .reference (nameOf context reference) (orderedArgumentsOf (context.parametersOf reference)
+      (arguments.map fun argument ↦ (argument, lowerArgument context argument)))
 
 /-- Gives the type argument of TypeScript that an argument of the core takes. -/
 def lowerArgument (context : Context) : Core.Argument → TypeScript.TypeExpression
   | .type type => lowerType context type
-  | .constructor constructor => lowerConstructor context constructor
+  | .typeConstructor constructor => lowerTypeConstructor context constructor
 
 /-- Gives the name and the type of TypeScript that a field or a parameter of the core takes. -/
 def lowerNamedType (context : Context) : Core.NamedType → String × TypeScript.TypeExpression

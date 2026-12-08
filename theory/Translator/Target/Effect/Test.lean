@@ -5,11 +5,11 @@ Authors: Filip Falcon
 -/
 module
 
-public import Binding.Effect.Harness
-public import Core.Specification
+public import Translator.Binding.Effect.Harness
+public import Translator.Core.Specification
 public import Translator.Target.Effect.Term
 
-import TypeScript.Imports
+import Translator.TypeScript.Imports
 
 /-!
 # Test
@@ -36,7 +36,7 @@ computation, reads its value from the data: a function as
 computation as {lit}`Effect.fromResult(result)`.
 
 A test trusts, beyond the rules, the functions of Effect that draw, read, run and compare its
-values, the harness of {module}`Binding.Effect.Harness`, which no rule states, as they read no
+values, the harness of {module}`Translator.Binding.Effect.Harness`, which no rule states, as they read no
 constant of Lean, and the module names every function of Effect by its member of the harness.
 
 A file of tests imports every module of the package that its tests name in the order of the modules
@@ -57,6 +57,8 @@ gives, as a test provides no requirements.
 public section
 
 namespace Translator.Effect
+
+open Translator.Binding.Effect
 
 mutual
 
@@ -128,10 +130,12 @@ def fieldReadersOf : List (String × Core.Draw) → TypeScript.Expression → Li
 end
 
 /-- Gives the test of {lit}`@effect/vitest` that a specification takes, with its documentation
-comment, given the functions that the modules of the package declare, by their modules and their
-names, among which a test at the monad of Effect finds a function at that monad, or refuses where
-the rule of a primitive names an argument that an application does not give. -/
+comment, given the naming and the type parameters of every declaration and the functions that the
+modules of the package declare, by their modules and their names, among which a test at the monad
+of Effect finds a function at that monad, or refuses where the rule of a primitive names an
+argument that an application does not give. -/
 def lowerSpecification (theory : Lean.Name) (namingOf : Lean.Name → Naming)
+    (parametersOf : Lean.Name → List DeclaredParameter)
     (specification : Core.Specification) (functions : List (Lean.Name × String) := []) :
     Except Refusal TypeScript.Statement := do
   let readers := specification.variables.filterMap fun
@@ -140,7 +144,7 @@ def lowerSpecification (theory : Lean.Name) (namingOf : Lean.Name → Naming)
       some (name, .call (.symbol (Harness.symbol .streamFromIterable)) [.identifier name])
     | .system .. => none
   let context : TermContext := {
-    theory, namingOf, readers, functions
+    theory, namingOf, parametersOf, readers, functions
     monad := if specification.computation then some (.computation "E" "R") else none }
   let arbitraries := specification.variables.map fun
     | .value name draw => (name, schemaOf theory namingOf draw)

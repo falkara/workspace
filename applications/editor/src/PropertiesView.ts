@@ -290,7 +290,7 @@ const runPanel = EditorDef.fragment((h, name: string, outputs: ReadonlyArray<str
   codeBlock(h, 'outputs', `Outputs of ${name} in Effect`, outputs.join(', ')),
 ]);
 
-/** The texts of the primitive of a box in Lean and in Effect: the definition and the signature the primitive is declared by, always, and the term the kernel of Lean checked for the box and the expression the program `design` writes for it, after a check of the design as it stands, else one note of why there are none. The editor writes no term itself, as the checker and the program of the design are the ones that give them. */
+/** The texts of the primitive of a box in Lean and in Effect: the definition and the signature the primitive is declared by, always, and the term the kernel of Lean checked for the box and the expression the program `elaborator` writes for it, after a check of the design as it stands, else one note of why there are none. The editor writes no term itself, as the checker and the program of the design are the ones that give them. */
 const sourcePanel = EditorDef.fragment(
   (
     h,

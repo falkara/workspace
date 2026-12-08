@@ -1,4 +1,4 @@
-// Written by the design program from `Translator.Schema.diagnostics`, so every change by hand is lost when the design program runs.
+// Written by the elaborator from `Elaborator.Schema.diagnostics`, so every change by hand is lost when the elaborator runs.
 import { Schema } from 'effect';
 
 import * as Value from '#src/Value';
@@ -43,7 +43,7 @@ export const Refusal = Schema.Struct({
 /** A refusal of a design: the way that Lean refuses it, the box, the port, and the parameter that it names where it names them, and its message. */
 export type Refusal = typeof Refusal.Type;
 
-/** What the diagnostics say of a box that the kernel of Lean checks and the program `design` translates. */
+/** What the diagnostics say of a box that the kernel of Lean checks and the program `elaborator` translates. */
 export const Term = Schema.Struct({
   /** The term of the box in Lean, which the kernel checks. */
   lean: Schema.String,
@@ -53,7 +53,7 @@ export const Term = Schema.Struct({
   binding: Schema.String,
 });
 
-/** What the diagnostics say of a box that the kernel of Lean checks and the program `design` translates. */
+/** What the diagnostics say of a box that the kernel of Lean checks and the program `elaborator` translates. */
 export type Term = typeof Term.Type;
 
 /** A function of the plumbing of a diagram of signals, which gives a value from its argument by its components: the argument itself, the first or the second component of what a selection gives, the pair of what two selections give, or the value of a constant box, whatever the argument. */
@@ -220,7 +220,7 @@ export const Run = Schema.Struct({
 /** The run of a diagram of signals that Lean accepts: the term that the checker compiles it into, the state that the term starts from, the input boxes in the order of the product of the inputs, and the first values of its outputs, which the kernel of Lean computes, against which a run of the term is checked. */
 export type Run = typeof Run.Type;
 
-/** The diagnostics of a design, which the program `design` writes and the checker answers alike: whether Lean accepts the design, every refusal, the type and the term of every box that Lean checks, by the id of the box, and the run of a diagram of signals that Lean accepts. */
+/** The diagnostics of a design, which the program `elaborator` writes and the checker answers alike: whether Lean accepts the design, every refusal, the type and the term of every box that Lean checks, by the id of the box, and the run of a diagram of signals that Lean accepts. */
 export const Diagnostics = Schema.Struct({
   /** The name of the design, which the name of its file gives. */
   design: Schema.String,
@@ -230,11 +230,11 @@ export const Diagnostics = Schema.Struct({
   refusals: Schema.Array(Refusal),
   /** The type in Lean of the term of every box that the kernel of Lean checks, by the id of the box. */
   types: Schema.Record(Schema.String, Schema.String),
-  /** What the diagnostics say of every box that the kernel of Lean checks and the program `design` translates, by the id of the box. */
+  /** What the diagnostics say of every box that the kernel of Lean checks and the program `elaborator` translates, by the id of the box. */
   terms: Schema.Record(Schema.String, Term),
   /** The run of a diagram of signals that Lean accepts, none for a design and for a refused diagram. */
   run: Schema.optionalKey(Run),
 });
 
-/** The diagnostics of a design, which the program `design` writes and the checker answers alike: whether Lean accepts the design, every refusal, the type and the term of every box that Lean checks, by the id of the box, and the run of a diagram of signals that Lean accepts. */
+/** The diagnostics of a design, which the program `elaborator` writes and the checker answers alike: whether Lean accepts the design, every refusal, the type and the term of every box that Lean checks, by the id of the box, and the run of a diagram of signals that Lean accepts. */
 export type Diagnostics = typeof Diagnostics.Type;

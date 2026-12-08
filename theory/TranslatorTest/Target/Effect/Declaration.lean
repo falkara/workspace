@@ -1,7 +1,8 @@
 module
 
+meta import Lean.Meta.Basic
 meta import Translator.Target.Effect.Declaration
-meta import TypeScript.Print
+meta import Translator.TypeScript.Print
 
 /-!
 # Declaration
@@ -9,8 +10,9 @@ meta import TypeScript.Print
 The module defines the checks of the declarations of Effect that the declarations of the core
 take: a structure of data as a branded schema, its type, and its constructor, a refinement as the
 schema of its base with the filter of its condition, a function of its module, a type alias with the
-variance of its type parameter, a value of a structure of its module, and a functor as a type lambda
-whose instance takes no declaration of its own.
+variance of its type parameter, a value of a structure of its module, a functor as a type lambda
+whose instance takes no declaration of its own, and the refusal of a structure of data that holds a
+type without a schema.
 
 ## Implementation Notes
 
@@ -68,11 +70,11 @@ readonly type: Option.Option<this['Target']>;
 #eval
   let context : Context :=
     { theory := `Fixture, mainModule := `Fixture.Coordinate, namingOf := fixtureNamingOf
-      channels := false }
+      parametersOf := fun _ ↦ [], channels := false }
   let coordinate : Lean.Name := `Coordinate
   let documentation := fun (text : String) ↦ ({ text, addresses := [] } : Core.Documentation)
   IO.print (TypeScript.Statement.printBlock
-    ([Core.Declaration.data coordinate (documentation "A coordinate.")
+    (([Core.Declaration.data coordinate (documentation "A coordinate.")
         (documentation "A schema of a coordinate.") (documentation "Brands a coordinate.")
         [{ name := "value", documentation := documentation "The value of the coordinate."
            type := .rational }],
@@ -80,9 +82,24 @@ readonly type: Option.Option<this['Target']>;
         (documentation "A schema of a filename.") .string `isFilename,
       .alias `Shelf (documentation "A shelf of items.")
         [{ name := "Item", kind := .type, default := none }] (.option (.parameter "Item")),
-      .value `origin (documentation "The coordinate at the origin.") (.named coordinate [] [])
+      .value `origin (documentation "The coordinate at the origin.") (.declared coordinate [])
         (.structure coordinate [("value", .rational 1 2)]),
-      .lambda `shelfFunctor (documentation "The functor of the shelves.") [] (.option .target),
+      .lambda `shelfFunctor (documentation "The functor of the shelves.") [] (.option .lambdaParameter),
       .instance `shelfFunctor
-        (documentation "The instance of the functor of the shelves.") [] none].flatMap
-      (lowerDeclaration context none)))
+        (documentation "The instance of the functor of the shelves.") [] none].flatMapM
+      (lowerDeclaration context none)).toOption.getD []))
+
+/--
+error: `Signal` has no schema in TypeScript, as it holds a type that is no type of data.
+-/
+#guard_msgs in
+#eval show Lean.MetaM Unit from do
+  let context : Context :=
+    { theory := `Fixture, mainModule := `Fixture.Coordinate, namingOf := fixtureNamingOf
+      parametersOf := fun _ ↦ [], channels := false }
+  let documentation : Core.Documentation := { text := "A signal.", addresses := [] }
+  if let .error refusal := lowerDeclaration context none
+      (.data `Signal documentation documentation documentation
+        [{ name := "values", documentation, type := .stream .rational }])
+  then
+    Lean.throwError refusal.render

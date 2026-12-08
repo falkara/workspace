@@ -38,6 +38,10 @@ interpolates enters the theory.
 The function of the wavelength takes the row whose index is the wavelength less 300 nm, as the rows
 run from 300 nm in steps of 1 nm, which a check of the illuminant proves, so the kernel of Lean
 reaches the row without comparing the wavelength with every row before it.
+
+A theorem states the distribution at every wavelength as the rows from 360 nm in order, and is
+proved by the theorems on the index of a list rather than by the kernel of Lean, as the kernel
+walks the rows anew for every wavelength, which takes gigabytes of memory over the wavelengths.
 -/
 
 @[expose] public section
@@ -611,5 +615,20 @@ $`S(\lambda)`.
 def relativeSpectralPowerAt (wavelength : Wavelength) : ℚ :=
   (illuminant[wavelength.val - 300]'(by
     have := wavelength.property; rw [length_illuminant]; omega)).relativeSpectralPower
+
+/-- The relative spectral distribution of the illuminant at every wavelength at which the theory
+computes is that of its rows from 360 nm, in order.
+
+{cite "cie2019d65"}[S\_D65(lambda)] -/
+theorem map_relativeSpectralPowerAt_wavelengths :
+    wavelengths.map relativeSpectralPowerAt =
+      (illuminant.drop 60).map (·.relativeSpectralPower) := by
+  apply List.ext_getElem
+  · simp only [wavelengths, List.length_map, List.length_finRange, List.length_drop,
+      length_illuminant]
+  · intro index _ _
+    have place : 360 + index - 300 = 60 + index := by omega
+    simp only [wavelengths, relativeSpectralPowerAt, List.getElem_map, List.getElem_finRange,
+      List.getElem_drop, Fin.cast_mk, place]
 
 end Falkara.Presentation

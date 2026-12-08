@@ -156,7 +156,7 @@ describe('handler', () => {
 
       expect(Exit.isFailure(exit)).toBe(true);
       expect(yield* fileSystem.readDirectory(directory)).toStrictEqual(['Twice.design.json']);
-      expect((yield* TestConsole.errorLines).join('\n')).toContain('lake exe design');
+      expect((yield* TestConsole.errorLines).join('\n')).toContain('lake exe elaborator');
     }).pipe(Effect.scoped, Effect.provide([kernel(), NodeServices.layer])),
   );
 

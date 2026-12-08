@@ -5,7 +5,7 @@ Authors: Filip Falcon
 -/
 module
 
-public import Binding.Effect.Export
+public import Translator.Binding.Effect.Export
 public import Lean.Message
 
 meta import Mathlib.Init -- shake: keep
@@ -34,7 +34,7 @@ public section
 
 namespace Translator
 
-open Falkara
+open Translator.Binding.Effect
 
 /-- A reason why the translator writes no TypeScript for the theory or a check fails. -/
 inductive Refusal where
@@ -103,12 +103,15 @@ inductive Refusal where
   | noFunctorType (type : Lean.Expr)
   /-- The definition of a curried functor names no object. -/
   | noObject (functor : Lean.Expr)
-  /-- A function type has no schema, as a schema describes data. -/
-  | functionSchema (type : Lean.Expr)
-  /-- A declaration is neither a structure whose every field takes a schema nor a refinement. -/
-  | noDataSchema (name : Lean.Name)
-  /-- A type has no schema. -/
-  | noSchema (type : Lean.Expr)
+  /-- A function type is no type of data. -/
+  | functionNotData (type : Lean.Expr)
+  /-- A declaration is neither a structure whose every field is of a type of data nor a
+  refinement. -/
+  | declarationNotData (name : Lean.Name)
+  /-- A type is no type of data. -/
+  | notData (type : Lean.Expr)
+  /-- A structure of data or a refinement holds a type that takes no schema. -/
+  | noSchema (name : Lean.Name)
   /-- An expression reduces to no natural number. -/
   | noNatural (expression reduced : Lean.Expr)
   /-- An expression reduces to no integer. -/
@@ -317,11 +320,12 @@ def Refusal.render : Refusal → Lean.MessageData
   | .noFunctorType type => m!"`{type}` is no type of a functor."
   | .noObject functor => m!"`{functor}` has no type in TypeScript, as its definition names no \
       object."
-  | .functionSchema type => m!"`{type}` has no schema in TypeScript, as a schema describes data \
-      and the type is a function."
-  | .noDataSchema name => m!"`{name}` has no schema in TypeScript, as it is neither a structure \
-      whose every field takes a schema nor a refinement."
-  | .noSchema type => m!"`{type}` has no schema in TypeScript."
+  | .functionNotData type => m!"`{type}` is no type of data, as the type is a function."
+  | .declarationNotData name => m!"`{name}` is no type of data, as it is neither a structure \
+      whose every field is of a type of data nor a refinement."
+  | .notData type => m!"`{type}` is no type of data."
+  | .noSchema name => m!"`{name}` has no schema in TypeScript, as it holds a type that is no type \
+      of data."
   | .noNatural expression reduced => m!"`{expression}` reduces to `{reduced}`, which is no \
       natural number."
   | .noInteger expression reduced => m!"`{expression}` reduces to `{reduced}`, which is no \
@@ -342,7 +346,7 @@ def Refusal.render : Refusal → Lean.MessageData
   | .irreducible expression => m!"`{expression}` has no value in TypeScript, as the kernel of Lean \
       fails to reduce it."
   | .missingRule part => m!"The rules of the translator give no constant the structural part \
-      `{part}`, so the module `Translation.Rules` is missing from the environment."
+      `{part}`, so the module `Translator.Rule.Rules` is missing from the environment."
   | .templateArity primitive => m!"The rule of the target for `{primitive}` names an argument \
       that the application of the primitive does not give."
   | .unverifiedRule primitive statement => m!"The rule of the target for `{primitive}` assumes \
@@ -440,7 +444,7 @@ def Refusal.render : Refusal → Lean.MessageData
       every rule is to meet, or `conformance` and the directory of the conformance suite to write \
       the tests of the vectors and the register of the assumptions into."
   | .handwrittenFile path => m!"`{path}` is written by hand, as its first line is no header of the \
-      translator, of the palette program, or of the design program, so the program leaves it as \
+      translator, of the palette program, or of the elaborator, so the program leaves it as \
       it is and writes nothing."
   | .staleFile path program => m!"`{path}` is written by {program}, as its first line is its \
       header, and the run writes it no longer, so {program} writes nothing until the file is \

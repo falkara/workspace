@@ -34,8 +34,8 @@ A box keeps no position, as Lean reads none, while the reading still requires on
 that it reads the designs that the schema {lit}`Design` of the editor reads and no other.
 
 The invariants of a design are data, stated once here: the reading holds the JSON of a file to
-them by {lit}`Design.Invariant.holds`, and the program {lit}`design` writes from them the checks of
-the schema {lit}`Design` of the editor, each with the message of its refusal, so the editor and
+them by {lit}`Design.Invariant.holds`, and the program {lit}`elaborator` writes from them the checks
+of the schema {lit}`Design` of the editor, each with the message of its refusal, so the editor and
 Lean refuse the same files for the same reasons.
 
 The order places the boxes round after round, every box whose wires leave placed boxes alone, in the
@@ -45,7 +45,7 @@ signals places as the sources of its signals, so the order is one function of th
 
 public section
 
-namespace Translator
+namespace Checker
 
 /-- A port of a box: the box by its id, and the port by the name that the primitive of the box
 gives it. -/
@@ -413,4 +413,4 @@ where
       if ready.isEmpty then (placed, remaining)
       else loop fuel (placed ++ ready) (remaining.filter (!ready.contains ·))
 
-end Translator
+end Checker

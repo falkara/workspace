@@ -157,7 +157,7 @@ describe('OpenDesign', () => {
     { name: 'Accumulator.wiring.json', json: accumulatorFile },
     { name: 'Twice.wiring.json', json: twiceFile },
   ])(
-    'opens the diagram of signals $name of the program `design`, with the values of its parameters',
+    'opens the diagram of signals $name of the program `elaborator`, with the values of its parameters',
     ({ name, json }) =>
       Effect.gen(function* () {
         const design = Schema.decodeUnknownExit(Design.Design)(json);

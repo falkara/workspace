@@ -9,7 +9,7 @@ import * as Template from '#src/Template';
 const extension = '.wiring.json';
 
 /**
- * The file is no diagram of signals, as its name does not end in `.wiring.json`. A design whose boxes hold texts of Lean, `<Name>.design.json`, takes the program `design` of the theory, which elaborates the texts with Lean.
+ * The file is no diagram of signals, as its name does not end in `.wiring.json`. A design whose boxes hold texts of Lean, `<Name>.design.json`, takes the program `elaborator` of the theory, which elaborates the texts with Lean.
  */
 export class NotADiagram extends Schema.TaggedError<
   NotADiagram,
@@ -22,7 +22,7 @@ export class NotADiagram extends Schema.TaggedError<
   override readonly [Runtime.errorReported] = false;
 
   override get message() {
-    return `${this.file} is no diagram of signals: its name does not end in ${extension}. A design whose boxes hold texts of Lean is exported by \`lake exe design\` in the theory.`;
+    return `${this.file} is no diagram of signals: its name does not end in ${extension}. A design whose boxes hold texts of Lean is exported by \`lake exe elaborator\` in the theory.`;
   }
 }
 
@@ -116,7 +116,7 @@ const entrypointOf = (name: string): string =>
   `// Written by \`falkara workspace export\` from the design \`${name}\`, so every change by hand is lost when the design is exported again.\nexport * from './${name}.wiring';\n`;
 
 /**
- * Has the kernel of Lean check a diagram of signals and give its program of Effect and the test of the program, and writes them, over whatever the paths hold, as `<Name>.wiring.ts` and `<Name>.wiring.test.ts`, the files that the program `design` of the theory writes. Where the diagram names no package, they lie beside it, or in the directory given. Where it names one, `package` of the design file, they are the source of that package, in a directory named after it beside the diagram, or in the directory given: its `src/` holds the program, its test and the root of the package, `Entrypoint.ts`, which exports the program, written anew on every export; and the files a fresh workspace of its kind starts with, its `package.json` depending on Falkara Simulation, written only where the directory holds none, so that what the person changed in them stays. Says which files it wrote, or why the diagram gives no program.
+ * Has the kernel of Lean check a diagram of signals and give its program of Effect and the test of the program, and writes them, over whatever the paths hold, as `<Name>.wiring.ts` and `<Name>.wiring.test.ts`, the files that the program `elaborator` of the theory writes. Where the diagram names no package, they lie beside it, or in the directory given. Where it names one, `package` of the design file, they are the source of that package, in a directory named after it beside the diagram, or in the directory given: its `src/` holds the program, its test and the root of the package, `Entrypoint.ts`, which exports the program, written anew on every export; and the files a fresh workspace of its kind starts with, its `package.json` depending on Falkara Simulation, written only where the directory holds none, so that what the person changed in them stays. Says which files it wrote, or why the diagram gives no program.
  *
  * @param inputs What the invocation said.
  */

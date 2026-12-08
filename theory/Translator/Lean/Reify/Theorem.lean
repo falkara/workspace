@@ -6,7 +6,7 @@ Authors: Filip Falcon
 module
 
 public import Lean.Meta.Basic
-public import Translation.Rule
+public import Translator.Rule.Basic
 public import Translator.Lean.Tree.Term
 
 import Translator.Lean.Reify.Declaration
@@ -54,27 +54,27 @@ public section
 
 namespace Translator.Lean
 
-open Falkara
+open Translator.Binding.Effect
 
 /-- Gives the failure, the requirements, and the value of a type of a computation of the monad of
 Effect, as the theory states it, by the declaration that states the monad of Effect, or as it
 unfolds, {lit}`ReaderT R (Except E) X`, where the type is one. -/
-def computationOf? (rules : List Translation.Rule) (type : Lean.Expr) :
+def computationOf? (rules : List Translator.Rule) (type : Lean.Expr) :
     Lean.MetaM (Option (Lean.Expr × Lean.Expr × Lean.Expr)) := do
   match type with
   | .app (.app (.app (.const head _) first) second) value =>
     if (← effectLabelOf? rules) == some head then return some (first, second, value)
     match second with
     | .app (.const except _) failure =>
-      return if Translation.formerOf? rules head == some .reader &&
-        Translation.formerOf? rules except == some .except then some (failure, first, value)
+      return if Rule.formerOf? rules head == some .reader &&
+        Rule.formerOf? rules except == some .except then some (failure, first, value)
         else none
     | _ => return none
   | _ => return none
 
 /-- Gives the data that a test draws for a value of a type, as {name}`normalizedOf` reads the type,
 or refuses with the reason where the type has none or the fuel runs out. -/
-def drawOf (rules : List Translation.Rule) :
+def drawOf (rules : List Translator.Rule) :
     Nat → Lean.Expr → Lean.MetaM Core.Draw
   | 0, type => Lean.throwError (Refusal.render (.fuel type))
   | fuel + 1, type => do
@@ -116,16 +116,16 @@ def drawOf (rules : List Translation.Rule) :
       return .table name.eraseMacroScopes.toString (← drawOf rules fuel body)
     | .forallE .. => Lean.throwError (Refusal.render (.drawnFunction type))
     | .app (.const former _) element =>
-      if Translation.formerOf? rules former == some .option then
+      if Rule.formerOf? rules former == some .option then
         return .option (← dataOf element)
       undrawn rules type
     | .app (.app (.const former _) first) second =>
-      match Translation.formerOf? rules former with
+      match Rule.formerOf? rules former with
       | some .product => return .tuple (← dataOf first) (← dataOf second)
       | some .sum => return .result (← dataOf first) (← dataOf second)
       | _ => undrawn rules type
     | .const name _ =>
-      match Translation.formerOf? rules name with
+      match Rule.formerOf? rules name with
       | some .unit => return .unit
       | some .rational => return .rational
       | _ =>
@@ -138,7 +138,7 @@ def drawOf (rules : List Translation.Rule) :
 where
   /-- Gives the three values of a type variable or of the state space of a system that is a
   variable, such as {lit}`machine.V`, or refuses where the type is neither. -/
-  undrawn (rules : List Translation.Rule) (type : Lean.Expr) : Lean.MetaM Core.Draw := do
+  undrawn (rules : List Translator.Rule) (type : Lean.Expr) : Lean.MetaM Core.Draw := do
     if (← parameterObjectOf rules type).isSome then
       Lean.throwError (Refusal.render (.drawnMonadicSystem type))
     let environment ← Lean.getEnv
@@ -153,7 +153,7 @@ where
 /-- Gives the variable that a test draws for a binder of a theorem, with the hypothesis that it
 states where it is one, or neither where it binds a type variable or an instance, or refuses with
 the reason where it has no data or states no hypothesis that a test can skip the values of. -/
-def variableOf (rules : List Translation.Rule) (name : Lean.Name)
+def variableOf (rules : List Translator.Rule) (name : Lean.Name)
     (statements : List Lean.Expr) (effect : Bool) (binder : Lean.Expr) :
     Lean.MetaM (Option Core.Variable × Option (Bool × TermTree × TermTree)) := do
   let environment ← Lean.getEnv
@@ -178,14 +178,14 @@ def variableOf (rules : List Translation.Rule) (name : Lean.Name)
   if effect && type == .const ``Nat [] then return (some (.value binderName .count), none)
   let reduced ← Lean.Meta.whnfR type
   if let .app (.const stream _) element := type then
-    if Translation.formerOf? rules stream == some .stream then
+    if Rule.formerOf? rules stream == some .stream then
       -- A stream is drawn as a prefix of it, which has a first element where the theorem takes
       -- the first element of the stream.
       let elementDraw ← drawOf rules (fuelOf element) element
       if elementDraw.reads then Lean.throwError (Refusal.render (.drawnFunctionInData type))
       let headed := statements.any fun statement ↦ (statement.find? fun
         | .app (.app (.const head _) _) taken =>
-          Translation.isStructural rules .head head && taken == binder
+          Rule.isStructural rules .head head && taken == binder
         | _ => false).isSome
       return (some (.stream binderName elementDraw headed), none)
   if let some structureName ← bundledOf reduced then
@@ -243,7 +243,7 @@ def reifyTheorem {α : Type} (packageNamespace name : Lean.Name)
 where
   /-- Reads the theorem under its variables, at the monad of Effect where it holds in every lawful
   monad. -/
-  readUnder (rules : List Translation.Rule) (documentation : Except Refusal Core.Documentation)
+  readUnder (rules : List Translator.Rule) (documentation : Except Refusal Core.Documentation)
       (binders : List Lean.Expr) (conclusion : Lean.Expr) (effect : Bool) : Lean.MetaM α := do
     let statements := conclusion :: (← binders.mapM Lean.Meta.inferType)
     let read ← binders.mapM (variableOf rules name statements effect)
@@ -256,7 +256,7 @@ where
       (fuelOf conclusion) conclusion
   /-- Takes the leading {lit}`have`s of the conclusion one at a time, with a step of the fuel for
   every one, and runs the computation on the equation under them. -/
-  underHaves (rules : List Translation.Rule) (streams : List String) (testName : String)
+  underHaves (rules : List Translator.Rule) (streams : List String) (testName : String)
       (documentation : Except Refusal Core.Documentation) (variables : List Core.Variable)
       (hypotheses : List (Bool × TermTree × TermTree)) (haves : List (String × TermTree))
       (effect : Bool) (fuel : Nat) (conclusion : Lean.Expr) : Lean.MetaM α := do
@@ -295,19 +295,19 @@ where
       -- or of a fixed length where it draws none.
       let comparison ← match type with
         | .app (.const former _) element =>
-          match Translation.formerOf? rules former with
+          match Rule.formerOf? rules former with
           | some .stream | some .sequence =>
             if (element.find? fun part ↦ match part with
                 | .const nested _ =>
-                  Translation.formerOf? rules nested == some .stream ||
-                    Translation.formerOf? rules nested == some .sequence
+                  Rule.formerOf? rules nested == some .stream ||
+                    Rule.formerOf? rules nested == some .sequence
                 | _ => false).isSome then
               Lean.throwError (Refusal.render (.streamOfStreams conclusion))
             match streams with
             | [] => pure (Core.Comparison.prefix none
-                (Translation.formerOf? rules former == some .stream))
+                (Rule.formerOf? rules former == some .stream))
             | [stream] => pure (.prefix (some stream)
-                (Translation.formerOf? rules former == some .stream))
+                (Rule.formerOf? rules former == some .stream))
             | _ => Lean.throwError (Refusal.render (.severalStreams conclusion name))
           | _ => pure .values
         | _ => pure .values
@@ -330,14 +330,14 @@ functor and at the object, and the instance of a functor for its application to 
 every type argument that is no functor and at the instance of every functor among them, every type
 argument at the three values, or refuses with the reason where the functor applies no declaration or
 the fuel runs out. -/
-def lawInstanceOf (rules : List Translation.Rule) :
+def lawInstanceOf (rules : List Translator.Rule) :
     Nat → Lean.Expr → Lean.MetaM Core.LawInstance
   | 0, functor => Lean.throwError (Refusal.render (.fuel functor))
   | fuel + 1, functor => do
     let .const name _ := functor.getAppFn
       | Lean.throwError (Refusal.render (.noTypeLambda functor))
     if let #[_, _, _, _, curried, _] := functor.getAppArgs then
-      if Translation.isStructural rules .functorObject name then
+      if Rule.isStructural rules .functorObject name then
         let .const curriedName _ := curried.getAppFn
           | Lean.throwError (Refusal.render (.noTypeLambda curried))
         let arguments ← typeArgumentsOf rules curried.getAppFn curried.getAppArgs.toList
@@ -367,7 +367,7 @@ def instanceLawsOf (functor : Lean.Name)
   let (lawInstance, value) ← if typeParameters.any (·.2 == .functor) then
       -- A functor that takes functors takes its instance and its value at its sample, the object
       -- of the functor that the sample gives at a type parameter.
-      let some sample := Translation.instanceSampleOf? environment functor
+      let some sample := Rule.instanceSampleOf? environment functor
         | Lean.throwError (Refusal.render (.noInstanceSample functor))
       let information ← Lean.getConstInfo sample
       let some sampleValue := information.value?
@@ -386,7 +386,7 @@ def instanceLawsOf (functor : Lean.Name)
           unless draw.compares do Lean.throwError (Refusal.render (.noEquivalence type))
           return (lawInstance, draw)
     else
-      let some equation := Translation.instanceEquationOf? environment functor
+      let some equation := Rule.instanceEquationOf? environment functor
         | Lean.throwError (Refusal.render (.noInstanceEquation functor))
       Lean.Meta.forallTelescope (← Lean.getConstInfo equation).type fun binders _ ↦ do
         let some binder := binders.back?

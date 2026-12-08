@@ -7,9 +7,9 @@ module
 
 public import Checker.Design.Derived
 public import Palette.Primitive
-public import TypeScript.Syntax
+public import Translator.TypeScript.Syntax
 
-import TypeScript.Imports
+import Translator.TypeScript.Imports
 
 /-!
 # Module
@@ -37,7 +37,9 @@ meets no failure to decode one.
 
 public section
 
-namespace Translator.Palette
+namespace Palette
+
+open Checker Translator
 
 mutual
 
@@ -64,8 +66,8 @@ def typeExpressionOf : TypeTerm → TypeScript.Expression
   | .sequence element =>
     .object [.mk none "_tag" (.literal (.string "Sequence")),
       .mk none "element" (typeExpressionOf element)]
-  | .named name arguments =>
-    .object [.mk none "_tag" (.literal (.string "Named")),
+  | .declared name arguments =>
+    .object [.mk none "_tag" (.literal (.string "Declared")),
       .mk none "name" (.literal (.string name)),
       .mk none "arguments" (.array (typeExpressionsOf arguments))]
   | .function parameters result =>
@@ -214,4 +216,4 @@ def moduleOf (modules : List Lean.Name) (image : String) (primitives : List Prim
     imports := TypeScript.importsOf (statements.flatMap TypeScript.Statement.symbols)
     statements }
 
-end Translator.Palette
+end Palette

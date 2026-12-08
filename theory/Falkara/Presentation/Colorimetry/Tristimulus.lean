@@ -54,7 +54,10 @@ and $`y = 0.329\,03`, while the sums at 1 nm from 360 nm to 830 nm, rounded to t
 $`X = 95.05`, $`Z = 108.88`, $`x = 0.312\,73`, and $`y = 0.329\,02`.
 
 The tristimulus values of the white in lowest terms are a theorem that the kernel of Lean checks
-once, as the theory builds, as the sums take the kernel seconds for every field.
+once, as the theory builds, as the sums take the kernel seconds for every field. The theorem first
+rewrites the white to the sums over the rows of the illuminant from 360 nm, as the kernel of Lean
+otherwise walks the rows of the illuminant anew for every wavelength, which takes gigabytes of
+memory, and every later theorem on the white rests on that theorem rather than on the sums.
 -/
 
 @[expose] public section
@@ -122,12 +125,28 @@ def Tristimulus.white : Tristimulus :=
 
 namespace Tristimulus
 
+/-- The tristimulus values of a color stimulus function are the sums over its values at the
+wavelengths, each paired with the row of the observer in the same place.
+
+{cite "cie2019tristimulus"}[Abstract] -/
+theorem ofColorStimulusFunction_eq (colorStimulusFunction : (wavelength : Wavelength) → ℚ) :
+    Tristimulus.ofColorStimulusFunction colorStimulusFunction =
+      ⟨(((wavelengths.map colorStimulusFunction).zip observer).map fun pair ↦
+          pair.1 * pair.2.xBar).sum,
+        (((wavelengths.map colorStimulusFunction).zip observer).map fun pair ↦
+          pair.1 * pair.2.yBar).sum,
+        (((wavelengths.map colorStimulusFunction).zip observer).map fun pair ↦
+          pair.1 * pair.2.zBar).sum⟩ := by
+  simp only [Tristimulus.ofColorStimulusFunction, List.zip_map_left, List.map_map,
+    Function.comp_def, Prod.map_fst, Prod.map_snd, id_eq]
+
 /-- The tristimulus values of the white in lowest terms.
 
 [{cite "cie2020ilv"}[17-23-081]](https://cie.co.at/eilvterm/17-23-081) -/
 theorem white_eq : Tristimulus.white =
     ⟨71740714395483087745 / 75479154764200873016, 1,
       10272984088266781770 / 9434894345525109127⟩ := by
+  rw [Tristimulus.white, ofColorStimulusFunction_eq, map_relativeSpectralPowerAt_wavelengths]
   decide +kernel
 
 /-- The additive mixture of two color stimuli is the same in either order,

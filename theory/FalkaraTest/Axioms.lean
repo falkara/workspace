@@ -1,8 +1,6 @@
 module
 
-import Certificate
 import Falkara
-import Semantics
 
 meta import Lean.CoreM
 meta import Lean.Util.CollectAxioms
@@ -10,8 +8,8 @@ meta import Lean.Util.CollectAxioms
 /-!
 # Axioms
 
-The module defines the audit of the axioms of the theory, the semantics, and the certificate: every
-declaration of a module of {module}`Falkara`, {module}`Semantics`, or {module}`Certificate`, every
+The module defines the audit of the axioms of the theory: every declaration of a module of
+{module}`Falkara`, every
 theorem, definition, structure, and declaration that Lean derives from them, rests on no axiom
 beyond the three of Lean that Mathlib takes, propositional extensionality {name}`propext`, the axiom
 of choice {name}`Classical.choice`, and the soundness of quotients {name}`Quot.sound`. A declaration
@@ -27,9 +25,8 @@ from what Lean records of every module as it compiles it, the axioms of every pu
 through every proof that it rests on, private declarations included, so the audit sees through what
 the module system keeps from another module and walks no proof itself.
 
-The audit selects the declarations by their modules rather than by their namespaces, as the
-semantics and the certificate declare theirs under {lit}`Translator`, beside those of the
-translator, which the audit leaves out.
+The audit selects the declarations by their modules rather than by their namespaces, as a module
+of the theory declares under a namespace of Mathlib where it extends a notion of Mathlib.
 
 The audit compares the result with its expected value by {lit}`#guard_msgs` on {lit}`#eval`, as
 {lit}`#guard` emits no message on success, which the linter {option}`linter.hashCommand` of Mathlib
@@ -47,8 +44,7 @@ open Lean
   let declarations := environment.constants.map₁.fold (init := []) fun names name _ ↦
     match (environment.getModuleIdxFor? name).bind (environment.header.moduleNames[·.toNat]?) with
     | some module =>
-      if [`Falkara, `Semantics, `Certificate].any (·.isPrefixOf module) then name :: names
-      else names
+      if (`Falkara).isPrefixOf module then name :: names else names
     | none => names
   let violations ← declarations.filterMapM fun name ↦ do
     let axioms := (← collectAxioms name).toList.filter (!allowed.contains ·)

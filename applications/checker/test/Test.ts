@@ -26,7 +26,7 @@ interface Env {
 /** A check of the test that does not hold, with what was expected and what came. */
 class Failed extends Data.TaggedError('Failed')<{ readonly message: string }> {}
 
-/** A schema of what the test compares of the diagnostics of a design: whether Lean accepts it, every refusal, and the run that the kernel of Lean computed, which the checker and the program `design` give alike. */
+/** A schema of what the test compares of the diagnostics of a design: whether Lean accepts it, every refusal, and the run that the kernel of Lean computed, which the checker and the program `elaborator` give alike. */
 const Answer = Schema.Struct({
   design: Schema.String,
   accepted: Schema.Boolean,
@@ -62,7 +62,7 @@ const pairInitial = {
   ),
 };
 
-/** Twice with the initial value of `box-2` given as a text of Lean, which only the program `design` elaborates. */
+/** Twice with the initial value of `box-2` given as a text of Lean, which only the program `elaborator` elaborates. */
 const textInitial = {
   ...twice,
   boxes: twice.boxes.map((box) =>
@@ -135,7 +135,7 @@ const checks = Effect.gen(function* () {
       }),
     { discard: true },
   );
-  // The program of a diagram that Lean accepts, at the path its test imports it by; the Node.js test of the kernel holds its text equal to the files of the program `design`.
+  // The program of a diagram that Lean accepts, at the path its test imports it by; the Node.js test of the kernel holds its text equal to the files of the program `elaborator`.
   const program = yield* client.design.program({
     query: { name: 'Accumulator' },
     payload: fileOf(accumulator),
