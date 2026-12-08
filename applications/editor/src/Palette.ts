@@ -172,12 +172,12 @@ export type Operation = {
 export { primitives } from '#src/Palette.theory';
 
 /**
- * The plumbing of a diagram of signals: its inputs and its outputs, the delay, marked as such, and the pair of two signals and its components, each with the ports and the parameters that the compiler of the checker gives its kind. A diagram of signals wires them with the boxes of machines that a machine of a box takes its inputs from and gives its outputs to, and the checker compiles it into one machine, `theory/Checker/Design/Wiring.lean`; no declaration of the theory states them, so they have no text in Lean or Effect.
+ * The plumbing of a diagram of signals: its inputs and its outputs, the delay, marked as such, and the pair of two signals and its components, each with the ports and the parameters that the compiler of the checker gives its kind. A diagram of signals wires them with the boxes of machines that a machine of a box takes its inputs from and gives its outputs to, and the checker compiles it into one machine, `theory/design/Design/Wiring.lean`; no declaration of the theory states them, so they have no text in Lean or Effect.
  */
 export { plumbing } from '#src/Palette.theory';
 
 /**
- * The operations upon signals: of the field of the rational numbers, the addition, the subtraction, the multiplication and the division, and of their order, the minimum and the maximum, each the function of Mathlib at the rational numbers, the division 0 where the divisor is 0, as Mathlib states it; the comparisons of two rational numbers, less than, at most and equal, each a boolean; of the Boolean algebra of the booleans, the conjunction, the disjunction and the negation, and the material implication, the exclusive or and the equivalence, the Heyting implication, the symmetric difference and the bi-implication of Mathlib; and If, which gives the first of two rational numbers where a boolean holds and the second where it does not. A box of an operation takes its operands at its input ports, `first` and `second` for two, and gives the value at `output`, and the checker compiles it into the machine of the function that applies the operation to them, `theory/Checker/Design/Wiring.lean`; its text in Lean is the operation at the operands, and its text in Effect the function that the target Effect writes for it, which a run computes it by.
+ * The operations upon signals: of the field of the rational numbers, the addition, the subtraction, the multiplication and the division, and of their order, the minimum and the maximum, each the function of Mathlib at the rational numbers, the division 0 where the divisor is 0, as Mathlib states it; the comparisons of two rational numbers, less than, at most and equal, each a boolean; of the Boolean algebra of the booleans, the conjunction, the disjunction and the negation, and the material implication, the exclusive or and the equivalence, the Heyting implication, the symmetric difference and the bi-implication of Mathlib; and If, which gives the first of two rational numbers where a boolean holds and the second where it does not. A box of an operation takes its operands at its input ports, `first` and `second` for two, and gives the value at `output`, and the checker compiles it into the machine of the function that applies the operation to them, `theory/design/Design/Wiring.lean`; its text in Lean is the operation at the operands, and its text in Effect the function that the target Effect writes for it, which a run computes it by.
  */
 export { operations } from '#src/Palette.theory';
 
@@ -199,7 +199,7 @@ export type Derived = {
 };
 
 /**
- * The derived forms of a diagram of signals, each a box that stands for a diagram of other boxes, as a derived form of a language stands for a phrase of its core: the accumulator, the running sum of a signal of rational numbers. The theory states them in `theory/Checker/Design/Derived.lean`, where the checker unfolds every derived box before it compiles a design, and the program `palette` writes them; `Design.unfold` unfolds them the same way in the editor, where a run and the action Expand need the boxes of their diagrams.
+ * The derived forms of a diagram of signals, each a box that stands for a diagram of other boxes, as a derived form of a language stands for a phrase of its core: the accumulator, the running sum of a signal of rational numbers. The theory states them in `theory/design/Design/Derived.lean`, where the checker unfolds every derived box before it compiles a design, and the program `palette` writes them; `Design.unfold` unfolds them the same way in the editor, where a run and the action Expand need the boxes of their diagrams.
  */
 export { derived } from '#src/Palette.theory';
 

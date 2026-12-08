@@ -1,19 +1,6 @@
-name = "falkara"
+name = "theory"
 license = "MIT AND CC-BY-SA-4.0"
 reservoir = false
-defaultTargets = ["Falkara", "Editor", "Translator"]
-testDriver = "FalkaraTest"
-lintDriver = "batteries/runLinter"
-requiresModuleSystem = true
-
-[leanOptions]
-autoImplicit = false
-doc.verso = true
-maxSynthPendingDepth = 3
-linter.missingDocs = true
-pp.unicode.fun = true
-weak.linter.mathlibStandardSet = true
-weak.linter.style.header.license = "Released under MIT license as described in the file LICENSE."
 
 [[require]]
 name = "mathlib"
@@ -25,63 +12,34 @@ name = "importGraph"
 scope = "leanprover-community"
 rev = "v4.36.0"
 
-[[lean_lib]]
-name = "Falkara"
+[[require]]
+name = "layering"
+path = "layering"
 
-[[lean_lib]]
-name = "Editor"
+[[require]]
+name = "falkara"
+path = "falkara"
 
-[[lean_lib]]
-name = "FalkaraTest"
-globs = ["FalkaraTest.+"]
+[[require]]
+name = "editor"
+path = "editor"
 
-[[lean_lib]]
-name = "EditorTest"
-globs = ["EditorTest.+"]
+[[require]]
+name = "design"
+path = "design"
 
-[[lean_lib]]
-name = "Checker"
-
-[[lean_lib]]
-name = "Translator"
-
-[[lean_lib]]
-name = "Palette"
-
-[[lean_lib]]
-name = "Elaborator"
-
-[[lean_lib]]
-name = "TranslatorTest"
-globs = ["TranslatorTest.+"]
-
-[[lean_lib]]
-name = "CheckerTest"
-globs = ["CheckerTest.+"]
-
-[[lean_lib]]
-name = "PaletteTest"
-globs = ["PaletteTest.+"]
-
-[[lean_lib]]
-name = "ElaboratorTest"
-globs = ["ElaboratorTest.+"]
-
-[[lean_exe]]
+[[require]]
 name = "translator"
-root = "Translator.Main"
-supportInterpreter = true
+path = "translator"
 
-[[lean_exe]]
+[[require]]
 name = "palette"
-root = "Palette.Main"
-supportInterpreter = true
+path = "palette"
 
-[[lean_exe]]
+[[require]]
 name = "elaborator"
-root = "Elaborator.Main"
-supportInterpreter = true
+path = "elaborator"
 
-[[lean_exe]]
+[[require]]
 name = "checker"
-root = "Checker.Main"
+path = "checker"

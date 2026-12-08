@@ -8,7 +8,7 @@ export { refusalKinds } from '#src/Diagnostics.theory';
 /**
  * A schema of a refusal of a design by Lean: the way it refuses, one of `refusalKinds`, the box, the port and the parameter it names where it names them, and what it says.
  *
- * The theory states the diagnostics once, in `theory/Elaborator/Schema.lean`, and the program `elaborator` writes their schemas into `Diagnostics.theory.ts`, `lake exe elaborator schemas ../applications/editor/src` from `theory`, so that the editor reads what Lean writes and no other.
+ * The theory states the diagnostics once, in `theory/elaborator/Elaborator/Schema.lean`, and the program `elaborator` writes their schemas into `Diagnostics.theory.ts`, `lake exe elaborator schemas ../applications/editor/src` from `theory`, so that the editor reads what Lean writes and no other.
  */
 export { Refusal } from '#src/Diagnostics.theory';
 
