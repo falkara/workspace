@@ -1,0 +1,59 @@
+name = "elaborator"
+license = "MIT"
+reservoir = false
+# Packages kept once for every package of the theory, under the directory of the theory.
+packagesDir = "../.lake/packages"
+defaultTargets = ["Elaborator"]
+testDriver = "ElaboratorTest"
+lintDriver = "batteries/runLinter"
+requiresModuleSystem = true
+
+[leanOptions]
+autoImplicit = false
+doc.verso = true
+maxSynthPendingDepth = 3
+linter.missingDocs = true
+pp.unicode.fun = true
+weak.linter.mathlibStandardSet = true
+weak.linter.style.header.license = "Released under MIT license as described in the file LICENSE."
+
+[[require]]
+name = "mathlib"
+scope = "leanprover-community"
+rev = "v4.36.0"
+
+[[require]]
+name = "layering"
+path = "../layering"
+
+[[require]]
+name = "falkara"
+path = "../falkara"
+
+[[require]]
+name = "editor"
+path = "../editor"
+
+[[require]]
+name = "design"
+path = "../design"
+
+[[require]]
+name = "translator"
+path = "../translator"
+
+[[require]]
+name = "palette"
+path = "../palette"
+
+[[lean_lib]]
+name = "Elaborator"
+
+[[lean_lib]]
+name = "ElaboratorTest"
+globs = ["ElaboratorTest.+"]
+
+[[lean_exe]]
+name = "elaborator"
+root = "Elaborator.Main"
+supportInterpreter = true

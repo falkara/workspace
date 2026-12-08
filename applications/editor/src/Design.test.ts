@@ -273,7 +273,7 @@ describe('setPackage', () => {
 });
 
 describe('unfold', () => {
-  /** Two accumulators in series between an input and an output, as `theory/CheckerTest/Design/Derived.lean` unfolds them. */
+  /** Two accumulators in series between an input and an output, as `theory/design/DesignTest/Derived.lean` unfolds them. */
   const twoAccumulators: Design.Design = {
     boxes: [
       { id: 'values', primitive: 'Wiring.input', position: { x: 0, y: 0 }, parameters: {} },

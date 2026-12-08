@@ -10,8 +10,8 @@
 #   every other input is taken at;
 # - Emscripten 7.0.1: `emcc`, `em++` and `emar`;
 # - git, which fetches the sources of Lean and of libuv at their tags;
-# - the C that Lake writes into `theory/.lake/build/ir` for every module of the package that the
-#   checker imports, by `lake build Checker checker` in `theory`, whose modules `lake query` lists.
+# - the C that Lake writes into `.lake/build/ir` of `theory` and of every package in it, for every
+#   module of theirs that the checker imports, by `lake build Checker checker` in `theory`, whose modules `lake query` lists.
 #
 # Everything else the recipe makes in `applications/checker/build/wasm`, which nothing commits:
 #
@@ -40,7 +40,10 @@ LIBRARY_C ?= $(WORK)/library
 LIBUV := $(WORK)/libuv
 # The tag of libuv that `src/CMakeLists.txt` of Lean fetches for Emscripten, read once the sources are there.
 LIBUV_TAG = $(shell sed -n '/GIT_REPOSITORY https:\/\/github.com\/libuv\/libuv/,/GIT_TAG/s/^ *GIT_TAG //p' $(SRC)/CMakeLists.txt)
-IR := $(THEORY)/.lake/build/ir
+# The directories of the C that Lake writes: that of every package that lies in `theory`, then that
+# of the package `theory`, where make looks for the C of a module in this order.
+IR := $(wildcard $(THEORY)/*/.lake/build/ir) $(THEORY)/.lake/build/ir
+vpath %.c $(IR)
 
 EMSCRIPTEN_VERSION := 7.0.1
 ifneq ($(firstword $(subst -, ,$(shell emcc -dumpversion))),$(EMSCRIPTEN_VERSION))
@@ -91,9 +94,9 @@ include $(WORK)/modules.mk
 # The imports that Lake lists hold those of `meta import` as well, such as Mathlib, whose C lies in
 # the packages and which no program initializes, so the list keeps the modules of the package alone.
 CHECKER_MODULES := Checker.Main $(shell cd $(THEORY) && lake query +Checker.Main:transImports 2>/dev/null)
-CHECKER_C := $(patsubst $(IR)/%.c,%,$(wildcard $(foreach module,$(CHECKER_MODULES),$(IR)/$(subst .,/,$(module)).c)))
+CHECKER_C := $(foreach module,$(subst .,/,$(CHECKER_MODULES)),$(if $(wildcard $(IR:%=%/$(module).c)),$(module)))
 ifeq ($(filter Checker/Main,$(CHECKER_C)),)
-$(error No C of the checker in $(IR): run `lake build Checker checker` in theory first)
+$(error No C of the checker in $(lastword $(IR)): run `lake build Checker checker` in theory first)
 endif
 
 all: $(BUILD)/checker.mjs
@@ -164,7 +167,7 @@ $(OBJ)/stdlib/%.o: $(LIBRARY_C)/%.c | $(HEADERS)
 	@mkdir -p $(@D)
 	@emcc $(CFLAGS) -c $< -o $@
 
-$(OBJ)/checker/%.o: $(IR)/%.c | $(HEADERS)
+$(OBJ)/checker/%.o: %.c | $(HEADERS)
 	@mkdir -p $(@D)
 	emcc $(CFLAGS) -c $< -o $@
 

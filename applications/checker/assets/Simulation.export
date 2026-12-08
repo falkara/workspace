@@ -24,7 +24,7 @@
 {"ie":12,"lam":{"binderInfo":"default","body":4,"name":8,"type":6}}
 {"ie":13,"lam":{"binderInfo":"default","body":12,"name":6,"type":3}}
 {"inductive":{"ctors":[{"cidx":0,"induct":1,"isUnsafe":false,"levelParams":[2],"name":3,"numFields":0,"numParams":0,"type":1}],"recs":[{"all":[1],"isUnsafe":false,"k":false,"levelParams":[5,2],"name":4,"numIndices":0,"numMinors":1,"numMotives":1,"numParams":0,"rules":[{"ctor":3,"nfields":0,"rhs":13}],"type":11}],"types":[{"all":[1],"ctors":[3],"isRec":false,"isReflexive":false,"isUnsafe":false,"levelParams":[2],"name":1,"numIndices":0,"numNested":0,"numParams":0,"type":0}]}}
-{"in":9,"str":{"pre":0,"str":"Checker"}}
+{"in":9,"str":{"pre":0,"str":"Design"}}
 {"in":10,"str":{"pre":9,"str":"Image"}}
 {"in":11,"str":{"pre":10,"str":"unit"}}
 {"il":3,"succ":0}

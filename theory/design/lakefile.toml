@@ -1,0 +1,30 @@
+name = "design"
+license = "MIT"
+reservoir = false
+# Packages kept once for every package of the theory, under the directory of the theory.
+packagesDir = "../.lake/packages"
+defaultTargets = ["Design"]
+testDriver = "DesignTest"
+lintDriver = "batteries/runLinter"
+requiresModuleSystem = true
+
+[leanOptions]
+autoImplicit = false
+doc.verso = true
+maxSynthPendingDepth = 3
+linter.missingDocs = true
+pp.unicode.fun = true
+weak.linter.mathlibStandardSet = true
+weak.linter.style.header.license = "Released under MIT license as described in the file LICENSE."
+
+[[require]]
+name = "mathlib"
+scope = "leanprover-community"
+rev = "v4.36.0"
+
+[[lean_lib]]
+name = "Design"
+
+[[lean_lib]]
+name = "DesignTest"
+globs = ["DesignTest.+"]
