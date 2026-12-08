@@ -35,17 +35,18 @@ export default defineConfig(
     run: {
       tasks: {
         'theory:build': {
-          // Fails the build on every warning that remains, as the builds of Mathlib do.
+          // Fails the build on every warning that remains, as the builds of Mathlib do. At most four modules built at once by Lake, as each holds Mathlib in memory.
           command:
-            'lake build --wfail Falkara Editor Translator Checker Palette Elaborator translator palette elaborator checker',
+            'LEAN_NUM_THREADS=4 lake build --wfail Falkara Editor Translator Checker Palette Elaborator translator palette elaborator checker',
           cwd: 'theory',
           // Built files kept by Lake under `theory/.lake` instead.
           cache: { input: theory, output: [] },
         },
         'theory:test': {
+          // At most four modules built at once by Lake, as each holds Mathlib in memory.
           command: [
-            'lake test --wfail',
-            'lake build --wfail EditorTest TranslatorTest CheckerTest PaletteTest ElaboratorTest',
+            'LEAN_NUM_THREADS=4 lake test --wfail',
+            'LEAN_NUM_THREADS=4 lake build --wfail EditorTest TranslatorTest CheckerTest PaletteTest ElaboratorTest',
           ],
           cwd: 'theory',
           dependsOn: ['theory:build'],
@@ -127,8 +128,8 @@ export default defineConfig(
           },
         },
         'checker:build': {
-          // Fails the build on every warning that remains, as the builds of Mathlib do.
-          command: 'lake build --wfail Checker checker',
+          // Fails the build on every warning that remains, as the builds of Mathlib do. At most four modules built at once by Lake, as each holds Mathlib in memory.
+          command: 'LEAN_NUM_THREADS=4 lake build --wfail Checker checker',
           cwd: 'theory',
           // Built files kept by Lake under `theory/.lake` instead.
           cache: { input: theory, output: [] },
