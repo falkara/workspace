@@ -46,6 +46,7 @@ theorem Chromaticity.ofTristimulus_white_rounded :
     (Chromaticity.ofTristimulus Tristimulus.white).map (fun chromaticity ↦
       ((chromaticity.x * 100000 + 1 / 2).floor, (chromaticity.y * 100000 + 1 / 2).floor)) =
       some (31273, 32902) := by
+  rw [Chromaticity.ofTristimulus_white, Chromaticity.white_eq]
   decide +kernel
 
 /-- The chromaticity coordinates of the white round to $`x = 0.3127` and $`y = 0.3290` at four

@@ -28,8 +28,9 @@ quotients is their binary map, {name}`Option.map₂`, so the chromaticity holds 
 theorem states it as the condition on the sum.
 
 The chromaticity coordinates of the white in lowest terms are a theorem that the kernel of Lean
-checks once, as the theory builds, as the tristimulus values of the white take the kernel seconds
-for every field, and the white is the chromaticity of the tristimulus values of the white.
+checks once, as the theory builds, from the tristimulus values of the white in lowest terms, as the
+sums behind them take the kernel seconds for every field, and the white is the chromaticity of the
+tristimulus values of the white.
 -/
 
 @[expose] public section
@@ -93,6 +94,7 @@ theorem ofTristimulus_eq (tristimulus : Tristimulus) :
 theorem white_eq : Chromaticity.white =
     ⟨71740714395483087745 / 229403741865818214921,
       75479154764200873016 / 229403741865818214921⟩ := by
+  rw [Chromaticity.white, Tristimulus.white_eq]
   decide +kernel
 
 /-- The chromaticity of the tristimulus values of the white is the white.
