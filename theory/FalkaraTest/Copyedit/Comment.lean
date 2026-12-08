@@ -5,9 +5,9 @@ public import Falkara.Copyedit.Comment
 /-!
 # Comment
 
-The module defines the checks of the comments against the examples that rules C-GEN-3, C-GEN-4, and
-C-GEN-5 of the copyediting rules give, every example that the rule fits and every example that it
-misses.
+The module defines the checks of the comments against the examples that rules C-GEN-1, C-GEN-3,
+C-GEN-4, C-GEN-5, and C-GEN-8 of the copyediting rules give, every example that the rule fits and
+every example that it misses.
 
 ## Implementation Notes
 
@@ -71,6 +71,48 @@ theorem isSchemaComment_derived :
 point. -/
 theorem isSchemaComment_verb :
     isSchemaComment "Validates a point." "A point in a plane." = false := by
+  decide +kernel
+
+/-- An exported type with a documentation comment, which rule C-GEN-1 fits, is documented as
+required. -/
+theorem isDocumentedAsRequired_exported : isDocumentedAsRequired true true = true := by
+  decide +kernel
+
+/-- An exported type without a documentation comment, which rule C-GEN-1 misses, is not documented
+as required. -/
+theorem isDocumentedAsRequired_undocumented : isDocumentedAsRequired true false = false := by
+  decide +kernel
+
+/-- A local value or a parameter with a documentation comment, which rule C-GEN-1 misses, is not
+documented as required. -/
+theorem isDocumentedAsRequired_local : isDocumentedAsRequired false true = false := by
+  decide +kernel
+
+/-- The comment {lit}`// oxlint-disable-next-line eslint/no-unused-vars` that rule C-GEN-8 misses
+silences a linter. -/
+theorem isSuppression_oxlint :
+    isSuppression " oxlint-disable-next-line eslint/no-unused-vars" = true := by
+  decide +kernel
+
+/-- The comment {lit}`// @ts-expect-error` that rule C-GEN-8 misses silences the type checker. -/
+theorem isSuppression_typeScript : isSuppression " @ts-expect-error" = true := by
+  decide +kernel
+
+/-- The comment {lit}`// prettier-ignore` that rule C-GEN-8 misses silences a formatter. -/
+theorem isSuppression_formatter : isSuppression " prettier-ignore" = true := by
+  decide +kernel
+
+/-- The attribute {lit}`@[nolint sourced]` that rule C-GEN-8 misses silences a linter of Lean. -/
+theorem isSuppression_nolint : isSuppression "@[nolint sourced]" = true := by
+  decide +kernel
+
+/-- The option {lit}`set_option linter.style.longLine false` that rule C-GEN-8 misses silences a
+linter of Lean. -/
+theorem isSuppression_option : isSuppression "set_option linter.style.longLine false" = true := by
+  decide +kernel
+
+/-- A link to an RFC, which rule C-GEN-7 keeps, silences no tool. -/
+theorem isSuppression_link : isSuppression " RFC 9110, section 15.5.20." = false := by
   decide +kernel
 
 end Falkara.Copyedit

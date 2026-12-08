@@ -7,8 +7,6 @@ module
 
 public import Falkara.Copyedit.Word
 
-import Falkara.Linter
-
 /-!
 # Number
 
@@ -78,14 +76,15 @@ def isFormattedNumeral (numeral : List Char) : Bool :=
   | _ => true
 
 /-- Tells whether a character can stand in a numeral, a digit, a period, a comma, or a thin space.
--/
-@[nolint sourced] -- A reading of a text into numerals, which the module chooses.
+
+{cite "bipm2019international"}[5.4.4] -/
 def isNumeralCharacter (character : Char) : Bool :=
   character.isDigit || character == '.' || character == ',' || character == thinSpace
 
 /-- Gives the numerals of a text, every maximal run of numeral characters that starts with a digit,
-without the periods, the commas, and the thin spaces that end it. -/
-@[nolint sourced] -- A reading of a text into numerals, which the module chooses.
+without the periods, the commas, and the thin spaces that end it.
+
+{cite "bipm2019international"}[5.4.4] -/
 def numeralsOf (text : List Char) : List (List Char) :=
   ((splitBy (fun character ↦ !isNumeralCharacter character) text).map fun run ↦
       ((run.dropWhile fun character ↦ !character.isDigit).reverse.dropWhile

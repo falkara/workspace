@@ -8,8 +8,6 @@ module
 public import Mathlib.Init -- shake: keep
 public import Std.Time.Date.Unit.Year
 
-import Falkara.Linter
-
 import all Std.Time.Date.Unit.Month
 import all Std.Time.Date.Unit.Year
 
@@ -42,8 +40,9 @@ leap year of the Gregorian calendar.
 
 namespace Falkara.Copyedit
 
-/-- Gives the number that one or more decimal digits write, and nothing for any other text. -/
-@[nolint sourced] -- A reading of a numeral, which the kernel of Lean reduces.
+/-- Gives the number that one or more decimal digits write, and nothing for any other text.
+
+{name}`List.foldl` -/
 def numberOf (digits : List Char) : Option Nat :=
   if !digits.isEmpty && digits.all Char.isDigit then
     some (digits.foldl (fun number digit ↦ 10 * number + (digit.toNat - '0'.toNat)) 0)

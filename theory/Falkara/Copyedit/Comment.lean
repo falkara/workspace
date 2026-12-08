@@ -10,9 +10,11 @@ public import Mathlib.Init -- shake: keep
 /-!
 # Comment
 
-The module defines how the comment on a declaration opens by the kind of the declaration, as rules
-C-GEN-3 and C-GEN-4 of the copyediting rules require, and the comment on a schema, which rule
-C-GEN-5 derives from the comment on the type that the schema describes.
+The module defines which declarations carry a documentation comment, as rule C-GEN-1 of the
+copyediting rules requires, how the comment on a declaration opens by the kind of the declaration,
+as rules C-GEN-3 and C-GEN-4 require, the comment on a schema, which rule C-GEN-5 derives from the
+comment on the type that the schema describes, and the comments that silence a tool, which rule
+C-GEN-8 refuses.
 
 ## Implementation Notes
 
@@ -78,5 +80,30 @@ from the comment on the type that the schema describes.
 {cite "falcon2026copyedit"}[C-GEN-5] -/
 def isSchemaComment (schemaComment typeComment : String) : Bool :=
   schemaComment.toList == (schemaCommentOf typeComment).toList
+
+/-- Tells whether a declaration carries a documentation comment as rule C-GEN-1 of the copyediting
+rules requires, exactly when its module exports it.
+
+{cite "falcon2026copyedit"}[C-GEN-1] -/
+def isDocumentedAsRequired (exported documented : Bool) : Bool :=
+  exported == documented
+
+/-- The markers that open a comment or a line of code that silences a linter, a type checker, or a
+formatter.
+
+{cite "falcon2026copyedit"}[C-GEN-8] -/
+def suppressionMarkers : List (List Char) :=
+  ["eslint-disable", "oxlint-disable", "@ts-ignore", "@ts-expect-error", "@ts-nocheck",
+    "prettier-ignore", "oxfmt-ignore", "biome-ignore", "@[nolint", "set_option linter."].map
+    String.toList
+
+/-- Tells whether a comment or a line of code silences a linter, a type checker, or a formatter,
+which rule C-GEN-8 of the copyediting rules refuses, as its text after the spaces that open it opens
+with a marker of a suppression.
+
+{cite "falcon2026copyedit"}[C-GEN-8] -/
+def isSuppression (text : String) : Bool :=
+  let opening := text.toList.dropWhile fun character ↦ character == ' '
+  suppressionMarkers.any fun marker ↦ marker.isPrefixOf opening
 
 end Falkara.Copyedit

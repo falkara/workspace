@@ -7,8 +7,6 @@ module
 
 public import Mathlib.Init -- shake: keep
 
-import Falkara.Linter
-
 /-!
 # Word
 
@@ -31,8 +29,9 @@ negations than the statement.
 namespace Falkara.Copyedit
 
 /-- Gives the runs of characters of a text between the characters that a condition holds of, every
-run included, the empty ones as well. -/
-@[nolint sourced] -- A splitting of a list, which the kernel of Lean reduces in every module.
+run included, the empty ones as well.
+
+{name}`List.foldr` -/
 def splitBy (isSeparator : Char → Bool) (text : List Char) : List (List Char) :=
   text.foldr (fun character runs ↦
     if isSeparator character then [] :: runs
@@ -41,19 +40,22 @@ def splitBy (isSeparator : Char → Bool) (text : List Char) : List (List Char) 
       | [] => [[character]]) [[]]
 
 /-- Tells whether a character is an apostrophe, the typewriter apostrophe or the right single
-quotation mark. -/
-@[nolint sourced] -- A reading of a text into words, which the module chooses.
+quotation mark.
+
+{cite "falcon2026copyedit"}[L-SYN-1] -/
 def isApostrophe (character : Char) : Bool :=
   character == '\'' || character == '’'
 
-/-- Tells whether a character belongs to a word, an ASCII letter or an apostrophe. -/
-@[nolint sourced] -- A reading of a text into words, which the module chooses.
+/-- Tells whether a character belongs to a word, an ASCII letter or an apostrophe.
+
+{name}`Char.isAlpha` -/
 def isWordCharacter (character : Char) : Bool :=
   character.isAlpha || isApostrophe character
 
 /-- Gives the words of a text in lowercase, every maximal run of word characters, with every
-apostrophe written as the typewriter apostrophe. -/
-@[nolint sourced] -- A reading of a text into words, which the module chooses.
+apostrophe written as the typewriter apostrophe.
+
+{name}`Char.toLower` -/
 def wordsOf (text : List Char) : List (List Char) :=
   ((splitBy (fun character ↦ !isWordCharacter character) text).filter
       fun word ↦ !word.isEmpty).map
@@ -61,8 +63,9 @@ def wordsOf (text : List Char) : List (List Char) :=
       if isApostrophe character then '\'' else character.toLower
 
 /-- Gives the sentences of a text, every run of characters up to a period, a question mark, or an
-exclamation mark. -/
-@[nolint sourced] -- A reading of a text into sentences, which the module chooses.
+exclamation mark.
+
+{cite "falcon2026copyedit"}[L-SEM-3] -/
 def sentencesOf (text : List Char) : List (List Char) :=
   splitBy (fun character ↦ character == '.' || character == '?' || character == '!') text
 

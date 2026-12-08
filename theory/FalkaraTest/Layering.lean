@@ -64,7 +64,7 @@ def layers : List Layer := [
   ⟨"Simulation", [`Falkara.Simulation], ["Linter", "Mathlib"]⟩,
   ⟨"Presentation", [`Falkara.Presentation], ["Linter"]⟩,
   ⟨"Cli", [`Falkara.Cli], []⟩,
-  ⟨"Copyedit", [`Falkara.Copyedit], ["Linter"]⟩,
+  ⟨"Copyedit", [`Falkara.Copyedit], []⟩,
   ⟨"Circuits", [`Falkara.Circuits], []⟩,
   ⟨"Notion", [`Editor.Notion], []⟩,
   ⟨"Box", [`Editor.Box], ["Notion"]⟩,
