@@ -3,86 +3,6 @@
   "packagesDir": ".lake/packages",
   "packages": [
     {
-      "type": "path",
-      "scope": "",
-      "name": "checker",
-      "manifestFile": "lake-manifest.json",
-      "inherited": false,
-      "dir": "checker",
-      "copy": false,
-      "configFile": "lakefile.toml"
-    },
-    {
-      "type": "path",
-      "scope": "",
-      "name": "elaborator",
-      "manifestFile": "lake-manifest.json",
-      "inherited": false,
-      "dir": "elaborator",
-      "copy": false,
-      "configFile": "lakefile.toml"
-    },
-    {
-      "type": "path",
-      "scope": "",
-      "name": "palette",
-      "manifestFile": "lake-manifest.json",
-      "inherited": false,
-      "dir": "palette",
-      "copy": false,
-      "configFile": "lakefile.toml"
-    },
-    {
-      "type": "path",
-      "scope": "",
-      "name": "translator",
-      "manifestFile": "lake-manifest.json",
-      "inherited": false,
-      "dir": "translator",
-      "copy": false,
-      "configFile": "lakefile.toml"
-    },
-    {
-      "type": "path",
-      "scope": "",
-      "name": "design",
-      "manifestFile": "lake-manifest.json",
-      "inherited": false,
-      "dir": "design",
-      "copy": false,
-      "configFile": "lakefile.toml"
-    },
-    {
-      "type": "path",
-      "scope": "",
-      "name": "editor",
-      "manifestFile": "lake-manifest.json",
-      "inherited": false,
-      "dir": "editor",
-      "copy": false,
-      "configFile": "lakefile.toml"
-    },
-    {
-      "type": "path",
-      "scope": "",
-      "name": "falkara",
-      "manifestFile": "lake-manifest.json",
-      "inherited": false,
-      "dir": "falkara",
-      "copy": false,
-      "configFile": "lakefile.toml"
-    },
-    {
-      "type": "path",
-      "scope": "",
-      "name": "layering",
-      "manifestFile": "lake-manifest.json",
-      "inherited": false,
-      "dir": "layering",
-      "copy": false,
-      "configFile": "lakefile.toml"
-    },
-    {
       "url": "https://github.com/leanprover-community/import-graph",
       "type": "git",
       "subDir": null,
@@ -191,7 +111,7 @@
       "configFile": "lakefile.toml"
     }
   ],
-  "name": "theory",
+  "name": "falkara",
   "lakeDir": ".lake",
   "fixedToolchain": false
 }

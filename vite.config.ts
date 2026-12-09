@@ -6,10 +6,10 @@ import { workspace } from './libraries/workspace/src/Vite';
 // The sources of the theory and what pins its toolchain and its packages, as Lake reads every built file of Mathlib beside them.
 const theory = [
   'theory/**/*.lean',
-  'theory/**/lakefile.toml',
-  'theory/**/lake-manifest.json',
+  'theory/lakefile.toml',
+  'theory/lake-manifest.json',
   'theory/lean-toolchain',
-  '!theory/**/.lake/**',
+  '!theory/.lake/**',
 ];
 
 export default defineConfig(
@@ -37,7 +37,7 @@ export default defineConfig(
         'theory:build': {
           // Fails the build on every warning that remains, as the builds of Mathlib do. At most four modules built at once by Lake, as each holds Mathlib in memory.
           command:
-            'LEAN_NUM_THREADS=4 lake build --wfail Falkara Editor Design Translator Checker Palette Elaborator translator palette elaborator checker',
+            'LEAN_NUM_THREADS=4 lake build --wfail Falkara Editor Translator Checker Palette Elaborator translator palette elaborator checker',
           cwd: 'theory',
           // Built files kept by Lake under `theory/.lake` instead.
           cache: { input: theory, output: [] },
@@ -45,7 +45,8 @@ export default defineConfig(
         'theory:test': {
           // At most four modules built at once by Lake, as each holds Mathlib in memory.
           command: [
-            'LEAN_NUM_THREADS=4 lake build --wfail FalkaraTest EditorTest DesignTest TranslatorTest CheckerTest PaletteTest ElaboratorTest',
+            'LEAN_NUM_THREADS=4 lake test --wfail',
+            'LEAN_NUM_THREADS=4 lake build --wfail EditorTest TranslatorTest CheckerTest PaletteTest ElaboratorTest',
           ],
           cwd: 'theory',
           dependsOn: ['theory:build'],
@@ -54,27 +55,22 @@ export default defineConfig(
         },
         'theory:lint': {
           command: [
-            'lake exe runLinter Falkara',
-            'lake exe runLinter Editor',
-            'lake exe runLinter Design',
+            'lake lint',
             'lake exe runLinter Checker',
             'lake exe runLinter Translator',
             'lake exe runLinter Palette',
             'lake exe runLinter Elaborator',
-            'lake exe runLinter Layering',
+            'lake exe mk_all --check --lib Falkara',
+            'lake exe mk_all --check --lib Editor',
+            'lake exe mk_all --check --lib Checker',
+            'lake exe mk_all --check --lib Translator',
+            'lake exe mk_all --check --lib Palette',
+            'lake exe mk_all --check --lib Elaborator',
             // The palette, the design, and the checker take a run each, as their programs and that of the translator each declare a `main`, which one environment holds once.
-            'lake shake Falkara Editor Design Translator',
+            'lake shake Falkara Editor Translator',
             'lake shake Palette',
             'lake shake Elaborator',
             'lake shake Checker',
-            // The root module of a package checked in its directory and last, as `mk_all` reads the files of a library from where it runs, and every later command runs there too.
-            'cd falkara && lake exe mk_all --check --lib Falkara',
-            'cd ../editor && lake exe mk_all --check --lib Editor',
-            'cd ../design && lake exe mk_all --check --lib Design',
-            'cd ../translator && lake exe mk_all --check --lib Translator',
-            'cd ../palette && lake exe mk_all --check --lib Palette',
-            'cd ../elaborator && lake exe mk_all --check --lib Elaborator',
-            'cd ../checker && lake exe mk_all --check --lib Checker',
           ],
           cwd: 'theory',
           dependsOn: ['theory:build'],
