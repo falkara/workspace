@@ -108,7 +108,7 @@ def registerOf (rules : List Translator.Rule) (vectors : Core.Primitive → List
       rule by which Effect writes every primitive of the core that the translator reads the \
       theory into, and the functions of Effect that a test measures with. The translator writes \
       it from the rules of `Translator/Target/Effect/Rules`, the vectors of \
-      `Translator/Rule/Vectors`, the model of `Translator/Binding/Effect/Model`, and the \
+      `Translation/Vectors`, the model of `Binding/Effect/Model`, and the \
       harness of `Translator/Target/Effect/Harness`, beside the tests of \
       the vectors in `Translation.test.ts`, so it lists every rule, the model, and the harness as \
       the binding states them. The lowering of the core into TypeScript is the translator's own, \

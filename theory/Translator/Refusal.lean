@@ -344,7 +344,7 @@ def Refusal.render : Refusal → Lean.MessageData
   | .irreducible expression => m!"`{expression}` has no value in TypeScript, as the kernel of Lean \
       fails to reduce it."
   | .missingRule part => m!"The rules of the translator give no constant the structural part \
-      `{part}`, so the module `Translator.Rule.Rules` is missing from the environment."
+      `{part}`, so the module `Translation.Rules` is missing from the environment."
   | .templateArity primitive => m!"The rule of the target for `{primitive}` names an argument \
       that the application of the primitive does not give."
   | .unverifiedRule primitive statement => m!"The rule of the target for `{primitive}` assumes \

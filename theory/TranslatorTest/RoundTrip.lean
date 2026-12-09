@@ -13,23 +13,23 @@ meta import Translator.Lean.Reify.Declaration
 meta import Translator.Lean.Source
 meta import Translator.Translate
 meta import Translator.Target.Lean.Print
-import Translator.Binding.Effect.Cli.Filename
-import Translator.Binding.Effect.Presentation.Colorimetry.Chromaticity
-import Translator.Binding.Effect.Presentation.Colorimetry.Tristimulus
-import Translator.Binding.Effect.Simulation.Coalgebra
-import Translator.Binding.Effect.Simulation.Coalgebra.DeterministicAutomaton
-import Translator.Binding.Effect.Simulation.Coalgebra.MealyMachine
-import Translator.Binding.Effect.Simulation.Coalgebra.ResumptionCoalgebra
-import Translator.Binding.Effect.Simulation.Coalgebra.SequenceCoalgebra
-import Translator.Binding.Effect.Simulation.Coalgebra.StreamCoalgebra
-import Translator.Binding.Effect.Simulation.Functor
-import Translator.Binding.Effect.Simulation.Functor.BinaryCoproductFunctor
-import Translator.Binding.Effect.Simulation.Functor.BinaryProductFunctor
-import Translator.Binding.Effect.Simulation.Functor.EffectFunctor
-import Translator.Binding.Effect.Simulation.Functor.ExponentFunctor
-import Translator.Rule.Instances
-import Translator.Rule.Rules
-import all Translator.Binding.Effect.Model
+import Binding.Effect.Cli.Filename
+import Binding.Effect.Presentation.Colorimetry.Chromaticity
+import Binding.Effect.Presentation.Colorimetry.Tristimulus
+import Binding.Effect.Simulation.Coalgebra
+import Binding.Effect.Simulation.Coalgebra.DeterministicAutomaton
+import Binding.Effect.Simulation.Coalgebra.MealyMachine
+import Binding.Effect.Simulation.Coalgebra.ResumptionCoalgebra
+import Binding.Effect.Simulation.Coalgebra.SequenceCoalgebra
+import Binding.Effect.Simulation.Coalgebra.StreamCoalgebra
+import Binding.Effect.Simulation.Functor
+import Binding.Effect.Simulation.Functor.BinaryCoproductFunctor
+import Binding.Effect.Simulation.Functor.BinaryProductFunctor
+import Binding.Effect.Simulation.Functor.EffectFunctor
+import Binding.Effect.Simulation.Functor.ExponentFunctor
+import Translation.Instances
+import Translation.Rules
+import all Binding.Effect.Model
 import all Falkara.Cli.Filename
 import all Falkara.Presentation.Colorimetry.Chromaticity
 import all Falkara.Presentation.Colorimetry.Tristimulus
@@ -709,7 +709,7 @@ info: [("Falkara.Simulation.EffectFunctor", "rfl"),
   let environment ← Lean.getEnv
   let modules := environment.header.moduleNames.toList.filter fun module ↦
     (`Falkara.Simulation).isPrefixOf module ||
-      (`Translator.Binding.Effect.Simulation).isPrefixOf module
+      (`Binding.Effect.Simulation).isPrefixOf module
   let names := modules.flatMap fun module ↦ (Source.moduleOf environment module).declarations
   names.mapM fun name ↦ do
     -- The printed object closes against the object of the reading by `rfl`.
@@ -922,7 +922,7 @@ info: [("Falkara.Simulation.EffectFunctor", "rfl by the denotation"),
   let environment ← Lean.getEnv
   let modules := environment.header.moduleNames.toList.filter fun module ↦
     (`Falkara.Simulation).isPrefixOf module ||
-      (`Translator.Binding.Effect.Simulation).isPrefixOf module
+      (`Binding.Effect.Simulation).isPrefixOf module
   let names := (modules.flatMap fun module ↦ (Source.moduleOf environment module).declarations)
     |>.filter (Translator.Rule.instanceEquationOf? environment · |>.isSome)
   let context : ToCore.TermContext :=

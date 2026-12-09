@@ -85,7 +85,7 @@ compares no two literals, which TypeScript refuses where they are different stri
 
 @[expose] public section
 
-namespace Translator.Rule.Vectors
+namespace Translation.Vectors
 
 /-- The rational number of a literal. -/
 def rationalLiteral : Rat := 7
@@ -575,117 +575,117 @@ def optionBind : List ℚ :=
 /-- The double of 3 applied 0, 1, and 70 times, beyond the integers that a number holds exactly. -/
 def naturalIterate : List ℤ := [(0 : ℕ), 1, 70].map fun (n : ℕ) ↦ (fun (x : ℤ) ↦ 2 * x)^[n] 3
 
-end Translator.Rule.Vectors
+end Translation.Vectors
 
-translation_vector rationalLiteral Translator.Rule.Vectors.rationalLiteral
-translation_vector rationalFraction Translator.Rule.Vectors.rationalFraction
-translation_vector rationalNegate Translator.Rule.Vectors.rationalNegate
-translation_vector rationalAdd Translator.Rule.Vectors.rationalAdd
-translation_vector rationalSubtract Translator.Rule.Vectors.rationalSubtract
-translation_vector rationalMultiply Translator.Rule.Vectors.rationalMultiply
-translation_vector streamConst Translator.Rule.Vectors.streamConst
-translation_vector streamCons Translator.Rule.Vectors.streamCons
-translation_vector streamTail Translator.Rule.Vectors.streamTail
-translation_vector streamZip Translator.Rule.Vectors.streamZip
-translation_vector streamMap Translator.Rule.Vectors.streamMap
-translation_vector sequenceCons Translator.Rule.Vectors.sequenceCons
-translation_vector sequenceMap Translator.Rule.Vectors.sequenceMap
-translation_vector streamUnfold Translator.Rule.Vectors.streamUnfold
-translation_vector streamUnfold Translator.Rule.Vectors.streamUnfoldPattern
-translation_vector optionMap Translator.Rule.Vectors.sequenceUnfold
-translation_vector sequenceUnfold Translator.Rule.Vectors.sequenceUnfold
-translation_vector sumGetRight Translator.Rule.Vectors.sumGetRight
-translation_vector streamMapAccum Translator.Rule.Vectors.streamMapAccum
-translation_vector streamScan Translator.Rule.Vectors.streamScan
-translation_vector monadPure Translator.Rule.Vectors.monadPure
-translation_vector monadMap Translator.Rule.Vectors.monadMap
-translation_vector monadMap Translator.Rule.Vectors.monadMapFails
-translation_vector monadBind Translator.Rule.Vectors.monadBind
-translation_vector monadBind Translator.Rule.Vectors.monadBindFirstFails
-translation_vector monadBind Translator.Rule.Vectors.monadBindSecondFails
-translation_vector computationFail Translator.Rule.Vectors.monadBindSecondFails
-translation_vector monadMap₂ Translator.Rule.Vectors.monadMap₂
-translation_vector monadMap₂ Translator.Rule.Vectors.monadMap₂FirstFails
-translation_vector monadMap₂ Translator.Rule.Vectors.monadMap₂SecondFails
-translation_vector sumMap Translator.Rule.Vectors.sumMap
-translation_vector sumMap Translator.Rule.Vectors.sumMapLeft
-translation_vector optionGetD Translator.Rule.Vectors.optionGetD
-translation_vector optionGetD Translator.Rule.Vectors.optionGetDNone
-translation_vector monadicStreamUnfold Translator.Rule.Vectors.monadicStreamUnfold
+translation_vector rationalLiteral Translation.Vectors.rationalLiteral
+translation_vector rationalFraction Translation.Vectors.rationalFraction
+translation_vector rationalNegate Translation.Vectors.rationalNegate
+translation_vector rationalAdd Translation.Vectors.rationalAdd
+translation_vector rationalSubtract Translation.Vectors.rationalSubtract
+translation_vector rationalMultiply Translation.Vectors.rationalMultiply
+translation_vector streamConst Translation.Vectors.streamConst
+translation_vector streamCons Translation.Vectors.streamCons
+translation_vector streamTail Translation.Vectors.streamTail
+translation_vector streamZip Translation.Vectors.streamZip
+translation_vector streamMap Translation.Vectors.streamMap
+translation_vector sequenceCons Translation.Vectors.sequenceCons
+translation_vector sequenceMap Translation.Vectors.sequenceMap
+translation_vector streamUnfold Translation.Vectors.streamUnfold
+translation_vector streamUnfold Translation.Vectors.streamUnfoldPattern
+translation_vector optionMap Translation.Vectors.sequenceUnfold
+translation_vector sequenceUnfold Translation.Vectors.sequenceUnfold
+translation_vector sumGetRight Translation.Vectors.sumGetRight
+translation_vector streamMapAccum Translation.Vectors.streamMapAccum
+translation_vector streamScan Translation.Vectors.streamScan
+translation_vector monadPure Translation.Vectors.monadPure
+translation_vector monadMap Translation.Vectors.monadMap
+translation_vector monadMap Translation.Vectors.monadMapFails
+translation_vector monadBind Translation.Vectors.monadBind
+translation_vector monadBind Translation.Vectors.monadBindFirstFails
+translation_vector monadBind Translation.Vectors.monadBindSecondFails
+translation_vector computationFail Translation.Vectors.monadBindSecondFails
+translation_vector monadMap₂ Translation.Vectors.monadMap₂
+translation_vector monadMap₂ Translation.Vectors.monadMap₂FirstFails
+translation_vector monadMap₂ Translation.Vectors.monadMap₂SecondFails
+translation_vector sumMap Translation.Vectors.sumMap
+translation_vector sumMap Translation.Vectors.sumMapLeft
+translation_vector optionGetD Translation.Vectors.optionGetD
+translation_vector optionGetD Translation.Vectors.optionGetDNone
+translation_vector monadicStreamUnfold Translation.Vectors.monadicStreamUnfold
 translation_vector monadicStreamUnfoldOption
-  Translator.Rule.Vectors.monadicStreamUnfoldOption
+  Translation.Vectors.monadicStreamUnfoldOption
 translation_vector monadicStreamUnfoldOption
-  Translator.Rule.Vectors.monadicStreamUnfoldOptionFails
-translation_vector monadicStreamMapAccum Translator.Rule.Vectors.monadicStreamMapAccum
-translation_vector monadicStreamScan Translator.Rule.Vectors.monadicStreamScan
-translation_vector monadicStreamMap Translator.Rule.Vectors.monadicStreamMap
-translation_vector resumptionUnfold Translator.Rule.Vectors.resumptionUnfold
-translation_vector monadicResumptionUnfold Translator.Rule.Vectors.monadicResumptionUnfold
+  Translation.Vectors.monadicStreamUnfoldOptionFails
+translation_vector monadicStreamMapAccum Translation.Vectors.monadicStreamMapAccum
+translation_vector monadicStreamScan Translation.Vectors.monadicStreamScan
+translation_vector monadicStreamMap Translation.Vectors.monadicStreamMap
+translation_vector resumptionUnfold Translation.Vectors.resumptionUnfold
+translation_vector monadicResumptionUnfold Translation.Vectors.monadicResumptionUnfold
 translation_vector monadicResumptionUnfold
-  Translator.Rule.Vectors.monadicResumptionUnfoldFails
-translation_vector rationalDivide Translator.Rule.Vectors.rationalDivide
-translation_vector rationalDivide Translator.Rule.Vectors.rationalDivideZero
-translation_vector rationalQuotient Translator.Rule.Vectors.rationalQuotient
-translation_vector rationalQuotient Translator.Rule.Vectors.rationalQuotientZero
-translation_vector rationalMinimum Translator.Rule.Vectors.rationalMinimum
-translation_vector rationalMinimum Translator.Rule.Vectors.rationalMinimumFirst
-translation_vector rationalMaximum Translator.Rule.Vectors.rationalMaximum
-translation_vector rationalMaximum Translator.Rule.Vectors.rationalMaximumSecond
-translation_vector rationalLessThan Translator.Rule.Vectors.rationalLessThan
-translation_vector rationalLessEqual Translator.Rule.Vectors.rationalLessEqual
-translation_vector rationalEquals Translator.Rule.Vectors.rationalEquals
-translation_vector booleanOr Translator.Rule.Vectors.booleanOr
-translation_vector booleanCond Translator.Rule.Vectors.booleanCond
-translation_vector optionMap₂ Translator.Rule.Vectors.optionMap₂
-translation_vector optionMap₂ Translator.Rule.Vectors.optionMap₂First
-translation_vector optionMap₂ Translator.Rule.Vectors.optionMap₂Second
-translation_vector resumptionOutputs Translator.Rule.Vectors.resumptionOutputs
-translation_vector monadicResumptionOutputs Translator.Rule.Vectors.monadicResumptionOutputs
+  Translation.Vectors.monadicResumptionUnfoldFails
+translation_vector rationalDivide Translation.Vectors.rationalDivide
+translation_vector rationalDivide Translation.Vectors.rationalDivideZero
+translation_vector rationalQuotient Translation.Vectors.rationalQuotient
+translation_vector rationalQuotient Translation.Vectors.rationalQuotientZero
+translation_vector rationalMinimum Translation.Vectors.rationalMinimum
+translation_vector rationalMinimum Translation.Vectors.rationalMinimumFirst
+translation_vector rationalMaximum Translation.Vectors.rationalMaximum
+translation_vector rationalMaximum Translation.Vectors.rationalMaximumSecond
+translation_vector rationalLessThan Translation.Vectors.rationalLessThan
+translation_vector rationalLessEqual Translation.Vectors.rationalLessEqual
+translation_vector rationalEquals Translation.Vectors.rationalEquals
+translation_vector booleanOr Translation.Vectors.booleanOr
+translation_vector booleanCond Translation.Vectors.booleanCond
+translation_vector optionMap₂ Translation.Vectors.optionMap₂
+translation_vector optionMap₂ Translation.Vectors.optionMap₂First
+translation_vector optionMap₂ Translation.Vectors.optionMap₂Second
+translation_vector resumptionOutputs Translation.Vectors.resumptionOutputs
+translation_vector monadicResumptionOutputs Translation.Vectors.monadicResumptionOutputs
 translation_vector monadicResumptionOutputs
-  Translator.Rule.Vectors.monadicResumptionOutputsFails
-translation_vector stringCharacters Translator.Rule.Vectors.stringCharacters
-translation_vector stringOfCharacters Translator.Rule.Vectors.stringOfCharacters
-translation_vector arrayLength Translator.Rule.Vectors.arrayLength
-translation_vector naturalLessEqual Translator.Rule.Vectors.naturalLessEqual
-translation_vector booleanAnd Translator.Rule.Vectors.booleanAnd
-translation_vector booleanNot Translator.Rule.Vectors.booleanNot
-translation_vector booleanAnd Translator.Rule.Vectors.booleanInf
-translation_vector booleanOr Translator.Rule.Vectors.booleanSup
-translation_vector booleanNot Translator.Rule.Vectors.booleanCompl
-translation_vector booleanImplies Translator.Rule.Vectors.booleanImplies
-translation_vector booleanExclusiveOr Translator.Rule.Vectors.booleanExclusiveOr
-translation_vector booleanEquivalent Translator.Rule.Vectors.booleanEquivalent
-translation_vector booleanDifference Translator.Rule.Vectors.booleanDifference
-translation_vector arrayEvery Translator.Rule.Vectors.arrayEvery
-translation_vector arrayContains Translator.Rule.Vectors.arrayContainsString
-translation_vector arrayContains Translator.Rule.Vectors.arrayContainsCharacter
-translation_vector arrayHead Translator.Rule.Vectors.arrayHead
-translation_vector arrayLast Translator.Rule.Vectors.arrayLast
-translation_vector optionAny Translator.Rule.Vectors.arrayHead
-translation_vector optionAny Translator.Rule.Vectors.arrayLast
-translation_vector arrayTakeWhile Translator.Rule.Vectors.arrayTakeWhile
-translation_vector arrayMap Translator.Rule.Vectors.arrayMap
-translation_vector characterToUpper Translator.Rule.Vectors.arrayMap
-translation_vector characterEquals Translator.Rule.Vectors.characterEquals
-translation_vector characterNotEquals Translator.Rule.Vectors.characterNotEquals
-translation_vector integerLiteral Translator.Rule.Vectors.integerLiteral
-translation_vector integerOfNatural Translator.Rule.Vectors.integerOfNatural
-translation_vector integerNegate Translator.Rule.Vectors.integerNegate
-translation_vector integerAdd Translator.Rule.Vectors.integerAdd
-translation_vector integerSubtract Translator.Rule.Vectors.integerSubtract
-translation_vector integerMultiply Translator.Rule.Vectors.integerMultiply
-translation_vector integerFloorDivide Translator.Rule.Vectors.integerFloorDivide
-translation_vector integerShiftLeft Translator.Rule.Vectors.integerShiftLeft
-translation_vector integerLessThan Translator.Rule.Vectors.integerLessThan
-translation_vector integerLessEqual Translator.Rule.Vectors.integerLessEqual
-translation_vector integerEquals Translator.Rule.Vectors.integerEquals
-translation_vector naturalAdd Translator.Rule.Vectors.naturalAdd
-translation_vector naturalSubtract Translator.Rule.Vectors.naturalSubtract
-translation_vector naturalMultiply Translator.Rule.Vectors.naturalMultiply
-translation_vector rationalOfInteger Translator.Rule.Vectors.rationalOfInteger
-translation_vector rationalFloor Translator.Rule.Vectors.rationalFloor
-translation_vector rationalCeil Translator.Rule.Vectors.rationalCeil
-translation_vector integerSize Translator.Rule.Vectors.integerSize
-translation_vector integerNthRoot Translator.Rule.Vectors.integerNthRoot
-translation_vector optionBind Translator.Rule.Vectors.optionBind
-translation_vector naturalIterate Translator.Rule.Vectors.naturalIterate
+  Translation.Vectors.monadicResumptionOutputsFails
+translation_vector stringCharacters Translation.Vectors.stringCharacters
+translation_vector stringOfCharacters Translation.Vectors.stringOfCharacters
+translation_vector arrayLength Translation.Vectors.arrayLength
+translation_vector naturalLessEqual Translation.Vectors.naturalLessEqual
+translation_vector booleanAnd Translation.Vectors.booleanAnd
+translation_vector booleanNot Translation.Vectors.booleanNot
+translation_vector booleanAnd Translation.Vectors.booleanInf
+translation_vector booleanOr Translation.Vectors.booleanSup
+translation_vector booleanNot Translation.Vectors.booleanCompl
+translation_vector booleanImplies Translation.Vectors.booleanImplies
+translation_vector booleanExclusiveOr Translation.Vectors.booleanExclusiveOr
+translation_vector booleanEquivalent Translation.Vectors.booleanEquivalent
+translation_vector booleanDifference Translation.Vectors.booleanDifference
+translation_vector arrayEvery Translation.Vectors.arrayEvery
+translation_vector arrayContains Translation.Vectors.arrayContainsString
+translation_vector arrayContains Translation.Vectors.arrayContainsCharacter
+translation_vector arrayHead Translation.Vectors.arrayHead
+translation_vector arrayLast Translation.Vectors.arrayLast
+translation_vector optionAny Translation.Vectors.arrayHead
+translation_vector optionAny Translation.Vectors.arrayLast
+translation_vector arrayTakeWhile Translation.Vectors.arrayTakeWhile
+translation_vector arrayMap Translation.Vectors.arrayMap
+translation_vector characterToUpper Translation.Vectors.arrayMap
+translation_vector characterEquals Translation.Vectors.characterEquals
+translation_vector characterNotEquals Translation.Vectors.characterNotEquals
+translation_vector integerLiteral Translation.Vectors.integerLiteral
+translation_vector integerOfNatural Translation.Vectors.integerOfNatural
+translation_vector integerNegate Translation.Vectors.integerNegate
+translation_vector integerAdd Translation.Vectors.integerAdd
+translation_vector integerSubtract Translation.Vectors.integerSubtract
+translation_vector integerMultiply Translation.Vectors.integerMultiply
+translation_vector integerFloorDivide Translation.Vectors.integerFloorDivide
+translation_vector integerShiftLeft Translation.Vectors.integerShiftLeft
+translation_vector integerLessThan Translation.Vectors.integerLessThan
+translation_vector integerLessEqual Translation.Vectors.integerLessEqual
+translation_vector integerEquals Translation.Vectors.integerEquals
+translation_vector naturalAdd Translation.Vectors.naturalAdd
+translation_vector naturalSubtract Translation.Vectors.naturalSubtract
+translation_vector naturalMultiply Translation.Vectors.naturalMultiply
+translation_vector rationalOfInteger Translation.Vectors.rationalOfInteger
+translation_vector rationalFloor Translation.Vectors.rationalFloor
+translation_vector rationalCeil Translation.Vectors.rationalCeil
+translation_vector integerSize Translation.Vectors.integerSize
+translation_vector integerNthRoot Translation.Vectors.integerNthRoot
+translation_vector optionBind Translation.Vectors.optionBind
+translation_vector naturalIterate Translation.Vectors.naturalIterate

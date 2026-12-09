@@ -42,7 +42,7 @@ components.
 
 @[expose] public section
 
-namespace Translator.Rule.Vectors.Simulation.MealyMachine
+namespace Translation.Vectors.Simulation.MealyMachine
 
 open Falkara.Simulation
 
@@ -248,39 +248,39 @@ def feedbackEffect : MonadicStream (ReaderT PUnit (Except Rat)) Rat :=
         MealyMachine (Option Rat × Rat) (Rat × Rat) (ReaderT PUnit (Except Rat))))
     ((0, 1) : Rat × Rat) (Stream'.cons (some 1) (Stream'.cons (some 2) (Stream'.const none)))
 
-end Translator.Rule.Vectors.Simulation.MealyMachine
+end Translation.Vectors.Simulation.MealyMachine
 
 translation_vector Falkara.Simulation.MealyMachine.behavior
-  Translator.Rule.Vectors.Simulation.MealyMachine.behavior
+  Translation.Vectors.Simulation.MealyMachine.behavior
 translation_vector Falkara.Simulation.MealyMachine.steps
-  Translator.Rule.Vectors.Simulation.MealyMachine.steps
+  Translation.Vectors.Simulation.MealyMachine.steps
 translation_vector Falkara.Simulation.MealyMachine.mapOutput
-  Translator.Rule.Vectors.Simulation.MealyMachine.mapOutput
+  Translation.Vectors.Simulation.MealyMachine.mapOutput
 translation_vector Falkara.Simulation.MealyMachine.mapOutput
-  Translator.Rule.Vectors.Simulation.MealyMachine.mapOutputEffect
+  Translation.Vectors.Simulation.MealyMachine.mapOutputEffect
 translation_vector Falkara.Simulation.MealyMachine.mapInput
-  Translator.Rule.Vectors.Simulation.MealyMachine.mapInput
+  Translation.Vectors.Simulation.MealyMachine.mapInput
 translation_vector Falkara.Simulation.MealyMachine.series
-  Translator.Rule.Vectors.Simulation.MealyMachine.series
+  Translation.Vectors.Simulation.MealyMachine.series
 translation_vector Falkara.Simulation.MealyMachine.series
-  Translator.Rule.Vectors.Simulation.MealyMachine.seriesEffect
+  Translation.Vectors.Simulation.MealyMachine.seriesEffect
 translation_vector Falkara.Simulation.MealyMachine.parallel
-  Translator.Rule.Vectors.Simulation.MealyMachine.parallel
+  Translation.Vectors.Simulation.MealyMachine.parallel
 translation_vector Falkara.Simulation.MealyMachine.parallel
-  Translator.Rule.Vectors.Simulation.MealyMachine.parallelEffect
+  Translation.Vectors.Simulation.MealyMachine.parallelEffect
 translation_vector Falkara.Simulation.MealyMachine.ofFunction
-  Translator.Rule.Vectors.Simulation.MealyMachine.ofFunction
+  Translation.Vectors.Simulation.MealyMachine.ofFunction
 translation_vector Falkara.Simulation.MealyMachine.ofFunction
-  Translator.Rule.Vectors.Simulation.MealyMachine.ofFunctionEffect
+  Translation.Vectors.Simulation.MealyMachine.ofFunctionEffect
 translation_vector Falkara.Simulation.MealyMachine.identity
-  Translator.Rule.Vectors.Simulation.MealyMachine.identity
+  Translation.Vectors.Simulation.MealyMachine.identity
 translation_vector Falkara.Simulation.MealyMachine.identity
-  Translator.Rule.Vectors.Simulation.MealyMachine.identityEffect
+  Translation.Vectors.Simulation.MealyMachine.identityEffect
 translation_vector Falkara.Simulation.MealyMachine.feedback
-  Translator.Rule.Vectors.Simulation.MealyMachine.feedback
+  Translation.Vectors.Simulation.MealyMachine.feedback
 translation_vector Falkara.Simulation.MealyMachine.feedback
-  Translator.Rule.Vectors.Simulation.MealyMachine.feedbackEffect
+  Translation.Vectors.Simulation.MealyMachine.feedbackEffect
 translation_vector Falkara.Simulation.MealyMachine.behaviorM
-  Translator.Rule.Vectors.Simulation.MealyMachine.behaviorM
+  Translation.Vectors.Simulation.MealyMachine.behaviorM
 translation_vector Falkara.Simulation.MealyMachine.stepsM
-  Translator.Rule.Vectors.Simulation.MealyMachine.stepsM
+  Translation.Vectors.Simulation.MealyMachine.stepsM

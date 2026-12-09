@@ -37,7 +37,7 @@ type.
 
 @[expose] public section
 
-namespace Translator.Rule.Vectors.Simulation.ResumptionCoalgebra
+namespace Translation.Vectors.Simulation.ResumptionCoalgebra
 
 open Falkara.Simulation
 
@@ -193,21 +193,21 @@ def channelM : MonadicResumption (ReaderT PUnit (Except Rat)) Rat Rat :=
       ResumptionCoalgebra Rat Rat (ReaderT PUnit (Except Rat)))
     (some 1, some (some 2), none)
 
-end Translator.Rule.Vectors.Simulation.ResumptionCoalgebra
+end Translation.Vectors.Simulation.ResumptionCoalgebra
 
 translation_vector Falkara.Simulation.ResumptionCoalgebra.toSequenceCoalgebra
-  Translator.Rule.Vectors.Simulation.ResumptionCoalgebra.toSequenceCoalgebra
+  Translation.Vectors.Simulation.ResumptionCoalgebra.toSequenceCoalgebra
 translation_vector Falkara.Simulation.ResumptionCoalgebra.toSequenceCoalgebra
-  Translator.Rule.Vectors.Simulation.ResumptionCoalgebra.toSequenceCoalgebraEffect
+  Translation.Vectors.Simulation.ResumptionCoalgebra.toSequenceCoalgebraEffect
 translation_vector Falkara.Simulation.ResumptionCoalgebra.behavior
-  Translator.Rule.Vectors.Simulation.ResumptionCoalgebra.behavior
+  Translation.Vectors.Simulation.ResumptionCoalgebra.behavior
 translation_vector Falkara.Simulation.ResumptionCoalgebra.steps
-  Translator.Rule.Vectors.Simulation.ResumptionCoalgebra.steps
+  Translation.Vectors.Simulation.ResumptionCoalgebra.steps
 translation_vector Falkara.Simulation.ResumptionCoalgebra.channel
-  Translator.Rule.Vectors.Simulation.ResumptionCoalgebra.channel
+  Translation.Vectors.Simulation.ResumptionCoalgebra.channel
 translation_vector Falkara.Simulation.ResumptionCoalgebra.behaviorM
-  Translator.Rule.Vectors.Simulation.ResumptionCoalgebra.behaviorM
+  Translation.Vectors.Simulation.ResumptionCoalgebra.behaviorM
 translation_vector Falkara.Simulation.ResumptionCoalgebra.stepsM
-  Translator.Rule.Vectors.Simulation.ResumptionCoalgebra.stepsM
+  Translation.Vectors.Simulation.ResumptionCoalgebra.stepsM
 translation_vector Falkara.Simulation.ResumptionCoalgebra.channelM
-  Translator.Rule.Vectors.Simulation.ResumptionCoalgebra.channelM
+  Translation.Vectors.Simulation.ResumptionCoalgebra.channelM

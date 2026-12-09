@@ -33,7 +33,7 @@ the start, so a step names no option that holds none, of which a target would in
 
 @[expose] public section
 
-namespace Translator.Rule.Vectors.Simulation.StreamCoalgebra
+namespace Translation.Vectors.Simulation.StreamCoalgebra
 
 open Falkara.Simulation
 
@@ -122,19 +122,19 @@ def mapOutputEffect : MonadicStream (ReaderT PUnit (Except Rat)) Rat :=
       fun output ↦ output * 3)
     (some 1, some 2, none)
 
-end Translator.Rule.Vectors.Simulation.StreamCoalgebra
+end Translation.Vectors.Simulation.StreamCoalgebra
 
 translation_vector Falkara.Simulation.StreamCoalgebra.behavior
-  Translator.Rule.Vectors.Simulation.StreamCoalgebra.behavior
+  Translation.Vectors.Simulation.StreamCoalgebra.behavior
 translation_vector Falkara.Simulation.StreamCoalgebra.steps
-  Translator.Rule.Vectors.Simulation.StreamCoalgebra.steps
+  Translation.Vectors.Simulation.StreamCoalgebra.steps
 translation_vector Falkara.Simulation.StreamCoalgebra.mapOutput
-  Translator.Rule.Vectors.Simulation.StreamCoalgebra.mapOutput
+  Translation.Vectors.Simulation.StreamCoalgebra.mapOutput
 translation_vector Falkara.Simulation.StreamCoalgebra.mapOutput
-  Translator.Rule.Vectors.Simulation.StreamCoalgebra.mapOutputEffect
+  Translation.Vectors.Simulation.StreamCoalgebra.mapOutputEffect
 translation_vector Falkara.Simulation.StreamCoalgebra.toMealyMachine
-  Translator.Rule.Vectors.Simulation.StreamCoalgebra.toMealyMachine
+  Translation.Vectors.Simulation.StreamCoalgebra.toMealyMachine
 translation_vector Falkara.Simulation.StreamCoalgebra.behaviorM
-  Translator.Rule.Vectors.Simulation.StreamCoalgebra.behaviorM
+  Translation.Vectors.Simulation.StreamCoalgebra.behaviorM
 translation_vector Falkara.Simulation.StreamCoalgebra.stepsM
-  Translator.Rule.Vectors.Simulation.StreamCoalgebra.stepsM
+  Translation.Vectors.Simulation.StreamCoalgebra.stepsM

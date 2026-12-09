@@ -43,7 +43,7 @@ addresses before it reads the theory, as Lean renders Markdown in a computation 
 A declaration lies in the module of the theory that declares it, and a declaration that a module of
 the binding declares, such as the model of Effect, in the module of the binding that exports it, as
 the binding states the model itself and places it in a package by the module that exports it, such
-as {lit}`Translator.Binding.Effect.Simulation.Functor.EffectFunctor` for the effect functor.
+as {lit}`Binding.Effect.Simulation.Functor.EffectFunctor` for the effect functor.
 
 The initializers are enabled by the one {lit}`unsafe` declaration of the theory, which
 {lit}`opaque` implements, as Lean runs the initializers of the modules that a program imports only
@@ -72,7 +72,7 @@ def declaringModuleOf (environment : Lean.Environment) (name : Lean.Name) : Lean
   match (environment.getModuleIdxFor? name).bind fun index ↦
       environment.header.moduleNames[index.toNat]? with
   | some module =>
-    if (`Translator.Binding).isPrefixOf module then
+    if (`Binding).isPrefixOf module then
       (Export.exportingModuleOf? environment name).getD module
     else module
   | none => environment.mainModule
@@ -243,22 +243,22 @@ def definitionOf (ranges : Lean.DeclarationRanges) (text : String) : String :=
 /-- Gives every module of the theory of a package, of its binding, and of the vectors of its
 functions, the files of Lean under the directory of the theory, such as
 {lit}`Falkara/Presentation`, then under the directory of the theory in the binding, such as
-{lit}`Translator/Binding/Effect/Presentation`, and then under the directory of the theory in the
-vectors, such as {lit}`Translator/Rule/Vectors/Presentation`. -/
+{lit}`Binding/Effect/Presentation`, and then under the directory of the theory in the
+vectors, such as {lit}`Translation/Vectors/Presentation`. -/
 def modulesOf (directoryOfTheory : String) : IO (List Lean.Name) := do
   let paths ← [System.FilePath.mk "Falkara" / directoryOfTheory,
-    System.FilePath.mk "Translator" / "Binding" / "Effect" / directoryOfTheory,
-    System.FilePath.mk "Translator" / "Rule" / "Vectors" / directoryOfTheory].flatMapM
+    System.FilePath.mk "Binding" / "Effect" / directoryOfTheory,
+    System.FilePath.mk "Translation" / "Vectors" / directoryOfTheory].flatMapM
       fun root ↦ do return (← root.walkDir).toList
   return paths.filterMap fun path ↦
     if path.extension == some "lean" then
       some ((path.withExtension "").components.foldl Lean.Name.mkStr .anonymous)
     else none
 
-/-- Gives every module of the binding, the files of Lean under {lit}`Translator/Binding`, in the
+/-- Gives every module of the binding, the files of Lean under {lit}`Binding`, in the
 order of their names, as the order in which a directory lists its files differs by the system. -/
 def bindingModules : IO (List Lean.Name) := do
-  let paths ← (System.FilePath.mk "Translator" / "Binding").walkDir
+  let paths ← (System.FilePath.mk "Binding").walkDir
   let modules := paths.filterMap fun path ↦
     if path.extension == some "lean" then
       some ((path.withExtension "").components.foldl Lean.Name.mkStr .anonymous)

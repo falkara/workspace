@@ -27,7 +27,7 @@ string into its units fails.
 
 @[expose] public section
 
-namespace Translator.Rule.Vectors.Cli.Filename
+namespace Translation.Vectors.Cli.Filename
 
 /-- Whether a letter, a digit, a period, an underscore, a hyphen-minus, a space, a slash, and a
 character beyond the units of UTF-16 are portable filename characters. -/
@@ -59,17 +59,17 @@ device, and a name with a character beyond the units of UTF-16 are filenames. -/
 def isFilename : List Bool :=
   ["README.md", "-rf", "a.", "aux.c", "a😀"].map fun name ↦ Falkara.Cli.isFilename name
 
-end Translator.Rule.Vectors.Cli.Filename
+end Translation.Vectors.Cli.Filename
 
 translation_vector Falkara.Cli.isPortableFilenameCharacter
-  Translator.Rule.Vectors.Cli.Filename.isPortableFilenameCharacter
+  Translation.Vectors.Cli.Filename.isPortableFilenameCharacter
 translation_vector Falkara.Cli.isPortableFilename
-  Translator.Rule.Vectors.Cli.Filename.isPortableFilename
+  Translation.Vectors.Cli.Filename.isPortableFilename
 translation_vector Falkara.Cli.hasLeadingHyphenMinus
-  Translator.Rule.Vectors.Cli.Filename.hasLeadingHyphenMinus
+  Translation.Vectors.Cli.Filename.hasLeadingHyphenMinus
 translation_vector Falkara.Cli.hasTrailingPeriod
-  Translator.Rule.Vectors.Cli.Filename.hasTrailingPeriod
+  Translation.Vectors.Cli.Filename.hasTrailingPeriod
 translation_vector Falkara.Cli.isReservedName
-  Translator.Rule.Vectors.Cli.Filename.isReservedName
+  Translation.Vectors.Cli.Filename.isReservedName
 translation_vector Falkara.Cli.isFilename
-  Translator.Rule.Vectors.Cli.Filename.isFilename
+  Translation.Vectors.Cli.Filename.isFilename

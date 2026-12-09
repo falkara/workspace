@@ -28,7 +28,7 @@ value fails its vector.
 
 @[expose] public section
 
-namespace Translator.Rule.Vectors.Presentation.Chromaticity
+namespace Translation.Vectors.Presentation.Chromaticity
 
 /-- The coordinate $`z` of a chromaticity whose coordinates differ. -/
 def z : ℚ := Falkara.Presentation.Chromaticity.z ⟨2, -5⟩
@@ -41,11 +41,11 @@ def ofTristimulus : Falkara.Presentation.Chromaticity :=
 def ofTristimulusZero : Falkara.Presentation.Chromaticity :=
   (Falkara.Presentation.Chromaticity.ofTristimulus ⟨1, -3, 2⟩).getD ⟨7, 7⟩
 
-end Translator.Rule.Vectors.Presentation.Chromaticity
+end Translation.Vectors.Presentation.Chromaticity
 
 translation_vector Falkara.Presentation.Chromaticity.z
-  Translator.Rule.Vectors.Presentation.Chromaticity.z
+  Translation.Vectors.Presentation.Chromaticity.z
 translation_vector Falkara.Presentation.Chromaticity.ofTristimulus
-  Translator.Rule.Vectors.Presentation.Chromaticity.ofTristimulus
+  Translation.Vectors.Presentation.Chromaticity.ofTristimulus
 translation_vector Falkara.Presentation.Chromaticity.ofTristimulus
-  Translator.Rule.Vectors.Presentation.Chromaticity.ofTristimulusZero
+  Translation.Vectors.Presentation.Chromaticity.ofTristimulusZero

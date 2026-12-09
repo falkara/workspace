@@ -45,13 +45,13 @@ that the declaration of the functor names, and the map of a binary coproduct nam
 sums, as Lean infers no functor from the object of the functor of Mathlib.
 
 The module lies apart from the theory, as the equations serve a translator alone, as the rules of
-{lit}`Translator.Rule.Rules` do. The action of the functor of the effects lies beside the
-model of Effect in {lit}`Translator.Binding.Effect.Model`, as the translation names no binding.
+{lit}`Translation.Rules` do. The action of the functor of the effects lies beside the
+model of Effect in {lit}`Binding.Effect.Model`, as the translation names no binding.
 -/
 
 @[expose] public section
 
-namespace Translator.Rule.Instances
+namespace Translation.Instances
 
 open CategoryTheory Falkara
 
@@ -103,14 +103,14 @@ abbrev compositeSample (Factor Exponent : Type u) : Type u ⥤ Type u :=
   Simulation.Functor.comp (Simulation.binaryProductFunctor.obj Factor)
     (Simulation.exponentFunctor.obj (Opposite.op Exponent))
 
-end Translator.Rule.Instances
+end Translation.Instances
 
-translation_instance Falkara.Simulation.Functor.id Translator.Rule.Instances.identity
-translation_instance Falkara.Simulation.Functor.comp Translator.Rule.Instances.composite
-translation_instance Falkara.Simulation.Functor.const Translator.Rule.Instances.constant
+translation_instance Falkara.Simulation.Functor.id Translation.Instances.identity
+translation_instance Falkara.Simulation.Functor.comp Translation.Instances.composite
+translation_instance Falkara.Simulation.Functor.const Translation.Instances.constant
 translation_instance Falkara.Simulation.binaryProductFunctor
-  Translator.Rule.Instances.binaryProduct
-translation_instance Falkara.Simulation.exponentFunctor Translator.Rule.Instances.exponent
+  Translation.Instances.binaryProduct
+translation_instance Falkara.Simulation.exponentFunctor Translation.Instances.exponent
 translation_instance Falkara.Simulation.binaryCoproductFunctor
-  Translator.Rule.Instances.binaryCoproduct
-translation_sample Falkara.Simulation.Functor.comp Translator.Rule.Instances.compositeSample
+  Translation.Instances.binaryCoproduct
+translation_sample Falkara.Simulation.Functor.comp Translation.Instances.compositeSample

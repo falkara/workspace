@@ -29,7 +29,7 @@ where the translation gives every field a type of data.
 
 The reading names no constant of Lean that the theory builds on, such as the functors of Mathlib,
 but takes them by the structural parts and the formers that the rules of the translator give them,
-so the rules of {lit}`Translator.Rule.Rules`, which resolve every constant when the theory compiles,
+so the rules of {lit}`Translation.Rules`, which resolve every constant when the theory compiles,
 are the one list of the constants that the translator knows. The reading takes the rules as an
 argument, as it reads them from the environment once rather than at every node.
 

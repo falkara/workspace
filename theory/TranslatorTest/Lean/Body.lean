@@ -6,7 +6,7 @@ meta import Translator.Package
 meta import Translator.Translate
 meta import Translator.Target.Effect.Module
 meta import Translator.TypeScript.Print
-import Translator.Rule.Rules
+import Translation.Rules
 
 import all Fixture.Coordinate
 import all Fixture.Organ

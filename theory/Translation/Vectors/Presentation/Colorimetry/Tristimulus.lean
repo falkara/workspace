@@ -25,7 +25,7 @@ amounts, or the factor and an amount, fails its vector.
 
 @[expose] public section
 
-namespace Translator.Rule.Vectors.Presentation.Tristimulus
+namespace Translation.Vectors.Presentation.Tristimulus
 
 /-- The sum of two tristimulus values that differ in every amount. -/
 def add : Falkara.Presentation.Tristimulus :=
@@ -35,9 +35,9 @@ def add : Falkara.Presentation.Tristimulus :=
 def scale : Falkara.Presentation.Tristimulus :=
   Falkara.Presentation.Tristimulus.scale ⟨1, -2, 3⟩ (-3)
 
-end Translator.Rule.Vectors.Presentation.Tristimulus
+end Translation.Vectors.Presentation.Tristimulus
 
 translation_vector Falkara.Presentation.Tristimulus.add
-  Translator.Rule.Vectors.Presentation.Tristimulus.add
+  Translation.Vectors.Presentation.Tristimulus.add
 translation_vector Falkara.Presentation.Tristimulus.scale
-  Translator.Rule.Vectors.Presentation.Tristimulus.scale
+  Translation.Vectors.Presentation.Tristimulus.scale

@@ -26,7 +26,7 @@ The module imports the modules of the values with their proofs, as a module that
 without its proof sees an axiom, which the command {lit}`translation_value` refuses.
 
 The module lies apart from the theory, as the equations serve a translator alone, as the rules of
-{lit}`Translator.Rule.Rules` and the equations of {lit}`Translator.Rule.Instances` do.
+{lit}`Translation.Rules` and the equations of {lit}`Translation.Instances` do.
 -/
 
 translation_value Falkara.Presentation.Tristimulus.white Falkara.Presentation.Tristimulus.white_eq

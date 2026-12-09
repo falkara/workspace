@@ -2,7 +2,7 @@ module
 
 meta import Translator.Rule.Basic
 import Translator.Rule.Command
-import Translator.Rule.Rules
+import Translation.Rules
 
 /-!
 # Command

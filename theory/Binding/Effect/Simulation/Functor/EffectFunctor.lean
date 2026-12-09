@@ -6,12 +6,12 @@ Authors: Filip Falcon
 module
 
 import Translator.Export.Command
-import Translator.Binding.Effect.Model
+import Binding.Effect.Model
 
 /-!
 # Effect Functor
 
-The module gives the effect functor of {module}`Translator.Binding.Effect.Model` its name and its
+The module gives the effect functor of {module}`Binding.Effect.Model` its name and its
 comments in TypeScript, as a module of the package of the systems, which every kind of system in a
 monad takes at the monad of Effect.
 

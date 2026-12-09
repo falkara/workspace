@@ -14,7 +14,7 @@ import Translator.Rule.Command
 
 The module states the action on a morphism of every functor of the fixtures that the checks of the
 translator give an instance, as an equation at a value, which {name}`rfl` proves, and gives every
-functor its equation, as {lit}`Translator.Rule.Instances` gives the functors of the theory
+functor its equation, as {lit}`Translation.Instances` gives the functors of the theory
 theirs: the functors of the chimes and of the tones apply the morphism to the second component, the
 functor of the dials to the result of the function, the gear train applies the action of its
 follower on the action of its driver, the resting functor applies the morphism, and the belfry maps

@@ -31,7 +31,7 @@ computations its input is an option, and it fails with its state upon an input t
 
 @[expose] public section
 
-namespace Translator.Rule.Vectors.Simulation.DeterministicAutomaton
+namespace Translation.Vectors.Simulation.DeterministicAutomaton
 
 open Falkara.Simulation
 
@@ -101,17 +101,17 @@ def toMealyMachineEffect : MonadicStream (ReaderT PUnit (Except Rat)) Rat :=
         DeterministicAutomaton (Option Rat) Rat (ReaderT PUnit (Except Rat))))
     (1 : Rat) (Stream'.cons (some 1) (Stream'.cons (some 2) (Stream'.const none)))
 
-end Translator.Rule.Vectors.Simulation.DeterministicAutomaton
+end Translation.Vectors.Simulation.DeterministicAutomaton
 
 translation_vector Falkara.Simulation.DeterministicAutomaton.behavior
-  Translator.Rule.Vectors.Simulation.DeterministicAutomaton.behavior
+  Translation.Vectors.Simulation.DeterministicAutomaton.behavior
 translation_vector Falkara.Simulation.DeterministicAutomaton.mapOutput
-  Translator.Rule.Vectors.Simulation.DeterministicAutomaton.mapOutput
+  Translation.Vectors.Simulation.DeterministicAutomaton.mapOutput
 translation_vector Falkara.Simulation.DeterministicAutomaton.mapInput
-  Translator.Rule.Vectors.Simulation.DeterministicAutomaton.mapInput
+  Translation.Vectors.Simulation.DeterministicAutomaton.mapInput
 translation_vector Falkara.Simulation.DeterministicAutomaton.toMealyMachine
-  Translator.Rule.Vectors.Simulation.DeterministicAutomaton.toMealyMachine
+  Translation.Vectors.Simulation.DeterministicAutomaton.toMealyMachine
 translation_vector Falkara.Simulation.DeterministicAutomaton.toMealyMachine
-  Translator.Rule.Vectors.Simulation.DeterministicAutomaton.toMealyMachineEffect
+  Translation.Vectors.Simulation.DeterministicAutomaton.toMealyMachineEffect
 translation_vector Falkara.Simulation.DeterministicAutomaton.behaviorM
-  Translator.Rule.Vectors.Simulation.DeterministicAutomaton.behaviorM
+  Translation.Vectors.Simulation.DeterministicAutomaton.behaviorM

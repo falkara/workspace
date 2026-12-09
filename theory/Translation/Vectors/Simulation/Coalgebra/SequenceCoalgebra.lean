@@ -34,7 +34,7 @@ names no option that holds none, of which a target would infer no type.
 
 @[expose] public section
 
-namespace Translator.Rule.Vectors.Simulation.SequenceCoalgebra
+namespace Translation.Vectors.Simulation.SequenceCoalgebra
 
 open Falkara.Simulation
 
@@ -130,17 +130,17 @@ def mapOutputEffect : MonadicStream (ReaderT PUnit (Except Rat)) Rat :=
       fun output ↦ output * 3)
     (some 1, some 2, none)
 
-end Translator.Rule.Vectors.Simulation.SequenceCoalgebra
+end Translation.Vectors.Simulation.SequenceCoalgebra
 
 translation_vector Falkara.Simulation.SequenceCoalgebra.behavior
-  Translator.Rule.Vectors.Simulation.SequenceCoalgebra.behavior
+  Translation.Vectors.Simulation.SequenceCoalgebra.behavior
 translation_vector Falkara.Simulation.SequenceCoalgebra.steps
-  Translator.Rule.Vectors.Simulation.SequenceCoalgebra.steps
+  Translation.Vectors.Simulation.SequenceCoalgebra.steps
 translation_vector Falkara.Simulation.SequenceCoalgebra.mapOutput
-  Translator.Rule.Vectors.Simulation.SequenceCoalgebra.mapOutput
+  Translation.Vectors.Simulation.SequenceCoalgebra.mapOutput
 translation_vector Falkara.Simulation.SequenceCoalgebra.mapOutput
-  Translator.Rule.Vectors.Simulation.SequenceCoalgebra.mapOutputEffect
+  Translation.Vectors.Simulation.SequenceCoalgebra.mapOutputEffect
 translation_vector Falkara.Simulation.SequenceCoalgebra.behaviorM
-  Translator.Rule.Vectors.Simulation.SequenceCoalgebra.behaviorM
+  Translation.Vectors.Simulation.SequenceCoalgebra.behaviorM
 translation_vector Falkara.Simulation.SequenceCoalgebra.stepsM
-  Translator.Rule.Vectors.Simulation.SequenceCoalgebra.stepsM
+  Translation.Vectors.Simulation.SequenceCoalgebra.stepsM

@@ -3,7 +3,7 @@ module
 meta import Lean.Elab.Term
 meta import Translator.Lean.Reify
 import Translator.Export.Command
-import Translator.Rule.Rules
+import Translation.Rules
 
 /-!
 # Reify

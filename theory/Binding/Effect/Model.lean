@@ -35,7 +35,7 @@ than by its name.
 The action of the functor of the effects names its functor, the computations that read
 requirements and may fail, as Lean infers no functor from the object of the functor of Mathlib, and
 it lies beside the model rather than among the equations of
-{lit}`Translator.Rule.Instances`, as the translation names no binding.
+{lit}`Translation.Instances`, as the translation names no binding.
 -/
 
 public section
