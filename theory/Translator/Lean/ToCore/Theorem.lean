@@ -5,7 +5,7 @@ Authors: Filip Falcon
 -/
 module
 
-public import Translator.Lean.Elaborate.Term
+public import Translator.Lean.ToCore.Term
 
 /-!
 # Theorem
@@ -28,7 +28,7 @@ namespace Translator.Lean
 
 /-- Gives the specification of the core that the tree of a theorem takes, given what a translation
 of a term knows but the streams, or refuses with the reason. -/
-def TheoremTree.toSpecification (context : Elaborate.TermContext) (tree : TheoremTree) :
+def TheoremTree.toSpecification (context : ToCore.TermContext) (tree : TheoremTree) :
     Except Refusal Core.Specification := do
   let streams := tree.variables.filterMap fun
     | .stream name .. => some name

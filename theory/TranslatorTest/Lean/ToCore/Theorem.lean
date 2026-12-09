@@ -1,7 +1,7 @@
 module
 
 public meta import Translator.Rule.Basic
-public meta import Translator.Lean.Elaborate.Theorem
+public meta import Translator.Lean.ToCore.Theorem
 meta import Lean.Meta.Basic
 
 /-!
@@ -37,7 +37,7 @@ meta def theoremOf (documentation : Except Refusal Core.Documentation) (right : 
   comparison := .values }
 
 /-- The context that the checks translate in. -/
-meta def theoremContext : Elaborate.TermContext := {
+meta def theoremContext : ToCore.TermContext := {
   rules :=
     [{ constant := `Stream'.head, arity := 2, domain := .every, action := .structural .head }]
   streams := []

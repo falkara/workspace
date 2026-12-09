@@ -1,6 +1,6 @@
 module
 
-meta import Translator.Binding.Effect.Rules
+meta import Translator.Target.Effect.Rules
 meta import Translator.Rule.Basic
 meta import Translator.Target
 meta import Translator.TypeScript.Print
@@ -138,7 +138,7 @@ naturalIterate: b === 0 ? c : Iterable.reduce(Iterable.replicate(a, b), c, (valu
         .identifier "b", .identifier "c"]
     | .booleanCond | .naturalIterate => [.identifier "a", .identifier "b", .identifier "c"]
     | _ => [.identifier "a", .identifier "b"]
-  let written := match Binding.Effect.rule primitive with
+  let written := match Effect.rule primitive with
     | .implemented template trust =>
       let expression := (template.instantiate arguments).toOption.map
         TypeScript.Expression.print
@@ -156,6 +156,6 @@ naturalIterate: b === 0 ? c : Iterable.reduce(Iterable.replicate(a, b), c, (valu
   let environment ← Lean.getEnv
   -- The check imports no theory of a package, so it audits no function, which the mode `rules` of
   -- the program `translator` audits over the theories of the packages.
-  return (Target.audit Binding.Effect.rule
+  return (Target.audit Effect.rule
     (fun primitive ↦ !(Translator.Rule.vectorsOf environment primitive).isEmpty)
     [] fun _ ↦ true).length

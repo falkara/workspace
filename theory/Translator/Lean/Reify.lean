@@ -7,7 +7,7 @@ module
 
 public import Lean.Meta.AppBuilder
 public import Lean.Structure
-public import Translator.Lean.Elaborate.Type
+public import Translator.Lean.ToCore.Type
 public import Translator.Lean.Source
 
 import Lean.Meta.WHNF
@@ -16,7 +16,7 @@ import Lean.Meta.WHNF
 # Reify
 
 The module defines the reading of a type of the theory into its tree, the one part of the
-translator that elaborates expressions of Lean: the shapes of the types that a declaration binds,
+translator that infers and reduces expressions of Lean by the meta-programs of Lean: the shapes of the types that a declaration binds,
 the objects of functors and type constructors that are parameters, the fields of structures, the
 structures of data, the objects of functors whose declarations name their fields, the normal form
 of a type, and its tree.

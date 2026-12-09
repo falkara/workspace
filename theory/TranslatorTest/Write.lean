@@ -1,9 +1,10 @@
 module
 
-meta import Translator.Translate
+meta import Lean.Meta.Basic
+meta import Translator.Write
 
 /-!
-# Writing
+# Write
 
 The module defines the checks of the writing of the files of a program of the theory: a header
 names the translator, the palette program, or the elaborator, as a comment of TypeScript or of

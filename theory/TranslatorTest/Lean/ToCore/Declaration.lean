@@ -2,7 +2,7 @@ module
 
 public meta import Translator.Rule.Basic
 meta import Lean.Meta.Basic
-meta import Translator.Lean.Elaborate.Declaration
+meta import Translator.Lean.ToCore.Declaration
 
 /-!
 # Declaration

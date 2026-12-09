@@ -1,6 +1,6 @@
 module
 
-meta import Translator.Translate
+meta import Translator.Package
 import Translator.Rule.Rules
 
 import all Fixture.Bell

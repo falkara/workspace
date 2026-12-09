@@ -9,7 +9,9 @@ import Elaborator.Check
 import Design.Program
 import Elaborator.Refusal
 import Design.Schema
+import Translator.Lean.Source
 import Translator.Translate
+import Translator.Write
 import Translator.TypeScript.Print
 
 /-!

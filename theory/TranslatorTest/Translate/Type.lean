@@ -1,5 +1,6 @@
 module
 
+meta import Translator.Package
 meta import Translator.Translate
 meta import Lean.Elab.Term
 import Batteries.Tactic.Lint.Basic

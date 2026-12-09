@@ -1,7 +1,8 @@
 module
 
-meta import Translator.Binding.Effect.Rules
+meta import Translator.Target.Effect.Rules
 meta import Translator.Lean.Body
+meta import Translator.Package
 meta import Translator.Translate
 meta import Translator.Target.Effect.Module
 meta import Translator.TypeScript.Print
@@ -80,9 +81,9 @@ readonly str: (v: V) => { readonly tone: Tone; readonly next: (key: Key) => V };
   -- The organ is no module that a file writes, as it plays its tones by the first element of a
   -- stream, so the check lowers the function that transposes it alone.
   let core ← Translator.coreModuleOf `Fixture.Organ
-  let context : Translator.Lean.Elaborate.TermContext := {
+  let context : Translator.Lean.ToCore.TermContext := {
     rules := ← Translator.Lean.rulesOf, streams := []
-    unavailable := Translator.Binding.unavailableOf Translator.Binding.Effect.rule }
+    unavailable := Translator.Target.unavailableOf Translator.Effect.rule }
   let .ok body ← Translator.Lean.bodyOf context ``Geometry.Organ.transpose
     | Lean.throwError "The organ that transposes an organ has no body."
   let declarations := core.declarations.filter fun

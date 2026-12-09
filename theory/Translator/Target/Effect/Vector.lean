@@ -8,7 +8,7 @@ module
 public import Translator.Core.Specification
 public import Translator.Target.Effect.Term
 
-import Translator.Binding.Effect.Harness
+import Translator.Target.Effect.Harness
 import Translator.TypeScript.Imports
 
 /-!
@@ -40,7 +40,7 @@ the function, so its test lies in the package beside the tests of the theorems o
 builds every structure of its value by the constructor of its module in the package.
 
 A test of a vector names every function of Effect that observes the term of the vector by its member
-of the harness of {module}`Translator.Binding.Effect.Harness`, which the test trusts beyond the rules.
+of the harness of {module}`Translator.Target.Effect.Harness`, which the test trusts beyond the rules.
 -/
 
 public section

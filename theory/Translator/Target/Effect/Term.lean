@@ -5,7 +5,7 @@ Authors: Filip Falcon
 -/
 module
 
-public import Translator.Binding.Effect.Rules
+public import Translator.Target.Effect.Rules
 public import Translator.Target.Effect.Declaration
 
 import Translator.Path
@@ -251,7 +251,7 @@ def lowerBody (context : TermContext) : Core.Term → Except Refusal TypeScript.
           else .call (theoryMemberOf context.theory module naming name) arguments)
   | .primitive primitive arguments => do
     let arguments ← lowerTerms context arguments
-    match Binding.Effect.rule primitive with
+    match Effect.rule primitive with
     | .implemented template _ =>
       match template.instantiate arguments with
       | .ok expression => return .expression expression

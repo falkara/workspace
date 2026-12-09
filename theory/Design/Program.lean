@@ -12,7 +12,7 @@ public import Translator.Target.Effect.Naming
 public import Translator.Target.Effect.Parameter
 public import Translator.TypeScript.Syntax
 
-import Translator.Binding.Effect.Harness
+import Translator.Target.Effect.Harness
 import Translator.Target.Effect.Term
 import Translator.TypeScript.Imports
 import Translator.TypeScript.Name
@@ -40,7 +40,7 @@ comment of its export.
 The test checks that the program computes what the kernel of Lean computes for the terms of the
 design, the chain from the design to the program, and not that the program is correct, as a prefix
 of a stream is no proof of the stream. It names every function of Effect that runs a box by its
-member of the harness of {module}`Translator.Binding.Effect.Harness`.
+member of the harness of {module}`Translator.Target.Effect.Harness`.
 -/
 
 public section

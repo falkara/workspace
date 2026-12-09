@@ -52,7 +52,7 @@ namespace Translator.Lean
 /-- What a translation of a tree knows beyond the tree: the rules of the translator, as the record
 of {module}`Translator.Rule.Basic` gives them, and the declaration that labels the identity functor, the
 functor of the identity monad, where the theory gives one a counterpart. -/
-structure Elaborate.Context where
+structure ToCore.Context where
   /-- The rules of the translator. -/
   rules : List Translator.Rule
   /-- The declaration that labels the identity functor. -/
@@ -63,7 +63,7 @@ structure Elaborate.Context where
 mutual
 
 /-- Gives the type of the core that a tree takes, or refuses with the reason. -/
-def Tree.toType (context : Elaborate.Context) : Tree → Except Refusal Core.TypeTerm
+def Tree.toType (context : ToCore.Context) : Tree → Except Refusal Core.TypeTerm
   | .parameter name _ => pure (.parameter name)
   | .lambdaParameter _ => pure .lambdaParameter
   | .constant name arguments _ =>
@@ -165,7 +165,7 @@ def Tree.toType (context : Elaborate.Context) : Tree → Except Refusal Core.Typ
   | .other source => throw (.noType source)
 
 /-- Gives the type constructor of the core that a tree takes, or refuses with the reason. -/
-def Tree.toTypeConstructor (context : Elaborate.Context) : Tree → Except Refusal Core.TypeConstructor
+def Tree.toTypeConstructor (context : ToCore.Context) : Tree → Except Refusal Core.TypeConstructor
   | .parameter name _ => pure (.parameter name)
   | .constant name _ source =>
     match Translator.Rule.formerOf? context.rules name, context.identity with
@@ -181,7 +181,7 @@ def Tree.toTypeConstructor (context : Elaborate.Context) : Tree → Except Refus
 
 /-- Gives the arguments of the core that the arguments of a declaration take, in the order of the
 binders, or refuses with the reason of the first without one. -/
-def DeclaredArgument.toArguments (context : Elaborate.Context) :
+def DeclaredArgument.toArguments (context : ToCore.Context) :
     List DeclaredArgument → Except Refusal (List Core.Argument)
   | [] => pure []
   | .mk tree constructor :: rest => do
@@ -191,7 +191,7 @@ def DeclaredArgument.toArguments (context : Elaborate.Context) :
 
 /-- Gives the fields of a product of the core that the fields of a record take, or refuses with
 the reason of the first without one. -/
-def RecordField.toFields (context : Elaborate.Context) :
+def RecordField.toFields (context : ToCore.Context) :
     List RecordField → Except Refusal (List Core.NamedType)
   | [] => pure []
   | .mk name tree :: rest => do
@@ -200,7 +200,7 @@ def RecordField.toFields (context : Elaborate.Context) :
 
 /-- Gives the parameters of a function of the core that the parameters of a function type take,
 named by their binders, or refuses with the reason of the first without one. -/
-def FunctionParameter.toParameters (context : Elaborate.Context) :
+def FunctionParameter.toParameters (context : ToCore.Context) :
     List FunctionParameter → Except Refusal (List Core.NamedType)
   | [] => pure []
   | .mk name domain source :: rest => do
@@ -216,7 +216,7 @@ end
 /-- Gives the parameters and the result of the core that the signature of a function takes, or
 refuses with the reason: the parameters and the result of a function type, and no parameters and
 the type itself otherwise. -/
-def Tree.toSignature (context : Elaborate.Context) (tree : Tree) :
+def Tree.toSignature (context : ToCore.Context) (tree : Tree) :
     Except Refusal (List Core.NamedType × Core.TypeTerm) :=
   match tree with
   | .generic name _ source => throw (.implicitParameter source name)
@@ -229,7 +229,7 @@ def Tree.toSignature (context : Elaborate.Context) (tree : Tree) :
 /-- Gives the type of the core that a tree takes where it is a type of data, or refuses with the
 reason: a function type is none, a declaration that the theory gives a counterpart is one where it
 is a structure of data or a refinement, and every other type is one where a rule gives it. -/
-def Tree.toDataType (context : Elaborate.Context) : Tree → Except Refusal Core.TypeTerm
+def Tree.toDataType (context : ToCore.Context) : Tree → Except Refusal Core.TypeTerm
   | .function _ _ source | .dependent _ source | .implicit _ source | .generic _ _ source =>
     throw (.functionNotData source)
   | .constant name arguments source =>

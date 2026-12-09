@@ -314,7 +314,7 @@ def bindingsOf (rules : List Translator.Rule)
 the namespace of the package, the reason why the target does not implement a primitive, where it
 does not, the primitive of every name that a box of the diagram names, or the reason why the
 primitive has none, and the behavior of a Mealy machine, where the palette gives one. -/
-def elaborate (context : Elaborate.Context) (packageNamespace : Lean.Name)
+def elaborate (context : ToCore.Context) (packageNamespace : Lean.Name)
     (unavailable : Core.Primitive → Option String)
     (primitives : List (String × Except String Palette.Primitive)) (behavior : Option Lean.Name)
     (design : Design.Diagram) : Lean.MetaM Outcome :=

@@ -24,7 +24,7 @@ sides of its conclusion, as trees.
 An application carries every argument with whether its binder is explicit, as a primitive takes
 the explicit arguments alone, and the names of the fields of a pair where the type that the reading
 gives the pair is the object of a functor whose declaration names its fields, as the type of a term
-is known while the reading elaborates it and the form of a pair follows from it. A pair taken apart
+is known while the reading reads it and the form of a pair follows from it. A pair taken apart
 carries the names of its fields for the same reason.
 
 A function and a binding keep the name of their binder as Lean gives it, a hygienic name included,

@@ -5,7 +5,7 @@ Authors: Filip Falcon
 -/
 module
 
-public import Translator.Binding.Effect.Harness
+public import Translator.Target.Effect.Harness
 public import Translator.Core.Specification
 public import Translator.Target.Effect.Term
 
@@ -36,7 +36,7 @@ computation, reads its value from the data: a function as
 computation as {lit}`Effect.fromResult(result)`.
 
 A test trusts, beyond the rules, the functions of Effect that draw, read, run and compare its
-values, the harness of {module}`Translator.Binding.Effect.Harness`, which no rule states, as they read no
+values, the harness of {module}`Translator.Target.Effect.Harness`, which no rule states, as they read no
 constant of Lean, and the module names every function of Effect by its member of the harness.
 
 A file of tests imports every module of the package that its tests name in the order of the modules

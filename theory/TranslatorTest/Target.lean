@@ -19,14 +19,14 @@ on {lit}`#eval`, as {lit}`#guard` emits no message on success, which the linter
 {option}`linter.hashCommand` of Mathlib refuses.
 -/
 
-open Translator Translator.Binding Translator.Target Translator.Rule
+open Translator Translator.Target
 
 /--
 error: The rule of the target for `rationalNegate` holds an expression that names a variable it does not bind.
 -/
 #guard_msgs in
 #eval show Lean.MetaM Unit from do
-  let rule : Core.Primitive → Rule := fun
+  let rule : Core.Primitive → Realization := fun
     | .rationalNegate => .implemented
         (.closed (.arrow [] [.mk (.identifier "value") none] .inline none
           (.expression (.identifier "other"))))
@@ -45,7 +45,7 @@ info: [none, some "a sum of two values is out of reach"]
 -/
 #guard_msgs in
 #eval show Lean.MetaM (List (Option String)) from do
-  let rule : Core.Primitive → Rule := fun
+  let rule : Core.Primitive → Realization := fun
     | .rationalAdd => .implemented (.argument 0) (.assumption "the sum is the sum")
     | .rationalSubtract => .implemented (.argument 0) (.assumption "the difference is the difference")
     | .rationalMultiply => .unavailable "a sum of two values is out of reach"

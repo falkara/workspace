@@ -199,7 +199,7 @@ where
 kernel of Lean computes its operand to be true, by the locals of the checked boxes and their closed
 terms, or refuses with the reason where its operand has no boolean term, the kernel computes it to
 be false or to no boolean, or the term has no term of the core. -/
-def propertyOf (context : Elaborate.Context)
+def propertyOf (context : ToCore.Context)
     (unavailable : Core.Primitive → Option String) (literals : Wiring.Literals)
     (operations : List Palette.Operation) (locals : List ((String × String) × Lean.Expr))
     (closed : List Lean.Expr) (checked : Checked) (property : Design.Property) :
@@ -238,7 +238,7 @@ def propertyOf (context : Elaborate.Context)
 /-- Gives the properties of the core of the values of the checked boxes of a library, in the order
 of the boxes, and the refusals of the properties that the kernel of Lean computes to be false or
 that have no term of the core, where every checked box is a local by the name of its export. -/
-def propertiesOf (context : Elaborate.Context)
+def propertiesOf (context : ToCore.Context)
     (unavailable : Core.Primitive → Option String) (literals : Wiring.Literals)
     (operations : List Palette.Operation) (design : Design.Diagram) (checked : List Checked) :
     Lean.MetaM (List DesignRefusal × List Design.Core.Property) :=
@@ -265,7 +265,7 @@ where
 
 /-- Gives what Lean makes of a library, given the context of a translation into the core and the
 reason why the target does not implement a primitive, where it does not. -/
-def elaborate (context : Elaborate.Context)
+def elaborate (context : ToCore.Context)
     (unavailable : Core.Primitive → Option String) (design : Design.Diagram) : Lean.MetaM Outcome := do
   let some literals ← Palette.literalsOf context.rules
     | return {

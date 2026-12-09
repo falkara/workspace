@@ -7,13 +7,14 @@ module
 
 public import Elaborator.Elaborate
 
-import Translator.Binding.Effect.Rules
+import Translator.Target.Effect.Rules
 import Elaborator.Elaborate.Library
 import Elaborator.Elaborate.Wiring
 import Design.Package
 import Design.Program
 import Palette.Operations
 import Palette.Theory
+import Translator.Lean.Reify
 import Translator.Translate
 import Translator.TypeScript.Print
 
@@ -154,7 +155,7 @@ def designOf (theory : Lean.Name) (package : String) (sources : List (Lean.Name 
   | .ok design =>
     let primitives ← designPrimitivesOf theory sources (design.boxes.map (·.primitive))
     designFilesOf theory package "design" name (← Elaborate.elaborate (← contextOf) theory
-      (Binding.unavailableOf Binding.Effect.rule) primitives design)
+      (Target.unavailableOf Effect.rule) primitives design)
 
 /-- Gives the JSON text of the diagnostics of a diagram of signals of a name whose file holds a
 text, and its program and the test of the program where Lean accepts the diagram, given the
@@ -175,7 +176,7 @@ def wiringOf (theory : Lean.Name) (package : String) (sources : List (Lean.Name 
       | some (.ok primitive) => some primitive.declaration
       | _ => none
     designFilesOf theory package "wiring" name (← Elaborate.Wiring.elaborate
-      (← contextOf) theory (Binding.unavailableOf Binding.Effect.rule) primitives behavior design)
+      (← contextOf) theory (Target.unavailableOf Effect.rule) primitives behavior design)
 
 /-- Gives every file that the check of a library of a name whose file holds a text gives, each by
 its path from the directory of the library and its text: the diagnostics,
@@ -196,7 +197,7 @@ def libraryFilesOf (name text : String) : Lean.MetaM (List (String × String)) :
   | .ok design =>
     let theory := Lean.Name.mkStr `Falkara name
     let outcome ← Elaborate.Library.elaborate (← contextOf)
-      (Binding.unavailableOf Binding.Effect.rule) design
+      (Target.unavailableOf Effect.rule) design
     let diagnostics ← outcomeDiagnosticsOf theory name outcome
     if !diagnostics.refusals.isEmpty then return [(diagnosticsName, diagnostics.render)]
     let header := Program.designHeaderOf name

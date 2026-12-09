@@ -5,11 +5,11 @@ Authors: Filip Falcon
 -/
 module
 
-public import Translator.Binding.Effect.Rules
+public import Translator.Target.Effect.Rules
 public import Translator.Certificate.JavaScript
 public import Translator.Semantics.Term
 
-import all Translator.Binding.Effect.Rules
+import all Translator.Target.Effect.Rules
 import all Translator.TypeScript.Template
 
 /-!
@@ -201,7 +201,7 @@ def RepresentsCall (function : Value) (arguments : List Value) :
 its arguments as an expression. -/
 def Writes (primitive : Primitive) (arguments : List TypeScript.Expression)
     (expression : TypeScript.Expression) : Prop :=
-  ∃ template trust, Binding.Effect.rule primitive = .implemented template trust ∧
+  ∃ template trust, Effect.rule primitive = .implemented template trust ∧
     template.instantiate arguments = .ok expression
 
 /-- The assumption of the rule of Effect of a primitive: the expression that it writes evaluates to
@@ -718,7 +718,7 @@ def Assumption : Primitive → Prop
 the model. -/
 theorem assumption_booleanTrue : Assumption host representation .booleanTrue := by
   intro environment expression ⟨template, trust, ruled, instantiated⟩
-  simp only [Binding.Effect.rule, Binding.Rule.implemented.injEq] at ruled
+  simp only [Effect.rule, Target.Realization.implemented.injEq] at ruled
   obtain ⟨rfl, rfl⟩ := ruled
   cases instantiated
   exact ⟨_, .literal, rfl⟩
@@ -727,7 +727,7 @@ theorem assumption_booleanTrue : Assumption host representation .booleanTrue := 
 holds in the model. -/
 theorem assumption_booleanFalse : Assumption host representation .booleanFalse := by
   intro environment expression ⟨template, trust, ruled, instantiated⟩
-  simp only [Binding.Effect.rule, Binding.Rule.implemented.injEq] at ruled
+  simp only [Effect.rule, Target.Realization.implemented.injEq] at ruled
   obtain ⟨rfl, rfl⟩ := ruled
   cases instantiated
   exact ⟨_, .literal, rfl⟩
@@ -737,7 +737,7 @@ model. -/
 theorem assumption_booleanAnd : Assumption host representation .booleanAnd := by
   intro environment left right x y expression ⟨leftValue, leftEvaluates, leftRepresents⟩
     ⟨rightValue, rightEvaluates, rightRepresents⟩ ⟨template, trust, ruled, instantiated⟩
-  simp only [Binding.Effect.rule, Binding.Rule.implemented.injEq] at ruled
+  simp only [Effect.rule, Target.Realization.implemented.injEq] at ruled
   obtain ⟨rfl, rfl⟩ := ruled
   cases instantiated
   obtain rfl : leftValue = .boolean x := leftRepresents
@@ -750,7 +750,7 @@ model. -/
 theorem assumption_booleanOr : Assumption host representation .booleanOr := by
   intro environment left right x y expression ⟨leftValue, leftEvaluates, leftRepresents⟩
     ⟨rightValue, rightEvaluates, rightRepresents⟩ ⟨template, trust, ruled, instantiated⟩
-  simp only [Binding.Effect.rule, Binding.Rule.implemented.injEq] at ruled
+  simp only [Effect.rule, Target.Realization.implemented.injEq] at ruled
   obtain ⟨rfl, rfl⟩ := ruled
   cases instantiated
   obtain rfl : leftValue = .boolean x := leftRepresents
@@ -765,7 +765,7 @@ theorem assumption_booleanCond : Assumption host representation .booleanCond := 
     ⟨conditionValue, conditionEvaluates, conditionRepresents⟩
     ⟨trueValue, trueEvaluates, trueRepresents⟩ ⟨falseValue, falseEvaluates, falseRepresents⟩
     ⟨template, trust, ruled, instantiated⟩
-  simp only [Binding.Effect.rule, Binding.Rule.implemented.injEq] at ruled
+  simp only [Effect.rule, Target.Realization.implemented.injEq] at ruled
   obtain ⟨rfl, rfl⟩ := ruled
   cases instantiated
   obtain rfl : conditionValue = .boolean c := conditionRepresents
@@ -777,7 +777,7 @@ theorem assumption_booleanCond : Assumption host representation .booleanCond := 
 theorem assumption_booleanNot : Assumption host representation .booleanNot := by
   intro environment boolean x expression ⟨value, evaluates, represents⟩
     ⟨template, trust, ruled, instantiated⟩
-  simp only [Binding.Effect.rule, Binding.Rule.implemented.injEq] at ruled
+  simp only [Effect.rule, Target.Realization.implemented.injEq] at ruled
   obtain ⟨rfl, rfl⟩ := ruled
   cases instantiated
   obtain rfl : value = .boolean x := represents
@@ -788,7 +788,7 @@ holds in the model. -/
 theorem assumption_booleanImplies : Assumption host representation .booleanImplies := by
   intro environment left right x y expression ⟨leftValue, leftEvaluates, leftRepresents⟩
     ⟨rightValue, rightEvaluates, rightRepresents⟩ ⟨template, trust, ruled, instantiated⟩
-  simp only [Binding.Effect.rule, Binding.Rule.implemented.injEq] at ruled
+  simp only [Effect.rule, Target.Realization.implemented.injEq] at ruled
   obtain ⟨rfl, rfl⟩ := ruled
   cases instantiated
   obtain rfl : leftValue = .boolean x := leftRepresents
@@ -804,7 +804,7 @@ model. -/
 theorem assumption_booleanExclusiveOr : Assumption host representation .booleanExclusiveOr := by
   intro environment left right x y expression ⟨leftValue, leftEvaluates, leftRepresents⟩
     ⟨rightValue, rightEvaluates, rightRepresents⟩ ⟨template, trust, ruled, instantiated⟩
-  simp only [Binding.Effect.rule, Binding.Rule.implemented.injEq] at ruled
+  simp only [Effect.rule, Target.Realization.implemented.injEq] at ruled
   obtain ⟨rfl, rfl⟩ := ruled
   cases instantiated
   obtain rfl : leftValue = .boolean x := leftRepresents
@@ -817,7 +817,7 @@ model. -/
 theorem assumption_booleanEquivalent : Assumption host representation .booleanEquivalent := by
   intro environment left right x y expression ⟨leftValue, leftEvaluates, leftRepresents⟩
     ⟨rightValue, rightEvaluates, rightRepresents⟩ ⟨template, trust, ruled, instantiated⟩
-  simp only [Binding.Effect.rule, Binding.Rule.implemented.injEq] at ruled
+  simp only [Effect.rule, Target.Realization.implemented.injEq] at ruled
   obtain ⟨rfl, rfl⟩ := ruled
   cases instantiated
   obtain rfl : leftValue = .boolean x := leftRepresents
@@ -830,7 +830,7 @@ the model. -/
 theorem assumption_booleanDifference : Assumption host representation .booleanDifference := by
   intro environment left right x y expression ⟨leftValue, leftEvaluates, leftRepresents⟩
     ⟨rightValue, rightEvaluates, rightRepresents⟩ ⟨template, trust, ruled, instantiated⟩
-  simp only [Binding.Effect.rule, Binding.Rule.implemented.injEq] at ruled
+  simp only [Effect.rule, Target.Realization.implemented.injEq] at ruled
   obtain ⟨rfl, rfl⟩ := ruled
   cases instantiated
   obtain rfl : leftValue = .boolean x := leftRepresents
@@ -846,7 +846,7 @@ model. -/
 theorem assumption_naturalLessEqual : Assumption host representation .naturalLessEqual := by
   intro environment left right x y expression ⟨leftValue, leftEvaluates, leftRepresents⟩
     ⟨rightValue, rightEvaluates, rightRepresents⟩ ⟨template, trust, ruled, instantiated⟩
-  simp only [Binding.Effect.rule, Binding.Rule.implemented.injEq] at ruled
+  simp only [Effect.rule, Target.Realization.implemented.injEq] at ruled
   obtain ⟨rfl, rfl⟩ := ruled
   cases instantiated
   obtain rfl : leftValue = .number x := leftRepresents
@@ -859,7 +859,7 @@ theorem assumption_characterEquals : Assumption host representation .characterEq
   intro environment left right (x : Char) (y : Char) expression
     ⟨leftValue, leftEvaluates, leftRepresents⟩ ⟨rightValue, rightEvaluates, rightRepresents⟩
     ⟨template, trust, ruled, instantiated⟩
-  simp only [Binding.Effect.rule, Binding.Rule.implemented.injEq] at ruled
+  simp only [Effect.rule, Target.Realization.implemented.injEq] at ruled
   obtain ⟨rfl, rfl⟩ := ruled
   cases instantiated
   obtain rfl : leftValue = .string (String.singleton x) := leftRepresents
@@ -875,7 +875,7 @@ theorem assumption_characterNotEquals : Assumption host representation .characte
   intro environment left right (x : Char) (y : Char) expression
     ⟨leftValue, leftEvaluates, leftRepresents⟩ ⟨rightValue, rightEvaluates, rightRepresents⟩
     ⟨template, trust, ruled, instantiated⟩
-  simp only [Binding.Effect.rule, Binding.Rule.implemented.injEq] at ruled
+  simp only [Effect.rule, Target.Realization.implemented.injEq] at ruled
   obtain ⟨rfl, rfl⟩ := ruled
   cases instantiated
   obtain rfl : leftValue = .string (String.singleton x) := leftRepresents

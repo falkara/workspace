@@ -5,7 +5,7 @@ Authors: Filip Falcon
 -/
 module
 
-public import Translator.Binding.Rule
+public import Translator.Target.Realization
 
 /-!
 # Rules
@@ -18,9 +18,9 @@ primitive and the trust that the rule earns.
 
 ## Implementation Notes
 
-The rules lie in the binding rather than in the translator, as every statement that they assume is
-an assumption of the binding about Effect, which an auditor reads beside the vectors that check it,
-without the translator that applies them.
+The rules lie in the target of Effect rather than in the reading, as every statement that they
+assume is an assumption of the target about Effect, which an auditor reads beside the vectors that
+check it, without the translator that applies them.
 
 The rule is a function of the primitive by cases, so a primitive without a rule fails to compile.
 
@@ -102,12 +102,12 @@ number correct its quotient alike, as its denominator is positive.
 
 public section
 
-namespace Translator.Binding.Effect
+namespace Translator.Effect
 
-open Translator.Rule
+open Translator.Target
 
 /-- Gives the rule by which Effect implements a primitive. -/
-def rule : Core.Primitive → Rule
+def rule : Core.Primitive → Realization
   | .rationalLiteral =>
     .implemented (.call (.symbol (.effect "Rational" "fromBigInt")) [.argument 0])
       (.assumption "`Rational.fromBigInt(n)` is the rational number `n`")
@@ -568,4 +568,4 @@ where
               .arrow [] [.mk (.identifier "pair") none] .inline none
                 (.expression (.element (.identifier "pair") (.literal (.number 1))))]])))
 
-end Translator.Binding.Effect
+end Translator.Effect

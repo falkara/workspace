@@ -6,8 +6,8 @@ Authors: Filip Falcon
 module
 
 public import Lean.Meta.Basic
-public import Translator.Lean.Elaborate.Term
-public import Translator.Lean.Elaborate.Type
+public import Translator.Lean.ToCore.Term
+public import Translator.Lean.ToCore.Type
 
 import Translator.Lean.Reify
 import Translator.Lean.Reify.Term
@@ -115,7 +115,7 @@ def carriersOf (parameters : List Lean.Expr) : Lean.MetaM (List (Lean.Expr × St
 /-- Gives the body of a function of the theory, the term of its definition by the names of the
 parameters of its signature, or refuses with the reason where the definition has no value, opens
 no function binding a name for every parameter of the signature, or has no term of the core. -/
-def bodyOf (context : Elaborate.TermContext) (name : Lean.Name) :
+def bodyOf (context : ToCore.TermContext) (name : Lean.Name) :
     Lean.MetaM (Except Refusal Core.Body) := do
   parametersOf context.rules (← Lean.getConstInfo name) fun typeParameters rest value? ↦ do
     let some value := value? | return .error (.noBody name)
@@ -146,7 +146,7 @@ right side of the equation that the rules of the translator give the functor, by
 morphism and the value, the last two variables of the equation, or refuses with the reason where
 the functor has no equation, the equation is no equality of a morphism at a value, or its right
 side has no term of the core. -/
-def instanceBodyOf (context : Elaborate.TermContext) (functor : Lean.Name) :
+def instanceBodyOf (context : ToCore.TermContext) (functor : Lean.Name) :
     Lean.MetaM (Except Refusal Core.Body) := do
   let some equation := Translator.Rule.instanceEquationOf? (← Lean.getEnv) functor
     | return .error (.noInstanceEquation functor)
@@ -174,7 +174,7 @@ def candidateTypesOf : Lean.Expr → List Lean.Expr
   | _ => []
 
 /-- Gives the type of the core that a closed type of Lean takes, or none where it takes none. -/
-def coreTypeOf (context : Elaborate.Context) (type : Lean.Expr) :
+def coreTypeOf (context : ToCore.Context) (type : Lean.Expr) :
     Lean.MetaM (Option Core.TypeTerm) := do
   if type.hasFVar || type.hasMVar || type.hasLooseBVars then return none
   unless ← Lean.Meta.isType type do return none
@@ -188,7 +188,7 @@ def coreTypeOf (context : Elaborate.Context) (type : Lean.Expr) :
 or the refusal of the tree, given the context of the translation and the reason why the target does
 not implement a primitive, where it does not. Every closed type that the term names where a target
 cannot infer it takes its type of the core. -/
-def termOf (context : Elaborate.Context)
+def termOf (context : ToCore.Context)
     (unavailable : Core.Primitive → Option String) (type term : Lean.Expr) :
     Lean.MetaM (TermTree × Except Refusal Core.Term) := do
   let tree ← reifyTerm context.rules (fuelOf term) (some type) term

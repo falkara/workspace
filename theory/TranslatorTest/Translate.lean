@@ -1,6 +1,6 @@
 module
 
-meta import Translator.Translate
+meta import Translator.Package
 import Translator.Binding.Effect.Cli.Filename
 import Falkara.Linter.Bibliography -- shake: keep
 import Translator.Rule.Rules

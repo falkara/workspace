@@ -9,7 +9,9 @@ import Checker.Image
 import LeanExport.Basic
 import Palette.Image
 import Palette.Theory
+import Translator.Lean.Source
 import Translator.Translate
+import Translator.Write
 
 /-!
 # Main
