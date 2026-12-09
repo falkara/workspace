@@ -2,7 +2,7 @@ module
 
 import Editor
 
-meta import FalkaraTest.Layering
+meta import Audit.Layering
 meta import Lean.CoreM
 
 /-!
@@ -10,7 +10,7 @@ meta import Lean.CoreM
 
 The module defines the check of the layers at the notions and the boxes of the editor: the
 environment of the root module of {module}`Editor` holds no violation of the table of
-{lit}`FalkaraTest/Layering`.
+{lit}`Audit/Layering`.
 
 ## Implementation Notes
 
@@ -21,4 +21,4 @@ refuses.
 
 /-- info: [] -/
 #guard_msgs in
-#eval show Lean.CoreM (List String) from return violationsOf (← Lean.getEnv)
+#eval show Lean.CoreM (List String) from return Audit.violationsOf (← Lean.getEnv)

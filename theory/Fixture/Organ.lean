@@ -1,11 +1,15 @@
+/-
+Copyright (c) 2026 Filip Falcon. All rights reserved.
+Released under MIT license as described in the file LICENSE.
+Authors: Filip Falcon
+-/
 module
 
-public import TranslatorTest.Fixture.Bell
-public import TranslatorTest.Fixture.Carillon
+public import Fixture.Bell
+public import Fixture.Carillon
 public import Mathlib.Data.Seq.Defs
 
 import Translator.Binding.Effect.ExportTypeScript
-import Mathlib.Data.Stream.Init
 
 /-!
 # Organ

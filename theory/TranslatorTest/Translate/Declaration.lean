@@ -1,14 +1,14 @@
 module
 
-public import TranslatorTest.Fixture.Coordinate
+public import Fixture.Coordinate
 
 meta import Translator.Translate
 import Translator.Binding.Effect.ExportTypeScript
 import Translator.Rule.Command
 import Translator.Rule.Rules
 
-import all TranslatorTest.Fixture.Clock
-import all TranslatorTest.Fixture.Lamp
+import all Fixture.Clock
+import all Fixture.Lamp
 import all Mathlib.CategoryTheory.Endofunctor.Algebra
 import all Mathlib.CategoryTheory.Functor.Basic
 

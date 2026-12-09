@@ -1,6 +1,11 @@
+/-
+Copyright (c) 2026 Filip Falcon. All rights reserved.
+Released under MIT license as described in the file LICENSE.
+Authors: Filip Falcon
+-/
 module
 
-public import TranslatorTest.Fixture.Organ
+public import Fixture.Organ
 
 import Translator.Rule.Command
 

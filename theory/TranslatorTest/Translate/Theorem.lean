@@ -3,12 +3,12 @@ module
 meta import Translator.Translate
 import Translator.Rule.Rules
 
-import all TranslatorTest.Fixture.Bell
-import all TranslatorTest.Fixture.Carillon
-import all TranslatorTest.Fixture.Clock
-import all TranslatorTest.Fixture.Coordinate
-import all TranslatorTest.Fixture.Organ
-import all TranslatorTest.Fixture.Point
+import all Fixture.Bell
+import all Fixture.Carillon
+import all Fixture.Clock
+import all Fixture.Coordinate
+import all Fixture.Organ
+import all Fixture.Point
 
 /-!
 # Theorem
@@ -30,14 +30,14 @@ a check of every theorem that the translator refuses, with the reason.
 open Translator
 
 /--
-info: // Written by the translator from `TranslatorTest.Fixture.Point`, so every change by hand is lost when the translator runs.
+info: // Written by the translator from `Fixture.Point`, so every change by hand is lost when the translator runs.
 import { describe, expect, it } from '@effect/vitest';
 import { Equal, Option } from 'effect';
 
-import * as Coordinate from '#src/Fixture/Coordinate';
-import * as Point from '#src/Fixture/Point';
+import * as Coordinate from '#src/Coordinate';
+import * as Point from '#src/Point';
 
-describe('Fixture/Point', () => {
+describe('Point', () => {
 /** The point at a coordinate is the point whose first coordinate it is. */
 it.prop('pointAt_first', { coordinate: Coordinate.Coordinate }, ({ coordinate }) => {
 const actual = Point.pointAt(coordinate);
@@ -58,18 +58,18 @@ expect(actual).toEqual(expected);
 -/
 #guard_msgs in
 #eval show Lean.MetaM Unit from do
-  IO.print (← testFileOf `TranslatorTest `TranslatorTest.Fixture.Point `Geometry
+  IO.print (← testFileOf `Fixture `Fixture.Point `Geometry
     [``Geometry.pointAt_first, ``Geometry.pointAt_eq])
 
 /--
-info: // Written by the translator from `TranslatorTest.Fixture.Organ`, so every change by hand is lost when the translator runs.
+info: // Written by the translator from `Fixture.Organ`, so every change by hand is lost when the translator runs.
 import { describe, expect, it } from '@effect/vitest';
 import { Effect, Schema, Stream } from 'effect';
 
-import * as Bell from '#src/Fixture/Bell';
-import * as Organ from '#src/Fixture/Organ';
+import * as Bell from '#src/Bell';
+import * as Organ from '#src/Organ';
 
-describe('Fixture/Organ', () => {
+describe('Organ', () => {
 /** A schema of the table of a function from three values, its value at each of them. */
 const tableOf = <Value extends Schema.Constraint>(value: Value) => Schema.Tuple([value, value, value]);
 
@@ -164,7 +164,7 @@ expect(actual).toEqual(expected);
 -/
 #guard_msgs in
 #eval show Lean.MetaM Unit from do
-  IO.print (← testFileOf `TranslatorTest `TranslatorTest.Fixture.Organ `Geometry
+  IO.print (← testFileOf `Fixture `Fixture.Organ `Geometry
     [``Geometry.Organ.play_eq, ``Geometry.Organ.play_eq_map_sounds,
       ``Geometry.Organ.play_transpose, ``Geometry.Organ.sound_eq, ``Geometry.Bell.peal_eq,
       ``Geometry.Bell.answer_eq,
@@ -176,7 +176,7 @@ error: `(bell.peal
     state).head` has no expression in a test of TypeScript, as the first element of a stream that the test does not draw takes an effect.
 -/
 #guard_msgs in
-#eval testOf `TranslatorTest `Geometry ``Geometry.Bell.head_peal
+#eval testOf `Fixture `Geometry ``Geometry.Bell.head_peal
 
 /--
 error: `(Stream'.const (bell.peal state)).tail =
@@ -185,16 +185,16 @@ error: `(Stream'.const (bell.peal state)).tail =
       state)` is no equation that a test can check, as a test compares a prefix of a stream and no stream of streams.
 -/
 #guard_msgs in
-#eval testOf `TranslatorTest `Geometry ``Geometry.Bell.tail_const_peal
+#eval testOf `Fixture `Geometry ``Geometry.Bell.tail_const_peal
 
 /--
-info: // Written by the translator from `TranslatorTest.Fixture.Organ`, so every change by hand is lost when the translator runs.
+info: // Written by the translator from `Fixture.Organ`, so every change by hand is lost when the translator runs.
 import { describe, expect, it } from '@effect/vitest';
 import { Effect, Schema } from 'effect';
 
-import * as Carillon from '#src/Fixture/Carillon';
+import * as Carillon from '#src/Carillon';
 
-describe('Fixture/Organ', () => {
+describe('Organ', () => {
 /** A schema of the table of a function from three values, its value at each of them. */
 const tableOf = <Value extends Schema.Constraint>(value: Value) => Schema.Tuple([value, value, value]);
 
@@ -209,14 +209,14 @@ expect(actual).toEqual(expected);
 -/
 #guard_msgs in
 #eval show Lean.MetaM Unit from do
-  IO.print (← testFileOf `TranslatorTest `TranslatorTest.Fixture.Organ `Geometry
+  IO.print (← testFileOf `Fixture `Fixture.Organ `Geometry
     [``Geometry.Carillon.fst_state])
 
 /--
 error: `B × B → B` has no schema that a test can draw from, as a test draws a function from a type variable alone.
 -/
 #guard_msgs in
-#eval testOf `TranslatorTest `Geometry ``Geometry.choice_mk_fst_snd
+#eval testOf `Fixture `Geometry ``Geometry.choice_mk_fst_snd
 
 /--
 error: `Stream'.zip (fun first x ↦ first) heard
@@ -224,17 +224,17 @@ error: `Stream'.zip (fun first x ↦ first) heard
   first` is no `Prod.mk`.
 -/
 #guard_msgs in
-#eval testOf `TranslatorTest `Geometry ``Geometry.zip_first
+#eval testOf `Fixture `Geometry ``Geometry.zip_first
 
 /--
 error: `Stream'.map Prod.fst (Stream'.zip Prod.mk first second) =
   first` is no equation that a test can check, as a test compares a prefix as long as the one stream it draws and `Geometry.map_fst_zip` takes several.
 -/
 #guard_msgs in
-#eval testOf `TranslatorTest `Geometry ``Geometry.map_fst_zip
+#eval testOf `Fixture `Geometry ``Geometry.map_fst_zip
 
 /--
 error: `Stream'.Seq.nil.destruct` has no expression in a test of TypeScript, as a stream of Effect gives its first element and the rest only by an effect, which the translator does not write yet.
 -/
 #guard_msgs in
-#eval testOf `TranslatorTest `Geometry ``Geometry.destruct_nil
+#eval testOf `Fixture `Geometry ``Geometry.destruct_nil

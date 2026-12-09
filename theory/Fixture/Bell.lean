@@ -1,6 +1,11 @@
+/-
+Copyright (c) 2026 Filip Falcon. All rights reserved.
+Released under MIT license as described in the file LICENSE.
+Authors: Filip Falcon
+-/
 module
 
-public import TranslatorTest.Fixture.Clock
+public import Fixture.Clock
 public import Mathlib.Data.Stream.Defs
 
 import Translator.Binding.Effect.ExportTypeScript

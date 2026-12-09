@@ -4,7 +4,7 @@ meta import Translator.Lean.Source
 import Translator.Binding.Effect.ExportTypeScript
 import Falkara.Linter.Bibliography -- shake: keep
 
-import all TranslatorTest.Fixture.Point
+import all Fixture.Point
 
 /-!
 # Source
@@ -53,13 +53,13 @@ export_typescript citedDeclaration
 def unmarkedDeclaration : Nat := 0
 
 /--
-info: { module := `TranslatorTest.Fixture.Point,
+info: { module := `Fixture.Point,
   declarations := [`Geometry.Point, `Geometry.pointAt],
   theorems := [`Geometry.pointAt_first, `Geometry.pointAt_eq] }
 -/
 #guard_msgs in
 #eval show Lean.MetaM Translator.Lean.Source.Module from do
-  return Translator.Lean.Source.moduleOf (← Lean.getEnv) `TranslatorTest.Fixture.Point
+  return Translator.Lean.Source.moduleOf (← Lean.getEnv) `Fixture.Point
 
 /--
 info: [{ text := "Gives the point at a coordinate.", addresses := [] },

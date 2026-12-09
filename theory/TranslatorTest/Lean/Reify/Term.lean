@@ -14,7 +14,7 @@ import Translator.Rule.Rules
 import all Falkara.Simulation.Coalgebra
 import all Falkara.Simulation.Coalgebra.MealyMachine
 import all Falkara.Simulation.Coalgebra.StreamCoalgebra
-import all TranslatorTest.Fixture.Point
+import all Fixture.Point
 
 /-!
 # Term

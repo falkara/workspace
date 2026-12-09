@@ -6,13 +6,13 @@ import Falkara.Linter.Bibliography -- shake: keep
 import Translator.Rule.Rules
 
 import all Falkara.Cli.Filename
-import all TranslatorTest.Fixture.Bell
-import all TranslatorTest.Fixture.Carillon
-import all TranslatorTest.Fixture.Clock
-import all TranslatorTest.Fixture.Coordinate
-import all TranslatorTest.Fixture.Point
-import all TranslatorTest.Fixture.Walker
-import TranslatorTest.Fixture.Instances
+import all Fixture.Bell
+import all Fixture.Carillon
+import all Fixture.Clock
+import all Fixture.Coordinate
+import all Fixture.Point
+import all Fixture.Walker
+import Fixture.Instances
 import all Mathlib.CategoryTheory.Endofunctor.Algebra
 import all Mathlib.CategoryTheory.Functor.Basic
 
@@ -21,7 +21,7 @@ import all Mathlib.CategoryTheory.Functor.Basic
 
 The module defines the checks of the files that the translator writes for the modules of the theory,
 every function and every instance with its implementation, by its body or by the equation of its
-functor that the fixture {module}`TranslatorTest.Fixture.Instances` gives. A module whose structure
+functor that the fixture {module}`Fixture.Instances` gives. A module whose structure
 names a structure of another module imports that structure as a value, as its schema names the
 schema of the other, and imports from Effect only the modules its declarations name. A module with
 a value imports from Effect the module whose function writes the value as a value. A module whose
@@ -50,10 +50,10 @@ the lists, and filters its refinement by the condition of the module itself.
 -/
 
 /--
-info: // Written by the translator from `TranslatorTest.Fixture.Point`, so every change by hand is lost when the translator runs.
+info: // Written by the translator from `Fixture.Point`, so every change by hand is lost when the translator runs.
 import { Brand, Option, Schema } from 'effect';
 
-import * as Coordinate from '#src/Fixture/Coordinate';
+import * as Coordinate from '#src/Coordinate';
 
 /** A schema of a point, which decodes its first coordinate. */
 export const Point = Schema.Struct({
@@ -74,10 +74,10 @@ coordinate: Coordinate.Coordinate,
 -/
 #guard_msgs in
 #eval show Lean.MetaM Unit from do
-  IO.print (← Translator.fileOf `TranslatorTest `Geometry `TranslatorTest.Fixture.Point)
+  IO.print (← Translator.fileOf `Fixture `Geometry `Fixture.Point)
 
 /--
-info: // Written by the translator from `TranslatorTest.Fixture.Coordinate`, so every change by hand is lost when the translator runs.
+info: // Written by the translator from `Fixture.Coordinate`, so every change by hand is lost when the translator runs.
 import { Brand, Function, Rational, Schema } from 'effect';
 
 /** A schema of a coordinate of a point, which decodes its value. */
@@ -103,11 +103,11 @@ offset: Rational.Rational,
 -/
 #guard_msgs in
 #eval show Lean.MetaM Unit from do
-  IO.print (← Translator.fileOf `TranslatorTest `Geometry `TranslatorTest.Fixture.Coordinate)
+  IO.print (← Translator.fileOf `Fixture `Geometry `Fixture.Coordinate)
 
 /--
-info: // Written by the translator from `TranslatorTest.Fixture.Walker`, so every change by hand is lost when the translator runs.
-import type * as Coordinate from '#src/Fixture/Coordinate';
+info: // Written by the translator from `Fixture.Walker`, so every change by hand is lost when the translator runs.
+import type * as Coordinate from '#src/Coordinate';
 
 /** A step of a walk, the state it reaches and the trace it leaves. */
 export interface Step<out State, out Trace> {
@@ -150,10 +150,10 @@ export const course = (fields: Course) => fields;
 -/
 #guard_msgs in
 #eval show Lean.MetaM Unit from do
-  IO.print (← Translator.fileOf `TranslatorTest `Geometry `TranslatorTest.Fixture.Walker)
+  IO.print (← Translator.fileOf `Fixture `Geometry `Fixture.Walker)
 
 /--
-info: // Written by the translator from `TranslatorTest.Fixture.Clock`, so every change by hand is lost when the translator runs.
+info: // Written by the translator from `Fixture.Clock`, so every change by hand is lost when the translator runs.
 import { Function, type HKT, Pipeable, Predicate } from 'effect';
 
 /** A clock that ticks from every state to its next state. */
@@ -191,7 +191,7 @@ export const chimingClockOf = <B, V>(fields: {
 /** structure morphism of the coalgebra */
 readonly str: (v: V) => readonly [B, V];
 }): ChimingClock<B, V> => clockworkOf(fields);
-const ClockworkTypeId = '~@translatortest/Clockwork';
+const ClockworkTypeId = '~@fixture/Clockwork';
 const ClockworkPrototype: Pipeable.Pipeable & { readonly [ClockworkTypeId]: typeof ClockworkTypeId } = { ...Pipeable.Prototype, [ClockworkTypeId]: ClockworkTypeId };
 
 /** A clockwork that moves every state by a functor. */
@@ -267,13 +267,13 @@ export const gearTrain = <Driver extends HKT.TypeLambda, Follower extends HKT.Ty
 -/
 #guard_msgs in
 #eval show Lean.MetaM Unit from do
-  IO.print (← Translator.fileOf `TranslatorTest `Geometry `TranslatorTest.Fixture.Clock)
+  IO.print (← Translator.fileOf `Fixture `Geometry `Fixture.Clock)
 
 /--
-info: // Written by the translator from `TranslatorTest.Fixture.Bell`, so every change by hand is lost when the translator runs.
+info: // Written by the translator from `Fixture.Bell`, so every change by hand is lost when the translator runs.
 import { Effect, Function, Stream } from 'effect';
 
-import * as Clock from '#src/Fixture/Clock';
+import * as Clock from '#src/Clock';
 
 /** A bell that rings a chime and moves to its next state. */
 export interface Bell<out B, in out V> extends Clock.Clockwork<Clock.ChimesFunctor<B>, V> {
@@ -313,13 +313,13 @@ return Stream.zip(heard, peal(bell, state));
 -/
 #guard_msgs in
 #eval show Lean.MetaM Unit from do
-  IO.print (← Translator.fileOf `TranslatorTest `Geometry `TranslatorTest.Fixture.Bell)
+  IO.print (← Translator.fileOf `Fixture `Geometry `Fixture.Bell)
 
 /--
-info: // Written by the translator from `TranslatorTest.Fixture.Carillon`, so every change by hand is lost when the translator runs.
+info: // Written by the translator from `Fixture.Carillon`, so every change by hand is lost when the translator runs.
 import { Effect, Function, type HKT, Result, Stream } from 'effect';
 
-import * as Clock from '#src/Fixture/Clock';
+import * as Clock from '#src/Clock';
 
 /** The resting functor, which moves no state. */
 export interface RestingFunctor extends HKT.TypeLambda {
@@ -389,7 +389,7 @@ state: V,
 -/
 #guard_msgs in
 #eval show Lean.MetaM Unit from do
-  IO.print (← Translator.fileOf `TranslatorTest `Geometry `TranslatorTest.Fixture.Carillon)
+  IO.print (← Translator.fileOf `Fixture `Geometry `Fixture.Carillon)
 
 /--
 info: // Written by the translator from `Falkara.Cli.Filename`, so every change by hand is lost when the translator runs.

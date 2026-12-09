@@ -22,9 +22,9 @@ import all Editor.Box.LinearOrder.LessThan
 import all Editor.Box.LinearOrder.Maximum
 import all Editor.Box.LinearOrder.Minimum
 
-import all TranslatorTest.Fixture.Bell
-import all TranslatorTest.Fixture.Carillon
-import all TranslatorTest.Fixture.Clock
+import all Fixture.Bell
+import all Fixture.Carillon
+import all Fixture.Clock
 import all Mathlib.CategoryTheory.Endofunctor.Algebra
 import all Mathlib.CategoryTheory.Functor.Basic
 
@@ -45,12 +45,12 @@ the image of the checker that it is given.
 -/
 
 /--
-info: // Written by the palette program from `TranslatorTest.Fixture.Bell`, so every change by hand is lost when the palette program runs.
+info: // Written by the palette program from `Fixture.Bell`, so every change by hand is lost when the palette program runs.
 import { Function, Option, Rational } from 'effect';
 
 import type * as Palette from '#src/Palette';
 
-/** The primitives of the theory that `TranslatorTest.Fixture.Bell` declares, in the order of their declarations. */
+/** The primitives of the theory that `Fixture.Bell` declares, in the order of their declarations. */
 export const primitives: ReadonlyArray<Palette.Primitive> = [{ name: 'Bell.make', declaration: 'Geometry.Bell', title: 'Bell', description: 'A bell that rings a chime and moves to its next state.', typeParameters: ['B', 'V'], inputs: [], outputs: [{ name: 'bell', type: { _tag: 'Declared', name: 'Bell', arguments: [{ _tag: 'Variable', name: 'B' }, { _tag: 'Variable', name: 'V' }] } }], parameters: [{ name: 'str', type: { _tag: 'Function', parameters: [{ _tag: 'Variable', name: 'V' }], result: { _tag: 'Product', first: { _tag: 'Variable', name: 'B' }, second: { _tag: 'Variable', name: 'V' } } } }], leaf: false, delay: false, source: { lean: `abbrev Bell (B : Type) :=
   CategoryTheory.Endofunctor.Coalgebra (chimesFunctor.obj B)`, effect: `export const make = <B, V>(fields: {
 /** structure morphism of the coalgebra */
@@ -76,13 +76,13 @@ export const image = '0123456789abcdef';
 -/
 #guard_msgs in
 #eval show Lean.MetaM Unit from do
-  IO.print (← Palette.paletteOf `TranslatorTest `Geometry
-    [(`TranslatorTest.Fixture.Bell, include_str "../TranslatorTest/Fixture/Bell.lean")]
+  IO.print (← Palette.paletteOf `Fixture `Geometry
+    [(`Fixture.Bell, include_str "../Fixture/Bell.lean")]
     "0123456789abcdef")
 
 /-- error: `Geometry.Carillon.tolls` has no primitive in the palette, as the palette has no type for a sum. -/
 #guard_msgs in
 #eval show Lean.MetaM Unit from do
-  IO.print (← Palette.paletteOf `TranslatorTest `Geometry
-    [(`TranslatorTest.Fixture.Carillon, include_str "../TranslatorTest/Fixture/Carillon.lean")]
+  IO.print (← Palette.paletteOf `Fixture `Geometry
+    [(`Fixture.Carillon, include_str "../Fixture/Carillon.lean")]
     "0123456789abcdef")

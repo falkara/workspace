@@ -3,8 +3,8 @@ module
 meta import Translator.Lean.Reify.Declaration
 meta import Translator.Target.Effect.Naming
 import Translator.Rule.Rules
-import all TranslatorTest.Fixture.Clock
-import all TranslatorTest.Fixture.Coordinate
+import all Fixture.Clock
+import all Fixture.Coordinate
 
 /-!
 # Declaration
@@ -32,7 +32,7 @@ info: [("Coordinate", "data"), ("unit", "value"), ("shift", "function")]
 -/
 #guard_msgs in
 #eval show Lean.MetaM (List (String × String)) from do
-  let module ← reifyModule `TranslatorTest.Fixture.Coordinate
+  let module ← reifyModule `Fixture.Coordinate
   let namingOf := Effect.namingOf `Geometry (Source.declaringModuleOf (← Lean.getEnv))
   return module.declarations.map fun declaration ↦
     let (name, kind) : Lean.Name × String := match declaration with
@@ -59,7 +59,7 @@ info: [("Clock", "bundle", ["V"]), ("ChimingClock", "bundle", ["B", "V"]), ("Clo
 -/
 #guard_msgs in
 #eval show Lean.MetaM (List (String × String × List String)) from do
-  let module ← reifyModule `TranslatorTest.Fixture.Clock
+  let module ← reifyModule `Fixture.Clock
   let namingOf := Effect.namingOf `Geometry (Source.declaringModuleOf (← Lean.getEnv))
   return module.declarations.map fun declaration ↦
     let names := fun (parameters : List (Core.TypeParameter Tree)) ↦ parameters.map (·.name)
