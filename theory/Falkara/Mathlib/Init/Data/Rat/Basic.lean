@@ -16,7 +16,7 @@ is 0, and otherwise the quotient, the number whose product with the divisor is t
 ## Implementation Notes
 
 The rational numbers divide every number by 0 and give 0, so the module states the checked
-quotient in the namespace {name}`Rat`, as Mathlib would take it, by the division of the rational
+quotient in the namespace {name}`Rat`, as the core of Lean would take it, by the division of the rational
 numbers where the divisor is not 0, and states the quotient as well without that convention.
 
 The module builds on the rational numbers of the core of Lean alone, whose division Mathlib takes

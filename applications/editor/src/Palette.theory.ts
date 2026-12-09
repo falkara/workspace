@@ -1313,4 +1313,4 @@ export const derived: ReadonlyArray<Palette.Derived> = [
 ];
 
 /** The identity of the image of the checker that the primitives go with, which the checker gives on `/design/capabilities`. */
-export const image = '1a79879a6c40c5e9';
+export const image = 'a0c2a9f6a0280493';
