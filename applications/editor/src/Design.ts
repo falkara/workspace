@@ -8,7 +8,7 @@ import * as ValueTheory from '#src/Value.theory';
 /**
  * A schema of a place on the canvas, from its origin, in CSS pixels.
  *
- * The theory states the design file once, in `theory/Elaborator/Schema.lean`, and the program `elaborator` writes its schemas into `Design.theory.ts`, `lake exe elaborator schemas ../applications/editor/src` from `theory`, so that the editor reads and writes the file Lean reads and no other.
+ * The theory states the design file once, in `theory/Design/Schema.lean`, and the program `elaborator` writes its schemas into `Design.theory.ts`, `lake exe elaborator schemas ../applications/editor/src` from `theory`, so that the editor reads and writes the file Lean reads and no other.
  */
 export { Position } from '#src/Design.theory';
 
@@ -176,7 +176,7 @@ const decodedValuesOf = (
   );
 
 /**
- * The design with one level of derived boxes unfolded, as `theory/Checker/Design/Derived.lean` unfolds it before the checker compiles a design: every box of the diagram of a derived box takes the id of the derived box, a hyphen and its id in the diagram, every source of an input port of the derived box is wired to the boxes that its input feeds in the diagram, and every box that an output port feeds to the source of that output in the diagram, a source that is itself an output of a derived box followed to the box that gives the value.
+ * The design with one level of derived boxes unfolded, as `theory/Design/Derived.lean` unfolds it before the checker compiles a design: every box of the diagram of a derived box takes the id of the derived box, a hyphen and its id in the diagram, every source of an input port of the derived box is wired to the boxes that its input feeds in the diagram, and every box that an output port feeds to the source of that output in the diagram, a source that is itself an output of a derived box followed to the box that gives the value.
  *
  * @param forms The derived forms, as the palette offers them.
  * @param only The id of the one derived box to unfold, or none to unfold every one.

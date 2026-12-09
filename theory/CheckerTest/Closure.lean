@@ -15,7 +15,7 @@ The module defines the check of the closure of the checker: every module that th
 {lit}`checker` initializes as it runs, every module that the library {module}`Checker` imports
 along its imports that are no {lit}`meta import`, lies under {lit}`Init`, {lit}`Std`, {lit}`Lean`,
 {lit}`LeanExport`, or a library of the package that the program of a diagram takes, {lit}`Checker`,
-{lit}`Translator`, {lit}`Palette`, or {lit}`Elaborator`, and none under the elaborator, the parser, the
+{lit}`Design`, or {lit}`Translator`, and none under the elaborator, the parser, the
 printer, the server, or the linters of Lean, so the checker that runs as WebAssembly links the
 kernel of Lean and no elaborator, and neither Mathlib nor any other package.
 
@@ -39,8 +39,7 @@ public section
 open Lean
 
 /-- The prefixes of the modules that the checker may link. -/
-def checkerLinks : List Name := [`Init, `Std, `Lean, `LeanExport, `Checker, `Translator,
-  `Palette, `Elaborator]
+def checkerLinks : List Name := [`Init, `Std, `Lean, `LeanExport, `Checker, `Design, `Translator]
 
 /-- The prefixes of the modules of Lean that the checker never links: the elaborator, the parser,
 the printer, the server, and the linters. -/

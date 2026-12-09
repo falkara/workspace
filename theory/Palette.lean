@@ -1,6 +1,7 @@
 module  -- shake: keep-all --deprecated_module: ignore
 
 public import Palette.Grammar
+public import Palette.Image
 public import Palette.Main
 public import Palette.Module
 public import Palette.Operation

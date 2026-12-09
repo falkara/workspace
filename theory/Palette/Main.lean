@@ -7,6 +7,7 @@ module
 
 import Checker.Image
 import LeanExport.Basic
+import Palette.Image
 import Palette.Theory
 import Translator.Translate
 
@@ -14,7 +15,7 @@ import Translator.Translate
 # Main
 
 The module defines the program {lit}`palette`, which writes what modules of the theory give the
-editor and its checker, as {module}`Palette.Theory` gives it. The program takes the directory of the
+editor and its checker, as {module}`Palette.Theory` and {module}`Palette.Image` give it. The program takes the directory of the
 theory of a package, such as {lit}`Simulation`, the file of the palette of the editor, such as
 {lit}`applications/editor/src/Palette.theory.ts`, the file of the image of the checker, such as
 {lit}`applications/checker/assets/Simulation.export`, and modules of the theory, such as
@@ -31,7 +32,7 @@ palette of an earlier name, until a person deletes it.
 ## Implementation Notes
 
 The program reads the texts of the modules and the image that it writes, calls the functions of
-{module}`Palette.Theory`, and writes what they give. It imports the modules of the theory and of its
+{module}`Palette.Theory` and {module}`Palette.Image`, and writes what they give. It imports the modules of the theory and of its
 binding with their environment extensions and runs their initializers, as a function in a monad
 takes the instances of the monad, which an extension of the environment holds, and the rules of the
 translator lie in a module of their own, which the theory never imports.
@@ -51,7 +52,7 @@ public def main (arguments : List String) : IO Unit := do
   let environment ← Lean.importModules
     -- The boxes of Falkara Workspace, which the operations of the palette name.
     (((← Translator.Lean.Source.modulesOf directoryOfTheory) ++
-        [`Translator.Rule.Rules, `Editor]).map ({ module := · })).toArray {}
+        [`Translator.Rule.Rules, `Operation]).map ({ module := · })).toArray {}
     (loadExts := true)
   let modules ← moduleNames.mapM fun moduleName ↦ do
     let module := moduleName.toName

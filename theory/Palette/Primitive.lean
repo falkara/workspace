@@ -8,7 +8,7 @@ module
 public import Palette.Type
 public import Translator.Target.Effect.Naming
 
-import Checker.Design.Wiring
+import Design.Wiring
 import Translator.Target.Effect.Declaration
 import Translator.Target.Effect.Shape
 import Translator.TypeScript.Print
@@ -52,7 +52,7 @@ machine, and takes a value for every parameter, a rational number or a pair of s
 checker reads values alone and no text of Lean. The palette offers as well the plumbing of a
 diagram of signals, the inputs, the constants, the outputs, the delays, and the pairs and their
 components, each
-with the ports and the parameters that the compiler of {module}`Checker.Design.Wiring` gives its
+with the ports and the parameters that the compiler of {module}`Design.Wiring` gives its
 kind, the
 delay marked as such, and gives every primitive that takes no input and gives a machine alone the
 ports and the parameters of its box in a diagram of signals, those of a leaf of the compiler, so the
@@ -63,7 +63,7 @@ public section
 
 namespace Palette
 
-open Checker Translator
+open Design Translator
 
 /-- A port or a parameter of a primitive by its name and its type. -/
 structure Port where
@@ -116,20 +116,10 @@ structure Signals where
   parameters : List Port
   deriving Repr, BEq
 
-/-- Gives the words of a name in camel case or in Pascal case, each opening at a capital letter but
-the first. -/
-def wordsOf (name : String) : List String :=
-  let (current, words) := name.toList.foldr
-    (fun character (current, words) ↦
-      if character.isUpper then ([], String.ofList (character :: current) :: words)
-      else (character :: current, words))
-    ([], [])
-  if current.isEmpty then words else String.ofList current :: words
-
 /-- Gives the title of a name in camel case or in Pascal case, its words apart, the first
 capitalized and every other in lowercase, such as {lit}`Map output` for {lit}`mapOutput`. -/
 def titleOf (name : String) : String :=
-  match wordsOf name with
+  match Effect.wordsOf name with
   | [] => ""
   | first :: rest => " ".intercalate (first.capitalize :: rest.map String.toLower)
 
@@ -229,7 +219,7 @@ def primitivesOf (theory packageNamespace : Lean.Name) (namingOf : Lean.Name →
     | .str _ last => last
     | _ => ""
   let outputNameOf := fun (name : Lean.Name) ↦
-    ((wordsOf (lastOf name)).getLastD "").toLower
+    ((Effect.wordsOf (lastOf name)).getLastD "").toLower
   let definitionOf := fun (name : Lean.Name) ↦ match definitions.lookup name with
     | some definition => pure definition
     | none => throw (PaletteRefusal.noDefinition name)

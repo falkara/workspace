@@ -12,7 +12,7 @@ public import Lean.Message
 
 The module defines the refusals of the program {lit}`elaborator` that are no refusal of a design: a call
 of the program with other arguments than it takes, with the message that it renders. A refusal of a
-design is a value of its diagnostics, {lit}`DesignRefusal` of {lit}`Checker/Refusal`, which the
+design is a value of its diagnostics, {lit}`DesignRefusal` of {lit}`Design/Refusal`, which the
 program writes rather than fails with.
 
 ## Implementation Notes

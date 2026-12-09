@@ -5,7 +5,7 @@ Authors: Filip Falcon
 -/
 module
 
-public import Checker.Design.Derived
+public import Design.Derived
 public import Palette.Primitive
 public import Translator.TypeScript.Syntax
 
@@ -39,7 +39,7 @@ public section
 
 namespace Palette
 
-open Checker Translator
+open Design Translator
 
 mutual
 

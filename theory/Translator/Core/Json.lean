@@ -11,14 +11,14 @@ public import Lean.Data.Json.FromToJson.Basic
 /-!
 # Json
 
-The module defines the JSON of the terms of the core, the form in which the image of the checker
-holds the term of every operation of the palette that the reading of the theory gives.
+The module defines the JSON of the terms of the core, the form in which a term of the core leaves
+one program of the package for another.
 
 ## Implementation Notes
 
-The instances for the terms of the core are derived by Lean, as the JSON is read back only by the
-checker, which is built from the same declarations, so no form of it is stated for a reader of
-another language.
+The instances for the terms of the core are derived by Lean, as the JSON is read back only by a
+program of the package, which is built from the same declarations, so no form of it is stated for a
+reader of another language.
 -/
 
 public section

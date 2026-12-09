@@ -22,7 +22,7 @@ import Translator.TypeScript.Print
 The module defines what an operation of the palette of the editor is, a box of a diagram of signals
 that takes its operands at its input ports and gives the value of the operation at its output port:
 the type of its operands, the structure of Mathlib that it belongs to, which the palette groups the
-operations by, the operation of a box of {lit}`Editor.Box`, which takes its name, its category,
+operations by, the operation of a box of {lit}`Operation.Box`, which takes its name, its category,
 its ports, the type of its value, its description, and its term from the declaration of the box,
 and the primitive of the palette that every operation takes, with the function of TypeScript that
 the target Effect writes for the operation. The module {lit}`Palette.Operations` lists the
@@ -125,7 +125,7 @@ def Operand.of? (type : Lean.Expr) : Option Operand :=
   else none
 
 /-- Gives the category of a box by the name of the structure of Mathlib that holds it after
-{lit}`Editor.Box`, such as {lit}`BooleanAlgebra`, or none for another name. -/
+{lit}`Operation.Box`, such as {lit}`BooleanAlgebra`, or none for another name. -/
 def Category.ofStructure? : String → Option Category
   | "Field" => some .field
   | "LinearOrder" => some .order
@@ -134,8 +134,8 @@ def Category.ofStructure? : String → Option Category
   | "Bool" => some .conditional
   | _ => none
 
-/-- Gives the operation of a box, a declaration {lit}`Editor.Box.<Structure>.<name>` in a module
-of its own, such as {lit}`Editor.Box.BooleanAlgebra.not`, read from the declaration alone: its
+/-- Gives the operation of a box, a declaration {lit}`Operation.Box.<Structure>.<name>` in a module
+of its own, such as {lit}`Operation.Box.BooleanAlgebra.not`, read from the declaration alone: its
 name by the last word of the declaration, its category by the structure that holds it, its ports
 by the names and the types of its parameters, the type of its value by the type that it gives, its
 description by the first paragraph of the comment of the declaration, and its body by the
@@ -144,8 +144,8 @@ of a category, is missing, has no comment in the environment, or takes or gives 
 operand. -/
 def Operation.ofBox (box : Lean.Name) : Lean.MetaM Operation := do
   let .str (.str container holder) name := box
-    | Lean.throwError m!"`{box}` is no box, a declaration `Editor.Box.<Structure>.<name>`."
-  let some category := if container == `Editor.Box then Category.ofStructure? holder else none
+    | Lean.throwError m!"`{box}` is no box, a declaration `Operation.Box.<Structure>.<name>`."
+  let some category := if container == `Operation.Box then Category.ofStructure? holder else none
     | Lean.throwError m!"`{box}` lies under no structure of a category of the palette."
   let (ports, value) ← Lean.Meta.forallTelescope (← Lean.getConstInfo box).type
     fun binders result ↦ do
@@ -168,7 +168,7 @@ def Operation.ofBox (box : Lean.Name) : Lean.MetaM Operation := do
            -- Mathlib that the notions name, which the reading of the core reads.
            body := fun operands ↦ do
              Lean.Meta.deltaExpand (← Operation.applied box operands)
-               (`Editor).isPrefixOf }
+               (`Operation).isPrefixOf }
 
 /-- Gives the locals of the operands of an operation, each by the name of its port at the type of
 its operand, given the types of the rational numbers and of the booleans. -/

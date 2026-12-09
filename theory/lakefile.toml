@@ -1,7 +1,7 @@
 name = "falkara"
 license = "MIT AND CC-BY-SA-4.0"
 reservoir = false
-defaultTargets = ["Falkara", "Editor", "Translator"]
+defaultTargets = ["Falkara", "Operation", "Translator"]
 testDriver = "FalkaraTest"
 lintDriver = "batteries/runLinter"
 requiresModuleSystem = true
@@ -36,15 +36,22 @@ name = "ExamplesTest"
 globs = ["ExamplesTest.+"]
 
 [[lean_lib]]
-name = "Editor"
+name = "Operation"
 
 [[lean_lib]]
 name = "FalkaraTest"
 globs = ["FalkaraTest.+"]
 
 [[lean_lib]]
-name = "EditorTest"
-globs = ["EditorTest.+"]
+name = "OperationTest"
+globs = ["OperationTest.+"]
+
+[[lean_lib]]
+name = "Design"
+
+[[lean_lib]]
+name = "DesignTest"
+globs = ["DesignTest.+"]
 
 [[lean_lib]]
 name = "Checker"

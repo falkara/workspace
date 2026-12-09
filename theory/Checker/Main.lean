@@ -86,7 +86,7 @@ def runCommands : List String → IO UInt32
         IO.println (Lean.Json.mkObj [("program", program), ("test", test)]).compress
       | .error refusals =>
         IO.print ({ design := name, refusals, types := [], terms := [] } :
-          Checker.Design.Diagnostics).render
+          Design.Diagnostics).render
       runCommands rest
   | _ => do
     IO.eprintln "The checker takes `init <image>`, `check <diagram>`, and `program <diagram>`, one \
