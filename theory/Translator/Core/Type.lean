@@ -10,20 +10,18 @@ meta import Mathlib.Init -- shake: keep
 /-!
 # Type
 
-The module defines the types of the core of the translator, which neither the theory nor a target
-dictates: the primitive types, the characters and the natural numbers among them, the type
-parameters, the object of a type lambda, options, arrays, streams, sequences, products, records,
-sums, computations, objects of type constructors, declarations of the theory with their arguments,
-functions, and morphisms of the category of types, with the type constructors and the arguments
-they take.
+The module defines the types of the core of the translator with their type constructors and the
+arguments that a declaration takes.
 
 ## Implementation Notes
+
+Neither the theory nor a target dictates the types of the core.
 
 A record is a type of its own beside a product, as the object of a functor that is a product and
 any other product are one type in Lean, but the declaration of the functor names the fields of its
 object, which a target may write by those names.
 
-An infinite stream and a sequence, which may end, are types of their own, so a target tells them
+An infinite stream and a sequence that may end are types of their own, so a target tells them
 apart even where it writes both alike. A stream in the monad of the computations that read
 requirements and may fail is a type of its own as well, with the failure and the requirements of
 its computations, as a target that writes the monad as computations of its own writes such a stream
@@ -34,7 +32,7 @@ A morphism of the category of types is a type of its own beside a function type,
 every other target writes a morphism as a function, which takes the parameters of the function type
 that the morphism gives after its own.
 
-A declaration of the theory takes every argument, in the order of its type parameters, also one
+A declaration of the theory takes every argument in the order of its type parameters, even one
 that equals the default value of its parameter, as the order in which a target writes the
 arguments, the arguments that it leaves out, and the polarities at which a declaration takes an
 argument are what a target knows of the declaration, not a part of the type.
@@ -67,7 +65,7 @@ inductive TypeTerm where
   | integer
   /-- A type parameter by its name. -/
   | parameter (name : String)
-  /-- The object of a type lambda, the type it maps. -/
+  /-- The parameter of a type lambda, the type that the lambda maps. -/
   | lambdaParameter
   /-- The options of a type. -/
   | option (element : TypeTerm)
@@ -79,8 +77,8 @@ inductive TypeTerm where
   | sequence (element : TypeTerm)
   /-- A binary product. -/
   | product (first second : TypeTerm)
-  /-- A record, the object of a functor of the theory that is a product, by the declaration of the
-  functor and the fields that the declaration names. -/
+  /-- The object of a functor of the theory that is a product, by the declaration of the functor
+  and the fields that the declaration names. -/
   | record (declaration : Lean.Name) (fields : List NamedType)
   /-- A binary sum, whose right summand is the one a computation goes on with. -/
   | sum (left right : TypeTerm)
@@ -121,7 +119,7 @@ inductive Argument where
   /-- A type constructor. -/
   | typeConstructor (typeConstructor : TypeConstructor)
 
-/-- A type with a name, a field of a product or a parameter of a function. -/
+/-- A type with a name, a field of a record or a parameter of a function. -/
 inductive NamedType where
   /-- A type by its name. -/
   | mk (name : String) (type : TypeTerm)
