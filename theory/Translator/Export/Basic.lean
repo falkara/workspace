@@ -8,13 +8,13 @@ module
 public import Lean.EnvExtension
 
 /-!
-# Export TypeScript
+# Export
 
-The module defines a declaration that the translator writes as TypeScript, the documentation
-comment and the clauses that it takes there, the documentation comments of the functions that the
-translator derives from it, each by its role, and the record of every such declaration, which the
-command {lit}`export_typescript` of {lit}`Translator.Binding.Effect.ExportTypeScript` fills while a module
-compiles and the translator reads when it runs.
+The module defines the export of a declaration that the translator writes as TypeScript, the
+documentation comment and the clauses that it takes there, the documentation comments of the
+functions that the translator derives from it, each by its role, and the record of every export,
+which the command {lit}`export_typescript` of {lit}`Translator.Export.Command` fills while a module
+compiles and the reading of the translator reads when it runs.
 
 ## Implementation Notes
 
@@ -30,7 +30,7 @@ the states of the extensions, as {lit}`TagAttribute.hasTag` of Lean looks a tag 
 
 public section
 
-namespace Translator.Binding.Effect.ExportTypeScript
+namespace Translator.Export
 
 /-- A binder or a field of a declaration with the name and the documentation comment that it takes
 in TypeScript. -/
@@ -85,7 +85,7 @@ def Derived.word : Derived → String
 /-- A declaration that the translator writes as TypeScript, with the documentation comment that it
 takes in TypeScript, the clauses of its binders and fields, and the documentation comments of the
 functions that the translator derives from it. -/
-structure Export where
+structure _root_.Translator.Export where
   /-- The declaration that the translator writes. -/
   declaration : Lean.Name
   /-- The documentation comment that the declaration takes in TypeScript. -/
@@ -166,4 +166,4 @@ def fieldClauseOf? (environment : Lean.Environment) (structureName field : Lean.
       declared.clauses.find? (·.binder == field)
     else none
 
-end Translator.Binding.Effect.ExportTypeScript
+end Translator.Export

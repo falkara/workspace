@@ -1,8 +1,6 @@
 module  -- shake: keep-all --deprecated_module: ignore
 
 public import Translator.Binding.Effect.Cli.Filename
-public import Translator.Binding.Effect.Export
-public import Translator.Binding.Effect.ExportTypeScript
 public import Translator.Binding.Effect.Model
 public import Translator.Binding.Effect.Presentation.Colorimetry.Chromaticity
 public import Translator.Binding.Effect.Presentation.Colorimetry.Tristimulus
@@ -32,6 +30,8 @@ public import Translator.Core.Specification
 public import Translator.Core.Term
 public import Translator.Core.Type
 public import Translator.Core.Vocabulary
+public import Translator.Export.Basic
+public import Translator.Export.Command
 public import Translator.Lean.Body
 public import Translator.Lean.Coverage
 public import Translator.Lean.Evaluate

@@ -79,7 +79,7 @@ def effectParametersOf : Lean.MetaM (Lean.Name → List Effect.DeclaredParameter
   let context ← contextOf
   let environment ← Lean.getEnv
   let table : List (Lean.Name × List Effect.DeclaredParameter) ←
-      (Binding.Effect.ExportTypeScript.exportsOf environment).filterMapM fun exported ↦ do
+      (Export.exportsOf environment).filterMapM fun exported ↦ do
     let name := exported.declaration
     let some information := environment.find? name | return none
     -- A declaration that gives no type, such as a functor or a function, takes its arguments as

@@ -1,6 +1,6 @@
 module
 
-meta import Translator.Binding.Effect.Export
+meta import Translator.Export.Basic
 meta import Translator.Target.Effect.Rules
 meta import Lean.Elab.Deriving.ToExpr
 meta import Lean.Elab.Tactic
@@ -355,7 +355,7 @@ def calleeEntryOf (bundles : List (Lean.Name × List (Core.TypeParameter Core.Ar
       let binderName ← binderNameOf binder
       let some type ← semanticOfExpression parameters (fuelOf argument) argument
         | Lean.throwError "a type argument of the callee has no semantic type"
-      return some ((Binding.Effect.ExportTypeScript.nameOf? environment callee
+      return some ((Export.nameOf? environment callee
         (.mkSimple binderName)).getD binderName, type)
   let carrierNames := (← carriersOf explicit.toList).filterMap fun
     | (.proj _ field (.fvar parameter), carrier) =>
@@ -407,7 +407,7 @@ def callsOf (package caller : Lean.Name) (value : Lean.Expr) :
   let candidates := (value.foldConsts [] fun constant found ↦
     if package.isPrefixOf constant && constant != caller then constant :: found else found)
   candidates.eraseDups.filterMapM fun callee ↦ do
-    unless Binding.Effect.ExportTypeScript.isExported (← Lean.getEnv) callee do return none
+    unless Export.isExported (← Lean.getEnv) callee do return none
     unless (← kindOf callee) matches .function do return none
     let information ← Lean.getConstInfo callee
     let leadingCount ← Lean.Meta.forallTelescope information.type fun binders _ ↦
@@ -531,7 +531,7 @@ def withStatement (bundles : List (Lean.Name × List (Core.TypeParameter Core.Ar
   let typeParameters ← bound.toList.filterMapM fun binder ↦ do
     unless (← Lean.Meta.inferType binder).isType do return none
     let binderName ← binderNameOf binder
-    return some ((Binding.Effect.ExportTypeScript.nameOf? environment name
+    return some ((Export.nameOf? environment name
       (.mkSimple binderName)).getD binderName, binder)
   -- The carrier of every bundled parameter by the name of the signature, with the parameter and
   -- the field whose value it is.

@@ -76,13 +76,13 @@ namespace Translator
 open Translator.Lean
 
 /-- Gives the roles of the functions that the translator derives from a declaration of a kind, in
-the order of {name}`Binding.Effect.ExportTypeScript.Derived.order`: the schema and the constructor of a
+the order of {name}`Export.Derived.order`: the schema and the constructor of a
 structure of data, the constructor of any other structure and of a bundled structure, the schema of
 a refinement, the constructor and the axioms of a class of functors, and the instance of a functor,
 a curried functor, and a type constructor, beside the primitive constructor and the guard of a
 bundled structure that is its own root and the function at the monad of Effect that a function in a
 monad takes, which its definition tells. -/
-def derivedOf : DeclarationKind → List Binding.Effect.ExportTypeScript.Derived
+def derivedOf : DeclarationKind → List Export.Derived
   | .dataStructure => [.schema, .constructor]
   | .structure | .bundled => [.constructor]
   | .refinement .. => [.schema]
@@ -117,8 +117,8 @@ def surplusOf (name : Lean.Name) : Lean.MetaM (List Refusal) := do
     let ownRoot ← if kind matches .bundled then pure ((← rootOf name) == name) else pure false
     pure (derivedOf kind ++ (if ownRoot then [.primitiveConstructor, .guard] else []) ++
       (if effectConstructor then [.effectConstructor] else []) ++ if effect then [.effect] else [])
-  return (Binding.Effect.ExportTypeScript.Derived.order.filter fun role ↦ !derived.contains role &&
-    (Binding.Effect.ExportTypeScript.derivedCommentOf? environment name role).isSome).map
+  return (Export.Derived.order.filter fun role ↦ !derived.contains role &&
+    (Export.derivedCommentOf? environment name role).isSome).map
       (.surplusComment name)
 
 /-- Gives the module of the core that a module of the theory of a package takes, as a file writes

@@ -52,7 +52,7 @@ def vectorsOf : Lean.MetaM (List Core.Vector) := do
 and takes parameters, in the order of the exports. -/
 def exportedFunctionsOf : Lean.MetaM (List Lean.Name) := do
   let environment ← Lean.getEnv
-  (Binding.Effect.ExportTypeScript.exportsOf environment).filterMapM fun exported ↦ do
+  (Export.exportsOf environment).filterMapM fun exported ↦ do
     if environment.find? exported.declaration matches some (.thmInfo _) then return none
     return if (← kindOf exported.declaration) matches .function then some exported.declaration
       else none
@@ -104,7 +104,7 @@ def registerFileOf (mathlib : String × String) : Lean.MetaM String := do
           toString (← Lean.Meta.ppExpr body),
           " ".intercalate ((comment.trimAscii.copy.splitOn "\n").map (·.trimAscii.copy)))
   -- Every constant that the statement of a theorem that the binding exports names.
-  let stated := (Binding.Effect.ExportTypeScript.exportsOf environment).flatMap fun exported ↦
+  let stated := (Export.exportsOf environment).flatMap fun exported ↦
     match environment.find? exported.declaration with
     | some (.thmInfo theorem_) => theorem_.type.getUsedConstants.toList
     | _ => []

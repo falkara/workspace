@@ -67,8 +67,6 @@ public section
 
 namespace Translator.Lean
 
-open Translator.Binding.Effect
-
 /-- Gives the names that the fields of an object of a functor take, where the declaration of the
 functor names them, by the names of the fields in the structure. -/
 def recordFieldsOf? (rules : List Translator.Rule) (type : Lean.Expr) :
@@ -137,12 +135,12 @@ def headOf (name : Lean.Name) (expected : Option Lean.Expr)
   if let some projection := environment.getProjectionFnInfo? name then
     -- A field of a structure of Mathlib is written where a declaration of the theory labels the
     -- structure, such as `Coalgebra` for `CategoryTheory.Endofunctor.Coalgebra`.
-    if (ExportTypeScript.exportsOf environment).any fun declared ↦
-        ExportTypeScript.labels environment declared.declaration name.getPrefix then
+    if (Export.exportsOf environment).any fun declared ↦
+        Export.labels environment declared.declaration name.getPrefix then
       if let (.str _ field, some _) := (name, arguments[projection.numParams]?) then
         return .projection (← fieldNameOf name.getPrefix (.mkSimple field)) projection.numParams
   if let some (.ctorInfo constructor) := environment.find? name then
-    if ExportTypeScript.isExported environment constructor.induct then
+    if Export.isExported environment constructor.induct then
       testModuleOf constructor.induct
       return .constructor constructor.induct
         (← (Lean.getStructureFields environment constructor.induct).toList.mapM
@@ -152,17 +150,17 @@ def headOf (name : Lean.Name) (expected : Option Lean.Expr)
     -- such as `StreamCoalgebra` for `CategoryTheory.Endofunctor.Coalgebra.mk`.
     if let some type := expected then
       let kind := type.getAppFn.constName
-      if ExportTypeScript.isExported environment kind &&
+      if Export.isExported environment kind &&
           (← Lean.Meta.whnfR type).isAppOf constructor.induct &&
-          (ExportTypeScript.exportsOf environment).any fun declared ↦
-            ExportTypeScript.labels environment declared.declaration constructor.induct then
+          (Export.exportsOf environment).any fun declared ↦
+            Export.labels environment declared.declaration constructor.induct then
         testModuleOf kind
         let fields ← (Lean.getStructureFields environment constructor.induct).toList.mapM
           (fieldNameOf constructor.induct)
         let types ← (arguments.drop constructor.numParams).mapM fun argument ↦ do
           return (← Lean.Meta.whnfR (← Lean.Meta.inferType argument)).isSort
         return .bundle kind (fields.zip types) constructor.numParams
-  if ExportTypeScript.isExported environment name &&
+  if Export.isExported environment name &&
       !(environment.find? name matches some (.thmInfo _)) then
     -- A function of the theory is applied to arguments, and a value of the theory to none.
     if (← kindOf name) matches .function && arguments.length > 0 ||

@@ -1,7 +1,7 @@
 module
 
-meta import Translator.Binding.Effect.Export
-import Translator.Binding.Effect.ExportTypeScript
+meta import Translator.Export.Basic
+import Translator.Export.Command
 
 /-!
 # Export TypeScript
@@ -23,7 +23,7 @@ the roles.
 
 public section
 
-open Translator.Binding.Effect
+open Translator
 
 /-- The declaration that the checks give a counterpart in TypeScript. -/
 def markedDeclaration : Nat := 0
@@ -42,9 +42,9 @@ export_typescript Nat.succ
 #guard_msgs in
 #eval show Lean.CoreM (Bool × Bool × Bool) from do
   let environment ← Lean.getEnv
-  return (ExportTypeScript.isExported environment ``markedDeclaration,
-    ExportTypeScript.isExported environment ``unmarkedDeclaration,
-    ExportTypeScript.isExported environment ``Nat.succ)
+  return (Export.isExported environment ``markedDeclaration,
+    Export.isExported environment ``unmarkedDeclaration,
+    Export.isExported environment ``Nat.succ)
 
 /-- error: `markedDeclaration` has a counterpart in TypeScript already. -/
 #guard_msgs in
@@ -102,13 +102,13 @@ info: (some "A shelf of books.", some "Book", some "The type of the books on the
 #eval show Lean.CoreM (Option String × Option String × Option String × Option String ×
     Option String × Option String × Option String) from do
   let environment ← Lean.getEnv
-  return (ExportTypeScript.commentOf? environment ``Shelf,
-    (ExportTypeScript.fieldClauseOf? environment ``Shelf `Item).map (·.name),
-    (ExportTypeScript.fieldClauseOf? environment ``Shelf `Item).bind (·.comment),
-    (ExportTypeScript.fieldClauseOf? environment ``Shelf `Label).map (·.name),
-    (ExportTypeScript.fieldClauseOf? environment ``Shelf `Label).bind (·.comment),
-    ExportTypeScript.nameOf? environment ``Rack `S,
-    (ExportTypeScript.fieldClauseOf? environment ``Crate `content).map (·.name))
+  return (Export.commentOf? environment ``Shelf,
+    (Export.fieldClauseOf? environment ``Shelf `Item).map (·.name),
+    (Export.fieldClauseOf? environment ``Shelf `Item).bind (·.comment),
+    (Export.fieldClauseOf? environment ``Shelf `Label).map (·.name),
+    (Export.fieldClauseOf? environment ``Shelf `Label).bind (·.comment),
+    Export.nameOf? environment ``Rack `S,
+    (Export.fieldClauseOf? environment ``Crate `content).map (·.name))
 
 /-- error: `Item` is neither a binder nor a field of `unmarkedDeclaration`. -/
 #guard_msgs in
@@ -151,8 +151,8 @@ info: (some "A point by its coordinate $\\bar{c}$, which keeps every backslash a
 #guard_msgs in
 #eval show Lean.CoreM (Option String × Option String) from do
   let environment ← Lean.getEnv
-  return (ExportTypeScript.commentOf? environment ``Point,
-    (ExportTypeScript.fieldClauseOf? environment ``Point `coordinate).bind (·.comment))
+  return (Export.commentOf? environment ``Point,
+    (Export.fieldClauseOf? environment ``Point `coordinate).bind (·.comment))
 
 /-- The structure whose field takes the name of a role and whose derived functions the checks
 comment under every role. -/
@@ -187,14 +187,14 @@ info: (some "The schema that the form follows.", some "A schema of a form, which
 #eval show Lean.CoreM (Option String × Option String × Option String × Option String ×
     Option String × Option String × Option String × Option String) from do
   let environment ← Lean.getEnv
-  return ((ExportTypeScript.fieldClauseOf? environment ``Form `schema).bind (·.comment),
-    ExportTypeScript.derivedCommentOf? environment ``Form .schema,
-    ExportTypeScript.derivedCommentOf? environment ``Form .constructor,
-    ExportTypeScript.derivedCommentOf? environment ``Form .primitiveConstructor,
-    ExportTypeScript.derivedCommentOf? environment ``Form .guard,
-    ExportTypeScript.derivedCommentOf? environment ``Form .axioms,
-    ExportTypeScript.derivedCommentOf? environment ``Form .instance,
-    ExportTypeScript.derivedCommentOf? environment ``Point .constructor)
+  return ((Export.fieldClauseOf? environment ``Form `schema).bind (·.comment),
+    Export.derivedCommentOf? environment ``Form .schema,
+    Export.derivedCommentOf? environment ``Form .constructor,
+    Export.derivedCommentOf? environment ``Form .primitiveConstructor,
+    Export.derivedCommentOf? environment ``Form .guard,
+    Export.derivedCommentOf? environment ``Form .axioms,
+    Export.derivedCommentOf? environment ``Form .instance,
+    Export.derivedCommentOf? environment ``Point .constructor)
 
 /-- error: `constructor` takes one comment alone. -/
 #guard_msgs in

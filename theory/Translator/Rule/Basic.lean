@@ -48,7 +48,7 @@ which a target implements a primitive lies in the binding of the target.
 
 The rules lie in an extension of the environment, looked up in the entries of every module rather
 than in a state of the extension, as a translator imports the theory without the states of the
-extensions, as {lit}`Translator.Binding.Effect.Export` looks an export up.
+extensions, as {lit}`Translator.Export.Basic` looks an export up.
 
 A rule at a type constructor that is a parameter holds where the monad of a function is its type
 parameter, and a constant without a rule at every type has no rule at any other type, so the map of

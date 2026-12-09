@@ -48,15 +48,13 @@ public section
 
 namespace Translator.Lean
 
-open Translator.Binding.Effect
-
 /-- Gives the expressions that the translator reads of the theories, of their binding, and of the
 records of the translation: the type of every constant whose name extends the name of a declaration
 or a theorem that the binding exports or of a declaration that the records name, the value of
 every such constant that is no theorem, and every expression that unfolding reaches from them. -/
 def readExpressionsOf (environment : Lean.Environment) : List Lean.Expr :=
   let roots : Std.HashSet Lean.Name := Std.HashSet.ofList
-    ((ExportTypeScript.exportsOf environment).map (·.declaration) ++
+    ((Export.exportsOf environment).map (·.declaration) ++
       (Rule.entriesOf environment).flatMap fun
         | .vector vector => [vector.declaration]
         | .functionVector vector => [vector.declaration]

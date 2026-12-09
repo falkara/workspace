@@ -4,7 +4,7 @@ public meta import Lean.Meta.Basic
 public meta import Translator.Lean.Source
 public meta import Translator.Target.Effect.Declaration
 public meta import Translator.TypeScript.Print
-import Translator.Binding.Effect.ExportTypeScript
+import Translator.Export.Command
 import Falkara.Linter.Bibliography -- shake: keep
 
 /-!

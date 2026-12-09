@@ -5,7 +5,7 @@ meta import Translator.Translate
 meta import Lean.Elab.Term
 import Batteries.Tactic.Lint.Basic
 import Batteries.Tactic.Lint.Misc
-import Translator.Binding.Effect.ExportTypeScript
+import Translator.Export.Command
 import Translator.Rule.Rules
 
 /-!

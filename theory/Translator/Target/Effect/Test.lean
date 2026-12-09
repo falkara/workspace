@@ -58,8 +58,6 @@ public section
 
 namespace Translator.Effect
 
-open Translator.Binding.Effect
-
 mutual
 
 /-- Gives the schema of Effect that a test draws data from. -/

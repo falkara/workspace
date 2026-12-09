@@ -47,8 +47,6 @@ public section
 
 namespace Translator.Effect
 
-open Translator.Binding.Effect
-
 /-- Gives the test of {lit}`@effect/vitest` that a vector takes, given the context of its term, the
 name and the documentation of the test, the term, and the value that the kernel of Lean computes for
 it, every structure of which the test builds by the constructor of its module in the package, or

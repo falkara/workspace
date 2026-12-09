@@ -47,7 +47,7 @@ public section
 
 namespace Design.Program
 
-open Translator Translator.Binding.Effect Translator.Effect
+open Translator Translator.Effect
 
 /-- Tells whether a name is one that a program binds a term to, a name that opens with a letter,
 {lit}`_`, or {lit}`$`, goes on with letters, digits, {lit}`_`, and {lit}`$`, and is no reserved word
