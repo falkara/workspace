@@ -411,8 +411,8 @@ info: [("Falkara.Presentation.Tristimulus.add",
     (environment.header.moduleNames.toList.filter package.isPrefixOf).flatMap fun module ↦
       (Source.moduleOf environment module).declarations.map (package, ·)
   let names ← declarations.filterM fun (_, name) ↦ return (← kindOf name) matches .function
-  let context : Elaborate.TermContext :=
-    { rules, streams := [], unavailable := Binding.unavailableOf Binding.Effect.rule }
+  let context : ToCore.TermContext :=
+    { rules, streams := [], unavailable := Target.unavailableOf Effect.rule }
   names.mapM fun (package, name) ↦ do
     match ← bodyOf context name with
     | .error _ => return (name.toString, "the body has no term of the core")
@@ -517,8 +517,8 @@ info: [("Falkara.Simulation.MealyMachine.behavior",
   let environment ← Lean.getEnv
   let names := (environment.header.moduleNames.toList.filter (`Falkara.Simulation).isPrefixOf)
     |>.flatMap fun module ↦ (Source.moduleOf environment module).declarations
-  let context : Elaborate.TermContext :=
-    { rules, streams := [], unavailable := Binding.unavailableOf Binding.Effect.rule }
+  let context : ToCore.TermContext :=
+    { rules, streams := [], unavailable := Target.unavailableOf Effect.rule }
   let bundles ← bundlesOf `Falkara.Simulation
   -- Every function takes the heartbeats of a command of its own.
   names.flatMapM fun name ↦ Lean.withCurrHeartbeats do

@@ -1,7 +1,7 @@
 module
 
 public meta import Translator.Rule.Basic
-public meta import Translator.Lean.Elaborate.Term
+public meta import Translator.Lean.ToCore.Term
 public meta import Translator.Lean.Reify
 public meta import Translator.Lean.Reify.Term
 import Translator.Binding.Effect.Simulation.Coalgebra
@@ -53,7 +53,7 @@ meta def termRules : List Translator.Rule :=
       action := .primitive .sequenceDestruct }]
 
 /-- The context that the checks translate in, with one stream that the test draws. -/
-meta def termContext : Elaborate.TermContext := {
+meta def termContext : ToCore.TermContext := {
   rules := termRules
   streams := ["keys"]
   unavailable := fun

@@ -1,7 +1,7 @@
 module
 
 meta import Translator.Binding.Effect.Export
-meta import Translator.Binding.Effect.Rules
+meta import Translator.Target.Effect.Rules
 meta import Lean.Elab.Deriving.ToExpr
 meta import Lean.Elab.Tactic
 meta import Lean.Elab.Term
@@ -9,6 +9,8 @@ meta import Lean.Parser.Term
 public meta import Lean.ToExpr
 public meta import Translator.Semantics.Term
 meta import Translator.Lean.Body
+meta import Translator.Lean.Reify.Declaration
+meta import Translator.Lean.Source
 meta import Translator.Translate
 meta import Translator.Target.Lean.Print
 import Translator.Binding.Effect.Cli.Filename
@@ -823,8 +825,8 @@ info: [("Falkara.Simulation.MealyMachine.behavior", "rfl by the denotation"),
   let bundles ← declarations.filterMapM fun (_, name) ↦ do
     if (← kindOf name) matches .bundled then return some name
     return none
-  let context : Elaborate.TermContext :=
-    { rules, streams := [], unavailable := Binding.unavailableOf Binding.Effect.rule }
+  let context : ToCore.TermContext :=
+    { rules, streams := [], unavailable := Target.unavailableOf Effect.rule }
   -- The fields of the core take the names that the command `export_typescript` gives them: the
   -- structure of a coalgebra and the output and the next state of the product of a step, and the
   -- fields of the structures of data of Presentation, as Lean names them.
@@ -923,8 +925,8 @@ info: [("Falkara.Simulation.EffectFunctor", "rfl by the denotation"),
       (`Translator.Binding.Effect.Simulation).isPrefixOf module
   let names := (modules.flatMap fun module ↦ (Source.moduleOf environment module).declarations)
     |>.filter (Translator.Rule.instanceEquationOf? environment · |>.isSome)
-  let context : Elaborate.TermContext :=
-    { rules, streams := [], unavailable := Binding.unavailableOf Binding.Effect.rule }
+  let context : ToCore.TermContext :=
+    { rules, streams := [], unavailable := Target.unavailableOf Effect.rule }
   let fields := [("structure", "str"), ("output", "1"), ("next", "2")]
   -- The printed action of an instance closes against the right side of its equation, at the
   -- morphism and the value of the equation.

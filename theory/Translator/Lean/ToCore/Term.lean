@@ -71,7 +71,7 @@ namespace Translator.Lean
 /-- What a translation of a term knows beyond the term: the rules of the translator, the streams
 that the test draws, and the reason why the target does not implement a primitive, where it does
 not. -/
-structure Elaborate.TermContext where
+structure ToCore.TermContext where
   /-- The rules of the translator. -/
   rules : List Translator.Rule
   /-- The streams that the test draws, by their names. -/
@@ -166,7 +166,7 @@ def TermTree.explicitOf (arguments : List TermArgument) : List TermTree :=
     | .mk _ false => none
 
 /-- Gives the term of the core that the tree of a term takes, or refuses with the reason. -/
-def TermTree.toTerm (context : Elaborate.TermContext) : Nat → TermTree → Except Refusal Core.Term
+def TermTree.toTerm (context : ToCore.TermContext) : Nat → TermTree → Except Refusal Core.Term
   | 0, tree => throw (.fuel tree.source)
   | fuel + 1, tree =>
     let translate := TermTree.toTerm context fuel

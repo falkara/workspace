@@ -28,7 +28,7 @@ target answers to the same obligation, and the rules of a target lie in its bind
 
 public section
 
-namespace Translator.Rule
+namespace Translator.Target
 
 open Translator
 
@@ -53,4 +53,4 @@ def unverifiedOf (trust : Core.Primitive → Option Trust) (verified : Core.Prim
       if verified primitive then none else some (primitive, statement)
     | _ => none
 
-end Translator.Rule
+end Translator.Target

@@ -5,15 +5,18 @@ Authors: Filip Falcon
 -/
 module
 
+import Translator.Conformance
 import Translator.Lean.Coverage
+import Translator.Package
 import Translator.Translate
+import Translator.Write
 
 /-!
 # Main
 
 The module defines the program {lit}`translator`, which writes the declarations of the theory of a
 package that the binding exports by the command {lit}`export_typescript` into files of TypeScript,
-a file for every module of the theory, as {module}`Translator.Translate` gives them. The program
+a file for every module of the theory, as {module}`Translator.Package` gives them. The program
 takes the directory of the theory of the package, such as {lit}`Presentation` for
 {lit}`Falkara/Presentation`, {lit}`Translator/Binding/Effect/Presentation`, and
 {lit}`Translator/Rule/Vectors/Presentation`, and the directory of the source of the package, and writes
@@ -46,8 +49,8 @@ no elaborator of Lean.
 
 ## Implementation Notes
 
-The program reads the files, calls the functions of {module}`Translator.Translate` and
-{module}`Translator.Lean.Coverage`, which compute every file and every refusal, and writes what
+The program reads the files, calls the functions of {module}`Translator.Package`,
+{module}`Translator.Conformance`, and {module}`Translator.Lean.Coverage`, which compute every file and every refusal, and writes what
 they give. Every mode imports the modules of the theory and of its binding with their environment
 extensions and runs their initializers, the writing of the files for the information of the
 matchers that the body of a function takes its patterns apart by, and every mode for the instances

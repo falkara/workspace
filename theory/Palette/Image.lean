@@ -12,10 +12,11 @@ import Lean.AddDecl
 import Palette.Grammar
 import Palette.Operations
 import Palette.Theory
-import Translator.Binding.Effect.Rules
+import Translator.Target.Effect.Rules
 import Translator.Core.Json
 import Translator.Core.References
 import Translator.Lean.Body
+import Translator.Lean.Reify
 import Translator.Translate
 
 /-!
@@ -62,7 +63,7 @@ def imageOf (theory : Lean.Name) (modules : List (Lean.Name × String)) :
     -- operation.
     let some (machine, _) := grammar.machineOf term (← Lean.Meta.inferType term)
       | Lean.throwError m!"`{operation.name}` gives no machine."
-    let core ← match ← termOf context (Binding.unavailableOf Binding.Effect.rule)
+    let core ← match ← termOf context (Target.unavailableOf Effect.rule)
         (← Lean.Meta.inferType machine) machine with
       | (_, .ok core) => pure core
       | (_, .error refusal) => Lean.throwError refusal.render

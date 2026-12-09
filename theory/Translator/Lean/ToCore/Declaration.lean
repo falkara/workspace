@@ -6,7 +6,7 @@ Authors: Filip Falcon
 module
 
 public import Translator.Core.Declaration
-public import Translator.Lean.Elaborate.Type
+public import Translator.Lean.ToCore.Type
 
 /-!
 # Declaration
@@ -25,7 +25,7 @@ namespace Translator.Lean
 /-- Gives the type parameter of the core that the tree of a type parameter takes, with its default
 value as a type constructor where the parameter is one and as a type otherwise, or refuses with
 the reason. -/
-def TypeParameter.toCore (context : Elaborate.Context) (parameter : Core.TypeParameter Tree) :
+def TypeParameter.toCore (context : ToCore.Context) (parameter : Core.TypeParameter Tree) :
     Except Refusal (Core.TypeParameter Core.Argument) := do
   return {
     name := parameter.name
@@ -45,7 +45,7 @@ def Field.toCore {τ : Type} (translation : Tree → Except Refusal τ) (field :
 
 /-- Gives the morphism of the core that the tree of a morphism of a law takes, or refuses with the
 reason. -/
-def Morphism.toCore (context : Elaborate.Context) :
+def Morphism.toCore (context : ToCore.Context) :
     Core.Morphism Tree → Except Refusal (Core.Morphism Core.TypeTerm)
   | .parameter name => pure (.parameter name)
   | .identity type => return .identity (← type.toType context)
@@ -56,7 +56,7 @@ def Morphism.toCore (context : Elaborate.Context) :
     return .map domain (← codomain.toType context) (← Morphism.toCore context morphism)
 
 /-- Gives the law of the core that the tree of a law takes, or refuses with the reason. -/
-def Law.toCore (context : Elaborate.Context) (law : Core.Law Tree) :
+def Law.toCore (context : ToCore.Context) (law : Core.Law Tree) :
     Except Refusal (Core.Law Core.TypeTerm) := do
   return {
     name := law.name
@@ -70,7 +70,7 @@ def Law.toCore (context : Elaborate.Context) (law : Core.Law Tree) :
 
 /-- Gives the declaration of the core that the trees of a declaration take, or refuses with the
 reason of the first tree without a translation. -/
-def Declaration.toCore (context : Elaborate.Context) :
+def Declaration.toCore (context : ToCore.Context) :
     Core.Declaration Tree Tree →
       Except Refusal (Core.Declaration Core.TypeTerm Core.Argument)
   | .data reference documentation schema constructor fields => do
@@ -117,7 +117,7 @@ def Declaration.toCore (context : Elaborate.Context) :
 
 /-- Gives the module of the core that the trees of a module take, or refuses with the reason of the
 first declaration without a translation. -/
-def Module.toCore (context : Elaborate.Context) (module : Core.Module Tree Tree) :
+def Module.toCore (context : ToCore.Context) (module : Core.Module Tree Tree) :
     Except Refusal (Core.Module Core.TypeTerm Core.Argument) := do
   return { module with declarations := ← module.declarations.mapM (Declaration.toCore context) }
 

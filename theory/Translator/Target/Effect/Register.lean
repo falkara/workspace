@@ -8,8 +8,8 @@ module
 public import Translator.Rule.Basic
 public import Translator.TypeScript.Template
 
-import Translator.Binding.Effect.Harness
-import Translator.Binding.Effect.Rules
+import Translator.Target.Effect.Harness
+import Translator.Target.Effect.Rules
 import Translator.TypeScript.Print
 
 /-!
@@ -26,8 +26,8 @@ check, and the harness of a test.
 
 ## Implementation Notes
 
-The register lists every primitive by the rule of {module}`Translator.Binding.Effect.Rules` and every function
-of the harness by {name}`Translator.Binding.Effect.Harness.all`, and takes the constants, the vectors, and
+The register lists every primitive by the rule of {module}`Translator.Target.Effect.Rules` and every function
+of the harness by {name}`Translator.Effect.Harness.all`, and takes the constants, the vectors, and
 the model from the records of the environment, so a primitive, a vector, or a function of the
 harness that the binding adds takes its place in the register as the translator runs, and the
 workflow of the theory fails until the register is written anew.
@@ -45,7 +45,7 @@ public section
 
 namespace Translator.Effect
 
-open Translator.Rule Translator.Binding.Effect
+open Translator.Rule Translator.Target
 
 /-- Gives the expression that a template writes, with every argument a hole named after its index,
 such as {lit}`$0`, and every argument that it takes for a function that gives a function as the
@@ -107,9 +107,9 @@ def registerOf (rules : List Translator.Rule) (vectors : Core.Primitive → List
     "The register lists everything that Falkara assumes of Effect: the model of an effect, the \
       rule by which Effect writes every primitive of the core that the translator reads the \
       theory into, and the functions of Effect that a test measures with. The translator writes \
-      it from the rules of `Translator/Binding/Effect/Rules`, the vectors of \
+      it from the rules of `Translator/Target/Effect/Rules`, the vectors of \
       `Translator/Rule/Vectors`, the model of `Translator/Binding/Effect/Model`, and the \
-      harness of `Translator/Binding/Effect/Harness`, beside the tests of \
+      harness of `Translator/Target/Effect/Harness`, beside the tests of \
       the vectors in `Translation.test.ts`, so it lists every rule, the model, and the harness as \
       the binding states them. The lowering of the core into TypeScript is the translator's own, \
       which its checks test, and lies outside the register.\n",

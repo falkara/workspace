@@ -35,7 +35,7 @@ Some functions of the harness are functions that a rule states as well, such as
 state what it expects rather than to compute what a rule writes.
 
 Every module that writes a test names a function of Effect by its member of the harness alone,
-which {lit}`TranslatorTest/Binding/Effect/Harness` checks, so the harness is the whole of what a test
+which {lit}`TranslatorTest/Target/Effect/Harness` checks, so the harness is the whole of what a test
 trusts beyond the rules. The list of the harness holds every function of the harness once, in the
 order of its declaration, which the same check checks, so the register of the assumptions, which
 the translator writes from the list, names the whole of the harness.
@@ -43,7 +43,7 @@ the translator writes from the list, names the whole of the harness.
 
 public section
 
-namespace Translator.Binding.Effect
+namespace Translator.Effect
 
 open Translator
 
@@ -138,4 +138,4 @@ def Harness.symbol : Harness → TypeScript.Symbol
   | .resultFail => .effect "Result" "fail"
   | .equalEquals => .effect "Equal" "equals"
 
-end Translator.Binding.Effect
+end Translator.Effect

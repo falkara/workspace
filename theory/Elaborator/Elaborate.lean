@@ -9,7 +9,7 @@ public import Design.Core
 public import Design.Diagnostics
 public import Lean.Elab.Term.TermElabM
 public import Palette.Primitive
-public import Translator.Lean.Elaborate.Type
+public import Translator.Lean.ToCore.Type
 public import Translator.Lean.Tree.Term
 
 import Design.Program
@@ -393,7 +393,7 @@ def boundOf : Nat → TermTree → List (Lean.FVarId × String)
 /-- Gives the binding of the core that the term of a checked box takes, where the boxes wired into
 it are locals by the names of their bindings, or refuses with the reason where the term has no term
 of the core. -/
-def bindingOf (context : Elaborate.Context)
+def bindingOf (context : ToCore.Context)
     (unavailable : Core.Primitive → Option String) (locals : List (String × Lean.Expr))
     (checked : Checked) : Lean.MetaM (Except DesignRefusal (Design.Core.Binding × String)) := do
   let some arguments := checked.arguments.mapM fun
@@ -438,7 +438,7 @@ def checkOf (rules : List Translator.Rule) (checked : Checked) :
 
 /-- Gives what Lean makes of the checked boxes of a design, each under a local that binds its term
 to its name for the boxes after it, by the locals of the boxes before it. -/
-def outcomeOf (context : Elaborate.Context)
+def outcomeOf (context : ToCore.Context)
     (unavailable : Core.Primitive → Option String) (name : String)
     (locals : List (String × Lean.Expr)) : List Checked → Lean.MetaM Outcome
   | [] => return {
@@ -471,7 +471,7 @@ def outcomeOf (context : Elaborate.Context)
 namespace of the package, the reason why the target does not implement a primitive, where it does
 not, and the primitive of every name that a box of the design names, or the reason why the
 primitive has none. -/
-def elaborate (context : Elaborate.Context) (packageNamespace : Lean.Name)
+def elaborate (context : ToCore.Context) (packageNamespace : Lean.Name)
     (unavailable : Core.Primitive → Option String)
     (primitives : List (String × Except String Palette.Primitive)) (design : Design.Diagram) :
     Lean.MetaM Outcome :=

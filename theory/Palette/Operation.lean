@@ -10,7 +10,7 @@ public import Palette.Primitive
 public import Translator.Rule.Basic
 public import Translator.TypeScript.Syntax
 
-import Translator.Binding.Effect.Rules
+import Translator.Target.Effect.Rules
 import Lean.DocString
 import Lean.Meta.FunInfo
 import Lean.Meta.Tactic.Delta
@@ -208,7 +208,7 @@ def Operation.primitiveOf (operation : Operation) (rules : List Translator.Rule)
         (Rule.ruleOf? rules function arguments.size domain).map (·.action)
       | Lean.throwError m!"No rule of the translator gives `{function}` at {arguments.size} \
           arguments a primitive."
-    let .implemented template _ := Binding.Effect.rule primitive
+    let .implemented template _ := Effect.rule primitive
       | Lean.throwError m!"The target Effect implements no primitive of `{function}`."
     -- The explicit arguments, every operand by the name of its port.
     let information ← Lean.Meta.getFunInfoNArgs applied.getAppFn arguments.size

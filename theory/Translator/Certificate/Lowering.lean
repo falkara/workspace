@@ -1842,7 +1842,7 @@ theorem sound_of_lowerBody {lowering : Effect.TermContext} (readers : lowering.r
     simp only [Effect.lowerBody, loweredTerms, bind, Except.bind] at lowered
     obtain ⟨expression, writes, rfl⟩ :
         ∃ expression, Writes primitive expressions expression ∧ body = .expression expression := by
-      cases ruled : Binding.Effect.rule primitive with
+      cases ruled : Effect.rule primitive with
       | unavailable _ =>
         simp only [ruled] at lowered
         cases lowered

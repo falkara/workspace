@@ -13,7 +13,7 @@ public import Lean.Expr
 The module defines the tree of a type of the theory that {lit}`Reify` reads from Lean: the type
 with every object of a functor reduced, every type parameter by its name, every declaration that
 the theory gives a counterpart by its name with the arguments that the counterpart takes, and
-every binder told apart by the way it binds, as data that {lit}`Elaborate` translates by rules
+every binder told apart by the way it binds, as data that {lit}`ToCore` translates by rules
 alone.
 
 ## Implementation Notes

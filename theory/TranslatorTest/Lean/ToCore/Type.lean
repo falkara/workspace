@@ -2,7 +2,7 @@ module
 
 public meta import Translator.Rule.Basic
 meta import Lean.Meta.Basic
-meta import Translator.Lean.Elaborate.Type
+meta import Translator.Lean.ToCore.Type
 
 /-!
 # Type
@@ -142,7 +142,7 @@ info: (some (Translator.Core.TypeConstructor.option), some (Translator.Core.Type
 -/
 #guard_msgs in
 #eval
-  let context : Elaborate.Context := { rules := formers, identity := some `Functor.id }
+  let context : ToCore.Context := { rules := formers, identity := some `Functor.id }
   ((Tree.toTypeConstructor context (.constant `Option [] (.const `Option []))).toOption,
     (Tree.toTypeConstructor context (.constant `Id [] (.const `Id []))).toOption)
 

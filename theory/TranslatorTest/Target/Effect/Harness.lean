@@ -6,7 +6,7 @@ import all Design.Program
 import all Translator.Target.Effect.Test
 import all Translator.Target.Effect.Vector
 
-meta import Translator.Binding.Effect.Harness
+meta import Translator.Target.Effect.Harness
 meta import Lean.CoreM
 meta import Lean.Util.FindExpr
 
@@ -16,7 +16,7 @@ meta import Lean.Util.FindExpr
 The module defines the check of the harness of a test of Effect: no declaration of a module that
 writes a test, the tests of the theorems and the laws, of the vectors, and of a design, names a
 member of a module of Effect but by a function of the harness, so every function of Effect that a
-test trusts beyond the rules lies in {module}`Translator.Binding.Effect.Harness`, and a new one fails the
+test trusts beyond the rules lies in {module}`Translator.Target.Effect.Harness`, and a new one fails the
 check until the harness lists it. Every one of the modules names the harness, so the check reads
 the values of their declarations. The list of the harness holds every function of the harness once,
 in the order of its declaration, so the register of the assumptions names the whole of the harness.
@@ -67,7 +67,7 @@ def writerDeclarationsWhere (environment : Environment) (predicate : Expr → Bo
 #guard_msgs in
 #eval show CoreM (List Bool) from do
   let naming := writerDeclarationsWhere (← getEnv) fun value ↦
-    (value.find? (·.isConstOf ``Translator.Binding.Effect.Harness.symbol)).isSome
+    (value.find? (·.isConstOf ``Translator.Effect.Harness.symbol)).isSome
   return testWriters.map fun module ↦ naming.any (·.1 == module)
 
 -- The list of the harness holds every function of the harness once, in the order of its
@@ -75,5 +75,5 @@ def writerDeclarationsWhere (environment : Environment) (predicate : Expr → Bo
 /-- info: true -/
 #guard_msgs in
 #eval show CoreM Bool from do
-  let harness ← getConstInfoInduct ``Translator.Binding.Effect.Harness
-  return Translator.Binding.Effect.Harness.all.map (·.ctorIdx) == List.range harness.numCtors
+  let harness ← getConstInfoInduct ``Translator.Effect.Harness
+  return Translator.Effect.Harness.all.map (·.ctorIdx) == List.range harness.numCtors
