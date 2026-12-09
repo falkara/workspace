@@ -250,7 +250,7 @@ export default {
       Effect.forEach(
         [
           { fetcher: env.checker, checks },
-          { fetcher: env.corruptedValue, checks: refuses('Design.Image.Operation.add') },
+          { fetcher: env.corruptedValue, checks: refuses('Checker.Image.Operation.add') },
           {
             fetcher: env.corruptedProof,
             checks: refuses('Falkara.Simulation.MealyMachine._proof_1'),
