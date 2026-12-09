@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Data.Nat.Notation
 
+import Falkara.Linter -- shake: keep
 
 /-!
 # Parity
@@ -30,7 +31,7 @@ constant true, and the multiplexer the derived form of its own.
 
 @[expose] public section
 
-namespace Falkara.Circuits.Parity
+namespace Examples.Circuits.Parity
 
 /-- The parity of a signal up to a time: whether an even number of its values after the first, up
 to the time, hold.
@@ -106,4 +107,4 @@ theorem correct {input out : ℕ → Bool} (implemented : implementation input o
     ∀ t, out t = parity t input :=
   eq_parity input out (implementation_step implemented).1 (implementation_step implemented).2
 
-end Falkara.Circuits.Parity
+end Examples.Circuits.Parity

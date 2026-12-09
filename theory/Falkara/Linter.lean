@@ -161,10 +161,12 @@ def sourcedIn (inScope : Lean.Name → Bool) : Batteries.Tactic.Lint.Linter wher
     return none
 
 /-- The linter that refuses every definition of the theory whose documentation names no source in
-its last paragraph, for the scope of the theory, every module whose name starts with
-{lit}`Falkara` but this module and its bibliography, which are no theory. -/
+its last paragraph, for the scope of the theory and of its examples, every module whose name starts
+with {lit}`Falkara` but this module and its bibliography, which are no theory, and every module
+whose name starts with {lit}`Examples`. -/
 @[env_linter]
 def sourced : Batteries.Tactic.Lint.Linter :=
-  sourcedIn fun module ↦ (`Falkara).isPrefixOf module && !(`Falkara.Linter).isPrefixOf module
+  sourcedIn fun module ↦ ((`Falkara).isPrefixOf module && !(`Falkara.Linter).isPrefixOf module) ||
+    (`Examples).isPrefixOf module
 
 end Falkara.Linter

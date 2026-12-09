@@ -37,7 +37,7 @@ export default defineConfig(
         'theory:build': {
           // Fails the build on every warning that remains, as the builds of Mathlib do. At most four modules built at once by Lake, as each holds Mathlib in memory.
           command:
-            'LEAN_NUM_THREADS=4 lake build --wfail Falkara Editor Translator Checker Palette Elaborator Audit Fixture translator palette elaborator checker',
+            'LEAN_NUM_THREADS=4 lake build --wfail Falkara Examples Editor Translator Checker Palette Elaborator Audit Fixture translator palette elaborator checker',
           cwd: 'theory',
           // Built files kept by Lake under `theory/.lake` instead.
           cache: { input: theory, output: [] },
@@ -46,7 +46,7 @@ export default defineConfig(
           // At most four modules built at once by Lake, as each holds Mathlib in memory.
           command: [
             'LEAN_NUM_THREADS=4 lake test --wfail',
-            'LEAN_NUM_THREADS=4 lake build --wfail EditorTest TranslatorTest CheckerTest PaletteTest ElaboratorTest AuditTest FixtureTest',
+            'LEAN_NUM_THREADS=4 lake build --wfail ExamplesTest EditorTest TranslatorTest CheckerTest PaletteTest ElaboratorTest AuditTest FixtureTest',
           ],
           cwd: 'theory',
           dependsOn: ['theory:build'],
@@ -60,6 +60,7 @@ export default defineConfig(
             'lake exe runLinter Translator',
             'lake exe runLinter Palette',
             'lake exe runLinter Elaborator',
+            'lake exe runLinter Examples',
             'lake exe runLinter Audit',
             'lake exe runLinter Fixture',
             'lake exe mk_all --check --lib Falkara',
@@ -68,10 +69,11 @@ export default defineConfig(
             'lake exe mk_all --check --lib Translator',
             'lake exe mk_all --check --lib Palette',
             'lake exe mk_all --check --lib Elaborator',
+            'lake exe mk_all --check --lib Examples',
             'lake exe mk_all --check --lib Audit',
             'lake exe mk_all --check --lib Fixture',
             // The palette, the design, and the checker take a run each, as their programs and that of the translator each declare a `main`, which one environment holds once.
-            'lake shake Falkara Editor Translator Audit Fixture',
+            'lake shake Falkara Examples Editor Translator Audit Fixture',
             'lake shake Palette',
             'lake shake Elaborator',
             'lake shake Checker',
