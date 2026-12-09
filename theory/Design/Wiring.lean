@@ -5,7 +5,7 @@ Authors: Filip Falcon
 -/
 module
 
-public import Checker.Design.Read
+public import Design.Read
 public import Lean.Expr
 
 meta import Mathlib.Init -- shake: keep
@@ -29,7 +29,7 @@ port, an input port without a wire, a diagram without an input or without an out
 through no delay, a type that no wire fixes, a component of a value that is no pair, and a wire that
 carries a type that the port of its leaf does not take. The module defines as well the term of Lean
 of a value of a parameter, by the constants of the values that the grammar holds, the entries of the
-grammar, by which the image of the checker holds it as definitions, and the JSON of a term and of a
+grammar, the pairs of its fields and their values, and the JSON of a term and of a
 state without their types, which the editor runs.
 
 ## Implementation Notes
@@ -62,7 +62,7 @@ of the delays for the feedback.
 
 public section
 
-namespace Checker.Wiring
+namespace Design.Wiring
 
 /-- A function of plumbing, which gives a value from its argument by its components. -/
 inductive Selection where
@@ -216,17 +216,12 @@ def Grammar.ofEntries (valueOf : String → Option Lean.Expr) : Option Grammar :
     cons := ← valueOf "cons", constant := ← valueOf "constant", boolean := ← valueOf "boolean"
     booleanTrue := ← valueOf "booleanTrue", booleanFalse := ← valueOf "booleanFalse" }
 
-/-- The grammar that its entries give is the grammar itself, so the image of the checker, which
-holds the entries, holds the whole grammar. -/
+/-- The grammar that its entries give is the grammar itself, so whatever holds the entries holds
+the whole grammar. -/
 theorem Grammar.ofEntries_entries (grammar : Grammar) :
     Grammar.ofEntries (grammar.entries.lookup ·) = some grammar := by
   cases grammar
   rfl
-
-/-- Gives the name of the definition of the image of the checker that holds a field of the
-grammar. -/
-def Grammar.imageName (field : String) : Lean.Name :=
-  .str `Checker.Image field
 
 /-- The constants of the values that a box takes alone, each a closed term of Lean: the rational
 numbers, the numeral, the negation and the fraction of natural numbers, and the booleans and their
@@ -304,27 +299,10 @@ def operationOf? (primitive : String) : Option String :=
   if primitive.startsWith "Operation." then some (primitive.drop "Operation.".length).copy
   else none
 
-/-- Gives the name of the definition of the image of the checker that holds an operation by its
-name, such as {lit}`Checker.Image.Operation.add` for {lit}`add`. -/
-def operationImageName (operation : String) : Lean.Name :=
-  .str `Checker.Image.Operation operation
-
-/-- Gives the name of the definition of the image of the checker that holds the term of the core of
-the machine of an operation as the JSON of the term, by the name of the operation, such as
-{lit}`Checker.Image.Core.add` for {lit}`add`. -/
-def operationCoreName (operation : String) : Lean.Name :=
-  .str `Checker.Image.Core operation
-
 /-- The fields of the grammar that the term of the core of a machine names by the declarations of
 their combinators. -/
 def Grammar.combinators : List String :=
   ["identity", "ofFunction", "series", "parallel", "feedback", "behavior"]
-
-/-- Gives the name of the definition of the image of the checker that holds the name of the
-declaration of the combinator of a field of the grammar as the JSON of the name, such as
-{lit}`Checker.Image.Reference.series` for {lit}`series`. -/
-def Grammar.referenceName (field : String) : Lean.Name :=
-  .str `Checker.Image.Reference field
 
 /-- Gives the operands of an operation, each by the name and the type of a binder of its term, a
 function of its operands, in order, and the type of its value, given its term and its type, or none
@@ -589,7 +567,7 @@ def kindOf (leaves : Leaves) (box : Design.Box) : Except Refusal Kind :=
 /-- Gives the type of the value at every output port of the boxes of a diagram, by its box and its
 port, round after round, a round for a step of the fuel, each typing every port whose wires carry
 typed values, or refuses where a box takes a component of a value that is no pair. -/
-def typesOf (grammar : Grammar) (leaves : Leaves) (design : Design)
+def typesOf (grammar : Grammar) (leaves : Leaves) (design : Design.Diagram)
     (kinds : List (String × Kind)) :
     Nat → List ((String × String) × Lean.Expr) →
       Except Refusal (List ((String × String) × Lean.Expr))
@@ -624,7 +602,8 @@ def typesOf (grammar : Grammar) (leaves : Leaves) (design : Design)
 
 /-- Gives the compiled diagram of a design of signals, given the types of its leaves and its
 inputs, or refuses with the reason. -/
-def compile (grammar : Grammar) (leaves : Leaves) (design : Design) : Except Refusal Compiled := do
+def compile (grammar : Grammar) (leaves : Leaves) (design : Design.Diagram) :
+    Except Refusal Compiled := do
   let kinds ← design.boxes.mapM fun box ↦ return (box.id, ← kindOf leaves box)
   -- Every wire leaves an output port and enters an input port of its boxes.
   for wire in design.wires do
@@ -865,4 +844,4 @@ def State.toJson : State → Lean.Json
   | .pair first second =>
     .mkObj [("_tag", "Pair"), ("first", first.toJson), ("second", second.toJson)]
 
-end Checker.Wiring
+end Design.Wiring

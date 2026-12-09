@@ -9,7 +9,7 @@ public import Elaborator.Elaborate
 public import Lean.Elab.Term -- shake: keep
 
 import Checker.Image
-import Elaborator.Program
+import Design.Program
 import Lean.Meta.Reduce
 import Palette.Grammar
 import Palette.Operations
@@ -55,7 +55,7 @@ public section
 
 namespace Elaborator.Elaborate.Wiring
 
-open Checker Translator Translator.Lean
+open Checker Design Translator Translator.Lean
 
 /-- Gives a refusal of a design that a refusal of the compiler takes, every type as Lean prints
 it. -/
@@ -187,7 +187,7 @@ def constantOf (grammar : Wiring.Grammar) (box : Design.Box) :
 {lit}`state`, {lit}`inputs`, and {lit}`outputs`, and its run, or refuses with the reasons. -/
 def bindingsOf (rules : List Translator.Rule)
     (primitives : List (String × Except String Palette.Primitive)) (behavior : Option Lean.Name)
-    (design : Design) :
+    (design : Design.Diagram) :
     ExceptT (List DesignRefusal) Lean.Elab.TermElabM (List Checked × Design.Run) := do
   let some behavior := behavior
     | throwThe (List DesignRefusal)
@@ -317,7 +317,7 @@ primitive has none, and the behavior of a Mealy machine, where the palette gives
 def elaborate (context : Elaborate.Context) (packageNamespace : Lean.Name)
     (unavailable : Core.Primitive → Option String)
     (primitives : List (String × Except String Palette.Primitive)) (behavior : Option Lean.Name)
-    (design : Design) : Lean.MetaM Outcome :=
+    (design : Design.Diagram) : Lean.MetaM Outcome :=
   -- The names of the package read and print after its namespace.
   withTheReader Lean.Core.Context (fun core ↦ { core with currNamespace := packageNamespace }) do
   Lean.Elab.Term.TermElabM.run' do

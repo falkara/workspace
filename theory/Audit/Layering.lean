@@ -93,7 +93,12 @@ def layers : List Layer := [
       `Translator.Binding.Effect.Cli],
     ["Cli", "ExportCommand", "Model", "Presentation", "Simulation"]⟩,
   ⟨"TypeScript", [`Translator.TypeScript], []⟩,
-  ⟨"Checker", [`Checker], []⟩,
+  ⟨"Design", [`Design], []⟩,
+  ⟨"DesignSchema", [`Design.Schema], ["Design", "TypeScript"]⟩,
+  ⟨"DesignProgram", [`Design.Core, `Design.Program, `Design.Package],
+    ["Binding", "Core", "Design", "Effect", "Support", "TypeScript"]⟩,
+  ⟨"ImageLayout", [`Checker.Image.Layout], []⟩,
+  ⟨"Checker", [`Checker], ["Design", "ImageLayout"]⟩,
   ⟨"Path", [`Translator.Path], []⟩,
   ⟨"Support", [`Translator.Refusal, `Translator.Target], ["Binding", "Exports"]⟩,
   ⟨"Reading", [`Translator.Lean], ["Core", "Support", "Rule"]⟩,
@@ -104,20 +109,21 @@ def layers : List Layer := [
     ["Core", "Effect", "Path", "Reading", "Support", "TypeScript"]⟩,
   ⟨"TranslatorProgram", [`Translator.Main], ["Reading", "Translate"]⟩,
   ⟨"Palette", [`Palette],
-    ["Binding", "Checker", "Effect", "Support", "Rule", "TypeScript"]⟩,
+    ["Binding", "Design", "Effect", "Support", "Rule", "TypeScript"]⟩,
   ⟨"PaletteTheory", [`Palette.Theory],
-    ["Binding", "Checker", "Core", "Palette", "Reading", "Translate", "TypeScript"]⟩,
-  ⟨"PaletteProgram", [`Palette.Main], ["Checker", "PaletteTheory", "Translate"]⟩,
-  ⟨"Elaborator", [`Elaborator],
-    ["Binding", "Checker", "Core", "Effect", "Palette", "Support", "TypeScript"]⟩,
-  ⟨"Schema", [`Elaborator.Schema], ["Checker", "TypeScript"]⟩,
+    ["Design", "Palette", "Translate", "TypeScript"]⟩,
+  ⟨"PaletteImage", [`Palette.Image],
+    ["Binding", "Core", "ImageLayout", "Palette", "PaletteTheory", "Reading", "Translate"]⟩,
+  ⟨"PaletteProgram", [`Palette.Main], ["Checker", "PaletteImage", "PaletteTheory", "Translate"]⟩,
+  ⟨"Elaborator", [`Elaborator], []⟩,
   ⟨"ElaboratorCheck", [`Elaborator.Elaborate, `Elaborator.Check],
-    ["Binding", "Checker", "Elaborator", "Palette", "PaletteTheory", "Reading", "Translate",
-      "TypeScript"]⟩,
+    ["Binding", "Checker", "Design", "DesignProgram", "Palette", "PaletteTheory", "Reading",
+      "Translate", "TypeScript"]⟩,
   ⟨"ElaboratorProgram", [`Elaborator.Main],
-    ["Elaborator", "ElaboratorCheck", "Schema", "Translate", "TypeScript"]⟩,
+    ["DesignProgram", "DesignSchema", "Elaborator", "ElaboratorCheck", "Translate",
+      "TypeScript"]⟩,
   ⟨"CheckerProgram", [`Checker.Program, `Checker.Main],
-    ["Checker", "Core", "Elaborator", "Effect", "TypeScript"]⟩,
+    ["Checker", "Core", "Design", "DesignProgram", "Effect", "ImageLayout", "TypeScript"]⟩,
   ⟨"Semantics", [`Translator.Semantics], ["Core", "Mathlib", "Simulation"]⟩,
   ⟨"Certificate", [`Translator.Certificate], ["Binding", "Effect", "Semantics", "TypeScript"]⟩,
   ⟨"Audit", [`Audit], []⟩,
@@ -139,7 +145,7 @@ def wholeImports : List ((String × String) × String) := [
 /-- The root modules of the libraries of the package, each of which imports every module of its
 library. -/
 def roots : List Name :=
-  [`Falkara, `Examples, `Operation, `Checker, `Translator, `Palette, `Elaborator, `Audit, `Fixture]
+  [`Falkara, `Examples, `Operation, `Design, `Checker, `Translator, `Palette, `Elaborator, `Audit, `Fixture]
 
 /-- Gives the layer of a module of a library of the package, the layer of its longest prefix in
 a table, or none where it is a root module or no prefix of the table names it. -/

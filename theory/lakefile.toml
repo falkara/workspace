@@ -47,6 +47,13 @@ name = "OperationTest"
 globs = ["OperationTest.+"]
 
 [[lean_lib]]
+name = "Design"
+
+[[lean_lib]]
+name = "DesignTest"
+globs = ["DesignTest.+"]
+
+[[lean_lib]]
 name = "Checker"
 
 [[lean_lib]]

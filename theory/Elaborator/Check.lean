@@ -10,8 +10,8 @@ public import Elaborator.Elaborate
 import Translator.Binding.Effect.Rules
 import Elaborator.Elaborate.Library
 import Elaborator.Elaborate.Wiring
-import Elaborator.Package
-import Elaborator.Program
+import Design.Package
+import Design.Program
 import Palette.Operations
 import Palette.Theory
 import Translator.Translate
@@ -29,7 +29,7 @@ check every term, and gives the diagnostics of the design, such as
 and the test of the program, such as {lit}`Twice.design.test.ts`, where a box of the design is a
 stream. Given a diagram of signals instead, such as
 {lit}`applications/editor/designs/Accumulator.wiring.json`, the check compiles the diagram into the
-machine of its signals by {module}`Checker.Design.Wiring`, elaborates its leaves, inputs, and
+machine of its signals by {module}`Design.Wiring`, elaborates its leaves, inputs, and
 delays, or takes the terms of their values, has the kernel of Lean check the machine, its state, its
 inputs, and its outputs, and gives the same three files, such as
 {lit}`Accumulator.wiring.diagnostics.json`, whose run the checker gives as well,
@@ -47,7 +47,7 @@ public section
 
 namespace Elaborator
 
-open Checker Translator
+open Design Translator
 
 /-- Gives the name and the kind of a design file by the name of the file, its name before the
 extension of its kind and the kind, {lit}`design` for a design, {lit}`<Name>.design.json`,
@@ -163,7 +163,7 @@ outputs of the diagram are the behavior of its machine, the primitive {lit}`Meal
 of the palette, as a design names it. -/
 def wiringOf (theory : Lean.Name) (package : String) (sources : List (Lean.Name × String))
     (name text : String) : Lean.MetaM (String × Option (String × Option String)) := do
-  match (Design.read name text).map Design.unfold with
+  match (Design.read name text).map Design.Diagram.unfold with
   | .error refusal =>
     return ({ design := name, refusals := [refusal], types := [], terms := [] :
       Design.Diagnostics }.render, none)
@@ -182,7 +182,7 @@ its path from the directory of the library and its text: the diagnostics,
 {lit}`<Name>.library.diagnostics.json`, and, where Lean accepts the library, the module of every
 module of the library in its source, such as {lit}`src/Length.ts`, the test of every module whose
 values state properties, such as {lit}`src/Length.test.ts`, and, where the library names its
-package, every other file of the package that {module}`Elaborator.Package` gives, or a refusal where
+package, every other file of the package that {module}`Design.Package` gives, or a refusal where
 the package lacks a field that the files take or a module that the boxes name. The namespace of the
 library is
 that of a theory of its name, such as {lit}`Falkara.Presentation`, which no declaration of the

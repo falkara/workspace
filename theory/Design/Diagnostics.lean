@@ -5,7 +5,7 @@ Authors: Filip Falcon
 -/
 module
 
-public import Checker.Design.Wiring
+public import Design.Wiring
 
 import Lean.Data.Json.Printer
 
@@ -35,8 +35,6 @@ fields.
 -/
 
 public section
-
-namespace Checker
 
 /-- What the diagnostics of a design say of a box that the kernel of Lean checks and the program
 {lit}`elaborator` translates into Effect. -/
@@ -121,5 +119,3 @@ def Design.Diagnostics.render (diagnostics : Design.Diagnostics) : String :=
         [("lean", Design.quotedOf term.lean), ("effect", Design.quotedOf term.effect),
           ("binding", Design.quotedOf term.binding)])))] ++
       (diagnostics.run.map fun run ↦ ("run", run.toJson.compress)).toList) ++ "\n"
-
-end Checker

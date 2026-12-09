@@ -31,7 +31,7 @@ Lean.
 
 public section
 
-namespace Checker
+namespace Design
 
 /-- A reason why Lean refuses a design of the editor, which names the box, the port, and the
 parameter that it concerns by the names of the design and every term and type as Lean prints them
@@ -169,4 +169,4 @@ def DesignRefusal.render : DesignRefusal → String
   | .falseProperty box statement => s!"The kernel of Lean computes the property of `{box}` that it \
       {statement} to be false."
 
-end Checker
+end Design

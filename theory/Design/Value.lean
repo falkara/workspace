@@ -32,7 +32,7 @@ every text, and refuses a value nested deeper than its fuel.
 
 public section
 
-namespace Checker
+namespace Design
 
 /-- A value of a parameter of a box, or of an output of a diagram of signals. -/
 inductive Value where
@@ -77,4 +77,4 @@ def Value.toJson : Value → Lean.Json
   | .stream opening rest =>
     .mkObj [("opening", .arr (opening.map Value.toJson).toArray), ("rest", rest.toJson)]
 
-end Checker
+end Design

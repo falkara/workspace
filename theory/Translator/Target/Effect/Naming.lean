@@ -14,7 +14,9 @@ meta import Mathlib.Init -- shake: keep
 
 The module defines the naming of a declaration of the theory in Effect: the module of the theory
 whose file writes the declaration, and the words of the name that the declaration takes there, such
-as {lit}`behavior` for {lit}`StreamCoalgebra.behavior` in the module {lit}`StreamCoalgebra`.
+as {lit}`behavior` for {lit}`StreamCoalgebra.behavior` in the module {lit}`StreamCoalgebra`, and
+the words of a name in camel case or in Pascal case, which a package of Effect and the palette name
+their parts by.
 
 ## Implementation Notes
 
@@ -67,5 +69,15 @@ def namingOf (packageNamespace : Lean.Name) (moduleOf : Lean.Name → Lean.Name)
     words :=
       if localWords.isEmpty then Naming.wordsOf packageNamespace declaration else localWords
     takesModuleName := localWords.isEmpty }
+
+/-- Gives the words of a name in camel case or in Pascal case, each opening at a capital letter but
+the first. -/
+def wordsOf (name : String) : List String :=
+  let (current, words) := name.toList.foldr
+    (fun character (current, words) ↦
+      if character.isUpper then ([], String.ofList (character :: current) :: words)
+      else (character :: current, words))
+    ([], [])
+  if current.isEmpty then words else String.ofList current :: words
 
 end Translator.Effect

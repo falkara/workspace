@@ -1,6 +1,6 @@
 module
 
-meta import Checker.Design.Derived
+meta import Design.Derived
 
 /-!
 # Derived
@@ -18,10 +18,10 @@ The checks compare the unfolding with the text that it prints by {lit}`#guard_ms
 {option}`linter.hashCommand` of Mathlib refuses.
 -/
 
-open Checker
+open Design
 
 /-- Two accumulators in series between an input and an output. -/
-meta def twoAccumulators : Design where
+meta def twoAccumulators : Design.Diagram where
   name := "Twice accumulated"
   boxes := [
     { id := "values", primitive := "Wiring.input", parameters := [],
@@ -36,7 +36,7 @@ meta def twoAccumulators : Design where
       to := { box := "result", port := "signal" } }]
 
 /-- Prints the boxes and the wires of a design. -/
-meta def printOf (design : Design) : IO Unit := do
+meta def printOf (design : Design.Diagram) : IO Unit := do
   design.boxes.forM fun box ↦ IO.println s!"{box.id} {box.primitive}"
   design.wires.forM fun wire ↦ IO.println
     s!"{wire.from.box} {wire.from.port} → {wire.to.box} {wire.to.port}"

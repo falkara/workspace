@@ -5,7 +5,7 @@ Authors: Filip Falcon
 -/
 module
 
-public import Checker.Design.Read
+public import Design.Read
 
 /-!
 # Derived
@@ -41,8 +41,6 @@ no wire enters.
 
 public section
 
-namespace Checker
-
 /-- A derived form: a box that stands for a diagram of other boxes. -/
 structure Design.Derived where
   /-- The name of the form, which its primitive takes after {lit}`Derived.`, such as
@@ -51,7 +49,7 @@ structure Design.Derived where
   /-- What the form gives, in a sentence. -/
   description : String
   /-- The diagram that the box of the form stands for. -/
-  design : Design
+  design : Design.Diagram
   deriving Repr, BEq
 
 /-- Gives the name of the primitive of a derived form. -/
@@ -217,7 +215,8 @@ def Design.derivedForms : List Design.Derived :=
     Design.fullAdder]
 
 /-- Gives the design with one level of derived boxes unfolded, given the derived forms. -/
-def Design.unfoldOnce (forms : List Design.Derived) (design : Design) : Design :=
+def Design.Diagram.unfoldOnce (forms : List Design.Derived) (design : Design.Diagram) :
+    Design.Diagram :=
   let formOf := fun (box : Design.Box) ↦ forms.find? (·.primitive == box.primitive)
   let derived := design.boxes.filterMap fun box ↦ (formOf box).map (box, ·)
   -- The port of a box of the diagram of a derived box, by its id in the design.
@@ -254,8 +253,6 @@ def Design.unfoldOnce (forms : List Design.Derived) (design : Design) : Design :
 
 /-- Gives the design with every derived box unfolded, given the derived forms, by an unfolding for
 every derived form and one more. -/
-def Design.unfold (design : Design) (forms : List Design.Derived := Design.derivedForms) :
-    Design :=
+def Design.Diagram.unfold (design : Design.Diagram)
+    (forms : List Design.Derived := Design.derivedForms) : Design.Diagram :=
   (List.range (forms.length + 1)).foldl (fun current _ ↦ current.unfoldOnce forms) design
-
-end Checker

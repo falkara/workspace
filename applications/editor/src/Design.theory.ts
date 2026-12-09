@@ -1,4 +1,4 @@
-// Written by the elaborator from `Elaborator.Schema.design`, so every change by hand is lost when the elaborator runs.
+// Written by the elaborator from `Design.Schema.design`, so every change by hand is lost when the elaborator runs.
 import { Schema } from 'effect';
 
 import * as Value from '#src/Value';

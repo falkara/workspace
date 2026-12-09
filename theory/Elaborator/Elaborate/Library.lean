@@ -8,7 +8,7 @@ module
 public import Elaborator.Elaborate
 public import Palette.Operation
 
-import Elaborator.Program
+import Design.Program
 import Palette.Grammar
 import Palette.Operations
 import Translator.Lean.Body
@@ -40,7 +40,7 @@ public section
 
 namespace Elaborator.Elaborate.Library
 
-open Checker Translator Translator.Lean
+open Design Translator Translator.Lean
 
 /-- The name of the primitive of a constant box, which a library shares with a diagram of
 signals. -/
@@ -65,7 +65,7 @@ def constantOf (literals : Wiring.Literals) (box : Design.Box) (name : String) :
 operation applied to the values of the boxes wired into its ports, or none where a wire into it
 leaves a box that Lean refuses, or refuses with the reason where a port is unknown, takes no wire,
 or takes a value of another type. -/
-def operationOf (literals : Wiring.Literals) (operation : Palette.Operation) (design : Design)
+def operationOf (literals : Wiring.Literals) (operation : Palette.Operation) (design : Design.Diagram)
     (checked : List Checked) (box : Design.Box) (name : String) :
     ExceptT DesignRefusal Lean.MetaM (Option Checked) := do
   let wires := design.wires.filter (·.to.box == box.id)
@@ -98,7 +98,7 @@ that Lean refuses, or refuses with the reason where no module exports its value,
 no name of TypeScript, a wire into it leaves a box of another module, its primitive is neither a
 constant nor an operation of the palette, the elaboration refuses, or the kernel of Lean refuses its
 term. -/
-def checkedOf (literals : Wiring.Literals) (operations : List Palette.Operation) (design : Design)
+def checkedOf (literals : Wiring.Literals) (operations : List Palette.Operation) (design : Design.Diagram)
     (checked : List Checked) (box : Design.Box) :
     ExceptT DesignRefusal Lean.MetaM (Option Checked) := do
   let some exported := box.exported
@@ -129,7 +129,7 @@ def checkedOf (literals : Wiring.Literals) (operations : List Palette.Operation)
 
 /-- Gives the refusals of the exports of a library where two boxes export a value from one module
 by one name, one for every box after the first. -/
-def duplicateExportsOf (design : Design) : List DesignRefusal :=
+def duplicateExportsOf (design : Design.Diagram) : List DesignRefusal :=
   let exports := design.boxes.filterMap fun box ↦
     box.exported.map fun exported ↦ (box.id, exported.module, exported.name)
   exports.zipIdx.filterMap fun ((id, module, name), index) ↦
@@ -203,7 +203,7 @@ def propertyOf (context : Elaborate.Context)
     (unavailable : Core.Primitive → Option String) (literals : Wiring.Literals)
     (operations : List Palette.Operation) (locals : List ((String × String) × Lean.Expr))
     (closed : List Lean.Expr) (checked : Checked) (property : Design.Property) :
-    ExceptT DesignRefusal Lean.MetaM Elaborator.Core.Property := do
+    ExceptT DesignRefusal Lean.MetaM Design.Core.Property := do
   let (term, type) ← operandTermOf literals operations locals checked.box property.holds
   unless ← Lean.Meta.isDefEq type literals.boolean do
     throwThe DesignRefusal (.untranslatable checked.box s!"The property of `{checked.box}` that \
@@ -240,14 +240,14 @@ of the boxes, and the refusals of the properties that the kernel of Lean compute
 that have no term of the core, where every checked box is a local by the name of its export. -/
 def propertiesOf (context : Elaborate.Context)
     (unavailable : Core.Primitive → Option String) (literals : Wiring.Literals)
-    (operations : List Palette.Operation) (design : Design) (checked : List Checked) :
-    Lean.MetaM (List DesignRefusal × List Elaborator.Core.Property) :=
+    (operations : List Palette.Operation) (design : Design.Diagram) (checked : List Checked) :
+    Lean.MetaM (List DesignRefusal × List Design.Core.Property) :=
   bind checked [] []
 where
   /-- Binds every checked box to a local by the name of its export, after the locals of the boxes
   before it and beside their closed terms, and gives the properties once every box is bound. -/
   bind : List Checked → List ((String × String) × Lean.Expr) → List Lean.Expr →
-      Lean.MetaM (List DesignRefusal × List Elaborator.Core.Property)
+      Lean.MetaM (List DesignRefusal × List Design.Core.Property)
     | box :: rest, locals, closed => do
       let some exported := (design.boxes.find? (·.id == box.box)).bind (·.exported)
         | bind rest locals closed
@@ -266,7 +266,7 @@ where
 /-- Gives what Lean makes of a library, given the context of a translation into the core and the
 reason why the target does not implement a primitive, where it does not. -/
 def elaborate (context : Elaborate.Context)
-    (unavailable : Core.Primitive → Option String) (design : Design) : Lean.MetaM Outcome := do
+    (unavailable : Core.Primitive → Option String) (design : Design.Diagram) : Lean.MetaM Outcome := do
   let some literals ← Palette.literalsOf context.rules
     | return {
         refusals := [.untranslatable design.name "The rules of the translator give no constants \

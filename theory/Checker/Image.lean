@@ -5,10 +5,11 @@ Authors: Filip Falcon
 -/
 module
 
-public import Checker.Design.Diagnostics
+public import Design.Diagnostics
 public import Lean.Environment
 
-import Checker.Design.Derived
+import Checker.Image.Layout
+import Design.Derived
 import Lean.Replay
 import LeanExport.Parse
 
@@ -31,7 +32,7 @@ The check of a diagram takes every leaf box as a definition of the image under t
 boxes, applied to the term of the value of every parameter, every box of an operation as the machine
 of the function that applies the value of its definition to the two components of its input, the
 constant boxes as the terms of their values, and the input boxes and the delay boxes
-as the terms of their values, compiles the diagram by {name}`Checker.Wiring.compile`, has the
+as the terms of their values, compiles the diagram by {name}`Design.Wiring.compile`, has the
 kernel of Lean check the machine, its state, its inputs, and its outputs, and reads the first values
 of the outputs that the kernel computes, a refusal of the diagram a value of its diagnostics.
 
@@ -62,6 +63,8 @@ public section
 
 namespace Checker
 
+open Design
+
 /-- The image of the checker, loaded and checked by the kernel of Lean: the environment of its
 constants, the grammar that its definitions give, the namespace of the boxes of the palette, and
 its identity. -/
@@ -74,20 +77,6 @@ structure Image where
   package : Lean.Name
   /-- The identity of the image, the hash of its bytes in hexadecimal digits. -/
   identity : String
-
-/-- The name of the definition of the image that holds the namespace of the boxes of the palette as
-a string. -/
-def Image.packageName : Lean.Name := `Checker.Image.package
-
-/-- The name of the definition of the image that holds the module of the theory that every
-declaration that a term of the core of the image names lies in, as the JSON of the pairs of the
-declarations and their modules. -/
-def Image.modulesName : Lean.Name := `Checker.Image.modules
-
-/-- The name of the definition of the image that holds what the target Effect knows of the type
-parameters of every declaration that a term of the core of the image names, as the JSON of the
-pairs of the declarations and their type parameters. -/
-def Image.parametersName : Lean.Name := `Checker.Image.parameters
 
 /-- Gives the identity of an image, the hash of its bytes in sixteen hexadecimal digits. -/
 def Image.identityOf (bytes : ByteArray) : String :=
@@ -135,7 +124,7 @@ def Image.load (bytes : ByteArray) : IO (Except String Image) := do
       return .error "The image holds a quotient that the kernel of Lean does not add."
     let environment := Lean.Environment.ofKernelEnv kernel
     let valueOf := fun (name : Lean.Name) ↦ (environment.find? name).bind (·.value?)
-    match Wiring.Grammar.ofEntries (valueOf ∘ Wiring.Grammar.imageName),
+    match Wiring.Grammar.ofEntries (valueOf ∘ Image.fieldName),
         valueOf Image.packageName with
     | some grammar, some (.lit (.strVal package)) =>
       return .ok {
@@ -288,7 +277,7 @@ def Image.operationOf (image : Image) (box : Design.Box) (operation : String) :
   if let some (parameter, _) := box.parameters.find? (!·.2.toList.all Char.isWhitespace) then
     throw (.elaborationUnavailable box.id parameter)
   let some (.defnInfo information) :=
-      image.environment.find? (Wiring.operationImageName operation)
+      image.environment.find? (Image.operationName operation)
     | throw (.unknownPrimitive box.id box.primitive)
   let noOperation := DesignRefusal.untranslatable box.id
     s!"`{box.primitive}` is no operation of its operands."
@@ -403,7 +392,7 @@ structure Image.Diagram where
 
 /-- Gives a diagram of signals that the kernel of Lean checks, its run the first values of its
 outputs that the kernel of Lean computes, or refuses with the reasons. -/
-def Image.diagramOf (image : Image) (design : Design) :
+def Image.diagramOf (image : Image) (design : Design.Diagram) :
     Except (List DesignRefusal) Image.Diagram := do
   let grammar := image.grammar
   let fuel := Value.depth
@@ -509,7 +498,7 @@ def Image.diagramOf (image : Image) (design : Design) :
 /-- Gives the diagnostics of a diagram of signals of a name whose file holds a text, checked against
 the image. -/
 def Image.check (image : Image) (name text : String) : Design.Diagnostics :=
-  match (Design.read name text).map Design.unfold with
+  match (Design.read name text).map Design.Diagram.unfold with
   | .error refusal => { design := name, refusals := [refusal], types := [], terms := [] }
   | .ok design => match image.diagramOf design with
     | .ok diagram =>

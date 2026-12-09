@@ -1,7 +1,7 @@
 module
 
-meta import Checker.Design.Diagnostics
-meta import Elaborator.Schema
+meta import Design.Diagnostics
+meta import Design.Schema
 meta import Lean.Data.Json.Parser
 meta import Lean.Data.Json.Printer
 meta import Translator.TypeScript.Print
@@ -30,14 +30,14 @@ filters, and decodes a rational number of a union of variants, whose type and JS
 The check of a value against a form reads the value as {name}`Lean.Json`, whose objects keep no
 order of their fields, so it checks which fields an object holds and not their order, which the
 diagnostics state in the order of the form by hand. A value of a parameter is checked by the
-reading of {lit}`Checker/Value`, and one of a list of names by the list that the form holds.
+reading of {lit}`Design/Value`, and one of a list of names by the list that the form holds.
 
 The checks compare the results with their expected values by {lit}`#guard_msgs` on {lit}`#eval`, as
 {lit}`#guard` emits no message on success, which the linter {option}`linter.hashCommand` of
 Mathlib refuses.
 -/
 
-open Checker Elaborator Elaborator.Schema Translator
+open Design Design.Schema Translator
 
 /-- info: [] -/
 #guard_msgs in
@@ -146,7 +146,7 @@ open Checker Elaborator Elaborator.Schema Translator
     ("Twice.wiring", include_str "../../applications/editor/designs/Twice.wiring.json"),
     ("Presentation.library",
       include_str "../../libraries/presentation/Presentation.library.json"),
-    ("Length.library", include_str "Length.library.json")]
+    ("Length.library", include_str "../ElaboratorTest/Length.library.json")]
   let parsed := samples.filterMap fun (name, text) ↦
     (Lean.Json.parse text).toOption.map (name, text, ·)
   -- Diagnostics with a refusal that names a box and a port, a box and a parameter, a box alone, and

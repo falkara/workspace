@@ -1,6 +1,6 @@
 module
 
-meta import Checker.Design.Read
+meta import Design.Read
 
 /-!
 # Read
@@ -37,8 +37,8 @@ box-4 machine → box-5 machine
 -/
 #guard_msgs in
 #eval show IO Unit from do
-  match Checker.Design.read "Twice"
-      (include_str "../../../applications/editor/designs/Twice.design.json") with
+  match Design.read "Twice"
+      (include_str "../../applications/editor/designs/Twice.design.json") with
   | .ok design =>
     IO.println design.name
     design.boxes.forM fun box ↦ IO.println (" ".intercalate ([box.id, box.primitive] ++
@@ -68,14 +68,14 @@ The file is no design: two wires enter one input port, while an input takes one 
     s!"\{\"boxes\":[{box},{box}],\"wires\":[]}",
     s!"\{\"boxes\":[{box}],\"wires\":[{wire}]}",
     s!"\{\"boxes\":[{box},{other}],\"wires\":[{wire},{wire}]}"].forM fun text ↦
-    match Checker.Design.read "Refused" text with
+    match Design.read "Refused" text with
     | .ok _ => IO.println "a design"
     | .error refusal => IO.println refusal.render
 
 /--
-info: box-1 inputs: Checker.Value.stream
-  [Checker.Value.rational 1 1]
-  (Checker.Value.pair (Checker.Value.rational (-3) 2) (Checker.Value.rational 0 1))
+info: box-1 inputs: Design.Value.stream
+  [Design.Value.rational 1 1]
+  (Design.Value.pair (Design.Value.rational (-3) 2) (Design.Value.rational 0 1))
 The file is no design: the value of `factor` of the box `a` is no value: a value is a rational number, a boolean, a pair, or a stream.
 The file is no design: the value of `factor` of the box `a` is no value: a rational number takes an integer numerator and a positive denominator, each as a string of decimal digits.
 -/
@@ -89,7 +89,7 @@ The file is no design: the value of `factor` of the box `a` is no value: a ratio
       {rational "-3" "2"},\"second\":{rational "0" "1"}}}",
     boxOf "\"factor\":{\"numerator\":1}",
     boxOf s!"\"factor\":{rational "1" "0"}"].forM fun text ↦
-    match Checker.Design.read "Valued" text with
+    match Design.read "Valued" text with
     | .ok design => design.boxes.forM fun box ↦ box.values.forM fun (name, value) ↦
       IO.println s!"box-1 {name}: {repr value}"
     | .error refusal => IO.println refusal.render
@@ -102,15 +102,15 @@ placed: box-2, box-1, box-3, box-4; on or after a cycle: none
 #guard_msgs in
 #eval show IO Unit from do
   let boxOf := fun (id : String) ↦
-    ({ id, primitive := "", parameters := [] } : Checker.Design.Box)
+    ({ id, primitive := "", parameters := [] } : Design.Box)
   let wireOf := fun (source target : String) ↦ ({
     «from» := { box := source, port := "machine" }
-    to := { box := target, port := "machine" } } : Checker.Design.Wire)
-  let cyclic : Checker.Design := {
+    to := { box := target, port := "machine" } } : Design.Wire)
+  let cyclic : Design.Diagram := {
     name := "Cyclic"
     boxes := ["box-1", "box-2", "box-3", "box-4"].map boxOf
     wires := [wireOf "box-2" "box-3", wireOf "box-3" "box-2", wireOf "box-3" "box-4"] }
-  let ordered : Checker.Design := {
+  let ordered : Design.Diagram := {
     name := "Ordered"
     boxes := ["box-3", "box-1", "box-2"].map boxOf
     wires := [wireOf "box-2" "box-3", wireOf "box-1" "box-2"] }
@@ -118,6 +118,6 @@ placed: box-2, box-1, box-3, box-4; on or after a cycle: none
   [(ordered, []), (cyclic, []), (cyclic, [boxOf "box-2"])].forM
     fun (design, sources) ↦ do
       let (placed, cyclic) := design.orderOf sources
-      let namesOf := fun (boxes : List Checker.Design.Box) ↦
+      let namesOf := fun (boxes : List Design.Box) ↦
         if boxes.isEmpty then "none" else ", ".intercalate (boxes.map (·.id))
       IO.println s!"placed: {namesOf placed}; on or after a cycle: {namesOf cyclic}"

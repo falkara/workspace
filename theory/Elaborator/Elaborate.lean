@@ -5,14 +5,14 @@ Authors: Filip Falcon
 -/
 module
 
-public import Checker.Design.Diagnostics
-public import Elaborator.Core
+public import Design.Core
+public import Design.Diagnostics
 public import Lean.Elab.Term.TermElabM
 public import Palette.Primitive
 public import Translator.Lean.Elaborate.Type
 public import Translator.Lean.Tree.Term
 
-import Elaborator.Program
+import Design.Program
 import Lean.Elab.SyntheticMVars
 import Lean.Meta.Reduce
 import Translator.Lean.Body
@@ -67,7 +67,7 @@ public section
 
 namespace Elaborator.Elaborate
 
-open Checker Translator Translator.Lean
+open Design Translator Translator.Lean
 
 /-- An argument of the term of a box: the box whose wire enters it, or a term of its own. -/
 inductive Argument where
@@ -107,7 +107,7 @@ structure Outcome where
   every box wired into it by its name. -/
   terms : List (String × String)
   /-- The design of the core of the boxes with a term of the core. -/
-  design : Elaborator.Core
+  design : Design.Core
   /-- The run of a diagram of signals that Lean accepts, none for a design. -/
   run : Option Design.Run := none
 
@@ -330,7 +330,7 @@ refuses, or refuses with the reason where its primitive is unknown, a port is un
 port takes no wire, a parameter has no text, the elaboration refuses, or the kernel of Lean refuses
 its term. -/
 def checkedOf (rules : List Translator.Rule)
-    (primitives : List (String × Except String Palette.Primitive)) (design : Design)
+    (primitives : List (String × Except String Palette.Primitive)) (design : Design.Diagram)
     (checked : List Checked) (box : Design.Box)
     (valueOf : Value → Except String (Lean.Expr × Lean.Expr) := fun _ ↦
       .error "A design takes the texts of its parameters.") :
@@ -395,7 +395,7 @@ it are locals by the names of their bindings, or refuses with the reason where t
 of the core. -/
 def bindingOf (context : Elaborate.Context)
     (unavailable : Core.Primitive → Option String) (locals : List (String × Lean.Expr))
-    (checked : Checked) : Lean.MetaM (Except DesignRefusal (Elaborator.Core.Binding × String)) := do
+    (checked : Checked) : Lean.MetaM (Except DesignRefusal (Design.Core.Binding × String)) := do
   let some arguments := checked.arguments.mapM fun
       | .wire box => locals.lookup box
       | .term term => some term
@@ -424,7 +424,7 @@ def bindingOf (context : Elaborate.Context)
 five elements that the kernel of Lean computes, none for every other box, or refuses with the
 reason where an element has no value. -/
 def checkOf (rules : List Translator.Rule) (checked : Checked) :
-    Lean.MetaM (Except DesignRefusal (Option Elaborator.Core.Check)) := do
+    Lean.MetaM (Except DesignRefusal (Option Design.Core.Check)) := do
   let isStream := match checked.type with
     | .app (.const former _) _ => Rule.formerOf? rules former == some .stream ||
         Rule.formerOf? rules former == some .sequence
@@ -473,7 +473,7 @@ not, and the primitive of every name that a box of the design names, or the reas
 primitive has none. -/
 def elaborate (context : Elaborate.Context) (packageNamespace : Lean.Name)
     (unavailable : Core.Primitive → Option String)
-    (primitives : List (String × Except String Palette.Primitive)) (design : Design) :
+    (primitives : List (String × Except String Palette.Primitive)) (design : Design.Diagram) :
     Lean.MetaM Outcome :=
   -- The names of the package read and print after its namespace.
   withTheReader Lean.Core.Context (fun core ↦ { core with currNamespace := packageNamespace }) do

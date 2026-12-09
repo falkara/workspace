@@ -6,9 +6,9 @@ Authors: Filip Falcon
 module
 
 import Elaborator.Check
-import Elaborator.Program
+import Design.Program
 import Elaborator.Refusal
-import Elaborator.Schema
+import Design.Schema
 import Translator.Translate
 import Translator.TypeScript.Print
 
@@ -34,13 +34,13 @@ whatever their path holds. The schemas fail the same way.
 Given the word {lit}`schemas` and the directory of the source of the editor, such as
 {lit}`applications/editor/src`, the program writes instead the schemas of a design file, of its
 diagnostics, and of a value of a parameter, {lit}`Design.theory.ts`, {lit}`Diagnostics.theory.ts`,
-and {lit}`Value.theory.ts`, which {module}`Elaborator.Schema` states, the forms that the editor and Lean
+and {lit}`Value.theory.ts`, which {module}`Design.Schema` states, the forms that the editor and Lean
 read and write.
 
 ## Implementation Notes
 
 The program reads the design file and the modules of the theory, calls the functions of
-{module}`Elaborator.Check` and {module}`Elaborator.Schema`, and writes what they give. A check imports the
+{module}`Elaborator.Check` and {module}`Design.Schema`, and writes what they give. A check imports the
 modules of the theory and of its binding with their environment extensions and runs their
 initializers, which the parser of the texts of the parameters takes the notations of the imported
 modules from, and the program takes the interpreter of Lean for the elaboration of the texts. The
@@ -57,9 +57,9 @@ public def main (arguments : List String) : IO Unit := do
     let held ← if ← directory.pathExists then do pure ((← directory.readDir).toList.map (·.path))
       else pure []
     Translator.writeOwnFiles "the elaborator" held
-      ([(Elaborator.Schema.design, ``Elaborator.Schema.design),
-          (Elaborator.Schema.diagnostics, ``Elaborator.Schema.diagnostics),
-          (Elaborator.Schema.value, ``Elaborator.Schema.value)].map
+      ([(Design.Schema.design, ``Design.Schema.design),
+          (Design.Schema.diagnostics, ``Design.Schema.diagnostics),
+          (Design.Schema.value, ``Design.Schema.value)].map
         fun (form, declaration) ↦
           (directory / s!"{form.name}.theory.ts", (form.moduleOf declaration).print))
     return
@@ -101,7 +101,7 @@ public def main (arguments : List String) : IO Unit := do
   let sources ← modules.mapM fun module ↦ do
     return (module, ← IO.FS.readFile (Lean.modToFilePath "." module "lean"))
   let files ← Translator.runIn environment (Elaborator.checkedFilesOf
-    (Lean.Name.mkStr `Falkara directoryOfTheory) (Elaborator.Program.packageNameOf directoryOfTheory)
+    (Lean.Name.mkStr `Falkara directoryOfTheory) (Design.Program.packageNameOf directoryOfTheory)
     sources
     name kind (← IO.FS.readFile file))
   let directory := System.FilePath.mk directory

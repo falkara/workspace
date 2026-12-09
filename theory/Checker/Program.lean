@@ -6,12 +6,13 @@ Authors: Filip Falcon
 module
 
 public import Checker.Image
-public import Elaborator.Core
+public import Design.Core
 public import Translator.Target.Effect.Parameter
 
-import Checker.Design.Derived
+import Checker.Image.Layout
+import Design.Derived
 import Translator.Core.Json
-import Elaborator.Program
+import Design.Program
 import Translator.TypeScript.Print
 
 meta import Mathlib.Init -- shake: keep
@@ -27,7 +28,7 @@ the theory, and the machine, the state, the inputs, and the outputs of the diagr
 module builds from the compilation of the diagram, with the combinators by the declarations that
 the image names, each in the module that the image gives it, and checks the inputs and the outputs
 against the values that the kernel of Lean computes. The module lowers and prints the design as
-{module}`Elaborator.Program` does for the program {lit}`elaborator`.
+{module}`Design.Program` does for the program {lit}`elaborator`.
 
 ## Implementation Notes
 
@@ -47,7 +48,7 @@ public section
 
 namespace Checker.Program
 
-open Translator
+open Design Translator
 
 /-- Gives the string that a definition of the image holds, or none where it holds none. -/
 def stringOf? (image : Image) (name : Lean.Name) : Option String :=
@@ -213,25 +214,25 @@ def checkedCount : Nat := 5
 /-- Gives the design of the core of a diagram of signals that the kernel of Lean checks against the
 image, or refuses with the reason where a leaf box is no operation or a term has no term of the
 core. -/
-def designOf (image : Image) (design : Design) (diagram : Image.Diagram) :
-    Except DesignRefusal Elaborator.Core := do
+def designOf (image : Image) (design : Design.Diagram) (diagram : Image.Diagram) :
+    Except DesignRefusal Design.Core := do
   let boxOf := fun (id : String) ↦ design.boxes.find? (·.id == id)
   -- Every leaf box is an operation, whose term the image holds.
   let operations ← diagram.leaves.mapM fun id ↦ do
     let some operation := (boxOf id).bind (Wiring.operationOf? ·.primitive)
       | throw (.untranslatable id s!"`{id}` is a leaf of the palette, whose program only the \
           program `elaborator` gives.")
-    let some name := Elaborator.Program.bindingNameOf? id
+    let some name := Design.Program.bindingNameOf? id
       | throw (.untranslatable id s!"`{id}` gives no name of TypeScript.")
-    let term ← (jsonOf image (Wiring.operationCoreName operation)).mapError
+    let term ← (jsonOf image (Image.operationCoreName operation)).mapError
       (DesignRefusal.untranslatable id ·)
-    return ({ box := id, name, term } : Elaborator.Core.Binding)
+    return ({ box := id, name, term } : Design.Core.Binding)
   for binding in operations do
     if ["machine", "state", "inputs", "outputs"].contains binding.name then
       throw (.untranslatable binding.box
         s!"A box takes the name `{binding.name}` of a binding of the diagram.")
   let references ← Wiring.Grammar.combinators.mapM fun field ↦ do
-    return (field, ← (jsonOf image (Wiring.Grammar.referenceName field)).mapError
+    return (field, ← (jsonOf image (Image.referenceName field)).mapError
       (DesignRefusal.untranslatable "machine" ·))
   -- The term of the value of a parameter of a box.
   let parameterOf := fun (id parameter : String) ↦
@@ -278,7 +279,7 @@ def designOf (image : Image) (design : Design) (diagram : Image.Diagram) :
 /-- Gives the module of the theory that every declaration that a design of the core names lies in,
 as the image holds it, or refuses with the first declaration whose module the image does not hold,
 as the checker reads no record of the theory. -/
-def modulesOf (image : Image) (design : Elaborator.Core) :
+def modulesOf (image : Image) (design : Design.Core) :
     Except DesignRefusal (List (Lean.Name × Lean.Name)) := do
   let modules : List (Lean.Name × Lean.Name) ← (jsonOf image Image.modulesName).mapError
     (DesignRefusal.untranslatable design.name ·)
@@ -291,7 +292,7 @@ def modulesOf (image : Image) (design : Elaborator.Core) :
 /-- Gives what the target Effect knows of the type parameters of every declaration that a design
 of the core names, as the image holds it, or refuses with the first declaration whose type
 parameters the image does not hold, as the checker reads no declaration of the theory. -/
-def parametersOf (image : Image) (design : Elaborator.Core) :
+def parametersOf (image : Image) (design : Design.Core) :
     Except DesignRefusal (List (Lean.Name × List Effect.DeclaredParameter)) := do
   let parameters : List (Lean.Name × List Effect.DeclaredParameter) ←
     (jsonOf image Image.parametersName).mapError (DesignRefusal.untranslatable design.name ·)
@@ -307,7 +308,7 @@ program, the texts that the program {lit}`elaborator` writes to {lit}`<Name>.wir
 def programOf (image : Image) (name text : String) :
     IO (Except (List DesignRefusal) (String × String)) := do
   let core := do
-    let design ← ((Design.read name text).map Design.unfold).mapError ([·])
+    let design ← ((Design.read name text).map Design.Diagram.unfold).mapError ([·])
     (designOf image design (← image.diagramOf design)).mapError ([·])
   match core with
   | .error refusals => return .error refusals
@@ -316,7 +317,7 @@ def programOf (image : Image) (name text : String) :
     let directory := match theory with
       | .str _ last => last
       | _ => ""
-    let header := Elaborator.Program.designHeaderOf name
+    let header := Design.Program.designHeaderOf name
     -- The image gives the module and the type parameters of every declaration that the design
     -- names, or the design has no program.
     match do return (← modulesOf image core, ← parametersOf image core) with
@@ -325,13 +326,13 @@ def programOf (image : Image) (name text : String) :
       let namingOf := Effect.namingOf theory fun declaration ↦
         (modules.lookup declaration).getD .anonymous
       let parametersOf := fun declaration ↦ (parameters.lookup declaration).getD []
-      match Elaborator.Program.designModuleOf theory namingOf parametersOf
-          (Elaborator.Program.packageNameOf directory)
+      match Design.Program.designModuleOf theory namingOf parametersOf
+          (Design.Program.packageNameOf directory)
           header core with
       | .error refusal =>
         return .error [.untranslatable name (← refusal.render.toString)]
       | .ok program =>
         return .ok (program.print,
-          (Elaborator.Program.designTestModuleOf namingOf header s!"./{name}.wiring" core).print)
+          (Design.Program.designTestModuleOf namingOf header s!"./{name}.wiring" core).print)
 
 end Checker.Program

@@ -5,7 +5,7 @@ Authors: Filip Falcon
 -/
 module
 
-public import Checker.Design.Read
+public import Design.Read
 public import Lean.Data.Json.Printer
 public import Translator.TypeScript.Syntax
 
@@ -36,9 +36,9 @@ for every library, so the theory holds them as templates.
 
 public section
 
-namespace Elaborator.Package
+namespace Design.Package
 
-open Checker Translator
+open Translator
 
 /-- A value of a manifest, a string, an array, or an object of fields in their order. -/
 inductive Manifest where
@@ -280,4 +280,4 @@ def filesOf (header : String) (modules : List String) (published : Published)
     [("README.md", published.readme), ("LICENSE", published.licenseText),
       ("CHANGELOG.md", s!"# {published.package.name}\n\n{published.changelog}")]
 
-end Elaborator.Package
+end Design.Package

@@ -5,8 +5,8 @@ Authors: Filip Falcon
 -/
 module
 
-public import Checker.Refusal
-public import Checker.Value
+public import Design.Refusal
+public import Design.Value
 
 import Lean.Data.Json.Parser
 
@@ -44,8 +44,6 @@ signals places as the sources of its signals, so the order is one function of th
 -/
 
 public section
-
-namespace Checker
 
 /-- A port of a box: the box by its id, and the port by the name that the primitive of the box
 gives it. -/
@@ -165,9 +163,9 @@ structure Design.Package where
   changelog : Option String := none
   deriving Repr, BEq
 
-/-- A design: the boxes of an application and the wires between them, by the name of the design,
-which the name of its file gives. -/
-structure Design where
+/-- The diagram of a design: the boxes of an application and the wires between them, by the name
+of the design, which the name of its file gives. -/
+structure Design.Diagram where
   /-- The name of the design. -/
   name : String
   /-- The boxes, in the order that the design places them. -/
@@ -332,7 +330,7 @@ def Design.packageOf (json : Lean.Json) : Except String Design.Package := do
 
 /-- Gives the design of a name that the JSON text of its file holds, or refuses with the reason
 where the text is no JSON or no design. -/
-def Design.ofJson (name text : String) : Except String Design := do
+def Design.ofJson (name text : String) : Except String Design.Diagram := do
   let json ← (Lean.Json.parse text).mapError fun _ ↦ "the text is no JSON"
   let .ok (.arr boxes) := json.getObjVal? "boxes" | throw "the design takes its boxes as an array"
   let .ok (.arr wires) := json.getObjVal? "wires" | throw "the design takes its wires as an array"
@@ -389,7 +387,7 @@ def Design.Invariant.holds (json : Lean.Json) (invariant : Design.Invariant) : B
 
 /-- Gives the design of a name that the JSON text of its file holds, or refuses with the reason
 where the text is no JSON or no design, or where it breaks an invariant of a design. -/
-def Design.read (name text : String) : Except DesignRefusal Design :=
+def Design.read (name text : String) : Except DesignRefusal Design.Diagram :=
   match Design.ofJson name text, Lean.Json.parse text with
   | .error reason, _ | .ok _, .error reason => throw (.designJson s!"{reason}.")
   | .ok design, .ok json => match Design.invariants.find? (!·.holds json) with
@@ -399,7 +397,7 @@ def Design.read (name text : String) : Except DesignRefusal Design :=
 /-- Gives the boxes of a design in an order where every box follows the boxes wired into it, after
 the boxes placed before it, and the boxes that lie on a cycle of wires or follow one, which no such
 order places. -/
-def Design.orderOf (design : Design) (placed : List Design.Box := []) :
+def Design.Diagram.orderOf (design : Design.Diagram) (placed : List Design.Box := []) :
     List Design.Box × List Design.Box :=
   loop design.boxes.length placed (design.boxes.filter (!placed.contains ·))
 where
@@ -412,5 +410,3 @@ where
         wire.to.box != box.id || placed.any (·.id == wire.from.box)
       if ready.isEmpty then (placed, remaining)
       else loop fuel (placed ++ ready) (remaining.filter (!ready.contains ·))
-
-end Checker

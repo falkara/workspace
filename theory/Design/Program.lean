@@ -5,15 +5,14 @@ Authors: Filip Falcon
 -/
 module
 
-public import Checker.Design.Read
-public import Elaborator.Core
+public import Design.Core
+public import Design.Read
 public import Translator.Refusal
 public import Translator.Target.Effect.Naming
 public import Translator.Target.Effect.Parameter
 public import Translator.TypeScript.Syntax
 
 import Translator.Binding.Effect.Harness
-import Palette.Primitive
 import Translator.Target.Effect.Term
 import Translator.TypeScript.Imports
 import Translator.TypeScript.Name
@@ -46,9 +45,9 @@ member of the harness of {module}`Translator.Binding.Effect.Harness`.
 
 public section
 
-namespace Elaborator.Program
+namespace Design.Program
 
-open Checker Translator Translator.Binding.Effect Translator.Effect
+open Translator Translator.Binding.Effect Translator.Effect
 
 /-- Tells whether a name is one that a program binds a term to, a name that opens with a letter,
 {lit}`_`, or {lit}`$`, goes on with letters, digits, {lit}`_`, and {lit}`$`, and is no reserved word
@@ -71,7 +70,7 @@ def bindingNameOf? (id : String) : Option String :=
 /-- Gives the name of the package of a theory by the directory of the theory, which the program of
 a design imports it by, such as {lit}`@falkara/simulation` for {lit}`Simulation`. -/
 def packageNameOf (directoryOfTheory : String) : String :=
-  s!"@falkara/{"-".intercalate (Palette.wordsOf directoryOfTheory |>.map String.toLower)}"
+  s!"@falkara/{"-".intercalate (Effect.wordsOf directoryOfTheory |>.map String.toLower)}"
 
 /-- Gives the header of the program of a design and of its test, given the name of the design. -/
 def designHeaderOf (name : String) : String :=
@@ -91,7 +90,7 @@ parameters of every declaration, the name of its package, such as {lit}`@falkara
 the header of the file, or refuses where the term of a box has no expression. -/
 def designModuleOf (theory : Lean.Name) (namingOf : Lean.Name → Naming)
     (parametersOf : Lean.Name → List DeclaredParameter) (package header : String)
-    (design : Elaborator.Core) : Except Refusal TypeScript.Module := do
+    (design : Design.Core) : Except Refusal TypeScript.Module := do
   let statements ← design.bindings.mapM fun binding ↦ do
     return TypeScript.Statement.constant
       (some { text := s!"The term of the box `{binding.box}` of the design, which the kernel of \
@@ -118,7 +117,7 @@ the name and with the comment of its export, and imports every module of Effect 
 expressions name by name. -/
 def libraryModulesOf (theory : Lean.Name) (namingOf : Lean.Name → Naming)
     (parametersOf : Lean.Name → List DeclaredParameter) (header : String)
-    (boxes : List Design.Box) (design : Elaborator.Core) :
+    (boxes : List Design.Box) (design : Design.Core) :
     Except Refusal (List (String × TypeScript.Module)) := do
   let exports := design.bindings.filterMap fun binding ↦
     ((boxes.find? (·.id == binding.box)).bind (·.exported)).map (binding, ·)
@@ -143,7 +142,7 @@ every value that the terms name by name from its module, such as
 {lit}`import { inch } from '#src/Length';`. -/
 def libraryTestModulesOf (theory : Lean.Name) (namingOf : Lean.Name → Naming)
     (parametersOf : Lean.Name → List DeclaredParameter) (header : String)
-    (boxes : List Design.Box) (design : Elaborator.Core) :
+    (boxes : List Design.Box) (design : Design.Core) :
     Except Refusal (List (String × TypeScript.Module)) := do
   let moduleOf := fun (box : String) ↦
     ((boxes.find? (·.id == box)).bind (·.exported)).map (·.module)
@@ -186,7 +185,7 @@ the path of the program of the design, such as {lit}`./Twice.design`, which chec
 elements of every box whose term is a stream against the values that the kernel of Lean computes,
 every structure of which the test builds by the name of its constructor. -/
 def designTestModuleOf (namingOf : Lean.Name → Naming) (header program : String)
-    (design : Elaborator.Core) : TypeScript.Module :=
+    (design : Design.Core) : TypeScript.Module :=
   let constructorOf := fun (declaration : Lean.Name) ↦
     TypeScript.Expression.identifier (constructorNameOf (namingOf declaration))
   let tests := design.checks.map fun check ↦ TypeScript.Statement.expression
@@ -219,4 +218,4 @@ def designTestModuleOf (namingOf : Lean.Name → Naming) (header program : Strin
       [.namespaced false "Design" program]]
     statements }
 
-end Elaborator.Program
+end Design.Program

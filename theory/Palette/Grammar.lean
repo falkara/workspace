@@ -5,7 +5,7 @@ Authors: Filip Falcon
 -/
 module
 
-public import Checker.Design.Wiring
+public import Design.Wiring
 public import Lean.Meta.Basic
 public import Translator.Rule.Basic
 
@@ -34,7 +34,7 @@ public section
 
 namespace Palette
 
-open Checker Translator
+open Design Translator
 
 /-- Gives the number of the leading binders over types of a type, the type parameters of a
 combinator before its monad. -/

@@ -24,7 +24,7 @@ term of every box once and a wire passes the value of the binding.
 
 public section
 
-namespace Elaborator
+namespace Design
 
 open Translator.Core
 
@@ -87,4 +87,4 @@ def Core.references (design : Core) : List Lean.Name :=
     design.checks.flatMap (·.values.flatMap Value.references) ++
     design.properties.flatMap (·.holds.references)).eraseDups
 
-end Elaborator
+end Design

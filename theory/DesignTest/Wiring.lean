@@ -1,7 +1,7 @@
 module
 
-meta import all Checker.Design.Read
-meta import all Checker.Design.Wiring
+meta import all Design.Read
+meta import all Design.Wiring
 
 /-!
 # Wiring
@@ -29,7 +29,7 @@ The checks compare the results with their expected values by {lit}`#guard_msgs` 
 Mathlib refuses.
 -/
 
-open Checker Checker.Wiring
+open Design Design.Wiring
 
 /--
 info: feedback (series (series (ofFunction (Rat × Rat) (x.1, x.2)) (box-4)) (ofFunction Rat (x, x)))
@@ -95,7 +95,7 @@ input: Rat, output: Rat, inputs: box-1, delays: none
     | .box id => id
     | .delay id => s!"delay {id}"
     | .pair first second => s!"({stateTextOf first}, {stateTextOf second})"
-  let accumulator : Design := {
+  let accumulator : Design.Diagram := {
     name := "Accumulator"
     boxes := [boxOf "box-1" "Wiring.input", boxOf "box-2" "Wiring.delay",
       boxOf "box-3" "Wiring.pair", boxOf "box-4" "MealyMachine.ofFunction",
@@ -103,7 +103,7 @@ input: Rat, output: Rat, inputs: box-1, delays: none
     wires := [wireOf "box-1" "signal" "box-3" "first", wireOf "box-2" "output" "box-3" "second",
       wireOf "box-3" "pair" "box-4" "input", wireOf "box-4" "output" "box-5" "signal",
       wireOf "box-4" "output" "box-2" "input"] }
-  let running : Design := {
+  let running : Design.Diagram := {
     name := "Running"
     boxes := [boxOf "box-1" "Wiring.input", boxOf "box-4" "MealyMachine.make",
       boxOf "box-5" "Wiring.output"]
@@ -171,7 +171,7 @@ The wire into `input` of `leaf` carries `Rat`, and the port takes `Rat × Rat`.
     to := { box := target, port := targetPort } } : Design.Wire)
   let designOf := fun (boxes : List (String × String)) (wires : List Design.Wire) ↦
     ({ name := "Refused", boxes := boxes.map fun (id, primitive) ↦ boxOf id primitive, wires } :
-      Design)
+      Design.Diagram)
   let typeTextOf := fun (type : Lean.Expr) ↦ match type.getAppArgs with
     | #[first, second] => s!"{first.constName?.getD .anonymous} × \
         {second.constName?.getD .anonymous}"
@@ -223,5 +223,5 @@ The wire into `input` of `leaf` carries `Rat`, and the port takes `Rat × Rat`.
         (visited.insert name)
   let all := reached 1000000
     [``compile, ``Term.toExpr, ``State.toExpr, ``Grammar.inputsOf, ``Term.stateOf] {}
-  return (all.contains ``Design.orderOf, all.toList.filter fun name ↦
+  return (all.contains ``Design.Diagram.orderOf, all.toList.filter fun name ↦
     (`Lean.Elab).isPrefixOf name || (`Lean.Meta).isPrefixOf name)

@@ -5,7 +5,7 @@ Authors: Filip Falcon
 -/
 module
 
-public import Checker.Design.Read
+public import Design.Read
 public import Translator.TypeScript.Syntax
 
 import Translator.TypeScript.Imports
@@ -15,9 +15,9 @@ import Translator.TypeScript.Imports
 
 The module defines the forms of JSON that the editor and Lean exchange, each stated once: the design
 file, {lit}`<Name>.design.json` or {lit}`<Name>.wiring.json`, which the editor writes and the
-reading of {lit}`Checker/Design/Read` reads, its diagnostics, {lit}`<Name>.design.diagnostics.json`
-or {lit}`<Name>.wiring.diagnostics.json`, which {lit}`Checker/Design/Diagnostics` writes and the
-editor reads, and a value of a parameter or of an output, which {lit}`Checker/Value` reads and
+reading of {lit}`Design/Read` reads, its diagnostics, {lit}`<Name>.design.diagnostics.json`
+or {lit}`<Name>.wiring.diagnostics.json`, which {lit}`Design/Diagnostics` writes and the
+editor reads, and a value of a parameter or of an output, which {lit}`Design/Value` reads and
 writes. Every form is a list of definitions, each an object of fields with the invariants that it
 holds, a union of objects that name their case by {lit}`_tag`, a union of a rational number and of
 objects that the fields they hold tell apart, or a list of names, and every field holds a string, a
@@ -39,7 +39,7 @@ the value, or the form alone fails a check, and the editor never states a form o
 
 A design file holds fields that Lean reads and keeps none of, the position of a box and the name
 that the person gave it, as the editor writes them into the same file. The design holds the
-invariants of {name}`Checker.Design.invariants`, which the reading of a design holds a file to,
+invariants of {name}`Design.invariants`, which the reading of a design holds a file to,
 and which the schema of a design checks with the message of the refusal of each, so the editor and
 Lean refuse the same files alike.
 
@@ -48,7 +48,7 @@ in lowest terms, rather than as the text of its numerator and its denominator, s
 rational number decodes its JSON into one, after it checks that the denominator is positive, and a
 field of another form names the schema of a value of the module {lit}`Value` of the editor, which
 gives the one that the program writes. A kind of refusal is one of the names of
-{name}`Checker.DesignRefusal.kinds`, which the form of the diagnostics lists.
+{name}`Design.DesignRefusal.kinds`, which the form of the diagnostics lists.
 
 A definition of a union names its type before its schema, as a schema of a recursive union infers no
 type, and a field of a union that names a definition after it or the union itself takes the schema
@@ -59,9 +59,9 @@ the value that the editor holds.
 
 public section
 
-namespace Elaborator.Schema
+namespace Design.Schema
 
-open Checker Translator
+open Translator
 
 /-- The shape of the value of a field of a form of JSON. -/
 inductive Shape where
@@ -72,7 +72,7 @@ inductive Shape where
   /-- A finite number. -/
   | number
   /-- A value of a parameter or of an output, a rational number, a pair, or a stream, as
-  {lit}`Checker/Value` reads and writes it and the form {lit}`value` states it. -/
+  {lit}`Design/Value` reads and writes it and the form {lit}`value` states it. -/
   | value
   /-- One of the names that a list of names of the same form holds, by the name of the list. -/
   | literal (name : String)
@@ -422,7 +422,7 @@ def diagnostics : Form where
           optional := true }]]
 
 /-- The form of a value of a parameter of a box or of an output of a diagram of signals, which the
-editor writes into a design file and reads from the diagnostics, and {lit}`Checker/Value` reads and
+editor writes into a design file and reads from the diagnostics, and {lit}`Design/Value` reads and
 writes. -/
 def value : Form where
   name := "Value"
@@ -647,4 +647,4 @@ def Form.moduleOf (form : Form) (declaration : Lean.Name) : TypeScript.Module :=
     imports := TypeScript.importsOf (statements.flatMap TypeScript.Statement.symbols)
     statements }
 
-end Elaborator.Schema
+end Design.Schema
