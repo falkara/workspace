@@ -5,10 +5,11 @@ Authors: Filip Falcon
 -/
 module
 
-public import Falkara.Presentation.Rational
+public import Falkara.Mathlib.Init.Data.Rat.Basic
+public import Falkara.Mathlib.Mathlib.Data.Int.Bitwise
+public import Falkara.Mathlib.Mathlib.Data.Int.NthRoot.Defs
 public import Falkara.Simulation.MonadicResumption
 public import Mathlib.Data.Rat.Floor
-public import Falkara.Presentation.Integer
 
 import Translator.Rule.Command
 

@@ -6,7 +6,7 @@ Authors: Filip Falcon
 module
 
 public import Falkara.Presentation.Colorimetry.Tristimulus
-public import Falkara.Presentation.Rational
+public import Falkara.Mathlib.Init.Data.Rat.Basic
 public import Mathlib.Data.Option.NAry
 
 /-!

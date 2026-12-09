@@ -6,12 +6,13 @@ Authors: Filip Falcon
 module
 
 import Aesop.BuiltinRules
-import Falkara.Presentation.Rational
+import Falkara.Mathlib.Init.Data.Rat.Basic
+import Falkara.Mathlib.Mathlib.Data.Int.Bitwise
+import Falkara.Mathlib.Mathlib.Data.Int.NthRoot.Defs
 import Falkara.Simulation.Coalgebra.MealyMachine
 import Falkara.Simulation.MonadicResumption
 import Translator.Rule.Command
 import Mathlib.Data.Rat.Floor
-import Falkara.Presentation.Integer
 
 /-!
 # Rules

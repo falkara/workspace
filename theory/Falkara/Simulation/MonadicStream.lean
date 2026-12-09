@@ -5,8 +5,8 @@ Authors: Filip Falcon
 -/
 module
 
-public import Falkara.Mathlib.Applicative
-public import Falkara.Mathlib.Stream
+public import Falkara.Mathlib.Mathlib.Control.Applicative
+public import Falkara.Mathlib.Mathlib.Data.Stream.Defs
 public import Mathlib.Control.Basic
 public import Mathlib.Data.Seq.Defs
 
