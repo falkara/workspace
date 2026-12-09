@@ -71,7 +71,7 @@ public def main (arguments : List String) : IO Unit := do
     Translator.Lean.Source.enableInitializers
     let environment ← Lean.importModules
       -- The boxes of Falkara Workspace, which the operations of the palette name.
-      #[{ module := `Translator.Rule.Rules }, { module := `Editor }] {} (loadExts := true)
+      #[{ module := `Translator.Rule.Rules }, { module := `Operation }] {} (loadExts := true)
     let files ← Translator.runIn environment
       (Elaborator.libraryFilesOf name (← IO.FS.readFile file))
     let directory := System.FilePath.mk directory
@@ -96,7 +96,7 @@ public def main (arguments : List String) : IO Unit := do
   let modules ← Translator.Lean.Source.modulesOf directoryOfTheory
   let environment ← Lean.importModules
     -- The boxes of Falkara Workspace, which the operations of the palette name.
-    ((modules ++ [`Translator.Rule.Rules, `Editor]).map ({ module := · })).toArray {}
+    ((modules ++ [`Translator.Rule.Rules, `Operation]).map ({ module := · })).toArray {}
     (loadExts := true)
   let sources ← modules.mapM fun module ↦ do
     return (module, ← IO.FS.readFile (Lean.modToFilePath "." module "lean"))

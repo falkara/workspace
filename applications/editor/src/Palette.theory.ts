@@ -736,7 +736,7 @@ export const operations: ReadonlyArray<Palette.Operation> = [
   {
     primitive: {
       name: 'Operation.add',
-      declaration: 'Editor.Box.Field.add',
+      declaration: 'Operation.Box.Field.add',
       title: 'Add',
       description: 'The sum of two rational numbers, the addition of their field.',
       typeParameters: [],
@@ -757,7 +757,7 @@ export const operations: ReadonlyArray<Palette.Operation> = [
   {
     primitive: {
       name: 'Operation.subtract',
-      declaration: 'Editor.Box.Field.subtract',
+      declaration: 'Operation.Box.Field.subtract',
       title: 'Subtract',
       description: 'The difference of two rational numbers, the subtraction of their field.',
       typeParameters: [],
@@ -778,7 +778,7 @@ export const operations: ReadonlyArray<Palette.Operation> = [
   {
     primitive: {
       name: 'Operation.multiply',
-      declaration: 'Editor.Box.Field.multiply',
+      declaration: 'Operation.Box.Field.multiply',
       title: 'Multiply',
       description: 'The product of two rational numbers, the multiplication of their field.',
       typeParameters: [],
@@ -799,7 +799,7 @@ export const operations: ReadonlyArray<Palette.Operation> = [
   {
     primitive: {
       name: 'Operation.divide',
-      declaration: 'Editor.Box.Field.divide',
+      declaration: 'Operation.Box.Field.divide',
       title: 'Divide',
       description:
         'The quotient of two rational numbers, the division of their field, which is 0 where the divisor is 0.',
@@ -824,7 +824,7 @@ export const operations: ReadonlyArray<Palette.Operation> = [
   {
     primitive: {
       name: 'Operation.minimum',
-      declaration: 'Editor.Box.LinearOrder.minimum',
+      declaration: 'Operation.Box.LinearOrder.minimum',
       title: 'Minimum',
       description: 'The lesser of two rational numbers, the minimum of their order.',
       typeParameters: [],
@@ -845,7 +845,7 @@ export const operations: ReadonlyArray<Palette.Operation> = [
   {
     primitive: {
       name: 'Operation.maximum',
-      declaration: 'Editor.Box.LinearOrder.maximum',
+      declaration: 'Operation.Box.LinearOrder.maximum',
       title: 'Maximum',
       description: 'The greater of two rational numbers, the maximum of their order.',
       typeParameters: [],
@@ -866,7 +866,7 @@ export const operations: ReadonlyArray<Palette.Operation> = [
   {
     primitive: {
       name: 'Operation.lessThan',
-      declaration: 'Editor.Box.LinearOrder.lessThan',
+      declaration: 'Operation.Box.LinearOrder.lessThan',
       title: 'Less than',
       description: 'Whether the first rational number is less than the second.',
       typeParameters: [],
@@ -887,7 +887,7 @@ export const operations: ReadonlyArray<Palette.Operation> = [
   {
     primitive: {
       name: 'Operation.atMost',
-      declaration: 'Editor.Box.LinearOrder.atMost',
+      declaration: 'Operation.Box.LinearOrder.atMost',
       title: 'At most',
       description: 'Whether the first rational number is at most the second.',
       typeParameters: [],
@@ -911,7 +911,7 @@ export const operations: ReadonlyArray<Palette.Operation> = [
   {
     primitive: {
       name: 'Operation.equal',
-      declaration: 'Editor.Box.LinearOrder.equal',
+      declaration: 'Operation.Box.LinearOrder.equal',
       title: 'Equal',
       description: 'Whether two rational numbers are equal.',
       typeParameters: [],
@@ -932,7 +932,7 @@ export const operations: ReadonlyArray<Palette.Operation> = [
   {
     primitive: {
       name: 'Operation.and',
-      declaration: 'Editor.Box.BooleanAlgebra.and',
+      declaration: 'Operation.Box.BooleanAlgebra.and',
       title: 'And',
       description: 'Whether both booleans hold, their conjunction.',
       typeParameters: [],
@@ -952,7 +952,7 @@ export const operations: ReadonlyArray<Palette.Operation> = [
   {
     primitive: {
       name: 'Operation.or',
-      declaration: 'Editor.Box.BooleanAlgebra.or',
+      declaration: 'Operation.Box.BooleanAlgebra.or',
       title: 'Or',
       description: 'Whether either boolean holds, their disjunction.',
       typeParameters: [],
@@ -972,7 +972,7 @@ export const operations: ReadonlyArray<Palette.Operation> = [
   {
     primitive: {
       name: 'Operation.not',
-      declaration: 'Editor.Box.BooleanAlgebra.not',
+      declaration: 'Operation.Box.BooleanAlgebra.not',
       title: 'Not',
       description: 'Whether a boolean does not hold, its negation.',
       typeParameters: [],
@@ -989,7 +989,7 @@ export const operations: ReadonlyArray<Palette.Operation> = [
   {
     primitive: {
       name: 'Operation.implies',
-      declaration: 'Editor.Box.BooleanAlgebra.implies',
+      declaration: 'Operation.Box.BooleanAlgebra.implies',
       title: 'Implies',
       description: 'Whether the first boolean implies the second, their material implication.',
       typeParameters: [],
@@ -1009,7 +1009,7 @@ export const operations: ReadonlyArray<Palette.Operation> = [
   {
     primitive: {
       name: 'Operation.exclusiveOr',
-      declaration: 'Editor.Box.BooleanAlgebra.exclusiveOr',
+      declaration: 'Operation.Box.BooleanAlgebra.exclusiveOr',
       title: 'Exclusive or',
       description: 'Whether exactly one of the booleans holds, their exclusive or.',
       typeParameters: [],
@@ -1029,7 +1029,7 @@ export const operations: ReadonlyArray<Palette.Operation> = [
   {
     primitive: {
       name: 'Operation.equivalent',
-      declaration: 'Editor.Box.BooleanAlgebra.equivalent',
+      declaration: 'Operation.Box.BooleanAlgebra.equivalent',
       title: 'Equivalent',
       description: 'Whether the booleans both hold or neither does, their equivalence.',
       typeParameters: [],
@@ -1049,7 +1049,7 @@ export const operations: ReadonlyArray<Palette.Operation> = [
   {
     primitive: {
       name: 'Operation.difference',
-      declaration: 'Editor.Box.BooleanAlgebra.difference',
+      declaration: 'Operation.Box.BooleanAlgebra.difference',
       title: 'Difference',
       description: 'Whether the first boolean holds and the second does not, their difference.',
       typeParameters: [],
@@ -1069,7 +1069,7 @@ export const operations: ReadonlyArray<Palette.Operation> = [
   {
     primitive: {
       name: 'Operation.if',
-      declaration: 'Editor.Box.Bool.if',
+      declaration: 'Operation.Box.Bool.if',
       title: 'If',
       description:
         'The first of two rational numbers where a condition holds, and the second where it does not.',

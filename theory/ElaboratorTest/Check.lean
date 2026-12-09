@@ -13,23 +13,23 @@ import all Falkara.Simulation.Coalgebra
 import all Falkara.Simulation.Coalgebra.MealyMachine
 -- The boxes, which the palette names and a program brings into its environment, whole, as this
 -- check runs the design in its own environment and the operation of every box reads its comment.
-import all Editor.Box.Bool.If
-import all Editor.Box.BooleanAlgebra.And
-import all Editor.Box.BooleanAlgebra.Difference
-import all Editor.Box.BooleanAlgebra.Equivalent
-import all Editor.Box.BooleanAlgebra.ExclusiveOr
-import all Editor.Box.BooleanAlgebra.Implies
-import all Editor.Box.BooleanAlgebra.Not
-import all Editor.Box.BooleanAlgebra.Or
-import all Editor.Box.Field.Add
-import all Editor.Box.Field.Divide
-import all Editor.Box.Field.Multiply
-import all Editor.Box.Field.Subtract
-import all Editor.Box.LinearOrder.AtMost
-import all Editor.Box.LinearOrder.Equal
-import all Editor.Box.LinearOrder.LessThan
-import all Editor.Box.LinearOrder.Maximum
-import all Editor.Box.LinearOrder.Minimum
+import all Operation.Box.Bool.If
+import all Operation.Box.BooleanAlgebra.And
+import all Operation.Box.BooleanAlgebra.Difference
+import all Operation.Box.BooleanAlgebra.Equivalent
+import all Operation.Box.BooleanAlgebra.ExclusiveOr
+import all Operation.Box.BooleanAlgebra.Implies
+import all Operation.Box.BooleanAlgebra.Not
+import all Operation.Box.BooleanAlgebra.Or
+import all Operation.Box.Field.Add
+import all Operation.Box.Field.Divide
+import all Operation.Box.Field.Multiply
+import all Operation.Box.Field.Subtract
+import all Operation.Box.LinearOrder.AtMost
+import all Operation.Box.LinearOrder.Equal
+import all Operation.Box.LinearOrder.LessThan
+import all Operation.Box.LinearOrder.Maximum
+import all Operation.Box.LinearOrder.Minimum
 
 /-!
 # Check

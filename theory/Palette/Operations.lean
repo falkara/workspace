@@ -11,7 +11,7 @@ public import Palette.Operation
 # Operations
 
 The module lists the operations of the palette of the editor in the order of the palette, each by
-the box of {lit}`Editor.Box` that states it in a module of its own: the addition, the
+the box of {lit}`Operation.Box` that states it in a module of its own: the addition, the
 subtraction, the multiplication, and the division of the field of the rational numbers, the minimum
 and the maximum of their order, the decided comparisons of two rational numbers, whether the first
 is less than the second, at most the second, or equal to it, the conjunction, the disjunction, the
@@ -28,23 +28,23 @@ namespace Palette
 /-- The boxes of the operations that the palette offers, in the order of the palette, which the
 programs bring into the environment they run in. -/
 def boxes : List Lean.Name := [
-  `Editor.Box.Field.add,
-  `Editor.Box.Field.subtract,
-  `Editor.Box.Field.multiply,
-  `Editor.Box.Field.divide,
-  `Editor.Box.LinearOrder.minimum,
-  `Editor.Box.LinearOrder.maximum,
-  `Editor.Box.LinearOrder.lessThan,
-  `Editor.Box.LinearOrder.atMost,
-  `Editor.Box.LinearOrder.equal,
-  `Editor.Box.BooleanAlgebra.and,
-  `Editor.Box.BooleanAlgebra.or,
-  `Editor.Box.BooleanAlgebra.not,
-  `Editor.Box.BooleanAlgebra.implies,
-  `Editor.Box.BooleanAlgebra.exclusiveOr,
-  `Editor.Box.BooleanAlgebra.equivalent,
-  `Editor.Box.BooleanAlgebra.difference,
-  `Editor.Box.Bool.«if»]
+  `Operation.Box.Field.add,
+  `Operation.Box.Field.subtract,
+  `Operation.Box.Field.multiply,
+  `Operation.Box.Field.divide,
+  `Operation.Box.LinearOrder.minimum,
+  `Operation.Box.LinearOrder.maximum,
+  `Operation.Box.LinearOrder.lessThan,
+  `Operation.Box.LinearOrder.atMost,
+  `Operation.Box.LinearOrder.equal,
+  `Operation.Box.BooleanAlgebra.and,
+  `Operation.Box.BooleanAlgebra.or,
+  `Operation.Box.BooleanAlgebra.not,
+  `Operation.Box.BooleanAlgebra.implies,
+  `Operation.Box.BooleanAlgebra.exclusiveOr,
+  `Operation.Box.BooleanAlgebra.equivalent,
+  `Operation.Box.BooleanAlgebra.difference,
+  `Operation.Box.Bool.«if»]
 
 /-- Gives the operations that the palette offers, in the order of the palette, or fails where the
 declaration of a box is missing from the environment. -/
