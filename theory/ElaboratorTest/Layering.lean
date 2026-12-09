@@ -2,14 +2,14 @@ module
 
 import Elaborator
 
-meta import FalkaraTest.Layering
+meta import Audit.Layering
 meta import Lean.CoreM
 
 /-!
 # Layering
 
 The module defines the check of the layers at the program of the design: the environment of the
-root module of {module}`Elaborator` holds no violation of the table of {lit}`FalkaraTest/Layering`.
+root module of {module}`Elaborator` holds no violation of the table of {lit}`Audit/Layering`.
 
 ## Implementation Notes
 
@@ -20,4 +20,4 @@ refuses.
 
 /-- info: [] -/
 #guard_msgs in
-#eval show Lean.CoreM (List String) from return violationsOf (← Lean.getEnv)
+#eval show Lean.CoreM (List String) from return Audit.violationsOf (← Lean.getEnv)

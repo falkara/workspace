@@ -67,6 +67,20 @@ globs = ["PaletteTest.+"]
 name = "ElaboratorTest"
 globs = ["ElaboratorTest.+"]
 
+[[lean_lib]]
+name = "Audit"
+
+[[lean_lib]]
+name = "AuditTest"
+globs = ["AuditTest.+"]
+
+[[lean_lib]]
+name = "Fixture"
+
+[[lean_lib]]
+name = "FixtureTest"
+globs = ["FixtureTest.+"]
+
 [[lean_exe]]
 name = "translator"
 root = "Translator.Main"

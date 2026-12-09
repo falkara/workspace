@@ -31,7 +31,7 @@ as the translator writes it.
 open Translator.TypeScript
 
 /--
-info: // Written by the translator from `TranslatorTest.Fixture.Point`, so every change by hand is lost when the translator runs.
+info: // Written by the translator from `Fixture.Point`, so every change by hand is lost when the translator runs.
 import { Brand, type Option, Schema } from 'effect';
 
 import * as Coordinate from '#src/Fixture/Coordinate.theory';
@@ -63,7 +63,7 @@ type _Implemented<Implementation extends Contract = typeof Module> = Implementat
 -/
 #guard_msgs in
 #eval IO.print (Module.print {
-  header := "Written by the translator from `TranslatorTest.Fixture.Point`, so every \
+  header := "Written by the translator from `Fixture.Point`, so every \
     change by hand is lost when the translator runs."
   imports := [
     [.named false [⟨false, "Brand"⟩, ⟨true, "Option"⟩, ⟨false, "Schema"⟩] "effect"],
@@ -106,7 +106,7 @@ type _Implemented<Implementation extends Contract = typeof Module> = Implementat
       (.reference (.identifier "Implementation") [])] })
 
 /--
-info: // Written by the translator from `TranslatorTest.Fixture.Point`, so every change by hand is lost when the translator runs.
+info: // Written by the translator from `Fixture.Point`, so every change by hand is lost when the translator runs.
 import { describe, expect, it } from '@effect/vitest';
 import { Equal, Option } from 'effect';
 
@@ -134,7 +134,7 @@ expect(actual).toEqual(expected);
 -/
 #guard_msgs in
 #eval IO.print (Module.print {
-  header := "Written by the translator from `TranslatorTest.Fixture.Point`, so every \
+  header := "Written by the translator from `Fixture.Point`, so every \
     change by hand is lost when the translator runs."
   imports := [
     [.named false [⟨false, "describe"⟩, ⟨false, "expect"⟩, ⟨false, "it"⟩] "@effect/vitest",

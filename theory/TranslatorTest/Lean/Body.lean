@@ -7,9 +7,9 @@ meta import Translator.Target.Effect.Module
 meta import Translator.TypeScript.Print
 import Translator.Rule.Rules
 
-import all TranslatorTest.Fixture.Coordinate
-import all TranslatorTest.Fixture.Organ
-import TranslatorTest.Fixture.Instances
+import all Fixture.Coordinate
+import all Fixture.Organ
+import Fixture.Instances
 
 /-!
 # Body
@@ -79,7 +79,7 @@ readonly str: (v: V) => { readonly tone: Tone; readonly next: (key: Key) => V };
 #eval show Lean.MetaM Unit from do
   -- The organ is no module that a file writes, as it plays its tones by the first element of a
   -- stream, so the check lowers the function that transposes it alone.
-  let core ← Translator.coreModuleOf `TranslatorTest.Fixture.Organ
+  let core ← Translator.coreModuleOf `Fixture.Organ
   let context : Translator.Lean.Elaborate.TermContext := {
     rules := ← Translator.Lean.rulesOf, streams := []
     unavailable := Translator.Binding.unavailableOf Translator.Binding.Effect.rule }
@@ -91,7 +91,7 @@ readonly str: (v: V) => { readonly tone: Tone; readonly next: (key: Key) => V };
     | _ => false
   match Translator.Effect.lowerModule
       {
-        theory := `TranslatorTest, mainModule := core.module
+        theory := `Fixture, mainModule := core.module
         namingOf := ← Translator.namingOf `Geometry
         parametersOf := ← Translator.effectParametersOf, channels := false }
       { core with declarations := declarations.map fun
@@ -102,7 +102,7 @@ readonly str: (v: V) => { readonly tone: Tone; readonly next: (key: Key) => V };
   | .error refusal => Lean.throwError refusal.render
 
 /--
-info: // Written by the translator from `TranslatorTest.Fixture.Coordinate`, so every change by hand is lost when the translator runs.
+info: // Written by the translator from `Fixture.Coordinate`, so every change by hand is lost when the translator runs.
 import { Brand, Function, Rational, Schema } from 'effect';
 
 /** A schema of a coordinate of a point, which decodes its value. */
@@ -128,4 +128,4 @@ offset: Rational.Rational,
 -/
 #guard_msgs in
 #eval show Lean.MetaM Unit from do
-  IO.print (← Translator.fileOf `TranslatorTest `Geometry `TranslatorTest.Fixture.Coordinate)
+  IO.print (← Translator.fileOf `Fixture `Geometry `Fixture.Coordinate)
