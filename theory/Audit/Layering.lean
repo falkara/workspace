@@ -76,7 +76,7 @@ def layers : List Layer := [
   ⟨"Simulation", [`Falkara.Simulation], ["Linter", "Mathlib"]⟩,
   ⟨"Presentation", [`Falkara.Presentation], ["Linter", "Mathlib"]⟩,
   ⟨"Cli", [`Falkara.Cli], []⟩,
-  ⟨"Circuits", [`Falkara.Circuits], []⟩,
+  ⟨"Examples", [`Examples], ["Linter"]⟩,
   ⟨"Notion", [`Editor.Notion], []⟩,
   ⟨"Box", [`Editor.Box], ["Notion"]⟩,
   ⟨"Rule", [`Translator.Rule], ["Core"]⟩,
@@ -139,7 +139,7 @@ def wholeImports : List ((String × String) × String) := [
 /-- The root modules of the libraries of the package, each of which imports every module of its
 library. -/
 def roots : List Name :=
-  [`Falkara, `Editor, `Checker, `Translator, `Palette, `Elaborator, `Audit, `Fixture]
+  [`Falkara, `Examples, `Editor,`Checker, `Translator, `Palette, `Elaborator, `Audit, `Fixture]
 
 /-- Gives the layer of a module of a library of the package, the layer of its longest prefix in
 a table, or none where it is a root module or no prefix of the table names it. -/

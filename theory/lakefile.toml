@@ -29,6 +29,13 @@ rev = "v4.36.0"
 name = "Falkara"
 
 [[lean_lib]]
+name = "Examples"
+
+[[lean_lib]]
+name = "ExamplesTest"
+globs = ["ExamplesTest.+"]
+
+[[lean_lib]]
 name = "Editor"
 
 [[lean_lib]]
