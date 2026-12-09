@@ -50,8 +50,6 @@ public section
 
 namespace Translator.Lean
 
-open Translator.Binding.Effect
-
 /-- The number of unfoldings that a reading takes beyond the depth of its expression. -/
 def unfoldingDepth : Nat := 256
 
@@ -128,7 +126,7 @@ def refinementOf (name : Lean.Name) : Lean.MetaM (Option (Lean.Expr × Lean.Name
   let .app (.app (.app (.const ``Eq _) (.const ``Bool _)) (.app (.const condition _) (.bvar 0)))
       (.const ``Bool.true _) := body
     | return none
-  unless ExportTypeScript.isExported (← Lean.getEnv) condition do return none
+  unless Export.isExported (← Lean.getEnv) condition do return none
   return some (base, condition)
 
 /-- Gives the type of every field of a structure, with the type parameters given in place of those
@@ -165,8 +163,8 @@ where
       | _, _ => none
   /-- Gives the declaration that labels a constant, where the theory gives one a counterpart. -/
   labelled (name : Lean.Name) : Option Lean.Name :=
-    (ExportTypeScript.exportsOf environment).findSome? fun declared ↦
-      if ExportTypeScript.labels environment declared.declaration name then
+    (Export.exportsOf environment).findSome? fun declared ↦
+      if Export.labels environment declared.declaration name then
         some declared.declaration
       else none
 
@@ -203,7 +201,7 @@ def recordOf? (rules : List Translator.Rule) (type : Lean.Expr) :
   let .const structureName _ := reduced.getAppFn | return none
   unless reduced != type && Lean.isStructure environment structureName &&
       (Lean.getStructureFields environment structureName).any fun field ↦
-        (ExportTypeScript.nameOf? environment declaration field).isSome do
+        (Export.nameOf? environment declaration field).isSome do
     return none
   let fields ← fieldTypesOf structureName reduced.getAppArgs
   return some {
@@ -211,7 +209,7 @@ def recordOf? (rules : List Translator.Rule) (type : Lean.Expr) :
     structureName
     arguments := reduced.getAppArgs
     fields := fields.map fun (field, fieldType) ↦
-      (field, (ExportTypeScript.nameOf? environment declaration field).getD field.toString,
+      (field, (Export.nameOf? environment declaration field).getD field.toString,
         fieldType) }
 
 /-- Gives a type of the theory in normal form: every object of a functor reduced, but the object of
@@ -328,7 +326,7 @@ where
       return ← finish
     if isParameterType rules domain then
       let environment ← monadLift (Lean.getEnv : Lean.MetaM Lean.Environment)
-      let parameterName := match ExportTypeScript.nameOf? environment declaration name with
+      let parameterName := match Export.nameOf? environment declaration name with
         | some parameterName => .mkSimple parameterName
         | none => name
       -- The parameter keeps the default value that its type annotates, which a target gives the
@@ -343,8 +341,8 @@ monad {name}`Id`, where the theory gives one a counterpart. -/
 def identityLabelOf? (environment : Lean.Environment) (rules : List Translator.Rule) :
     Option Lean.Name :=
   (Rule.constantsOf rules (.structural .identityFunctor)).head?.bind fun identity ↦
-    (ExportTypeScript.exportsOf environment).findSome? fun declared ↦
-      if ExportTypeScript.labels environment declared.declaration identity then
+    (Export.exportsOf environment).findSome? fun declared ↦
+      if Export.labels environment declared.declaration identity then
         some declared.declaration
       else none
 
@@ -355,7 +353,7 @@ such as {lit}`EffectFunctor E R := ReaderT R (Except E)`, where the theory gives
 counterpart. -/
 def effectLabelOf? (rules : List Translator.Rule) : Lean.MetaM (Option Lean.Name) := do
   let environment ← Lean.getEnv
-  (ExportTypeScript.exportsOf environment).findSomeM? fun declared ↦ do
+  (Export.exportsOf environment).findSomeM? fun declared ↦ do
     let some value := (environment.find? declared.declaration).bind (·.value?) | return none
     Lean.Meta.lambdaTelescope value fun binders body ↦ do
       let #[failure, requirements] := binders | return none
@@ -593,7 +591,7 @@ def reify (context : Reify.Context) : Nat → Lean.Expr → Lean.MetaM Tree
         return .object (← reify context fuel functor) (← reify context fuel object) type
       let environment ← Lean.getEnv
       let constant := fun (name : Lean.Name) (arguments : Array Lean.Expr) ↦ do
-        unless ExportTypeScript.isExported environment name do
+        unless Export.isExported environment name do
           return Tree.constant name (← arguments.toList.mapM (reify context fuel)) type
         -- A declaration without arguments is the one form a type of data takes, so it alone tells
         -- whether it is a type of data: a structure of data or a refinement.

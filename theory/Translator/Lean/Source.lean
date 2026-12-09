@@ -54,8 +54,6 @@ public section
 
 namespace Translator.Lean.Source
 
-open Translator.Binding.Effect
-
 /-- The declarations and the theorems of a module of the theory or of the binding that the command
 {lit}`export_typescript` exports, each in the order of their lines. -/
 structure Module where
@@ -75,7 +73,7 @@ def declaringModuleOf (environment : Lean.Environment) (name : Lean.Name) : Lean
       environment.header.moduleNames[index.toNat]? with
   | some module =>
     if (`Translator.Binding).isPrefixOf module then
-      (ExportTypeScript.exportingModuleOf? environment name).getD module
+      (Export.exportingModuleOf? environment name).getD module
     else module
   | none => environment.mainModule
 
@@ -83,7 +81,7 @@ def declaringModuleOf (environment : Lean.Environment) (name : Lean.Name) : Lean
 declarations and its theorems that the command {lit}`export_typescript` exports, each in the order
 of their lines. -/
 def moduleOf (environment : Lean.Environment) (module : Lean.Name) : Module :=
-  let marked := (ExportTypeScript.exportsOf environment).filterMap fun declared ↦
+  let marked := (Export.exportsOf environment).filterMap fun declared ↦
     if (environment.getModuleIdxFor? declared.declaration).isSome &&
         declaringModuleOf environment declared.declaration == module then
       some declared.declaration
@@ -101,7 +99,7 @@ def moduleOf (environment : Lean.Environment) (module : Lean.Name) : Module :=
 {lit}`export_typescript` of the declaration that labels the structure names it or else as the
 structure names it. -/
 def fieldNameOf (environment : Lean.Environment) (structureName field : Lean.Name) : String :=
-  ((ExportTypeScript.fieldClauseOf? environment structureName field).map (·.name)).getD
+  ((Export.fieldClauseOf? environment structureName field).map (·.name)).getD
     field.toString
 
 /-- Gives the text of an inline of a documentation, as a reader reads it, a break of a line as a
@@ -167,7 +165,7 @@ binding exports, of the structure that it labels, and of their fields names, as 
 documentation in Markdown. -/
 def recordAddresses : Lean.CoreM Unit := do
   let environment ← Lean.getEnv
-  let labelled := (ExportTypeScript.exportsOf environment).flatMap fun declared ↦
+  let labelled := (Export.exportsOf environment).flatMap fun declared ↦
     match (environment.find? declared.declaration).bind (·.value?) with
     | some (.const name _) => [declared.declaration, name]
     | _ => [declared.declaration]
@@ -209,7 +207,7 @@ def documentationOf (environment : Lean.Environment) (text : String) (source : O
 refuses where the command gives none. -/
 def commentOf (environment : Lean.Environment) (name : Lean.Name) :
     Except Refusal Core.Documentation := do
-  let some comment := ExportTypeScript.commentOf? environment name | throw (.noComment name)
+  let some comment := Export.commentOf? environment name | throw (.noComment name)
   return documentationOf environment comment name
 
 /-- Gives the documentation of a field of a structure, the comment that the clause of the command
@@ -218,7 +216,7 @@ every source that the field names, or refuses where no clause gives one. -/
 def fieldCommentOf (environment : Lean.Environment) (structureName field : Lean.Name) :
     Except Refusal Core.Documentation := do
   let some comment :=
-      (ExportTypeScript.fieldClauseOf? environment structureName field).bind (·.comment)
+      (Export.fieldClauseOf? environment structureName field).bind (·.comment)
     | throw (.noFieldComment structureName field)
   return documentationOf environment comment (structureName ++ field)
 
@@ -227,8 +225,8 @@ such as its constructor, the comment that the command {lit}`export_typescript` g
 role, with the address of every source that the declaration names, or refuses where the command
 gives none. -/
 def derivedCommentOf (environment : Lean.Environment) (name : Lean.Name)
-    (role : ExportTypeScript.Derived) : Except Refusal Core.Documentation := do
-  let some comment := ExportTypeScript.derivedCommentOf? environment name role
+    (role : Export.Derived) : Except Refusal Core.Documentation := do
+  let some comment := Export.derivedCommentOf? environment name role
     | throw (.noDerivedComment name role)
   return documentationOf environment comment name
 

@@ -5,7 +5,7 @@ Authors: Filip Falcon
 -/
 module
 
-public import Translator.Binding.Effect.Export
+public import Translator.Export.Basic
 public import Lean.Message
 
 meta import Mathlib.Init -- shake: keep
@@ -34,8 +34,6 @@ public section
 
 namespace Translator
 
-open Translator.Binding.Effect
-
 /-- A reason why the translator writes no TypeScript for the theory or a check fails. -/
 inductive Refusal where
   /-- A declaration has no documentation comment, as the theory never gives it a counterpart. -/
@@ -45,10 +43,10 @@ inductive Refusal where
   | noFieldComment (structureName field : Lean.Name)
   /-- A declaration has no comment under the role of a function that the translator derives from
   it. -/
-  | noDerivedComment (name : Lean.Name) (role : ExportTypeScript.Derived)
+  | noDerivedComment (name : Lean.Name) (role : Export.Derived)
   /-- A declaration takes a comment under the role of a function that the translator never derives
   from it. -/
-  | surplusComment (name : Lean.Name) (role : ExportTypeScript.Derived)
+  | surplusComment (name : Lean.Name) (role : Export.Derived)
   /-- A declaration takes a category that is not the category of types. -/
   | foreignCategory (type : Lean.Expr)
   /-- An expression is no binder that a telescope opens. -/

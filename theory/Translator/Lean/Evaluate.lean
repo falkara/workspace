@@ -58,8 +58,6 @@ public section
 
 namespace Translator.Lean.Evaluate
 
-open Translator.Binding.Effect
-
 /-- Gives the weak head normal form of an expression as the kernel of Lean reduces it, or refuses
 where the kernel fails. -/
 def headOf (environment : Lean.Environment) (expression : Lean.Expr) : Except Refusal Lean.Expr :=
@@ -125,7 +123,7 @@ def literalOf (environment : Lean.Environment) (name : Lean.Name) :
         | .character character => pure character
         | _ => throw (.noValue name type)))
     | .const structureName _, _ => do
-      unless ExportTypeScript.isExported environment structureName &&
+      unless Export.isExported environment structureName &&
           Lean.isStructure environment structureName do
         throw (.unexportedStructureValue name structureName)
       let fields ← (Lean.getStructureFields environment structureName).toList.mapM fun field ↦ do

@@ -5,17 +5,17 @@ Authors: Filip Falcon
 -/
 module
 
-public meta import Translator.Binding.Effect.Export
+public meta import Translator.Export.Basic
 public meta import Lean.Elab.Command
 public import Lean.Meta.Basic
 
-import Translator.Binding.Effect.Export
+import Translator.Export.Basic
 import Lean.Structure
 -- The documentation records its example of the command by the code block of Mathlib.
 meta import Mathlib.Util.VersoRoles -- shake: keep
 
 /-!
-# Export TypeScript
+# Command
 
 The module defines the command {lit}`export_typescript`, which gives a declaration of the theory
 the declaration that the translator writes as TypeScript, as
@@ -106,12 +106,12 @@ label, such as a Mealy machine, is built by the primitive constructor of the lab
 neither.
 
 The command runs while a module compiles, so it lies in a meta section, and it writes into the
-record of {module}`Translator.Binding.Effect.Export`, which it imports at both phases.
+record of {module}`Translator.Export.Basic`, which it imports at both phases.
 -/
 
 public meta section
 
-namespace Translator.Binding.Effect.ExportTypeScript
+namespace Translator.Export.Command
 
 /-- Gives the structure that a functor gives at every object and its fields, such as {name}`Prod`
 with {name}`Prod.fst` and {name}`Prod.snd` for the product that the functor of binary products
@@ -271,4 +271,4 @@ def elaborateExport : Lean.Elab.Command.CommandElab := fun command ↦ do
     clauses
     derived := derived.map fun (_, role, text) ↦ (role, text) })
 
-end Translator.Binding.Effect.ExportTypeScript
+end Translator.Export.Command

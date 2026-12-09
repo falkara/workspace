@@ -1,7 +1,7 @@
 module
 
 meta import Translator.Lean.Source
-import Translator.Binding.Effect.ExportTypeScript
+import Translator.Export.Command
 import Falkara.Linter.Bibliography -- shake: keep
 
 import all Fixture.Point

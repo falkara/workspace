@@ -7,7 +7,7 @@ module
 
 public import Fixture.Coordinate
 
-import Translator.Binding.Effect.ExportTypeScript
+import Translator.Export.Command
 
 /-!
 # Walker

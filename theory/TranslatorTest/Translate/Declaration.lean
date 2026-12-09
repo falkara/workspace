@@ -3,7 +3,7 @@ module
 public import Fixture.Coordinate
 
 meta import Translator.Translate
-import Translator.Binding.Effect.ExportTypeScript
+import Translator.Export.Command
 import Translator.Rule.Command
 import Translator.Rule.Rules
 

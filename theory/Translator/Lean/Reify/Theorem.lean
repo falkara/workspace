@@ -54,8 +54,6 @@ public section
 
 namespace Translator.Lean
 
-open Translator.Binding.Effect
-
 /-- Gives the failure, the requirements, and the value of a type of a computation of the monad of
 Effect, as the theory states it, by the declaration that states the monad of Effect, or as it
 unfolds, {lit}`ReaderT R (Except E) X`, where the type is one. -/
@@ -129,7 +127,7 @@ def drawOf (rules : List Translator.Rule) :
       | some .unit => return .unit
       | some .rational => return .rational
       | _ =>
-        unless ExportTypeScript.isExported environment name &&
+        unless Export.isExported environment name &&
             (← kindOf name) matches .dataStructure do
           Lean.throwError (Refusal.render (.undrawnDeclaration name))
         testModuleOf name
@@ -191,7 +189,7 @@ def variableOf (rules : List Translator.Rule) (name : Lean.Name)
   if let some structureName ← bundledOf reduced then
     let .const declaration _ := type.getAppFn
       | Lean.throwError (Refusal.render (.undrawnType type))
-    unless ExportTypeScript.isExported environment declaration &&
+    unless Export.isExported environment declaration &&
         (← kindOf declaration) matches .bundled do
       Lean.throwError (Refusal.render (.undrawnDeclaration declaration))
     -- A system is drawn as the table of its structure, which its constructor reads.

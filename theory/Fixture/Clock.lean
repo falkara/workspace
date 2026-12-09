@@ -8,7 +8,7 @@ module
 public import Mathlib.CategoryTheory.Endofunctor.Algebra
 public import Mathlib.CategoryTheory.Limits.Types.Products
 
-import Translator.Binding.Effect.ExportTypeScript
+import Translator.Export.Command
 
 /-!
 # Clock

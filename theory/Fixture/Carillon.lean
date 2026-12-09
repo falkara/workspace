@@ -8,7 +8,7 @@ module
 public import Fixture.Clock
 public import Mathlib.Data.Stream.Defs
 
-import Translator.Binding.Effect.ExportTypeScript
+import Translator.Export.Command
 
 /-!
 # Carillon

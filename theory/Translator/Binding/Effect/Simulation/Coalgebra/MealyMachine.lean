@@ -5,7 +5,7 @@ Authors: Filip Falcon
 -/
 module
 
-import Translator.Binding.Effect.ExportTypeScript
+import Translator.Export.Command
 import Falkara.Simulation.Coalgebra.MealyMachine
 
 /-!

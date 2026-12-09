@@ -43,8 +43,6 @@ public section
 
 namespace Translator.Lean
 
-open Translator.Binding.Effect
-
 /-- Gives the type of the functors on types that a curried functor gives, a functor from types or
 from their opposite into the functors on types, such as {lit}`Type u ⥤ Type u ⥤ Type u`, where the
 type is the type of one. -/
@@ -77,7 +75,7 @@ def curriedObjectOf {m : Type → Type} [Monad m] [MonadControlT Lean.MetaM m]
   let .lam binder .. ← monadLift (Lean.Meta.whnfD object : Lean.MetaM Lean.Expr)
     | monadLift (Lean.throwError (Refusal.render (.noObject functor)) : Lean.MetaM α)
   let environment ← monadLift (Lean.getEnv : Lean.MetaM Lean.Environment)
-  let name := match ExportTypeScript.nameOf? environment declaration binder with
+  let name := match Export.nameOf? environment declaration binder with
     | some parameter => .mkSimple parameter
     | none => binder
   -- An object of the opposite of the types is a type, which the object of the opposite that it
@@ -182,8 +180,8 @@ gives one a counterpart, such as {lit}`Coalgebra` for
 {lit}`CategoryTheory.Endofunctor.Coalgebra`. -/
 def labelOf? (name structureName : Lean.Name) : Lean.MetaM (Option Lean.Name) := do
   let environment ← Lean.getEnv
-  return ((ExportTypeScript.exportsOf environment).map (·.declaration)).find? fun declaration ↦
-    declaration != name && ExportTypeScript.labels environment declaration structureName
+  return ((Export.exportsOf environment).map (·.declaration)).find? fun declaration ↦
+    declaration != name && Export.labels environment declaration structureName
 
 /-- Gives the root of a bundled structure, whose primitive constructor builds every value of it: the
 declaration that labels the structure that its value applies, other than the bundled structure
@@ -198,7 +196,7 @@ def rootOf (name : Lean.Name) : Lean.MetaM Lean.Name := do
 /-- Gives the class of functors, the declaration whose value is the type of the functors on types,
 where the theory gives one a counterpart. -/
 def functorClassOf : Lean.MetaM (Option Lean.Name) := do
-  let declarations := (ExportTypeScript.exportsOf (← Lean.getEnv)).map (·.declaration)
+  let declarations := (Export.exportsOf (← Lean.getEnv)).map (·.declaration)
   declarations.findM? fun name ↦ return (← kindOf name) matches .functorClass
 
 /-- Gives the arguments of an application at the type parameters of its function, the binders over
@@ -349,7 +347,7 @@ def reifyFunctor (context : Reify.Context) : Nat → Lean.Expr → Lean.MetaM Tr
       if let #[_, _, _, _, curried, object] := arguments then
         if Rule.isStructural rules .functorObject name then
           let .const curriedName _ := curried.getAppFn | return .other functor
-          unless ExportTypeScript.isExported environment curriedName do
+          unless Export.isExported environment curriedName do
             return .constant curriedName [] functor
           -- An object of the opposite of the types is a type that the object of the opposite
           -- takes into the opposite.
@@ -363,7 +361,7 @@ def reifyFunctor (context : Reify.Context) : Nat → Lean.Expr → Lean.MetaM Tr
         -- The functor of a type constructor takes the type lambda of the type constructor.
         let some constructor := arguments[0]? | return .other functor
         return ← reify context fuel constructor
-      unless ExportTypeScript.isExported environment name do
+      unless Export.isExported environment name do
         return .constant name [] functor
       let typed ← (← typeArgumentsOf rules functor.getAppFn arguments.toList).mapM
         fun argument ↦ do
@@ -468,7 +466,7 @@ def curriedRecordOf (context : Reify.Context) (name : Lean.Name) (object : Lean.
   let some record ← recordOf? context.rules object | return none
   let structureName := record.structureName
   let declaration := record.declaration
-  let some clause := ExportTypeScript.clauseOf? environment declaration structureName
+  let some clause := Export.clauseOf? environment declaration structureName
     | return none
   -- Every argument of the structure takes the name of the field whose type it is.
   let parameterNames := record.arguments.toList.map fun argument ↦
@@ -476,7 +474,7 @@ def curriedRecordOf (context : Reify.Context) (name : Lean.Name) (object : Lean.
   unless parameterNames.all Option.isSome do
     Lean.throwError (Refusal.render (.unnamedFieldType name structureName))
   let fields ← record.fields.mapM fun (field, fieldName, fieldType) ↦ do
-    let some comment := (ExportTypeScript.clauseOf? environment declaration field).bind (·.comment)
+    let some comment := (Export.clauseOf? environment declaration field).bind (·.comment)
       | Lean.throwError (Refusal.render (.noClauseFieldComment field structureName declaration))
     let documentation := Source.documentationOf environment comment (structureName ++ field)
     let parameter := (record.arguments.toList.zip parameterNames).findSome? fun
@@ -554,7 +552,7 @@ def functionMonadsOf (rules : List Translator.Rule) (information : Lean.Constant
       | _ => false).isSome
     if !applies && !run && !identityAlone then
       let binderName ← binderNameOf monad
-      let name := (ExportTypeScript.nameOf? (← Lean.getEnv) information.name
+      let name := (Export.nameOf? (← Lean.getEnv) information.name
         (.mkSimple binderName)).getD binderName
       return some [(information, .parameter name)]
     let kept := binders.filter fun binder ↦ binder != monad && !constraints.contains binder
@@ -597,12 +595,12 @@ declaration has none. -/
 def reifyDeclaration (name : Lean.Name) (identityAlone : Bool := false) :
     Lean.MetaM (List (Core.Declaration Tree Tree)) := do
   let environment ← Lean.getEnv
-  unless ExportTypeScript.isExported environment name do
+  unless Export.isExported environment name do
     Lean.throwError (Refusal.render (.notExported name))
   let rules ← rulesOf
   let context : Reify.Context := { rules, lambdaParameter := none }
   let comment := fun () ↦ documentationOf (Source.commentOf environment name)
-  let derived := fun (role : ExportTypeScript.Derived) ↦
+  let derived := fun (role : Export.Derived) ↦
     documentationOf (Source.derivedCommentOf environment name role)
   -- A functor takes an instance of the class of functors, which the theory must give.
   let instanceOf := fun (typeParameters : List (Core.TypeParameter Tree)) ↦ do
