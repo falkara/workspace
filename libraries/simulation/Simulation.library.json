@@ -19,6 +19,11 @@
     "author": "Filip Falcon",
     "repository": "falkara/workspace",
     "directory": "libraries/simulation",
+    "position": { "x": 32, "y": 32 },
+    "registries": [
+      { "registry": "npm", "position": { "x": 416, "y": -32 } },
+      { "registry": "jsr", "position": { "x": 416, "y": 96 } }
+    ],
     "modules": [
       {
         "path": "Coalgebra",
