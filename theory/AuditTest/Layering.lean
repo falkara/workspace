@@ -4,6 +4,7 @@ import Audit
 import Fixture
 
 meta import Audit.Layering
+meta import Lake.Toml.Load
 meta import Lean.CoreM
 
 /-!
@@ -11,9 +12,11 @@ meta import Lean.CoreM
 
 The module defines the checks of the layers at the audit: the environment of the root modules of
 {module}`Audit` and of {module}`Fixture` holds no violation of the table of {lit}`Audit/Layering`,
-and the violations of a table that sets the module of the bell of the sample theory in a layer of
+the violations of a table that sets the module of the bell of the sample theory in a layer of
 its own name the two imports between that layer and the rest of the sample theory, the clock that
-the bell imports and the bell that the organ imports, and no other.
+the bell imports and the bell that the organ imports, and no other, and the root modules of the
+table are the libraries that {lit}`lakefile.toml` declares without globs, the one place that names
+the libraries of the package, as Lake reads it.
 
 ## Implementation Notes
 
@@ -34,3 +37,22 @@ info: ["`Fixture.Bell` (Bell) imports `Fixture.Clock` (Fixture), which the layer
 #eval show Lean.CoreM (List String) from do
   let table := Audit.layers ++ [⟨"Bell", [`Fixture.Bell], ["ExportCommand"]⟩]
   return Audit.violationsOf (← Lean.getEnv) table
+
+/-- info: ([], []) -/
+#guard_msgs in
+#eval show IO (List Lean.Name × List Lean.Name) from do
+  let input ← IO.FS.readFile "lakefile.toml"
+  let table ← match ← (Lake.Toml.loadToml
+      (Lean.Parser.mkInputContext input "lakefile.toml")).toBaseIO with
+    | .ok table => pure table
+    | .error _ => throw (IO.userError "`lakefile.toml` is no table of TOML")
+  let libraries := match table.find? `lean_lib with
+    | some (.array _ libraries) => libraries.toList.filterMap fun (library : Lake.Toml.Value) ↦
+      match library with
+      | .table _ library => if library.contains `globs then none else
+        match library.find? `name with
+        | some (.string _ name) => some name.toName
+        | _ => none
+      | _ => none
+    | _ => []
+  return (libraries.filter (!Audit.roots.contains ·), Audit.roots.filter (!libraries.contains ·))

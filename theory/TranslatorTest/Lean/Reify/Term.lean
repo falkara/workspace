@@ -72,7 +72,7 @@ meta def linesOf (namingOf : Lean.Name → Effect.Naming) : Nat → Nat → Term
         | .bundle name fields _ =>
           s!" [bundle {"".intercalate (namingOf name).words}: {", ".intercalate (fields.map
             fun (field : String × Bool) ↦ if field.2 then s!"{field.1} type" else field.1)}]"
-        | .function name _ => s!" [function {"".intercalate (namingOf name).words}]"
+        | .function name _ _ => s!" [function {"".intercalate (namingOf name).words}]"
       let named := match fields with
         | some fields => s!" \{{", ".intercalate (fields.map Prod.snd)}}"
         | none => ""
@@ -117,7 +117,7 @@ info: [("Option.some", "plain", ["Geometry.Point.mk"]),
               s!"constructor of {"".intercalate (namingOf name).words} with {
                 ", ".intercalate fields}"
             | .bundle name _ _ => s!"bundle {"".intercalate (namingOf name).words}"
-            | .function name _ => s!"function {"".intercalate (namingOf name).words}"
+            | .function name _ _ => s!"function {"".intercalate (namingOf name).words}"
           let explicit := arguments.filterMap fun
             | .mk (.apply name _ _ _ _) true => some name.toString
             | .mk (.bound name _) true => some name

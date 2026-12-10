@@ -69,6 +69,31 @@ def carrierTypeOf (rules : List Translator.Rule)
       else none
     | none, _, _ => none
 
+/-- Gives the type of the core that a type that a call takes reads as, given every projection of
+the carrier of a parameter and every type parameter with the name of its type parameter: a carrier
+that a body builds as {name}`carrierTypeOf` reads it, and every other type as the reading of the
+theory reads it, a type parameter by its name, or none where it reads as no type of the core. -/
+def instantiationTypeOf (context : ToCore.Context) (carriers : List (Lean.Expr × String))
+    (type : Lean.Expr) : Lean.MetaM (Option Core.TypeTerm) := do
+  if let some typeTerm := carrierTypeOf context.rules carriers (fuelOf type) type then
+    return some typeTerm
+  if type.hasMVar || type.hasLooseBVars then return none
+  unless ← Lean.Meta.isType type do return none
+  tryCatch
+    (do
+      let tree ← reify { rules := context.rules, lambdaParameter := none } (fuelOf type) type
+      return (tree.toType context).toOption)
+    fun _ ↦ return none
+
+/-- Gives the type of the core of every type that a call of a term tree takes and that a list of
+types leaves out, given every projection of the carrier of a parameter and every type parameter
+with the name of its type parameter. -/
+def instantiationTypesOf (context : ToCore.Context) (carriers : List (Lean.Expr × String))
+    (types : List (Lean.Expr × Core.TypeTerm)) (tree : TermTree) :
+    Lean.MetaM (List (Lean.Expr × Core.TypeTerm)) :=
+  (tree.instantiationTypes.eraseDups.filter fun type ↦ (types.lookup type).isNone).filterMapM
+    fun type ↦ return (← instantiationTypeOf context carriers type).map (type, ·)
+
 /-- Gives every subterm of an expression that may be a carrier that a body builds, each once: a
 constant, as the type of one value is, and an application of a constant to two arguments, as a
 product of two types is. -/
@@ -136,6 +161,12 @@ def bodyOf (context : ToCore.TermContext) (name : Lean.Name) :
         (carrierCandidatesOf (fuelOf body) body).filterMap fun candidate ↦
           (carrierTypeOf context.rules carriers (fuelOf candidate) candidate).map (candidate, ·)
       let tree ← reifyTerm context.rules (fuelOf body) (some expected) body
+      -- Every type that a call of the body takes reads with the carriers and the type parameters
+      -- of the function.
+      let typeContext : ToCore.Context := {
+        rules := context.rules, identity := identityLabelOf? (← Lean.getEnv) context.rules
+        effect := ← effectLabelOf? context.rules }
+      let types := types ++ (← instantiationTypesOf typeContext carriers types tree)
       return do
         let term ← tree.toTerm { context with types }
           (tree.source.approxDepth.toNat + unfoldingDepth)
@@ -159,8 +190,14 @@ def instanceBodyOf (context : ToCore.TermContext) (functor : Lean.Name) :
     let tree ← reifyTerm context.rules (fuelOf right)
       (some (← shapeOf context.rules (fuelOf left) left)) right
     let parameters := [← binderNameOf morphism, ← binderNameOf value]
+    -- Every type that a call of the right side takes reads with the variables of the equation.
+    let typeContext : ToCore.Context := {
+      rules := context.rules, identity := identityLabelOf? (← Lean.getEnv) context.rules
+      effect := ← effectLabelOf? context.rules }
+    let types := context.types ++ (← instantiationTypesOf typeContext [] context.types tree)
     return do
-      let term ← tree.toTerm context (tree.source.approxDepth.toNat + unfoldingDepth)
+      let term ← tree.toTerm { context with types }
+        (tree.source.approxDepth.toNat + unfoldingDepth)
       return { parameters, term }
 
 /-- Gives every closed type that a term may name where a target cannot infer it: the type of every
@@ -194,6 +231,7 @@ def termOf (context : ToCore.Context)
   let tree ← reifyTerm context.rules (fuelOf term) (some type) term
   let types ← (candidateTypesOf term).eraseDups.filterMapM fun type ↦ do
     return (← coreTypeOf context type).map (type, ·)
+  let types := types ++ (← instantiationTypesOf context [] types tree)
   let fuel := tree.source.approxDepth.toNat + unfoldingDepth
   return (tree, tree.toTerm { rules := context.rules, streams := [], unavailable, types } fuel)
 

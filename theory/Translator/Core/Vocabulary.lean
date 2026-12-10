@@ -431,6 +431,15 @@ def Primitive.all : List Primitive :=
     .naturalSubtract, .naturalMultiply, .rationalOfInteger, .rationalFloor, .rationalCeil,
     .integerSize, .integerNthRoot, .optionBind, .naturalIterate]
 
+/-- Every primitive lies in the list of every primitive, so a function over the list sees every
+primitive that the vocabulary declares. -/
+theorem Primitive.mem_all (primitive : Primitive) : primitive ∈ Primitive.all := by
+  cases primitive <;> decide
+
+/-- The list of every primitive names every primitive once. -/
+theorem Primitive.nodup_all : Primitive.all.Nodup := by
+  decide
+
 /-- Gives the primitive whose application the reading of Lean gives a primitive in place of, where
 no rule gives the primitive a constant of its own: the fraction of two natural number literals in
 place of the quotient of their rational numbers, the second positive, and none for every other

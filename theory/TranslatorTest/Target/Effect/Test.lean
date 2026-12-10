@@ -82,8 +82,8 @@ expect(actual).toEqual(expected);
         .value "state" .values, .stream "keys" .values true]
     hypotheses := [{ equal := false, left := .bound "state", right := .element (.sample "keys") 0 }]
     haves := [("step", .apply (.field (.bound "organ") "str") (.bound "state"))]
-    left := .global `Organ.play [.bound "organ", .bound "state", .bound "keys"]
-    right := .global `Bell.peal [.bound "step"]
+    left := .global `Organ.play [] [.bound "organ", .bound "state", .bound "keys"]
+    right := .global `Bell.peal [] [.bound "step"]
     comparison := .prefix (some "keys") true }
   let value : Core.Specification := {
     name := "origin"

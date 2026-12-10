@@ -230,7 +230,8 @@ def lowerBody (context : TermContext) : Core.Term → Except Refusal TypeScript.
           (if context.bundles.contains declaration then primitiveNameOf naming
             else constructorNameOf naming))
         [object])
-  | .global declaration arguments => do
+  -- TypeScript infers the types that the call takes, so the lowering writes none.
+  | .global declaration _ arguments => do
     let arguments ← lowerTerms context arguments
     let naming := context.namingOf declaration
     -- A term at the monad of Effect calls a function in a monad at the monad of Effect, where the

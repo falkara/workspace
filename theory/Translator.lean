@@ -1,6 +1,7 @@
 module  -- shake: keep-all --deprecated_module: ignore
 
 public import Translator.Conformance
+public import Translator.Core.Carrier
 public import Translator.Core.Declaration
 public import Translator.Core.Json
 public import Translator.Core.References

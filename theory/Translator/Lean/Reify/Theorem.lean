@@ -207,7 +207,7 @@ def variableOf (rules : List Translator.Rule) (name : Lean.Name)
 {lit}`have`s of its conclusion, and refuses with the reason that the computation gives, or where
 the theorem has no test. -/
 def reifyTheorem {α : Type} (packageNamespace name : Lean.Name)
-    (computation : TheoremTree → Except Refusal α) : Lean.MetaM α := do
+    (computation : TheoremTree → Lean.MetaM (Except Refusal α)) : Lean.MetaM α := do
   let rules ← rulesOf
   let environment ← Lean.getEnv
   let documentation := Source.commentOf environment name
@@ -286,7 +286,7 @@ where
                 rightStream
               comparison := .computation (← binderNameOf count) streams.head?
               effect }
-            match computation tree with
+            match ← computation tree with
             | .ok value => return value
             | .error refusal => Lean.throwError refusal.render
       -- Two streams are compared by a prefix of each, as long as the stream that the test draws,
@@ -318,7 +318,7 @@ where
         left := ← reifyTerm rules (fuelOf left) (some type) left
         right := ← reifyTerm rules (fuelOf right) (some type) right
         comparison }
-      match computation tree with
+      match ← computation tree with
       | .ok value => return value
       | .error refusal => Lean.throwError refusal.render
 
