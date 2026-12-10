@@ -42,7 +42,7 @@ describe('layout', () => {
     expect(Distribution.layoutOf({ boxes: [], wires: [] }, new Map())).toBeUndefined();
   });
 
-  it('links every box a module of a library exports to the row of its module, with no frame', () => {
+  it('frames the boxes of a library and links every box a module exports to the row of its module', () => {
     const boxes = [boxAt('half', 0, 0, 'Length'), boxAt('hue', 0, 96, 'Color'), boxAt('x', 0, 192)];
     const layout = Distribution.layoutOf(
       {
@@ -61,7 +61,12 @@ describe('layout', () => {
       { name: 'Color', theory: undefined },
       { name: 'Length', theory: 'Falkara.Length' },
     ]);
-    expect(layout?.frame).toBeUndefined();
+    expect(layout?.frame).toStrictEqual({
+      x: -Distribution.framePadding,
+      y: -Distribution.framePadding,
+      width: Geometry.boxWidth + Distribution.framePadding * 2,
+      height: 192 + Geometry.boxHeight(1) + Distribution.framePadding * 2,
+    });
     const at = layout?.package.bounds ?? { x: 0, y: 0 };
     expect(layout?.links).toStrictEqual([
       {

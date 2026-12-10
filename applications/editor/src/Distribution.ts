@@ -46,7 +46,7 @@ export interface Placed {
   readonly bounds: Geometry.Bounds;
 }
 
-/** The distribution of a design laid out on the canvas: the node of its package with its rows, the nodes of its registries, the frame around the boxes of an application, and every link between them. */
+/** The distribution of a design laid out on the canvas: the node of its package with its rows, the nodes of its registries, the frame around its boxes, and every link between them. */
 export interface Layout {
   /** The node of the package. */
   readonly package: Placed;
@@ -54,13 +54,13 @@ export interface Layout {
   readonly rows: ReadonlyArray<Row>;
   /** The node of every registry the package is published to, in the order of the design. */
   readonly registries: ReadonlyArray<Placed>;
-  /** The frame around every box of an application, which sends its program to the package; none for a library, whose boxes each send their value to their module, or for a design without boxes. */
+  /** The frame around every box, the program of an application or of a library; none for a design without boxes. */
   readonly frame: Geometry.Bounds | undefined;
   /** The links between the boxes or the frame, the package, and the registries. */
   readonly links: ReadonlyArray<Link>;
 }
 
-/** How far the frame of an application lies outside its boxes, in CSS pixels of the canvas: a step of the grid. */
+/** How far the frame lies outside the boxes, in CSS pixels of the canvas: a step of the grid. */
 export const framePadding = Geometry.gridStep;
 
 /** How far a node of the distribution placed by the editor lies from what it is placed beside, in CSS pixels of the canvas. */
@@ -137,10 +137,10 @@ export const layoutOf = (
     node: registry.registry,
     bounds: { ...registry.position, width: Geometry.boxWidth, height: registryHeight },
   }));
-  // The frame of an application lies around every box, and that of a library around none, as each of its boxes sends its value to its module.
+  // The frame lies around every box, the program, of an application and of a library alike.
   const all = Geometry.union([...bounds.values()]);
   const frame =
-    rows[0]?.name === 'program' && all !== undefined
+    all !== undefined
       ? {
           x: all.x - framePadding,
           y: all.y - framePadding,
@@ -166,8 +166,9 @@ export const layoutOf = (
       ),
     ),
   );
+  // The frame of an application sends its whole program to its one row; a library sends none, as each of its boxes sends its value to its module.
   const program =
-    frame === undefined
+    frame === undefined || rows[0]?.name !== 'program'
       ? []
       : [
           {
