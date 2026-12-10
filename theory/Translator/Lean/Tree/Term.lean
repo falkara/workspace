@@ -55,9 +55,12 @@ inductive Head where
   theory that the type its place expects names, with the names that its fields take and whether
   the value of each is a type, after the parameters of the structure. -/
   | bundle (declaration : Lean.Name) (fields : List (String × Bool)) (parameters : Nat)
-  /-- A function or a value that the theory gives a counterpart, and whether it is a function that
-  takes no parameter beyond its type parameters, which a target calls with no arguments. -/
+  /-- A function or a value that the theory gives a counterpart, whether it is a function that
+  takes no parameter beyond its type parameters, which a target calls with no arguments, and the
+  types that the application takes, by the names of the type parameters and of the carriers of the
+  bundled parameters of the function. -/
   | function (declaration : Lean.Name) (nullary : Bool)
+      (instantiation : List (String × Lean.Expr))
   deriving Repr, BEq
 
 mutual
@@ -98,6 +101,34 @@ inductive TermArgument where
 end
 
 deriving instance Repr, BEq for TermTree, TermArgument
+
+mutual
+
+/-- Gives every type that a call of a function of the theory takes anywhere in a term tree, in the
+order of the tree, which the translation reads as types of the core. -/
+def TermTree.instantiationTypes : TermTree → List Lean.Expr
+  | .apply _ head arguments _ _ =>
+    (match head with
+      | .function _ _ instantiation => instantiation.map (·.2)
+      | _ => []) ++ TermTree.argumentInstantiationTypes arguments
+  | .call function arguments _ =>
+    function.instantiationTypes ++ TermTree.treesInstantiationTypes arguments
+  | .lambda _ _ _ body _ _ => body.instantiationTypes
+  | .bind _ value body _ | .destructure value _ _ _ body _ =>
+    value.instantiationTypes ++ body.instantiationTypes
+  | .bound .. | .literal .. | .text .. | .other _ => []
+
+/-- Gives every type that a call takes anywhere in the arguments of an application. -/
+def TermTree.argumentInstantiationTypes : List TermArgument → List Lean.Expr
+  | [] => []
+  | .mk tree _ :: rest => tree.instantiationTypes ++ TermTree.argumentInstantiationTypes rest
+
+/-- Gives every type that a call takes anywhere in a list of term trees. -/
+def TermTree.treesInstantiationTypes : List TermTree → List Lean.Expr
+  | [] => []
+  | tree :: rest => tree.instantiationTypes ++ TermTree.treesInstantiationTypes rest
+
+end
 
 /-- Gives the expression of Lean that a term tree reads. -/
 def TermTree.source : TermTree → Lean.Expr

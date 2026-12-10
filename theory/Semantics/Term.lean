@@ -45,8 +45,11 @@ function there, such as the morphism that the map of a sum or of a computation m
 
 A declaration of the theory means what an interpretation gives it: a structure a type of Lean with
 its fields, the structure of the values of its fields, and the values of the fields of a structure,
-and a function or a value its value with its semantic type. A structure that the interpretation
-leaves out stands for the empty type, as the meaning of a type is total.
+and a function or a value its value with its semantic type at the types that a call takes, the
+semantic types of its type parameters and of the carriers of its bundled parameters by their names,
+as the term states them, so a function that a term calls at several types means a value at each of
+them, and the term alone tells which. A structure that the interpretation leaves out stands for the
+empty type, as the meaning of a type is total.
 
 The integer of a rational or an integer literal, the term {name}`Translator.Core.Term.natural`,
 means a value as the argument of the literal alone, the one place where the reading builds it, and
@@ -113,8 +116,23 @@ structure Interpretation where
   /-- The bundled structures, which a term builds at the record of their fields. -/
   bundles : List Lean.Name
   /-- The semantic type and the value of every function and value that the interpretation
-  interprets. -/
-  globals : List (Lean.Name × (type : SemanticType) × type.Denotation types)
+  interprets, at every instantiation that it interprets, the semantic types of the type parameters
+  and of the carriers of the function by their names. -/
+  globals : List ((Lean.Name × List (String × SemanticType)) ×
+    (type : SemanticType) × type.Denotation types)
+
+/-- Gives the semantic types that a call of a function of the theory takes, by the names of the
+type parameters and of the carriers of the function, or none where a type has no semantic type. -/
+def instantiationOf? (instantiation : List (String × TypeTerm)) :
+    Option (List (String × SemanticType)) :=
+  instantiation.mapM fun (name, type) ↦ return (name, ← type.semantic? {})
+
+/-- Gives the semantic type and the value that an interpretation gives a function of the theory at
+the types that a call takes, or none where it gives none. -/
+def Interpretation.global? (interpretation : Interpretation) (reference : Lean.Name)
+    (instantiation : List (String × TypeTerm)) :
+    Option ((type : SemanticType) × type.Denotation interpretation.types) := do
+  interpretation.globals.lookup (reference, ← instantiationOf? instantiation)
 
 /-- Gives the interpretation of a structure that an interpretation interprets, or none. -/
 def Interpretation.structure? (interpretation : Interpretation) (reference : Lean.Name) :
@@ -183,8 +201,8 @@ def Term.type? (context : Context) : Term → Option SemanticType
   | .bind name value body => do
     Term.type? ((name, ← Term.type? context value) :: context) body
   | .construct reference none _ => some (.declared reference)
-  | .global reference arguments => do
-    Term.argumentsType? context (← interpretation.globals.lookup reference).1 arguments
+  | .global reference instantiation arguments => do
+    Term.argumentsType? context (← interpretation.global? reference instantiation).1 arguments
   | .primitive .rationalLiteral _ | .primitive .rationalFraction _
   | .primitive .rationalNegate _ | .primitive .rationalAdd _
   | .primitive .rationalSubtract _ | .primitive .rationalMultiply _
@@ -241,6 +259,14 @@ def Term.type? (context : Context) : Term → Option SemanticType
   | .primitive .arrayMap [function, _] => do
     let .function _ codomain ← Term.type? context function | none
     return .array codomain
+  | .primitive .streamCons [head, _] | .primitive .streamConst [head] =>
+    return .stream (← Term.type? context head)
+  | .primitive .sequenceCons [head, _] => return .sequence (← Term.type? context head)
+  | .primitive .streamTail [stream] => Term.type? context stream
+  | .primitive .streamZip [first, second] => do
+    let .stream firstType ← Term.type? context first | none
+    let .stream secondType ← Term.type? context second | none
+    return .stream (.product none firstType secondType)
   | .primitive .streamScan [_, state, _] => return .stream (← Term.type? context state)
   | .primitive .monadicStreamScan [_, state, _] =>
     return .monadicStream (← Term.type? context state)
@@ -347,8 +373,8 @@ def Term.denote (context : Context) : Term → (type : SemanticType) →
   | .construct reference _ fields, .recordCons name type rest => do
     unless interpretation.bundles.any fun bundle ↦ decide (bundle = reference) do none
     Term.denoteRecord context fields (.recordCons name type rest)
-  | .global reference arguments, type => do
-    let ⟨globalType, value⟩ ← interpretation.globals.lookup reference
+  | .global reference instantiation arguments, type => do
+    let ⟨globalType, value⟩ ← interpretation.global? reference instantiation
     Term.denoteArguments context arguments globalType type fun _ ↦ value
   -- The integer of a rational literal means its value as the argument of the literal alone.
   | .primitive .rationalLiteral [.natural value], .rational =>
@@ -665,6 +691,38 @@ def Term.denote (context : Context) : Term → (type : SemanticType) →
     let streamValue ← Term.denote context stream (.stream domain)
     return fun values ↦
       Primitive.denote.{0} .streamMap _ _ (functionValue values) (streamValue values)
+  | .primitive .sequenceMap [function, sequence], .sequence codomain => do
+    let .sequence domain ← Term.type? interpretation context sequence | none
+    let functionValue ← Term.denote context function (.function domain codomain)
+    let sequenceValue ← Term.denote context sequence (.sequence domain)
+    return fun values ↦
+      Primitive.denote.{0} .sequenceMap _ _ (functionValue values) (sequenceValue values)
+  | .primitive .streamZip [first, second], .stream (.product none firstType secondType) => do
+    let firstValue ← Term.denote context first (.stream firstType)
+    let secondValue ← Term.denote context second (.stream secondType)
+    return fun values ↦
+      Primitive.denote.{0} .streamZip _ _ _ Prod.mk (firstValue values) (secondValue values)
+  | .primitive .streamCons [head, tail], .stream item => do
+    let headValue ← Term.denote context head item
+    let tailValue ← Term.denote context tail (.stream item)
+    return fun values ↦ Primitive.denote.{0} .streamCons _ (headValue values) (tailValue values)
+  | .primitive .streamTail [stream], .stream item => do
+    let streamValue ← Term.denote context stream (.stream item)
+    return fun values ↦ Primitive.denote.{0} .streamTail _ (streamValue values)
+  | .primitive .streamConst [value], .stream item => do
+    let valueValue ← Term.denote context value item
+    return fun values ↦ Primitive.denote.{0} .streamConst _ (valueValue values)
+  | .primitive .sequenceNil [], .sequence item =>
+    return fun _ ↦ Primitive.denote.{0} .sequenceNil (item.Denotation interpretation.types)
+  | .primitive .sequenceCons [head, tail], .sequence item => do
+    let headValue ← Term.denote context head item
+    let tailValue ← Term.denote context tail (.sequence item)
+    return fun values ↦
+      Primitive.denote.{0} .sequenceCons _ (headValue values) (tailValue values)
+  | .primitive .resumptionOutputs [resumption], .sequence item => do
+    let .resumption _ result ← Term.type? interpretation context resumption | none
+    let resumptionValue ← Term.denote context resumption (.resumption item result)
+    return fun values ↦ Primitive.denote.{0} .resumptionOutputs _ _ (resumptionValue values)
   | .primitive .streamMapAccum [step, state, inputs], .stream output => do
     let stateType ← Term.type? interpretation context state
     let .stream input ← Term.type? interpretation context inputs | none
@@ -779,6 +837,12 @@ def Term.denote (context : Context) : Term → (type : SemanticType) →
     return fun values ↦ letI := interpretation.monadInstance
       Primitive.denote.{0} .monadicResumptionUnfold interpretation.types.monad _ _ _
         (stepValue values) (stateValue values)
+  | .primitive .monadicResumptionOutputs [resumption], .monadicStream item => do
+    let .monadicResumption _ result ← Term.type? interpretation context resumption | none
+    let resumptionValue ← Term.denote context resumption (.monadicResumption item result)
+    return fun values ↦ letI := interpretation.monadInstance
+      Primitive.denote.{0} .monadicResumptionOutputs interpretation.types.monad _ _
+        (resumptionValue values)
   | _, _ => none
 
 /-- Gives the list of the values that the elements of a list mean at a semantic type, in order, or

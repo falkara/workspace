@@ -206,6 +206,9 @@ inductive Refusal where
   | unboundPattern (expression : Lean.Expr)
   /-- A structure takes a carrier other than the carrier of a structure that a local binds. -/
   | unreadCarrier (expression : Lean.Expr)
+  /-- A call of a function of the theory takes a type, by the name of the type parameter or of the
+  carrier, that has no type of the core. -/
+  | unreadInstantiation (expression : Lean.Expr) (name : String)
   /-- A pattern takes the one value of the type of one value apart as a component of a pair. -/
   | unitComponent
   /-- A function or a binding of a term binds the name {lit}`undefined`, which the one value of the
@@ -408,6 +411,8 @@ def Refusal.render : Refusal → Lean.MessageData
       apart a pair other than the parameter of the function that it opens."
   | .unreadCarrier expression => m!"`{expression}` has no expression in TypeScript, as its carrier \
       is no carrier of a structure that a local binds."
+  | .unreadInstantiation expression name => m!"`{expression}` has no term of the core, as the type \
+      that it takes at `{name}` has no type of the core."
   | .unitComponent => m!"A pattern has no parameter in TypeScript, as it takes the one value of \
       the type of one value as a component of a pair, which a parameter binds to no name."
   | .undefinedBinder => m!"A function or a binding binds the name `undefined`, which the one value \

@@ -128,9 +128,10 @@ expects of it where the place expects one, where no rule of the translator holds
 a structure that the theory labels, the constructor of a structure that the theory gives a
 counterpart, the constructor of a bundled structure that the theory labels at the declaration of
 the theory that the expected type names, a function or a value that the theory gives a
-counterpart, or nothing, in that order. -/
-def headOf (name : Lean.Name) (expected : Option Lean.Expr)
+counterpart with the types that the application takes, or nothing, in that order. -/
+def headOf (rules : List Translator.Rule) (function : Lean.Expr) (expected : Option Lean.Expr)
     (arguments : List Lean.Expr) : Lean.MetaM Head := do
+  let name := function.constName
   let environment ← Lean.getEnv
   if let some projection := environment.getProjectionFnInfo? name then
     -- A field of a structure of Mathlib is written where a declaration of the theory labels the
@@ -171,7 +172,7 @@ def headOf (name : Lean.Name) (expected : Option Lean.Expr)
           Lean.Meta.forallTelescope (← Lean.getConstInfo name).type fun binders _ ↦
             binders.allM fun binder ↦ return !(← binder.fvarId!.getBinderInfo).isExplicit
         else pure false
-      return .function name nullary
+      return .function name nullary (← instantiationOf rules function arguments)
   return .plain
 
 /-- Gives the type that an application expects of every argument, the binder of the type of its
@@ -382,6 +383,7 @@ def reifyTerm (rules : List Translator.Rule) :
           | _, _ => pure none
         return .apply name .plain typed fields expression
       | none =>
-        return .apply name (← headOf name expected arguments) typed none expression
+        return .apply name (← headOf rules expression.getAppFn expected expression.getAppArgs.toList)
+          typed none expression
 
 end Translator.Lean

@@ -64,7 +64,10 @@ monad of the interpretation and its instance, whichever they are, so what a comp
 is lies in the representation alone, which lifts what represents the values of a computation.
 
 A primitive outside the covered fragment has no assumption that would hold, as no value represents
-its meaning, so its assumption is the proposition that is false.
+its meaning, so its assumption is the proposition that is false: the failure of a computation,
+whose meaning takes an instance of {name}`MonadExcept` that the interpretation does not give. The
+target Effect implements the first element and the rest of a sequence by no rule, so its rule
+writes no expression and its assumption, which the module states, holds of every expression.
 -/
 
 @[expose] public section
@@ -710,9 +713,63 @@ def Assumption : Primitive → Prop
     Computes host representation environment expression (.monadicResumption output result)
       (letI := interpretation.monadInstance;
         Primitive.denote.{0} .monadicResumptionUnfold interpretation.types.monad _ _ _ f s)
-  | .sequenceMap | .streamZip | .streamCons | .streamTail | .sequenceDestruct | .streamConst
-  | .sequenceNil | .sequenceCons | .computationFail | .resumptionOutputs
-  | .monadicResumptionOutputs => False
+  | .sequenceMap => ∀ domain codomain environment function sequence f s expression,
+    Computes host representation environment function (.function domain codomain) f →
+    Computes host representation environment sequence (.sequence domain) s →
+    Writes .sequenceMap [function, sequence] expression →
+    Computes host representation environment expression (.sequence codomain)
+      (Primitive.denote.{0} .sequenceMap _ _ f s)
+  | .streamZip => ∀ firstType secondType environment first second s t expression,
+    Computes host representation environment first (.stream firstType) s →
+    Computes host representation environment second (.stream secondType) t →
+    Writes .streamZip [first, second] expression →
+    Computes host representation environment expression
+      (.stream (.product none firstType secondType))
+      (Primitive.denote.{0} .streamZip _ _ _ Prod.mk s t)
+  | .streamCons => ∀ item environment head tail x s expression,
+    Computes host representation environment head item x →
+    Computes host representation environment tail (.stream item) s →
+    Writes .streamCons [head, tail] expression →
+    Computes host representation environment expression (.stream item)
+      (Primitive.denote.{0} .streamCons _ x s)
+  | .streamTail => ∀ item environment stream s expression,
+    Computes host representation environment stream (.stream item) s →
+    Writes .streamTail [stream] expression →
+    Computes host representation environment expression (.stream item)
+      (Primitive.denote.{0} .streamTail _ s)
+  | .sequenceDestruct => ∀ item environment sequence s expression,
+    Computes host representation environment sequence (.sequence item) s →
+    Writes .sequenceDestruct [sequence] expression →
+    Computes host representation environment expression
+      (.option (.product none item (.sequence item)))
+      (Primitive.denote.{0} .sequenceDestruct _ s)
+  | .streamConst => ∀ item environment value x expression,
+    Computes host representation environment value item x →
+    Writes .streamConst [value] expression →
+    Computes host representation environment expression (.stream item)
+      (Primitive.denote.{0} .streamConst _ x)
+  | .sequenceNil => ∀ item environment expression,
+    Writes .sequenceNil [] expression →
+    Computes host representation environment expression (.sequence item)
+      (Primitive.denote.{0} .sequenceNil (item.Denotation interpretation.types))
+  | .sequenceCons => ∀ item environment head tail x s expression,
+    Computes host representation environment head item x →
+    Computes host representation environment tail (.sequence item) s →
+    Writes .sequenceCons [head, tail] expression →
+    Computes host representation environment expression (.sequence item)
+      (Primitive.denote.{0} .sequenceCons _ x s)
+  | .resumptionOutputs => ∀ item result environment resumption r expression,
+    Computes host representation environment resumption (.resumption item result) r →
+    Writes .resumptionOutputs [resumption] expression →
+    Computes host representation environment expression (.sequence item)
+      (Primitive.denote.{0} .resumptionOutputs _ _ r)
+  | .monadicResumptionOutputs => ∀ item result environment resumption r expression,
+    Computes host representation environment resumption (.monadicResumption item result) r →
+    Writes .monadicResumptionOutputs [resumption] expression →
+    Computes host representation environment expression (.monadicStream item)
+      (letI := interpretation.monadInstance;
+        Primitive.denote.{0} .monadicResumptionOutputs interpretation.types.monad _ _ r)
+  | .computationFail => False
 
 /-- The rule of the boolean that holds writes the literal {lit}`true`, so its assumption holds in
 the model. -/
@@ -889,5 +946,17 @@ theorem assumption_characterNotEquals : Assumption host representation .characte
       same (String.singleton_inj.mp equal)
     rw [beq_eq_false_iff_ne.mpr differ, bne_iff_ne.mpr same]
     rfl
+
+/-- The target Effect implements the first element and the rest of a sequence by no rule, so its
+rule writes no expression. -/
+theorem not_writes_sequenceDestruct {arguments : List TypeScript.Expression}
+    {expression : TypeScript.Expression} : ¬Writes .sequenceDestruct arguments expression := by
+  intro ⟨template, trust, ruled, _⟩
+  simp only [Effect.rule, reduceCtorEq] at ruled
+
+/-- The rule of the first element and the rest of a sequence writes no expression, so its
+assumption holds in the model. -/
+theorem assumption_sequenceDestruct : Assumption host representation .sequenceDestruct :=
+  fun _ _ _ _ _ _ writes ↦ absurd writes not_writes_sequenceDestruct
 
 end Translator.Correctness

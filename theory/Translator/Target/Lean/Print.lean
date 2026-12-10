@@ -225,7 +225,8 @@ def Term.toLean (context : TermContext) : Nat → Core.Term → Except String St
       -- A structure of data has no carrier.
       return s!"⟨{", ".intercalate
         (if context.bundles.contains reference then carrier :: values else values)}⟩"
-    | .global declaration arguments => do
+    -- Lean infers the types that the call takes, as the target writes them nowhere.
+    | .global declaration _ arguments => do
       return s!"({declaration}{String.join (← arguments.mapM fun argument ↦ do
         return s!" {← print argument}")})"
     | .primitive primitive arguments => do

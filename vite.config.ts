@@ -1,3 +1,7 @@
+import { globSync, readFileSync } from 'node:fs';
+
+import { Result, Schema } from 'effect';
+import { Toml } from 'effect/encoding';
 import { defineConfig, mergeConfig } from 'vite-plus';
 
 // The configuration that every project of Falkara Workspace starts from, read from its source, as the repository checks itself before it packs the library.
@@ -11,6 +15,49 @@ const theory = [
   'theory/lean-toolchain',
   '!theory/.lake/**',
 ];
+
+// What the tasks read of the package of the theory: its default targets, its test driver, its libraries, of which the checks alone take globs, as they have no root module, and its programs.
+const Lakefile = Schema.Struct({
+  defaultTargets: Schema.Array(Schema.String),
+  testDriver: Schema.String,
+  lean_lib: Schema.Array(
+    Schema.Struct({ name: Schema.String, globs: Schema.optionalKey(Schema.Array(Schema.String)) }),
+  ),
+  lean_exe: Schema.Array(Schema.Struct({ name: Schema.String, root: Schema.String })),
+});
+
+// The package of the theory as `lakefile.toml` declares it, the one place that names its libraries and its programs, from which every task of the theory takes them.
+const lakefile = Schema.decodeUnknownSync(Lakefile)(
+  Result.getOrThrow(
+    Toml.parse(readFileSync(new URL('theory/lakefile.toml', import.meta.url), 'utf8')),
+  ),
+);
+
+// The libraries that have a root module, which imports every module of the library.
+const libraries = lakefile.lean_lib
+  .filter((library) => library.globs === undefined)
+  .map((library) => library.name);
+
+// The libraries of the checks, which take every module under their directories.
+const checks = lakefile.lean_lib
+  .filter((library) => library.globs !== undefined)
+  .map((library) => library.name);
+
+// The programs of the theory.
+const programs = lakefile.lean_exe.map((program) => program.name);
+
+// The libraries that hold the root module of a program, each of which declares a `main`, which one environment holds once.
+const programLibraries = libraries.filter((library) =>
+  lakefile.lean_exe.some((program) => program.root.split('.')[0] === library),
+);
+
+// Every module of the checks, which no root module imports, so the linters take each by name.
+const checkModules = checks
+  .flatMap((library) =>
+    globSync(`${library}/**/*.lean`, { cwd: new URL('theory', import.meta.url) }),
+  )
+  .map((file) => file.replace(/\.lean$/, '').replaceAll('/', '.'))
+  .toSorted();
 
 export default defineConfig(
   mergeConfig(workspace, {
@@ -36,8 +83,7 @@ export default defineConfig(
       tasks: {
         'theory:build': {
           // Fails the build on every warning that remains, as the builds of Mathlib do. At most four modules built at once by Lake, as each holds Mathlib in memory.
-          command:
-            'LEAN_NUM_THREADS=4 lake build --wfail Falkara Examples Operation Translator Translation Binding Semantics Correctness Design Checker Palette Elaborator Audit Fixture translator palette elaborator checker',
+          command: `LEAN_NUM_THREADS=4 lake build --wfail ${[...libraries, ...programs].join(' ')}`,
           cwd: 'theory',
           // Built files kept by Lake under `theory/.lake` instead.
           cache: { input: theory, output: [] },
@@ -46,7 +92,7 @@ export default defineConfig(
           // At most four modules built at once by Lake, as each holds Mathlib in memory.
           command: [
             'LEAN_NUM_THREADS=4 lake test --wfail',
-            'LEAN_NUM_THREADS=4 lake build --wfail ExamplesTest OperationTest TranslatorTest TranslationTest BindingTest SemanticsTest CorrectnessTest DesignTest CheckerTest PaletteTest ElaboratorTest AuditTest FixtureTest',
+            `LEAN_NUM_THREADS=4 lake build --wfail ${checks.filter((library) => library !== lakefile.testDriver).join(' ')}`,
           ],
           cwd: 'theory',
           dependsOn: ['theory:build'],
@@ -55,38 +101,17 @@ export default defineConfig(
         },
         'theory:lint': {
           command: [
+            // The linters of the environment on the default targets, which the lint driver lints, and on every other library.
             'lake lint',
-            'lake exe runLinter Design',
-            'lake exe runLinter Checker',
-            'lake exe runLinter Translator',
-            'lake exe runLinter Translation',
-            'lake exe runLinter Binding',
-            'lake exe runLinter Semantics',
-            'lake exe runLinter Correctness',
-            'lake exe runLinter Palette',
-            'lake exe runLinter Elaborator',
-            'lake exe runLinter Examples',
-            'lake exe runLinter Audit',
-            'lake exe runLinter Fixture',
-            'lake exe mk_all --check --lib Falkara',
-            'lake exe mk_all --check --lib Operation',
-            'lake exe mk_all --check --lib Design',
-            'lake exe mk_all --check --lib Checker',
-            'lake exe mk_all --check --lib Translator',
-            'lake exe mk_all --check --lib Translation',
-            'lake exe mk_all --check --lib Binding',
-            'lake exe mk_all --check --lib Semantics',
-            'lake exe mk_all --check --lib Correctness',
-            'lake exe mk_all --check --lib Palette',
-            'lake exe mk_all --check --lib Elaborator',
-            'lake exe mk_all --check --lib Examples',
-            'lake exe mk_all --check --lib Audit',
-            'lake exe mk_all --check --lib Fixture',
-            // The palette, the design, and the checker take a run each, as their programs and that of the translator each declare a `main`, which one environment holds once.
-            'lake shake Falkara Examples Operation Translator Translation Binding Semantics Correctness Design Audit Fixture',
-            'lake shake Palette',
-            'lake shake Elaborator',
-            'lake shake Checker',
+            ...libraries
+              .filter((library) => !lakefile.defaultTargets.includes(library))
+              .map((library) => `lake exe runLinter ${library}`),
+            ...libraries.map((library) => `lake exe mk_all --check --lib ${library}`),
+            // Every library that holds the root module of a program takes a run of its own, as each program declares a `main`, which one environment holds once.
+            `lake shake ${libraries.filter((library) => !programLibraries.includes(library)).join(' ')}`,
+            ...programLibraries.map((library) => `lake shake ${library}`),
+            // Each module of the checks is linted in a process of its own, as the environments that one process imports add up past the memory of the runner.
+            ...checkModules.map((module) => `lake exe runLinter ${module}`),
           ],
           cwd: 'theory',
           dependsOn: ['theory:build'],

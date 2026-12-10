@@ -2,6 +2,7 @@ module
 
 meta import all SemanticsTest.RoundTrip
 public meta import Correctness.Implementation
+meta import Correctness.Status
 public meta import Lean.Elab.Term
 meta import Lean.Elab.Tactic
 meta import Translator.Lean.Body
@@ -23,6 +24,7 @@ import Binding.Effect.Simulation.Functor.BinaryProductFunctor
 import Binding.Effect.Simulation.Functor.EffectFunctor
 import Binding.Effect.Simulation.Functor.ExponentFunctor
 import Correctness.Implementation
+import Correctness.Status
 import Translation.Instances
 import Translation.Rules
 import all Falkara.Cli.Filename
@@ -105,22 +107,6 @@ open Translator Translator.Lean
 
 public meta section
 
-/-- Gives the primitives whose assumptions the certificate proves in the model of JavaScript. -/
-def provedPrimitives : List Core.Primitive :=
-  [.booleanTrue, .booleanFalse, .booleanAnd, .booleanNot, .naturalLessEqual, .characterEquals,
-    .characterNotEquals, .booleanOr, .booleanCond, .booleanImplies, .booleanExclusiveOr,
-    .booleanEquivalent, .booleanDifference]
-
-/-- Gives the primitives whose assumption the certificate does not state yet, the proposition that
-is false. -/
-def unstatedPrimitives : List Core.Primitive :=
-  [.sequenceMap, .streamZip, .streamCons, .streamTail, .sequenceDestruct, .streamConst,
-    .sequenceNil, .sequenceCons, .computationFail, .resumptionOutputs, .monadicResumptionOutputs]
-
-end
-
-meta section
-
 /-- Gives the naming of Effect of the declarations of a list, as an expression of Lean: the
 function that gives every declaration of the list the naming that a function gives it, decided by
 the equality of names that the kernel reduces, and every other declaration the naming without
@@ -139,6 +125,10 @@ def namingExpressionOf (namingOf : Lean.Name → Effect.Naming) (declarations : 
           (expressionOf (namingOf declaration)) rest
     Lean.Meta.mkLambdaFVars #[bound] naming
 
+end
+
+meta section
+
 -- The statement and the proof name the variables that the check binds by their names.
 set_option hygiene false in
 /-- Gives how the certificate of the declaration applies to a function with a body and a signature,
@@ -155,7 +145,7 @@ def certify (quantified : Array Lean.Expr) (interpretation : Lean.Expr) (body : 
     (meaning : Lean.Expr) (module : Lean.Name) (naming : Lean.Expr)
     (declaration : Option Lean.Name := none) :
     Lean.Elab.TermElabM (Except String String) := do
-  if body.lambda.primitives.any unstatedPrimitives.contains then
+  if body.lambda.primitives.any (·.status == .unstated) then
     return .error "the body applies a primitive whose assumption the certificate does not state"
   let written := Effect.parametersAndResultOf signature
   let form := Effect.formOf written.1 written.2
@@ -221,8 +211,6 @@ def certify (quantified : Array Lean.Expr) (interpretation : Lean.Expr) (body : 
     Lean.Meta.withLetDecl `result semantic (Lean.toExpr result) fun resultVariable ↦
     Lean.Meta.withLetDecl `type semantic (Lean.toExpr type) fun typeVariable ↦
     Lean.Meta.withLetDecl `meaning meaningType meaning fun meaningVariable ↦
-    Lean.Meta.withLetDecl `proved (Lean.mkApp (Lean.mkConst ``List [0])
-      (Lean.mkConst ``Core.Primitive)) (Lean.toExpr provedPrimitives) fun provedVariable ↦
     Lean.Meta.withLetDecl `covered covered
       (Lean.mkApp2 (Lean.mkConst ``Eq.refl [1]) (Lean.mkConst ``Bool)
         (Lean.mkApp (Lean.mkConst ``Core.Term.covered) term)) fun coveredVariable ↦
@@ -247,7 +235,7 @@ def certify (quantified : Array Lean.Expr) (interpretation : Lean.Expr) (body : 
         context.mainModule = written →
         context.namingOf = naming →
         ∀ (environment : JavaScript.Environment),
-        (∀ primitive ∈ term.primitives, primitive ∉ proved →
+        (∀ primitive ∈ term.primitives, primitive.status ≠ .proved →
           Correctness.Assumption host representation primitive) →
         (∀ global ∈ term.globals, Correctness.Global host representation
           { theory := context.theory, namingOf := context.namingOf,
@@ -268,25 +256,10 @@ def certify (quantified : Array Lean.Expr) (interpretation : Lean.Expr) (body : 
       let certificate ← `(Correctness.represents_of_implementationOf host representation
             (types := types) (result := result) implemented covered
             (by rw [writtenIn, namedIn]; exact free)
-            (fun primitive member ↦ by
-              by_cases isProved : primitive ∈ proved
-              · simp only [proved, List.mem_cons, List.not_mem_nil, or_false] at isProved
-                rcases isProved with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
-                  | rfl | rfl | rfl
-                exacts [Correctness.assumption_booleanTrue host representation,
-                  Correctness.assumption_booleanFalse host representation,
-                  Correctness.assumption_booleanAnd host representation,
-                  Correctness.assumption_booleanNot host representation,
-                  Correctness.assumption_naturalLessEqual host representation,
-                  Correctness.assumption_characterEquals host representation,
-                  Correctness.assumption_characterNotEquals host representation,
-                  Correctness.assumption_booleanOr host representation,
-                  Correctness.assumption_booleanCond host representation,
-                  Correctness.assumption_booleanImplies host representation,
-                  Correctness.assumption_booleanExclusiveOr host representation,
-                  Correctness.assumption_booleanEquivalent host representation,
-                  Correctness.assumption_booleanDifference host representation]
-              · exact assumed primitive member isProved)
+            (fun primitive member ↦
+              if isProved : primitive.status = .proved then
+                Correctness.assumption_of_status_proved host representation isProved
+              else assumed primitive member isProved)
             named structured bundled unbound $dual $streams rfl denoted)
       let proof ← if form == .dual then
           `(fun host representation _ _ _ _ _ _ _ _ formed implemented writtenIn namedIn _ assumed
@@ -298,8 +271,8 @@ def certify (quantified : Array Lean.Expr) (interpretation : Lean.Expr) (body : 
       let proofExpression ← Lean.Elab.Term.elabTermEnsuringType proof (some statementExpression)
       Lean.Elab.Term.synthesizeSyntheticMVarsNoPostponing
       let fixed := #[interpretationVariable, bodyVariable, signatureVariable, termVariable,
-        typesVariable, resultVariable, typeVariable, meaningVariable, provedVariable,
-        coveredVariable, writtenVariable, namingVariable, freeVariable, denotedVariable]
+        typesVariable, resultVariable, typeVariable, meaningVariable, coveredVariable,
+        writtenVariable, namingVariable, freeVariable, denotedVariable]
       let type ← Lean.instantiateMVars (← Lean.Meta.mkForallFVars quantified
         (← Lean.Meta.mkLetFVars fixed statementExpression))
       let value ← Lean.instantiateMVars (← Lean.Meta.mkLambdaFVars quantified
@@ -310,10 +283,11 @@ def certify (quantified : Array Lean.Expr) (interpretation : Lean.Expr) (body : 
       return (← Lean.getEnv).addDeclCore (Lean.Core.getMaxHeartbeats options).toUSize
         (Lean.maxRecDepth.get options).toUSize declaration none matches .ok _
   let assumed := (if form == .dual then ["Function.dual"] else []) ++
-    (body.lambda.primitives.eraseDups.filter (!provedPrimitives.contains ·)).map (·.word)
+    (body.lambda.primitives.eraseDups.filter (·.status != .proved)).map (·.word)
   -- A declaration by its number of arguments, `0` where the term names it without a call, and
   -- `()` where it calls it with none.
-  let named := body.lambda.globals.eraseDups.map fun
+  let calls := body.lambda.globals.map fun (reference, _, arity) ↦ (reference, arity)
+  let named := calls.eraseDups.map fun
     | (reference, none) => s!"{reference}/0"
     | (reference, some 0) => s!"{reference}()"
     | (reference, some arity) => s!"{reference}/{arity}"
@@ -550,12 +524,13 @@ def calledNamingOf : Lean.Name → Effect.Naming
   | `Called.called => { module := `Called, words := ["called"] }
   | declaration => { module := .anonymous, words := [declaration.toString] }
 
-/-- An interpretation of one declaration of the theory, the natural number 3, which takes type
-parameters alone and which a term calls with no arguments. -/
+/-- An interpretation of one declaration of the theory, the natural number 3 at the natural numbers
+for its type parameter {lit}`α`, which takes type parameters alone and which a term calls with no
+arguments. -/
 def calledInterpretation : Core.Interpretation :=
   { types := { declared := fun _ ↦ Unit, parameters := fun _ ↦ Unit, monad := Id },
     monadInstance := inferInstanceAs (Monad Id), structures := [], bundles := [],
-    globals := [(calledReference, ⟨.natural, (3 : ℕ)⟩)] }
+    globals := [((calledReference, [("α", .natural)]), ⟨.natural, (3 : ℕ)⟩)] }
 
 /-- The call without arguments of a declaration that takes type parameters alone lowers to an
 expression that represents its value, given its representation as a call without arguments, which
@@ -564,9 +539,11 @@ term by definition. -/
 example (host : JavaScript.Host)
     (representation : Correctness.Representation calledInterpretation)
     (lowering : Effect.TermContext) (readers : lowering.readers = []) (body : TypeScript.Body)
-    (lowered : Effect.lowerBody lowering (.call (.global calledReference []) []) = .ok body)
+    (lowered : Effect.lowerBody lowering
+      (.call (.global calledReference [("α", .natural)] []) []) = .ok body)
     (environment : JavaScript.Environment)
-    (named : Correctness.Global host representation lowering environment (calledReference, some 0))
+    (named : Correctness.Global host representation lowering environment
+      (calledReference, [("α", .natural)], some 0))
     (unbound : environment.lookup "undefined" = none) :
     Correctness.Computes host representation environment (Effect.expressionOf body) .natural
       (3 : ℕ) :=
@@ -593,8 +570,8 @@ example (host : JavaScript.Host)
     -- A term that binds the name that a declaration of its module takes there captures it, and
     -- the same term written in another module captures nothing.
     Core.Term.captureFree calledInterpretation calledNamingOf (some `Called)
-      (.lambda ⟨.name "called", none⟩ (.global calledReference [])),
+      (.lambda ⟨.name "called", none⟩ (.global calledReference [] [])),
     Core.Term.captureFree calledInterpretation calledNamingOf (some `Other)
-      (.lambda ⟨.name "called", none⟩ (.global calledReference [])),
+      (.lambda ⟨.name "called", none⟩ (.global calledReference [] [])),
     Core.Term.covered .unit && Effect.lowerBody lowering .unit matches
       .ok (.expression (.identifier "undefined"))]

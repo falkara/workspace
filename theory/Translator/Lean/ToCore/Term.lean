@@ -100,7 +100,7 @@ def Core.Term.mentions : Nat → String → Core.Term → Bool
     | .bind bound value body =>
       bound == name || Core.Term.mentions fuel name value || Core.Term.mentions fuel name body
     | .construct _ _ fields => fields.any fun (_, value) ↦ Core.Term.mentions fuel name value
-    | .global _ arguments | .primitive _ arguments =>
+    | .global _ _ arguments | .primitive _ arguments =>
       arguments.any (Core.Term.mentions fuel name)
     | .call function arguments =>
       Core.Term.mentions fuel name function || arguments.any (Core.Term.mentions fuel name)
@@ -131,7 +131,8 @@ def Core.Term.atIdentity (name : Lean.Name) : Nat → Core.Term → Except Refus
     | .construct reference carrier fields =>
       return .construct reference carrier (← fields.mapM fun (field, value) ↦ do
         return (field, ← erase value))
-    | .global reference arguments => return .global reference (← arguments.mapM erase)
+    | .global reference instantiation arguments =>
+      return .global reference instantiation (← arguments.mapM erase)
     | .primitive .monadPure [value] => erase value
     | .primitive .monadMap [function, value] | .primitive .monadBind [value, function] => do
       let value ← erase value
@@ -359,8 +360,14 @@ def TermTree.toTerm (context : ToCore.TermContext) : Nat → TermTree → Except
             fun ((name, _), value) ↦ return (name, ← translate value))
         -- A function without parameters is called with no arguments, while a value is the
         -- constant itself.
-        | .function reference true => return .call (.global reference []) []
-        | .function reference false => return .global reference (← explicit.mapM translate)
+        | .function reference nullary instantiation => do
+          -- Every type that the call takes is a type of the core that the reading gives it.
+          let instantiation ← instantiation.mapM fun (name, type) ↦
+            match context.types.lookup type with
+            | some typeTerm => pure (name, typeTerm)
+            | none => throw (.unreadInstantiation source name)
+          if nullary then return .call (.global reference instantiation []) []
+          return .global reference instantiation (← explicit.mapM translate)
         | .plain => throw (.noTestExpression source)
 
 end Translator.Lean

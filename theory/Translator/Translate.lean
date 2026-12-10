@@ -172,6 +172,7 @@ def vectorTermOf (declaration : Lean.Name) :
   let context ← contextOf
   let types ← (candidateTypesOf tree.source).eraseDups.filterMapM fun type ↦ do
     return (← coreTypeOf context type).map (type, ·)
+  let types := types ++ (← instantiationTypesOf context [] types tree)
   let unavailable := Target.unavailableOf Effect.rule
   match tree.toTerm { rules, streams := [], unavailable, types }
       (tree.source.approxDepth.toNat + 256) with

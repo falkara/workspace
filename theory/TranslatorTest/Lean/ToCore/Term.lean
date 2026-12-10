@@ -82,8 +82,8 @@ info: Except.ok [Translator.Core.Term.pair
       (Translator.Core.Term.element (Translator.Core.Term.bound "value") 0)
       none,
     Translator.Core.Term.bound "keys"],
- Translator.Core.Term.global `play [Translator.Core.Term.bound "organ"],
- Translator.Core.Term.call (Translator.Core.Term.global `silent []) []]
+ Translator.Core.Term.global `play [] [Translator.Core.Term.bound "organ"],
+ Translator.Core.Term.call (Translator.Core.Term.global `silent [] []) []]
 -/
 #guard_msgs in
 #eval [TermTree.apply `Prod.mk .plain
@@ -102,9 +102,9 @@ info: Except.ok [Translator.Core.Term.pair
           [argumentOf false (localOf "A"), argumentOf false (localOf "B")] none (.const `fst [])),
         argumentOf true (localOf "keys")]
       none (.const `map []),
-    .apply `play (.function `play false)
+    .apply `play (.function `play false [])
       [argumentOf false (localOf "A"), argumentOf true (localOf "organ")] none (.const `play []),
-    .apply `silent (.function `silent true)
+    .apply `silent (.function `silent true [])
       [argumentOf false (localOf "A")] none (.const `silent [])
   ].mapM (TermTree.toTerm termContext 16) |>.mapError fun _ ↦ "refused"
 
