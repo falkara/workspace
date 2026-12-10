@@ -40,6 +40,7 @@ instance characterFromJson : Lean.FromJson Char where
 
 deriving instance Lean.ToJson, Lean.FromJson for Primitive
 deriving instance Lean.ToJson, Lean.FromJson for TypeTerm, TypeConstructor, Argument, NamedType
+deriving instance Lean.ToJson, Lean.FromJson for InstantiationSource
 deriving instance Lean.ToJson, Lean.FromJson for Pattern, Binder, Term
 
 end Translator.Core

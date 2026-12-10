@@ -93,7 +93,8 @@ def Term.references : Term → List Lean.Name
       result.toList.flatMap TypeTerm.references
   | .construct declaration carrier fields =>
     declaration :: carrier.toList.flatMap TypeTerm.references ++ Term.fieldReferences fields
-  | .global declaration arguments => declaration :: Term.elementReferences arguments
+  -- The types that a call takes are written by no target, so they name nothing that one imports.
+  | .global declaration _ arguments => declaration :: Term.elementReferences arguments
 
 /-- Gives the declarations that the terms of a list name, in order. -/
 def Term.elementReferences : List Term → List Lean.Name

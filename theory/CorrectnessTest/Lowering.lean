@@ -286,7 +286,8 @@ def certify (quantified : Array Lean.Expr) (interpretation : Lean.Expr) (body : 
     (body.lambda.primitives.eraseDups.filter (·.status != .proved)).map (·.word)
   -- A declaration by its number of arguments, `0` where the term names it without a call, and
   -- `()` where it calls it with none.
-  let named := body.lambda.globals.eraseDups.map fun
+  let calls := body.lambda.globals.map fun (reference, _, arity) ↦ (reference, arity)
+  let named := calls.eraseDups.map fun
     | (reference, none) => s!"{reference}/0"
     | (reference, some 0) => s!"{reference}()"
     | (reference, some arity) => s!"{reference}/{arity}"
@@ -523,12 +524,13 @@ def calledNamingOf : Lean.Name → Effect.Naming
   | `Called.called => { module := `Called, words := ["called"] }
   | declaration => { module := .anonymous, words := [declaration.toString] }
 
-/-- An interpretation of one declaration of the theory, the natural number 3, which takes type
-parameters alone and which a term calls with no arguments. -/
+/-- An interpretation of one declaration of the theory, the natural number 3 at the natural numbers
+for its type parameter {lit}`α`, which takes type parameters alone and which a term calls with no
+arguments. -/
 def calledInterpretation : Core.Interpretation :=
   { types := { declared := fun _ ↦ Unit, parameters := fun _ ↦ Unit, monad := Id },
     monadInstance := inferInstanceAs (Monad Id), structures := [], bundles := [],
-    globals := [(calledReference, ⟨.natural, (3 : ℕ)⟩)] }
+    globals := [((calledReference, [("α", .natural)]), ⟨.natural, (3 : ℕ)⟩)] }
 
 /-- The call without arguments of a declaration that takes type parameters alone lowers to an
 expression that represents its value, given its representation as a call without arguments, which
@@ -537,9 +539,11 @@ term by definition. -/
 example (host : JavaScript.Host)
     (representation : Correctness.Representation calledInterpretation)
     (lowering : Effect.TermContext) (readers : lowering.readers = []) (body : TypeScript.Body)
-    (lowered : Effect.lowerBody lowering (.call (.global calledReference []) []) = .ok body)
+    (lowered : Effect.lowerBody lowering
+      (.call (.global calledReference [("α", .natural)] []) []) = .ok body)
     (environment : JavaScript.Environment)
-    (named : Correctness.Global host representation lowering environment (calledReference, some 0))
+    (named : Correctness.Global host representation lowering environment
+      (calledReference, [("α", .natural)], some 0))
     (unbound : environment.lookup "undefined" = none) :
     Correctness.Computes host representation environment (Effect.expressionOf body) .natural
       (3 : ℕ) :=
@@ -566,8 +570,8 @@ example (host : JavaScript.Host)
     -- A term that binds the name that a declaration of its module takes there captures it, and
     -- the same term written in another module captures nothing.
     Core.Term.captureFree calledInterpretation calledNamingOf (some `Called)
-      (.lambda ⟨.name "called", none⟩ (.global calledReference [])),
+      (.lambda ⟨.name "called", none⟩ (.global calledReference [] [])),
     Core.Term.captureFree calledInterpretation calledNamingOf (some `Other)
-      (.lambda ⟨.name "called", none⟩ (.global calledReference [])),
+      (.lambda ⟨.name "called", none⟩ (.global calledReference [] [])),
     Core.Term.covered .unit && Effect.lowerBody lowering .unit matches
       .ok (.expression (.identifier "undefined"))]

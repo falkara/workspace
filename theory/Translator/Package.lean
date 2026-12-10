@@ -199,9 +199,18 @@ def testOf (theory packageNamespace name : Lean.Name)
   let namingOf ← namingOf packageNamespace
   let parametersOf ← effectParametersOf
   reifyTheorem packageNamespace name fun tree ↦ do
-    let specification ← tree.toSpecification
-      { rules, streams := [], unavailable := Target.unavailableOf Effect.rule }
-    Effect.lowerSpecification theory namingOf parametersOf specification functions
+    -- Every type that a call of the theorem takes reads with the variables of the theorem, the
+    -- carrier of a system that the test draws as the type parameter that a function names it by.
+    let context ← contextOf
+    let carriers ← carriersOf (← Lean.getLCtx).getFVars.toList
+    let trees := tree.left :: tree.right :: tree.haves.map (·.2) ++
+      tree.hypotheses.flatMap fun (_, left, right) ↦ [left, right]
+    let types ← trees.foldlM (init := []) fun types term ↦ do
+      return types ++ (← instantiationTypesOf context carriers types term)
+    return do
+      let specification ← tree.toSpecification
+        { rules, streams := [], unavailable := Target.unavailableOf Effect.rule, types }
+      Effect.lowerSpecification theory namingOf parametersOf specification functions
 
 /-- Gives the tests of TypeScript of the laws of the class of functors at every instance of a module
 of the core of the theory of a package, or fails with the reason where an instance has none. -/

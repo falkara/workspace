@@ -71,6 +71,18 @@ structure Binder where
   type : Option TypeTerm
   deriving Repr, BEq
 
+/-- Where an application of a function of the theory holds a type that the function takes: the
+argument at a type parameter, or the carrier of the argument at a bundled parameter, the field of
+the structure whose value is the type, both by the index of the argument among every argument of
+the application. -/
+inductive InstantiationSource where
+  /-- The argument at a type parameter. -/
+  | argument (index : Nat)
+  /-- The field of a structure whose value is a type of the argument at a bundled parameter, by
+  the structure and the index of the field. -/
+  | carrier (index : Nat) (structureName : Lean.Name) (field : Nat)
+  deriving Repr, BEq, Inhabited
+
 /-- A term of the core. -/
 inductive Term where
   /-- A variable that a theorem or a function binds, by its name. -/
@@ -117,8 +129,10 @@ inductive Term where
   /-- A structure of the theory by its carrier, where a target cannot infer it, and the value of
   every other field. -/
   | construct (declaration : Lean.Name) (carrier : Option TypeTerm) (fields : List (String × Term))
-  /-- The call of a function of the theory. -/
-  | global (declaration : Lean.Name) (arguments : List Term)
+  /-- The call of a function of the theory at the types that it takes, by the names of its type
+  parameters and of the carriers of its bundled parameters, as Lean applies it. -/
+  | global (declaration : Lean.Name) (instantiation : List (String × TypeTerm))
+      (arguments : List Term)
   /-- The application of a primitive of a target. -/
   | primitive (primitive : Primitive) (arguments : List Term)
   /-- The action on a morphism of a functor that is a type parameter, by the name of the

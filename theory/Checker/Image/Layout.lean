@@ -13,7 +13,8 @@ meta import Mathlib.Init -- shake: keep
 The module defines the layout of the image of the checker: the name of every definition that the
 program {lit}`palette` adds to the image and the checker reads from it, a field of the grammar of
 the wiring of machines, an operation of the palette, the term of the core of its machine, the
-declaration of a combinator of the grammar, the module and the type parameters of every declaration
+declaration of a combinator of the grammar and where its application holds the types that it
+takes, the module and the type parameters of every declaration
 that a term of the core names, and the namespace of the boxes of the palette.
 
 ## Implementation Notes
@@ -47,6 +48,13 @@ combinator of a field of the grammar as the JSON of the name, such as
 {lit}`Checker.Image.Reference.series` for {lit}`series`. -/
 def referenceName (field : String) : Lean.Name :=
   .str `Checker.Image.Reference field
+
+/-- Gives the name of the definition of the image that holds where an application of the
+combinator of a field of the grammar holds every type that the combinator takes, by the name that
+its declaration gives the type, as the JSON of the pairs of the names and the sources, such as
+{lit}`Checker.Image.Instantiation.series` for {lit}`series`. -/
+def instantiationName (field : String) : Lean.Name :=
+  .str `Checker.Image.Instantiation field
 
 /-- The name of the definition of the image that holds the namespace of the boxes of the palette as
 a string. -/

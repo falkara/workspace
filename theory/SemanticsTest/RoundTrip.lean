@@ -159,7 +159,8 @@ other definition whose type is closed by its value with its semantic type. -/
 def interpretationOf (package : Lean.Name) (value : Lean.Expr)
     (parameters : List (String × Lean.Expr) := []) (monad : Lean.Expr := Lean.mkConst ``Id [0])
     (bundles : List Lean.Name := [])
-    (entries : Lean.Expr → Lean.MetaM (List (Lean.Name × Core.SemanticType × Lean.Expr)) :=
+    (entries : Lean.Expr → Lean.MetaM
+      (List ((Lean.Name × List (String × Core.SemanticType)) × Core.SemanticType × Lean.Expr)) :=
       fun _ ↦ pure []) :
     Lean.MetaM Lean.Expr := do
   let environment ← Lean.getEnv
@@ -167,6 +168,8 @@ def interpretationOf (package : Lean.Name) (value : Lean.Expr)
   let used := value.getUsedConstants.toList.filter package.isPrefixOf
   let reference := Lean.mkConst ``Lean.Name
   let semanticType := Lean.mkConst ``Core.SemanticType
+  -- A function of the theory by its name and the semantic types of the types that a call takes.
+  let key := Lean.toTypeExpr (Lean.Name × List (String × Core.SemanticType))
   -- The semantic type that a closed type of Lean takes, as the reading gives its type of the core.
   let semanticOf := fun (type : Lean.Expr) ↦ do
     return (← coreTypeOf context type).bind (·.semantic? {})
@@ -228,12 +231,13 @@ def interpretationOf (package : Lean.Name) (value : Lean.Expr)
     let some (.defnInfo information) := environment.find? name | return none
     if ← Lean.isProjectionFn name then return none
     let some type ← semanticOf information.type | return none
-    return some (Lean.mkApp4 (Lean.mkConst ``Prod.mk [.zero, .zero]) reference valueType
-      (Lean.toExpr name)
+    -- A definition whose type is closed takes no type, so its call takes the empty instantiation.
+    return some (Lean.mkApp4 (Lean.mkConst ``Prod.mk [.zero, .zero]) key valueType
+      (Lean.toExpr (name, ([] : List (String × Core.SemanticType))))
       (Lean.mkApp4 (Lean.mkConst ``Sigma.mk [.zero, .zero]) semanticType valueFamily
         (Lean.toExpr type) (Lean.mkConst name)))
   let entriesOf := (← entries types).map fun (callee, type, entryValue) ↦
-    Lean.mkApp4 (Lean.mkConst ``Prod.mk [.zero, .zero]) reference valueType (Lean.toExpr callee)
+    Lean.mkApp4 (Lean.mkConst ``Prod.mk [.zero, .zero]) key valueType (Lean.toExpr callee)
       (Lean.mkApp4 (Lean.mkConst ``Sigma.mk [.zero, .zero]) semanticType valueFamily
         (Lean.toExpr type) entryValue)
   return Lean.mkAppN (Lean.mkConst ``Core.Interpretation.mk) #[types, monadInstance,
@@ -241,7 +245,7 @@ def interpretationOf (package : Lean.Name) (value : Lean.Expr)
       (Lean.mkApp2 (Lean.mkConst ``Sigma [.zero, .zero]) reference structureFamily)
       structureEntries,
     ← Lean.Meta.mkListLit reference (bundles.map Lean.toExpr),
-    ← Lean.Meta.mkListLit (Lean.mkApp2 (Lean.mkConst ``Prod [.zero, .zero]) reference valueType)
+    ← Lean.Meta.mkListLit (Lean.mkApp2 (Lean.mkConst ``Prod [.zero, .zero]) key valueType)
       (entriesOf ++ globals)]
 
 /-- Gives the value of Lean that a function means at the semantic types of its explicit parameters,
@@ -337,7 +341,8 @@ def calleeEntryOf (bundles : List (Lean.Name × List (Core.TypeParameter Core.Ar
       List (Core.Field Core.TypeTerm)))
     (parameters : List (String × Lean.Expr)) (types : Lean.Expr)
     (callee : Lean.Name) (leading : Array Lean.Expr) (carriers : List (Nat × Nat × Lean.Expr)) :
-    Lean.MetaM (Lean.Name × Core.SemanticType × Lean.Expr) := do
+    Lean.MetaM
+      ((Lean.Name × List (String × Core.SemanticType)) × Core.SemanticType × Lean.Expr) := do
   let environment ← Lean.getEnv
   let information ← Lean.getConstInfo callee
   let levels := information.levelParams.map fun _ ↦ Lean.Level.zero
@@ -378,7 +383,9 @@ def calleeEntryOf (bundles : List (Lean.Name × List (Core.TypeParameter Core.Ar
   let value ← recordFunctionOf types (Lean.mkAppN (Lean.mkConst callee levels) leading) domains.1
     fun index field ↦ (carriers.find? fun (other, otherField, _) ↦
       other == index && otherField == field).map (·.2.2)
-  return (callee, type, value)
+  -- The call takes the semantic types of the type parameters and of the carriers by their names,
+  -- in the order of the binders of the callee, as the reading gives them.
+  return ((callee, arguments ++ carrierTypes), type, value)
 
 /-- Gives every application of a constant in an expression, outermost first, without the partial
 applications within it. -/

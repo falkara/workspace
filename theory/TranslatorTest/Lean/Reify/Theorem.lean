@@ -30,9 +30,9 @@ info: ("pointAt_eq",
 #guard_msgs in
 #eval show Lean.MetaM (String × List Core.Variable × List Bool × Core.Comparison) from do
   reifyTheorem `Geometry ``Geometry.pointAt_eq fun tree ↦
-    pure (tree.name, tree.variables, tree.hypotheses.map (·.1), tree.comparison)
+    pure (.ok (tree.name, tree.variables, tree.hypotheses.map (·.1), tree.comparison))
 
 /-- error: `Type` is no equation that a test can check. -/
 #guard_msgs in
 #eval show Lean.MetaM Unit from do
-  reifyTheorem `Geometry ``Geometry.Point fun _ ↦ pure ()
+  reifyTheorem `Geometry ``Geometry.Point fun _ ↦ pure (.ok ())

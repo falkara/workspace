@@ -375,7 +375,8 @@ def Image.parameterOf (image : Image) (box : Design.Box) (parameter : String)
 
 /-- A diagram of signals that the kernel of Lean checks: its compilation, the ids of its leaf boxes
 in the order of its boxes, the ids of the boxes of operations among them, the term of the stream of
-its inputs, the types of its checked terms as Lean prints them, and its run. -/
+its inputs, the types of its checked terms as Lean prints them, the types and the machines of its
+leaves, the term of its outputs, and its run. -/
 structure Image.Diagram where
   /-- The compilation of the diagram. -/
   compiled : Wiring.Compiled
@@ -387,6 +388,14 @@ structure Image.Diagram where
   inputs : Lean.Expr
   /-- The types of the checked terms as Lean prints them, by the ids of their boxes. -/
   types : List (String × String)
+  /-- The types of the leaves, the inputs, the operations, and the constants that the compilation
+  reads. -/
+  leafTypes : Wiring.Leaves
+  /-- The term of Lean of the machine of every leaf box, by its id. -/
+  machines : List (String × Lean.Expr)
+  /-- The term of Lean of the outputs, the behavior of the machine from the state upon the
+  inputs. -/
+  outputs : Lean.Expr
   /-- The run of the diagram. -/
   run : Design.Run
 
@@ -488,6 +497,9 @@ def Image.diagramOf (image : Image) (design : Design.Diagram) :
     operations := operations.map (·.1)
     inputs := stream
     types := printed
+    leafTypes := types
+    machines := leaves.map fun (id, machine, _) ↦ (id, machine)
+    outputs
     run := {
       term := compiled.term
       valueTypes

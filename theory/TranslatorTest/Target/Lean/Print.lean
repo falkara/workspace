@@ -60,4 +60,4 @@ info: [Except.ok "(ReaderT R (Except E) target)",
   let unit : Translator.Rule :=
     { constant := `PUnit.unit, arity := 0, domain := .every, action := .structural .unitValue }
   LeanTarget.Term.toLean { printContext with rules := unit :: printContext.rules, fields := [] } 8
-    (.pair none .unit (.call (.global `Shelf.empty []) []))
+    (.pair none .unit (.call (.global `Shelf.empty [] []) []))

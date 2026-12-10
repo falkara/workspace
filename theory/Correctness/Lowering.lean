@@ -83,8 +83,8 @@ def Term.covered : Term → Bool
     firstName != secondName && first.covered && second.covered
   | .lambda binder body _ => binder.pattern.covered && body.covered
   | .construct _ _ fields => decide (fields.map (·.1)).Nodup && Term.coveredFields fields
-  | .global _ arguments => Term.coveredAll arguments
-  | .call (.global _ []) [] => true
+  | .global _ _ arguments => Term.coveredAll arguments
+  | .call (.global _ _ []) [] => true
   | .primitive .rationalLiteral [.natural _] => true
   | .primitive .rationalLiteral _ => false
   | .primitive .rationalFraction [.natural _, .natural (_ + 1)] => true
@@ -110,7 +110,7 @@ mutual
 
 /-- Gives every primitive that a term applies, in order. -/
 def Term.primitives : Term → List Primitive
-  | .array terms | .global _ terms => Term.primitivesAll terms
+  | .array terms | .global _ _ terms => Term.primitivesAll terms
   | .element term _ | .field term _ | .morphism term | .functorMap _ term | .lambda _ term _ =>
     term.primitives
   | .pair _ first second | .apply first second | .applyMorphism first second
@@ -134,31 +134,33 @@ end
 
 mutual
 
-/-- Gives every declaration of the theory that a term names, with the number of the arguments
-that the term calls it with at once, or none where the term names it without a call, in order. -/
-def Term.globals : Term → List (Lean.Name × Option ℕ)
+/-- Gives every declaration of the theory that a term names, with the types that the term takes it
+at and the number of the arguments that the term calls it with at once, or none where the term
+names it without a call, in order. -/
+def Term.globals : Term → List (Lean.Name × List (String × TypeTerm) × Option ℕ)
   | .array terms | .primitive _ terms => Term.globalsAll terms
   | .element term _ | .field term _ | .morphism term | .functorMap _ term | .lambda _ term _ =>
     term.globals
   | .pair _ first second | .apply first second | .applyMorphism first second
   | .bind _ first second => first.globals ++ second.globals
-  | .call (.global reference []) [] => [(reference, some 0)]
+  | .call (.global reference instantiation []) [] => [(reference, instantiation, some 0)]
   | .call function arguments => function.globals ++ Term.globalsAll arguments
   | .construct _ _ fields => Term.globalsFields fields
-  | .global reference arguments =>
-    (reference, if arguments.isEmpty then none else some arguments.length) ::
+  | .global reference instantiation arguments =>
+    (reference, instantiation, if arguments.isEmpty then none else some arguments.length) ::
       Term.globalsAll arguments
   | .bound _ | .sample _ | .natural _ | .number _ | .character _ | .text _ | .unit => []
 
-/-- Gives every declaration of the theory that the terms of a list name, with the number of their
-arguments, in order. -/
-def Term.globalsAll : List Term → List (Lean.Name × Option ℕ)
+/-- Gives every declaration of the theory that the terms of a list name, with the types that they
+take it at and the number of their arguments, in order. -/
+def Term.globalsAll : List Term → List (Lean.Name × List (String × TypeTerm) × Option ℕ)
   | [] => []
   | term :: rest => term.globals ++ Term.globalsAll rest
 
-/-- Gives every declaration of the theory that the values of the fields name, with the number of
-their arguments, in order. -/
-def Term.globalsFields : List (String × Term) → List (Lean.Name × Option ℕ)
+/-- Gives every declaration of the theory that the values of the fields name, with the types that
+they take it at and the number of their arguments, in order. -/
+def Term.globalsFields : List (String × Term) →
+    List (Lean.Name × List (String × TypeTerm) × Option ℕ)
   | [] => []
   | (_, term) :: rest => term.globals ++ Term.globalsFields rest
 
@@ -168,7 +170,7 @@ mutual
 
 /-- Gives every name that a function or a binding of a term binds, in order. -/
 def Term.boundNames : Term → List String
-  | .array terms | .global _ terms | .primitive _ terms => Term.boundNamesAll terms
+  | .array terms | .global _ _ terms | .primitive _ terms => Term.boundNamesAll terms
   | .element term _ | .field term _ | .morphism term | .functorMap _ term => term.boundNames
   | .pair _ first second | .apply first second | .applyMorphism first second =>
     first.boundNames ++ second.boundNames
@@ -244,10 +246,10 @@ an environment to a value that represents the value of the declaration, by itsel
 names it without a call, and called with all its arguments at once otherwise, with none where it
 takes type parameters alone and is written as a function without parameters. -/
 def Global (lowering : Effect.TermContext) (environment : Environment) :
-    Lean.Name × Option ℕ → Prop
-  | (reference, arity) => ∀ type value expression,
-    interpretation.globals.lookup reference = some ⟨type, value⟩ →
-    Effect.lowerBody lowering (.global reference []) = .ok (.expression expression) →
+    Lean.Name × List (String × TypeTerm) × Option ℕ → Prop
+  | (reference, instantiation, arity) => ∀ type value expression,
+    interpretation.global? reference instantiation = some ⟨type, value⟩ →
+    Effect.lowerBody lowering (.global reference instantiation []) = .ok (.expression expression) →
     ∃ function, Evaluates host environment expression function ∧
       match arity with
       | none => Represents host representation type function value
@@ -298,8 +300,9 @@ expression keeps the meaning of the term in every context whose variables the en
 represents. -/
 def Sound (lowering : Effect.TermContext) (term : Term) (expression : TypeScript.Expression) :
     Prop :=
-  ∀ (primitives : List Primitive) (globals : List (Lean.Name × Option ℕ)) (names : List String)
-    (environment : Environment), term.primitives ⊆ primitives → term.globals ⊆ globals →
+  ∀ (primitives : List Primitive) (globals : List (Lean.Name × List (String × TypeTerm) × Option ℕ))
+    (names : List String) (environment : Environment), term.primitives ⊆ primitives →
+    term.globals ⊆ globals →
     term.boundNames ⊆ names →
     (∀ primitive ∈ primitives, Assumption host representation primitive) →
     (∀ global ∈ globals, ∀ scope : Environment, (∀ entry ∈ scope, entry.1 ∈ names) →
@@ -494,7 +497,8 @@ theorem bind?_of_extend? :
 section Hypotheses
 
 variable {lowering : Effect.TermContext} {primitives : List Primitive}
-  {globals : List (Lean.Name × Option ℕ)} {names : List String} {environment : Environment}
+  {globals : List (Lean.Name × List (String × TypeTerm) × Option ℕ)} {names : List String}
+  {environment : Environment}
   {context : Context} {values : context.Denotation interpretation.types}
   (assumed : ∀ primitive ∈ primitives, Assumption host representation primitive)
   (named : ∀ global ∈ globals, ∀ scope : Environment, (∀ entry ∈ scope, entry.1 ∈ names) →
@@ -786,10 +790,11 @@ theorem filter_readers {lowering : Effect.TermContext} (readers : lowering.reade
 /-- The lowering of a declaration of the theory applied to arguments calls the expression of the
 declaration with the expressions of the arguments, where it has arguments. -/
 theorem lowerBody_global {lowering : Effect.TermContext} {reference : Lean.Name}
-    {terms : List Term} {body : TypeScript.Body}
-    (lowered : Effect.lowerBody lowering (.global reference terms) = .ok body) :
+    {instantiation : List (String × TypeTerm)} {terms : List Term} {body : TypeScript.Body}
+    (lowered : Effect.lowerBody lowering (.global reference instantiation terms) = .ok body) :
     ∃ expression expressions,
-      Effect.lowerBody lowering (.global reference []) = .ok (.expression expression) ∧
+      Effect.lowerBody lowering (.global reference instantiation []) =
+        .ok (.expression expression) ∧
       Effect.lowerTerms lowering terms = .ok expressions ∧
       body = .expression
         (if expressions.isEmpty then expression else .call expression expressions) := by
@@ -1795,7 +1800,7 @@ theorem sound_of_lowerBody {lowering : Effect.TermContext} (readers : lowering.r
         exact evaluates_call host functionEvaluated (.cons (.object evaluatedProperties) .nil)
           (calls evaluated _ fieldsRepresent)
       · cases denoted
-  | .global reference terms, _, covered, lowered => by
+  | .global reference instantiation terms, _, covered, lowered => by
     simp only [Term.covered] at covered
     obtain ⟨expression, expressions, emptyLowered, loweredTerms, rfl⟩ := lowerBody_global lowered
     have sounds := forall₂_sound_of_lowerTerms readers terms expressions covered
@@ -1825,27 +1830,29 @@ theorem sound_of_lowerBody {lowering : Effect.TermContext} (readers : lowering.r
   | .call function arguments, _, covered, lowered => by
     -- The fragment covers a declaration that takes type parameters alone, a function without
     -- parameters, which the term calls with no arguments.
-    obtain ⟨reference, rfl, rfl⟩ :
-        ∃ reference, function = .global reference [] ∧ arguments = [] := by
+    obtain ⟨reference, instantiation, rfl, rfl⟩ : ∃ reference instantiation,
+        function = .global reference instantiation [] ∧ arguments = [] := by
       cases function with
-      | global reference callArguments =>
+      | global reference instantiation callArguments =>
         cases callArguments with
         | nil =>
           cases arguments with
-          | nil => exact ⟨reference, rfl, rfl⟩
+          | nil => exact ⟨reference, instantiation, rfl, rfl⟩
           | cons => simp [Term.covered] at covered
         | cons => cases arguments <;> simp [Term.covered] at covered
       | _ => cases arguments <;> simp [Term.covered] at covered
     obtain ⟨expression, emptyLowered⟩ : ∃ expression,
-        Effect.lowerBody lowering (.global reference []) = .ok (.expression expression) := by
+        Effect.lowerBody lowering (.global reference instantiation []) =
+          .ok (.expression expression) := by
       simp only [Effect.lowerBody, Effect.lowerTerms, bind, Except.bind, pure, Except.pure,
         List.isEmpty_nil, ite_true]
       cases lowering.module <;> exact ⟨_, rfl⟩
-    have called : Effect.lowerBody lowering (.call (.global reference []) []) =
+    have called : Effect.lowerBody lowering (.call (.global reference instantiation []) []) =
         .ok (.expression (.call expression [])) := by
-      rw [show Effect.lowerBody lowering (.call (.global reference []) []) = (do
+      rw [show Effect.lowerBody lowering (.call (.global reference instantiation []) []) = (do
           return .expression (.call
-            (Effect.expressionOf (← Effect.lowerBody lowering (.global reference [])))
+            (Effect.expressionOf
+              (← Effect.lowerBody lowering (.global reference instantiation [])))
             (← Effect.lowerTerms lowering []))) from rfl, emptyLowered]
       rfl
     rw [called] at lowered
@@ -2002,8 +2009,9 @@ end
 imports, or, in the module of the declaration, a name among those that the expression of the
 declaration may read there. -/
 theorem reads_of_lowerBody_global {lowering : Effect.TermContext} {reference : Lean.Name}
-    {expression : TypeScript.Expression}
-    (lowered : Effect.lowerBody lowering (.global reference []) = .ok (.expression expression)) :
+    {instantiation : List (String × TypeTerm)} {expression : TypeScript.Expression}
+    (lowered : Effect.lowerBody lowering (.global reference instantiation []) =
+      .ok (.expression expression)) :
     (∃ symbol, expression = .symbol symbol) ∨ ∃ name ∈ (lowering.namingOf reference).valueNames,
       lowering.module.any (fun written ↦
           @decide ((lowering.namingOf reference).module = written) (nameDecEq _ _)) ∧

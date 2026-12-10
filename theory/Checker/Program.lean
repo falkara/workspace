@@ -11,6 +11,7 @@ public import Translator.Target.Effect.Parameter
 
 import Checker.Image.Layout
 import Design.Derived
+import Translator.Core.Carrier
 import Translator.Core.Json
 import Design.Program
 import Translator.TypeScript.Print
@@ -142,13 +143,55 @@ def selectionTypeOf (constantTypes : List (String × Wiring.ValueType)) (type : 
       (← selectionTypeOf constantTypes type second)
   | .constant id => constantTypes.lookup id
 
+/-- Gives the type of the core of a closed type that a combinator takes, a type of the values of a
+signal or a carrier as {name}`Translator.Core.reducedCarrierOf` reduces it: the rational numbers,
+the booleans, the type of one value, which the carrier of a machine of a function takes as
+{name}`PUnit`, and the product of two such types, or refuses with the reason. -/
+def closedTypeTermOf (grammar : Wiring.Grammar) : Nat → Lean.Expr → Except String Core.TypeTerm
+  | 0, type => throw s!"`{type}` takes no type of the core within the fuel."
+  | fuel + 1, type =>
+    if type == grammar.rational then pure .rational
+    else if type == grammar.boolean then pure .boolean
+    else if type == grammar.unit || type.isConstOf ``PUnit then pure .unit
+    else match type.getAppArgs with
+      | #[first, second] =>
+        if (Lean.mkApp2 grammar.product first second).headBeta == type then
+          return .product (← closedTypeTermOf grammar fuel first)
+            (← closedTypeTermOf grammar fuel second)
+        else throw s!"`{type}` takes no type of the core."
+      | _ => throw s!"`{type}` takes no type of the core."
+
+/-- Gives the types of the core that an application of the combinator of a field of the grammar
+takes, by the names that the declaration of the combinator gives them, where the image places them
+in the application, the carrier of a machine reduced as {name}`Translator.Core.reducedCarrierOf`
+reduces it, or refuses with the reason where the image places none or a type takes no type of the
+core. -/
+def instantiationOf (image : Image) (field : String) (application : Lean.Expr) :
+    Except String (List (String × Core.TypeTerm)) := do
+  let scheme : List (String × Core.InstantiationSource) ←
+    jsonOf image (Image.instantiationName field)
+  let arguments := application.getAppArgs.toList
+  let fuel := application.approxDepth.toNat + 256
+  scheme.mapM fun (name, source) ↦ do
+    let some type := match source with
+        | .argument index => arguments[index]?
+        | .carrier index structureName field => arguments[index]?.map fun argument ↦
+          Translator.Core.reducedCarrierOf image.environment fuel
+            (.proj structureName field argument)
+      | throw s!"The application of the combinator `{field}` takes no type at `{name}`."
+    return (name, ← closedTypeTermOf image.grammar fuel type)
+
 /-- What the term of the core of the machine of a diagram names: the declaration of the combinator
-of every field of the grammar that names one, the type of the values of every type of the plumbing,
-the term and the type of the value of every constant box, and the name of the binding of every leaf
-box, each by its id. -/
+of every field of the grammar that names one, the types that the application of the combinator of
+a term of the grammar takes, the type of the values of every type of the plumbing, the term and the
+type of the value of every constant box, and the name of the binding of every leaf box, each by its
+id. -/
 structure Names where
   /-- The declaration of the combinator of every field of the grammar that names one. -/
   references : List (String × Lean.Name)
+  /-- The types that the application of the combinator of a field of the grammar takes at a term
+  of the grammar, by their names. -/
+  instantiationOf : String → Wiring.Term → Except String (List (String × Core.TypeTerm))
   /-- The type of the values of every type of the plumbing. -/
   valueTypes : List (Lean.Expr × Wiring.ValueType)
   /-- The term of the value of every constant box by its id. -/
@@ -172,23 +215,27 @@ def machineTermOf (names : Names) : Wiring.Term → Except String Core.Term
   | .box id => match names.leaves.lookup id with
     | some name => pure (.bound name)
     | none => throw s!"The box `{id}` has no binding."
-  | .identity _ => return .call (.global (← names.referenceOf "identity") []) []
-  | .ofFunction domain selection => do
+  | term@(.identity _) => do
+    return .call (.global (← names.referenceOf "identity") (← names.instantiationOf "identity" term)
+      []) []
+  | term@(.ofFunction domain selection) => do
     let some type := names.valueTypes.lookup domain
       | throw "A function of the plumbing takes a type that carries no values of a signal."
     -- The type of the value of the function, as the reading of the theory gives the function of
     -- the term of Lean.
-    return .global (← names.referenceOf "ofFunction")
+    return .global (← names.referenceOf "ofFunction") (← names.instantiationOf "ofFunction" term)
       [.lambda { pattern := .name "value", type := some (typeTermOf type) }
         (← selectionTermOf names.constants (.bound "value") selection)
         ((selectionTypeOf names.constantTypes type selection).map typeTermOf)]
-  | .series first second =>
-    return .global (← names.referenceOf "series")
+  | term@(.series first second) => do
+    return .global (← names.referenceOf "series") (← names.instantiationOf "series" term)
       [← machineTermOf names first, ← machineTermOf names second]
-  | .parallel first second =>
-    return .global (← names.referenceOf "parallel")
+  | term@(.parallel first second) => do
+    return .global (← names.referenceOf "parallel") (← names.instantiationOf "parallel" term)
       [← machineTermOf names first, ← machineTermOf names second]
-  | .feedback body => return .global (← names.referenceOf "feedback") [← machineTermOf names body]
+  | term@(.feedback body) => do
+    return .global (← names.referenceOf "feedback") (← names.instantiationOf "feedback" term)
+      [← machineTermOf names body]
 
 /-- Gives the term of the core of a state, given the term of the initial value of every delay box
 by its id, every leaf box of an operation the one value of the type of one value, or refuses with
@@ -246,8 +293,15 @@ def designOf (image : Image) (design : Design.Diagram) (diagram : Image.Diagram)
   let initials ← diagram.compiled.delays.mapM fun (id, _) ↦ do
     return (id, ← parameterOf id "initial")
   let streams ← diagram.compiled.inputs.mapM (parameterOf · "inputs")
+  -- The types that the application of a combinator takes, read from the term of Lean of the term
+  -- of the grammar as {name}`Wiring.Term.toExpr` builds it.
+  let instantiationOf := fun (field : String) (term : Wiring.Term) ↦ do
+    let some (application, _, _) := Wiring.Term.toExpr image.grammar diagram.leafTypes
+        (diagram.machines.lookup ·) term
+      | throw s!"The combinator `{field}` has no term of Lean."
+    Checker.Program.instantiationOf image field application
   let names : Names := {
-    references, valueTypes := diagram.run.valueTypes, constants, constantTypes
+    references, instantiationOf, valueTypes := diagram.run.valueTypes, constants, constantTypes
     leaves := operations.map fun binding ↦ (binding.box, binding.name) }
   let machine ← (machineTermOf names diagram.compiled.term).mapError
     (DesignRefusal.untranslatable "machine" ·)
@@ -256,6 +310,9 @@ def designOf (image : Image) (design : Design.Diagram) (diagram : Image.Diagram)
   let some inputs := inputsTermOf streams
     | throw (.untranslatable "inputs" s!"`{design.name}` has no input box.")
   let behavior ← (names.referenceOf "behavior").mapError (DesignRefusal.untranslatable "outputs" ·)
+  let behaviorInstantiation ←
+      (Checker.Program.instantiationOf image "behavior" diagram.outputs).mapError
+    (DesignRefusal.untranslatable "outputs" ·)
   -- The first values of the inputs and the outputs that the kernel of Lean computes.
   let inputValues ← (image.valuesOf Value.depth diagram.compiled.input
         ((List.range checkedCount).map fun index ↦ Lean.mkApp diagram.inputs (Lean.mkNatLit index))
@@ -271,7 +328,8 @@ def designOf (image : Image) (design : Design.Diagram) (diagram : Image.Diagram)
       { box := "state", name := "state", term := state },
       { box := "inputs", name := "inputs", term := inputs },
       { box := "outputs", name := "outputs",
-        term := .global behavior [.bound "machine", .bound "state", .bound "inputs"] }]
+        term := .global behavior behaviorInstantiation
+          [.bound "machine", .bound "state", .bound "inputs"] }]
     checks := [
       { box := "inputs", name := "inputs", values := inputValues },
       { box := "outputs", name := "outputs", values := outputValues }] }

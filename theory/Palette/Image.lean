@@ -16,7 +16,7 @@ import Translator.Target.Effect.Rules
 import Translator.Core.Json
 import Translator.Core.References
 import Translator.Lean.Body
-import Translator.Lean.Reify
+import Translator.Lean.Reify.Declaration
 import Translator.Translate
 
 /-!
@@ -81,6 +81,11 @@ def imageOf (theory : Lean.Name) (modules : List (Lean.Name × String)) :
     return (field, name)
   let references := combinators.map fun (field, name) ↦
     (Image.referenceName field, Lean.mkStrLit (Lean.toJson name).compress)
+  -- Where an application of every combinator holds the types that it takes, which the checker
+  -- cannot read either.
+  let instantiations ← combinators.mapM fun (field, name) ↦ do
+    return (Image.instantiationName field,
+      Lean.mkStrLit (Lean.toJson (← instantiationSchemeOf context.rules name)).compress)
   -- The module of every declaration that a term of the image names, as the records of the theory
   -- and of the binding give it, which the checker cannot read.
   let moduleOf := Lean.Source.declaringModuleOf (← Lean.getEnv)
@@ -92,7 +97,7 @@ def imageOf (theory : Lean.Name) (modules : List (Lean.Name × String)) :
   let parametersOf ← effectParametersOf
   let parameters := named.eraseDups.map fun name ↦ (name, parametersOf name)
   let definitions := grammar.entries.map (fun (field, value) ↦
-      (Image.fieldName field, value)) ++ operations ++ references ++
+      (Image.fieldName field, value)) ++ operations ++ references ++ instantiations ++
     [(Image.modulesName, Lean.mkStrLit (Lean.toJson modules).compress),
       (Image.parametersName, Lean.mkStrLit (Lean.toJson parameters).compress),
       (Image.packageName, Lean.mkStrLit theory.toString)]

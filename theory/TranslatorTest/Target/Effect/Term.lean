@@ -60,14 +60,14 @@ Rational.fromBigInt(3n)
   let terms : List Core.Term :=
     [.primitive .streamMap
         [.lambda ⟨.name "value", none⟩ (.field (.bound "value") "tone"), .bound "value"],
-      .global `Organ.play
+      .global `Organ.play []
         [.bound "organ", .element (.sample "keys") 0, .pair (some ("tone", "next")) (.bound "x")
           (.bound "y")],
       .construct `Point none [("first", .element (.pair none (.bound "x") (.bound "y")) 1)],
       .primitive .streamCons
         [.apply (.bound "step") (.bound "key"), .primitive .streamTail [.bound "value"]],
       .primitive .rationalLiteral [.natural 3],
-      .pair none .unit (.call (.global `Organ.silent []) [])]
+      .pair none .unit (.call (.global `Organ.silent [] []) [])]
   match terms.mapM (lowerTerm termContext) with
   | .ok lowered => IO.print ("\n".intercalate (lowered.map (·.print)))
   | .error refusal => Lean.throwError refusal.render
