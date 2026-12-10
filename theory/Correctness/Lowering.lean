@@ -5,7 +5,7 @@ Authors: Filip Falcon
 -/
 module
 
-public import Translator.Certificate.Assumption
+public import Correctness.Assumption
 public import Translator.Target.Effect.Term
 
 import all Translator.Target.Effect.Declaration
@@ -224,7 +224,7 @@ def Term.captureFree (interpretation : Interpretation) (namingOf : Lean.Name →
 
 end Translator.Core
 
-namespace Translator.Certificate
+namespace Translator.Correctness
 
 open Core hiding Value
 open JavaScript
@@ -2123,4 +2123,4 @@ theorem computes_of_lowerBody {lowering : Effect.TermContext} (readers : lowerin
       (constructs reference (List.mem_append_right _ member) constructor emptyLowered) function
       evaluated, calls⟩
 
-end Translator.Certificate
+end Translator.Correctness

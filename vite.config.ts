@@ -37,7 +37,7 @@ export default defineConfig(
         'theory:build': {
           // Fails the build on every warning that remains, as the builds of Mathlib do. At most four modules built at once by Lake, as each holds Mathlib in memory.
           command:
-            'LEAN_NUM_THREADS=4 lake build --wfail Falkara Examples Operation Translator Translation Binding Semantics Design Checker Palette Elaborator Audit Fixture translator palette elaborator checker',
+            'LEAN_NUM_THREADS=4 lake build --wfail Falkara Examples Operation Translator Translation Binding Semantics Correctness Design Checker Palette Elaborator Audit Fixture translator palette elaborator checker',
           cwd: 'theory',
           // Built files kept by Lake under `theory/.lake` instead.
           cache: { input: theory, output: [] },
@@ -46,7 +46,7 @@ export default defineConfig(
           // At most four modules built at once by Lake, as each holds Mathlib in memory.
           command: [
             'LEAN_NUM_THREADS=4 lake test --wfail',
-            'LEAN_NUM_THREADS=4 lake build --wfail ExamplesTest OperationTest TranslatorTest TranslationTest BindingTest SemanticsTest DesignTest CheckerTest PaletteTest ElaboratorTest AuditTest FixtureTest',
+            'LEAN_NUM_THREADS=4 lake build --wfail ExamplesTest OperationTest TranslatorTest TranslationTest BindingTest SemanticsTest CorrectnessTest DesignTest CheckerTest PaletteTest ElaboratorTest AuditTest FixtureTest',
           ],
           cwd: 'theory',
           dependsOn: ['theory:build'],
@@ -62,6 +62,7 @@ export default defineConfig(
             'lake exe runLinter Translation',
             'lake exe runLinter Binding',
             'lake exe runLinter Semantics',
+            'lake exe runLinter Correctness',
             'lake exe runLinter Palette',
             'lake exe runLinter Elaborator',
             'lake exe runLinter Examples',
@@ -75,13 +76,14 @@ export default defineConfig(
             'lake exe mk_all --check --lib Translation',
             'lake exe mk_all --check --lib Binding',
             'lake exe mk_all --check --lib Semantics',
+            'lake exe mk_all --check --lib Correctness',
             'lake exe mk_all --check --lib Palette',
             'lake exe mk_all --check --lib Elaborator',
             'lake exe mk_all --check --lib Examples',
             'lake exe mk_all --check --lib Audit',
             'lake exe mk_all --check --lib Fixture',
             // The palette, the design, and the checker take a run each, as their programs and that of the translator each declare a `main`, which one environment holds once.
-            'lake shake Falkara Examples Operation Translator Translation Binding Semantics Design Audit Fixture',
+            'lake shake Falkara Examples Operation Translator Translation Binding Semantics Correctness Design Audit Fixture',
             'lake shake Palette',
             'lake shake Elaborator',
             'lake shake Checker',

@@ -1,7 +1,7 @@
 module
 
 meta import all SemanticsTest.RoundTrip
-public meta import Translator.Certificate.Implementation
+public meta import Correctness.Implementation
 public meta import Lean.Elab.Term
 meta import Lean.Elab.Tactic
 meta import Translator.Lean.Body
@@ -22,7 +22,7 @@ import Binding.Effect.Simulation.Functor.BinaryCoproductFunctor
 import Binding.Effect.Simulation.Functor.BinaryProductFunctor
 import Binding.Effect.Simulation.Functor.EffectFunctor
 import Binding.Effect.Simulation.Functor.ExponentFunctor
-import Translator.Certificate.Implementation
+import Correctness.Implementation
 import Translation.Instances
 import Translation.Rules
 import all Falkara.Cli.Filename
@@ -198,9 +198,9 @@ def certify (quantified : Array Lean.Expr) (interpretation : Lean.Expr) (body : 
   -- The assumption of `Function.dual` where the declaration calls it, and every other form ruled
   -- out by the form of the declaration.
   let conclusion ← `(∃ value, JavaScript.Declares host environment statement value ∧
-    Certificate.RepresentsCall host representation value [] body.parameters.length type
+    Correctness.RepresentsCall host representation value [] body.parameters.length type
       (meaning ()))
-  let conclusion ← if form == .dual then `(Certificate.Dual host → $conclusion)
+  let conclusion ← if form == .dual then `(Correctness.Dual host → $conclusion)
     else pure conclusion
   let dual ← if form == .dual then `(fun _ ↦ dualAssumed)
     else `(fun isDual ↦ absurd (formed.symm.trans isDual) (by decide))
@@ -235,7 +235,7 @@ def certify (quantified : Array Lean.Expr) (interpretation : Lean.Expr) (body : 
       fun freeVariable ↦
     Lean.Meta.withLetDecl `denoted denotedType denotedValue fun denotedVariable ↦ do
       let statement ← `(∀ (host : JavaScript.Host)
-          (representation : Certificate.Representation interpretation)
+          (representation : Correctness.Representation interpretation)
           (context : Effect.Context) (bundles : List Lean.Name)
           (functions : List (Lean.Name × String)) (reference : Lean.Name)
           (documentation : Core.Documentation) (typeParameters : List String)
@@ -248,24 +248,24 @@ def certify (quantified : Array Lean.Expr) (interpretation : Lean.Expr) (body : 
         context.namingOf = naming →
         ∀ (environment : JavaScript.Environment),
         (∀ primitive ∈ term.primitives, primitive ∉ proved →
-          Certificate.Assumption host representation primitive) →
-        (∀ global ∈ term.globals, Certificate.Global host representation
+          Correctness.Assumption host representation primitive) →
+        (∀ global ∈ term.globals, Correctness.Global host representation
           { theory := context.theory, namingOf := context.namingOf,
             parametersOf := context.parametersOf, readers := [],
             module := some context.mainModule, bundles, functions, monad } environment global) →
         (∀ reference interpreted, interpretation.structure? reference = some interpreted →
-          Certificate.Structure host representation
+          Correctness.Structure host representation
             { theory := context.theory, namingOf := context.namingOf,
               parametersOf := context.parametersOf, readers := [],
               module := some context.mainModule, bundles, functions, monad }
             environment reference interpreted) →
-        (∀ reference ∈ interpretation.bundles, Certificate.Bundle host
+        (∀ reference ∈ interpretation.bundles, Correctness.Bundle host
           { theory := context.theory, namingOf := context.namingOf,
             parametersOf := context.parametersOf, readers := [],
             module := some context.mainModule, bundles, functions, monad }
           environment reference) →
         environment.lookup "undefined" = none → $conclusion)
-      let certificate ← `(Certificate.represents_of_implementationOf host representation
+      let certificate ← `(Correctness.represents_of_implementationOf host representation
             (types := types) (result := result) implemented covered
             (by rw [writtenIn, namedIn]; exact free)
             (fun primitive member ↦ by
@@ -273,19 +273,19 @@ def certify (quantified : Array Lean.Expr) (interpretation : Lean.Expr) (body : 
               · simp only [proved, List.mem_cons, List.not_mem_nil, or_false] at isProved
                 rcases isProved with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
                   | rfl | rfl | rfl
-                exacts [Certificate.assumption_booleanTrue host representation,
-                  Certificate.assumption_booleanFalse host representation,
-                  Certificate.assumption_booleanAnd host representation,
-                  Certificate.assumption_booleanNot host representation,
-                  Certificate.assumption_naturalLessEqual host representation,
-                  Certificate.assumption_characterEquals host representation,
-                  Certificate.assumption_characterNotEquals host representation,
-                  Certificate.assumption_booleanOr host representation,
-                  Certificate.assumption_booleanCond host representation,
-                  Certificate.assumption_booleanImplies host representation,
-                  Certificate.assumption_booleanExclusiveOr host representation,
-                  Certificate.assumption_booleanEquivalent host representation,
-                  Certificate.assumption_booleanDifference host representation]
+                exacts [Correctness.assumption_booleanTrue host representation,
+                  Correctness.assumption_booleanFalse host representation,
+                  Correctness.assumption_booleanAnd host representation,
+                  Correctness.assumption_booleanNot host representation,
+                  Correctness.assumption_naturalLessEqual host representation,
+                  Correctness.assumption_characterEquals host representation,
+                  Correctness.assumption_characterNotEquals host representation,
+                  Correctness.assumption_booleanOr host representation,
+                  Correctness.assumption_booleanCond host representation,
+                  Correctness.assumption_booleanImplies host representation,
+                  Correctness.assumption_booleanExclusiveOr host representation,
+                  Correctness.assumption_booleanEquivalent host representation,
+                  Correctness.assumption_booleanDifference host representation]
               · exact assumed primitive member isProved)
             named structured bundled unbound $dual $streams rfl denoted)
       let proof ← if form == .dual then
@@ -562,22 +562,22 @@ expression that represents its value, given its representation as a call without
 the kernel of Lean checks with the covered fragment, the freedom of capture, and the meaning of the
 term by definition. -/
 example (host : JavaScript.Host)
-    (representation : Certificate.Representation calledInterpretation)
+    (representation : Correctness.Representation calledInterpretation)
     (lowering : Effect.TermContext) (readers : lowering.readers = []) (body : TypeScript.Body)
     (lowered : Effect.lowerBody lowering (.call (.global calledReference []) []) = .ok body)
     (environment : JavaScript.Environment)
-    (named : Certificate.Global host representation lowering environment (calledReference, some 0))
+    (named : Correctness.Global host representation lowering environment (calledReference, some 0))
     (unbound : environment.lookup "undefined" = none) :
-    Certificate.Computes host representation environment (Effect.expressionOf body) .natural
+    Correctness.Computes host representation environment (Effect.expressionOf body) .natural
       (3 : ℕ) :=
-  Certificate.computes_of_lowerBody (context := []) (type := .natural)
+  Correctness.computes_of_lowerBody (context := []) (type := .natural)
     (meaning := fun _ ↦ (3 : ℕ)) host representation readers rfl rfl lowered
     (fun _ member ↦ nomatch member)
     (fun global member ↦ by
       simp only [Core.Term.globals, List.mem_singleton] at member
       exact member ▸ named)
     (fun _ _ found ↦ nomatch found) (fun _ member ↦ nomatch member)
-    (Certificate.representsContext_nil host representation) unbound rfl
+    (Correctness.representsContext_nil host representation) unbound rfl
 
 /-- info: [true, true, false, true, true] -/
 #guard_msgs in
