@@ -1,6 +1,6 @@
 module
 
-meta import all TranslatorTest.RoundTrip
+meta import all SemanticsTest.RoundTrip
 public meta import Translator.Certificate.Implementation
 public meta import Lean.Elab.Term
 meta import Lean.Elab.Tactic

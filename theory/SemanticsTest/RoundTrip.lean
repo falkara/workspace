@@ -7,7 +7,7 @@ meta import Lean.Elab.Tactic
 meta import Lean.Elab.Term
 meta import Lean.Parser.Term
 public meta import Lean.ToExpr
-public meta import Translator.Semantics.Term
+public meta import Semantics.Term
 meta import Translator.Lean.Body
 meta import Translator.Lean.Reify.Declaration
 meta import Translator.Lean.Source
@@ -126,14 +126,14 @@ deriving instance Lean.ToExpr for Core.Body
 deriving instance Lean.ToExpr for Core.SemanticType
 
 -- The instances take the names that Lean gives an instance of a type of another library.
-attribute [nolint defsWithUnderscore] instToExprPrimitive_translatorTest
-  instToExprPrimitive_translatorTest.toExpr instToExprTypeTerm_translatorTest
-  instToExprTypeConstructor_translatorTest instToExprArgument_translatorTest
-  instToExprNamedType_translatorTest instToExprPattern_translatorTest
-  instToExprPattern_translatorTest.toExpr instToExprBinder_translatorTest
-  instToExprBinder_translatorTest.toExpr instToExprTerm_translatorTest
-  instToExprBody_translatorTest instToExprBody_translatorTest.toExpr
-  instToExprSemanticType_translatorTest instToExprSemanticType_translatorTest.toExpr
+attribute [nolint defsWithUnderscore] instToExprPrimitive_semanticsTest
+  instToExprPrimitive_semanticsTest.toExpr instToExprTypeTerm_semanticsTest
+  instToExprTypeConstructor_semanticsTest instToExprArgument_semanticsTest
+  instToExprNamedType_semanticsTest instToExprPattern_semanticsTest
+  instToExprPattern_semanticsTest.toExpr instToExprBinder_semanticsTest
+  instToExprBinder_semanticsTest.toExpr instToExprTerm_semanticsTest
+  instToExprBody_semanticsTest instToExprBody_semanticsTest.toExpr
+  instToExprSemanticType_semanticsTest instToExprSemanticType_semanticsTest.toExpr
 
 /-- Gives the bundled structures of a package, each by its name, its type parameters, and its
 fields, as the core declares them. -/

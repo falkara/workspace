@@ -7,7 +7,7 @@ module
 
 public import Translator.Target.Effect.Rules
 public import Translator.Certificate.JavaScript
-public import Translator.Semantics.Term
+public import Semantics.Term
 
 import all Translator.Target.Effect.Rules
 import all Translator.TypeScript.Template

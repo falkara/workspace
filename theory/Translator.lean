@@ -35,9 +35,6 @@ public import Translator.Path
 public import Translator.Refusal
 public import Translator.Rule.Basic
 public import Translator.Rule.Command
-public import Translator.Semantics.Primitive
-public import Translator.Semantics.Term
-public import Translator.Semantics.Type
 public import Translator.Target
 public import Translator.Target.Effect.Body
 public import Translator.Target.Effect.Declaration

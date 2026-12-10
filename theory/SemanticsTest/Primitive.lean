@@ -2,7 +2,7 @@ module
 
 meta import Lean.Meta.Basic
 meta import Translator.Rule.Basic
-public import Translator.Semantics.Primitive
+public import Semantics.Primitive
 import Translation.Rules
 
 /-!

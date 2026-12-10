@@ -1,6 +1,6 @@
 module
 
-public import Translator.Semantics.Term
+public import Semantics.Term
 
 /-!
 # Term

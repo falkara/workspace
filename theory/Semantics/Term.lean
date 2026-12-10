@@ -5,8 +5,8 @@ Authors: Filip Falcon
 -/
 module
 
-public import Translator.Semantics.Primitive
-public import Translator.Semantics.Type
+public import Semantics.Primitive
+public import Semantics.Type
 
 /-!
 # Term
@@ -14,7 +14,7 @@ public import Translator.Semantics.Type
 The module defines the meaning of the terms of the core: the contexts of the variables of a term,
 the interpretation of the type parameters, of the monad, and of the declarations of the theory that
 a term names, and the value of Lean that a term means in a context at a semantic type of
-{module}`Translator.Semantics.Type`, built from the meaning of every primitive, and the value that
+{module}`Semantics.Type`, built from the meaning of every primitive, and the value that
 the body of a function of the theory means at the type of the function.
 
 ## Implementation Notes

@@ -123,7 +123,7 @@ def layers : List Layer := [
       "TypeScript", "Write"]⟩,
   ⟨"CheckerProgram", [`Checker.Program, `Checker.Main],
     ["Checker", "Core", "Design", "DesignProgram", "Effect", "ImageLayout", "TypeScript"]⟩,
-  ⟨"Semantics", [`Translator.Semantics], ["Core", "Mathlib", "Simulation"]⟩,
+  ⟨"Semantics", [`Semantics], ["Core", "Mathlib", "Simulation"]⟩,
   ⟨"Certificate", [`Translator.Certificate], ["Effect", "Semantics", "TypeScript"]⟩,
   ⟨"Audit", [`Audit], []⟩,
   ⟨"Fixture", [`Fixture], ["ExportCommand", "Rule"]⟩]
@@ -143,7 +143,7 @@ def wholeImports : List ((String × String) × String) := [
 /-- The root modules of the libraries of the package, each of which imports every module of its
 library. -/
 def roots : List Name :=
-  [`Falkara, `Examples, `Operation, `Translator, `Translation, `Binding, `Design, `Checker,
+  [`Falkara, `Examples, `Operation, `Translator, `Translation, `Binding, `Semantics, `Design, `Checker,
     `Palette, `Elaborator, `Audit, `Fixture]
 
 /-- Gives the layer of a module of a library of the package, the layer of its longest prefix in
