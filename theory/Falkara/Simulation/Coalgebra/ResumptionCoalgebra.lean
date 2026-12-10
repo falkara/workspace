@@ -5,8 +5,8 @@ Authors: Filip Falcon
 -/
 module
 
+public import Falkara.Mathlib.Mathlib.CategoryTheory.Types.Basic
 public import Falkara.Simulation.Coalgebra.SequenceCoalgebra
-public import Falkara.Simulation.Functor.BinaryCoproductFunctor
 public import Falkara.Simulation.MonadicResumption
 
 /-!
@@ -45,6 +45,8 @@ monad, {lit}`channelM`, a resumption in the monad.
 
 namespace Falkara.Simulation
 
+open scoped CategoryTheory
+
 universe u
 
 /-- A resumption coalgebra, which gives from every state either a result or an output and the next
@@ -54,8 +56,8 @@ state in a monad.
 abbrev ResumptionCoalgebra (Output Done : Type u) (m : Type u → Type u := Id) [Monad m]
     [LawfulMonad m] :=
   CategoryTheory.Endofunctor.Coalgebra
-    (Functor.comp (Functor.comp (binaryProductFunctor.obj Output) (binaryCoproductFunctor Done))
-      (CategoryTheory.ofTypeFunctor m))
+    ((CategoryTheory.Limits.Types.binaryProductFunctor.obj Output ⋙
+      CategoryTheory.binaryCoproductFunctor Done) ⋙ CategoryTheory.ofTypeFunctor m)
 
 /-- The sequence coalgebra that a resumption coalgebra runs as without its result, which gives
 nothing where the resumption coalgebra gives a result, upon the state space of the coalgebra.
@@ -84,7 +86,7 @@ the coalgebra takes from the state on until it gives a result, each an output wi
 {cite "jacobs2017introduction"}[generalizes Definition 2.3.1] -/
 def ResumptionCoalgebra.steps {Output Done : Type u}
     (coalgebra : ResumptionCoalgebra Output Done) (state : coalgebra.V) :
-    Stream'.Seq ((binaryProductFunctor.obj Output).obj coalgebra.V) :=
+    Stream'.Seq ((CategoryTheory.Limits.Types.binaryProductFunctor.obj Output).obj coalgebra.V) :=
   coalgebra.toSequenceCoalgebra.steps state
 
 /-- The behavior of a resumption coalgebra in a monad, which gives from every state the stream in
@@ -103,7 +105,8 @@ output with the next state.
 {cite "jacobs2017introduction"}[generalizes Definition 2.3.1] -/
 def ResumptionCoalgebra.stepsM {Output Done : Type u} {m : Type u → Type u} [Monad m]
     [LawfulMonad m] (coalgebra : ResumptionCoalgebra Output Done m) (state : coalgebra.V) :
-    MonadicStream m ((binaryProductFunctor.obj Output).obj coalgebra.V) :=
+    MonadicStream m
+      ((CategoryTheory.Limits.Types.binaryProductFunctor.obj Output).obj coalgebra.V) :=
   coalgebra.toSequenceCoalgebra.stepsM state
 
 /-- The channel of a resumption coalgebra, which gives from every state the resumption of the
@@ -140,13 +143,16 @@ theorem toSequenceCoalgebra_eq_functorOfNatTrans_obj {Output Done : Type u}
     (coalgebra : ResumptionCoalgebra Output Done m) :
     coalgebra.toSequenceCoalgebra = (CategoryTheory.Endofunctor.Coalgebra.functorOfNatTrans
       (CategoryTheory.Functor.whiskerRight
-        (CategoryTheory.Functor.whiskerLeft (binaryProductFunctor.obj Output)
+        (CategoryTheory.Functor.whiskerLeft
+          (CategoryTheory.Limits.Types.binaryProductFunctor.obj Output)
           { app := fun _ ↦ TypeCat.ofHom Sum.getRight?
             naturality := fun _ _ _ ↦ by
               ext step
               rcases step with result | next <;> rfl } :
-          Functor.comp (binaryProductFunctor.obj Output) (binaryCoproductFunctor Done) ⟶
-            Functor.comp (binaryProductFunctor.obj Output) (CategoryTheory.ofTypeFunctor Option))
+          CategoryTheory.Limits.Types.binaryProductFunctor.obj Output ⋙
+              CategoryTheory.binaryCoproductFunctor Done ⟶
+            CategoryTheory.Limits.Types.binaryProductFunctor.obj Output ⋙
+              CategoryTheory.ofTypeFunctor Option)
         (CategoryTheory.ofTypeFunctor m))).obj coalgebra :=
   rfl
 

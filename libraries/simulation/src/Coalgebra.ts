@@ -1,4 +1,4 @@
-// Written by the translator from `Falkara.Simulation.Coalgebra`, so every change by hand is lost when the translator runs.
+// Written by the translator from `Binding.Effect.Simulation.Coalgebra`, so every change by hand is lost when the translator runs.
 import { type HKT, Pipeable, Predicate } from 'effect';
 
 import type * as Functor from '#src/Functor';

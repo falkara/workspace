@@ -159,7 +159,8 @@ inductive DeclarationKind where
 /-- Gives the kind of a declaration of the theory. -/
 def kindOf (name : Lean.Name) : Lean.MetaM DeclarationKind := do
   let rules ← rulesOf
-  if Lean.isStructure (← Lean.getEnv) name then
+  let environment ← Lean.getEnv
+  if Lean.isStructure environment name && !Source.isAdopted environment name then
     return if ← isData rules unfoldingDepth name then .dataStructure else .structure
   if let some (base, condition) ← refinementOf name then return .refinement base condition
   parametersOf rules (← Lean.getConstInfo name) fun parameters rest value ↦ do
@@ -177,8 +178,8 @@ def kindOf (name : Lean.Name) : Lean.MetaM DeclarationKind := do
         return if parameters.isEmpty then .value else .function
 
 /-- Gives the declaration that labels a structure, other than a given declaration, where the theory
-gives one a counterpart, such as {lit}`Coalgebra` for
-{lit}`CategoryTheory.Endofunctor.Coalgebra`. -/
+gives one a counterpart, such as {lit}`CategoryTheory.Endofunctor.Coalgebra` itself, which the
+binding exports. -/
 def labelOf? (name structureName : Lean.Name) : Lean.MetaM (Option Lean.Name) := do
   let environment ← Lean.getEnv
   return ((Export.exportsOf environment).map (·.declaration)).find? fun declaration ↦
@@ -186,7 +187,8 @@ def labelOf? (name structureName : Lean.Name) : Lean.MetaM (Option Lean.Name) :=
 
 /-- Gives the root of a bundled structure, whose primitive constructor builds every value of it: the
 declaration that labels the structure that its value applies, other than the bundled structure
-itself, such as {lit}`Coalgebra` for a Mealy machine, and the bundled structure itself where no
+itself, such as {lit}`CategoryTheory.Endofunctor.Coalgebra` for a Mealy machine, and the bundled
+structure itself where no
 other declaration labels the structure. -/
 def rootOf (name : Lean.Name) : Lean.MetaM Lean.Name := do
   parametersOf (← rulesOf) (← Lean.getConstInfo name) fun _ _ value ↦ do

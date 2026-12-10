@@ -6,13 +6,14 @@ Authors: Filip Falcon
 module
 
 import Translator.Export.Command
-import Falkara.Simulation.Functor.BinaryProductFunctor
+import Mathlib.CategoryTheory.Limits.Types.Products
 
 /-!
 # Binary Product Functor
 
-The module gives the declarations of {module}`Falkara.Simulation.Functor.BinaryProductFunctor` that
-the translator writes as TypeScript their names and their comments there.
+The module gives the curried functor of binary products of
+{module}`Mathlib.CategoryTheory.Limits.Types.Products`, which the translator writes as TypeScript,
+its name and its comments there, as a module of the package of the systems.
 
 ## Implementation Notes
 
@@ -27,7 +28,7 @@ The product takes in TypeScript the record {lit}`Product` with the fields {lit}`
 output and the next state, so that TypeScript tells the two apart even where they are of one type.
 -/
 
-export_typescript Falkara.Simulation.binaryProductFunctor
+export_typescript CategoryTheory.Limits.Types.binaryProductFunctor
   r"A functor of binary products, which maps every type to its binary product with the factor."
   (X → "Factor")
   (Prod → "Product"

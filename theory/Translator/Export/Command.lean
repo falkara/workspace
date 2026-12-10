@@ -33,9 +33,11 @@ export_typescript Falkara.Presentation.Chromaticity
     r"Creates a chromaticity from its coordinates $x$ and $y$ without checking them."
 ```
 
-with the declaration, the documentation comment that it takes in TypeScript as a raw string literal,
-a clause for every binder or field with the name that it takes there, as {lit}`(V → "State")`,
-where it is another than its own, and its documentation comment, then, for every function that the
+with the declaration, the name that it takes in its package after {lit}`as`, where it is another
+than its own, as {lit}`export_typescript CategoryTheory.coyoneda as "exponentFunctor"`, the
+documentation comment that it takes in TypeScript as a raw string literal, a clause for every binder
+or field with the name that it takes there, as {lit}`(V → "State")`, where it is another than its
+own, and its documentation comment, then, for every function that the
 translator derives from the declaration, the word of its role, {lit}`schema`, {lit}`constructor`,
 {lit}`primitiveConstructor`, {lit}`guard`, {lit}`effectConstructor`, {lit}`axioms`,
 {lit}`instance`, or {lit}`effect`, in that order, and the documentation comment that the function
@@ -46,7 +48,7 @@ constructor of a kind of system in a monad at the monad of Effect, and {lit}`eff
 a monad at the monad of Effect. In short, the command takes the form
 
 ```
-export_typescript <declaration> <comment>
+export_typescript <declaration> [as <name>] <comment>
   (<binder> [→ <name>] [<comment>])*
   (<role> <comment>)*
 ```
@@ -73,6 +75,15 @@ gives it, such as {lit}`V`, {lit}`F`, or {lit}`str`, as the packages lie a layer
 whose own modules name a type lambda {lit}`F`. A clause that names no name keeps the name of the
 binder or the field.
 
+A declaration of Mathlib that a package takes, such as {lit}`CategoryTheory.Functor`, is exported
+under its own name, and the module of the binding that exports it places it in the package, so the
+theory forwards no declaration of Mathlib to give it a counterpart. Its name in the package keeps
+the words of its name from the word that names the module of the binding, such as {lit}`comp` of
+{lit}`CategoryTheory.Functor.comp` in the module {lit}`Functor`, and takes the name after
+{lit}`as` where Mathlib names it otherwise than the work that the package follows, as
+{lit}`exponentFunctor` for {lit}`CategoryTheory.coyoneda`, the functor of Mathlib that maps every
+type to the functions from a type.
+
 Every declaration and every field that TypeScript writes takes its comment from the command, which
 requires the comment of the declaration, and never from the documentation comment of the theory, as
 the theory speaks of mathematics and TypeScript to the developers who use Effect, even where the two
@@ -94,12 +105,15 @@ or gives a comment that no function takes. The words of the roles but {lit}`inst
 keywords, so a binder or a field of such a name still takes a clause, and a comment of a role
 stands after the last clause without parentheses.
 
-The clauses of a structure of Mathlib lie on the declaration of the theory that labels it, such as
-{lit}`Coalgebra` for {lit}`CategoryTheory.Endofunctor.Coalgebra`, as the label is what the theory
-writes as TypeScript, so the translator finds the clauses of a field by the label of its structure.
+The clauses of a structure of Mathlib lie on the command of the structure itself, such as
+{lit}`CategoryTheory.Endofunctor.Coalgebra`, or on the declaration that labels it, a declaration
+whose value is the structure, as either is what TypeScript writes, so the translator finds the
+clauses of a field by the label of its structure, which a structure that the binding exports is
+itself.
 
-A label that no other declaration labels the structure of, such as {lit}`Coalgebra`, takes the
-comments of a primitive constructor and of a guard, as Effect writes a value that holds functions,
+A label that no other declaration labels the structure of, such as
+{lit}`CategoryTheory.Endofunctor.Coalgebra`, takes the comments of a primitive constructor and of a
+guard, as Effect writes a value that holds functions,
 such as a schedule, by one constructor that gives it a brand and {lit}`pipe`, which every other
 constructor calls, and tells it by the brand alone; every bundled structure that applies the
 label, such as a Mealy machine, is built by the primitive constructor of the label, so it takes
@@ -199,11 +213,12 @@ syntax derivedRole := &"schema" <|> &"constructor" <|> &"primitiveConstructor" <
 from a declaration, after the word of its role. -/
 syntax derivedComment := derivedRole ppSpace typeScriptComment
 
-/-- The syntax of the counterpart of a declaration in TypeScript: the declaration, the documentation
-comment that it takes there, the clauses of its binders and fields, and the comments of the
-functions that the translator derives from it. -/
-syntax (name := exportTypeScript) "export_typescript " ident ppSpace typeScriptComment
-  (ppSpace typeScriptClause)* (ppSpace derivedComment)* : command
+/-- The syntax of the counterpart of a declaration in TypeScript: the declaration, the name that it
+takes in its package where it is another than its own, the documentation comment that it takes
+there, the clauses of its binders and fields, and the comments of the functions that the translator
+derives from it. -/
+syntax (name := exportTypeScript) "export_typescript " ident (&" as " str)? ppSpace
+  typeScriptComment (ppSpace typeScriptClause)* (ppSpace derivedComment)* : command
 
 /-- Gives the text of a documentation comment in TypeScript, the contents of its raw string
 literal. -/
@@ -216,7 +231,7 @@ that the declaration does not bind, a clause with neither a name nor a comment, 
 one binder or field, a second comment of one role, and a comment out of the order of the roles. -/
 @[command_elab exportTypeScript]
 def elaborateExport : Lean.Elab.Command.CommandElab := fun command ↦ do
-  let `(export_typescript $identifier:ident $comment:typeScriptComment $clauses*
+  let `(export_typescript $identifier:ident $[as $name?]? $comment:typeScriptComment $clauses*
       $derivedComments:derivedComment*) := command
     | Lean.Elab.throwUnsupportedSyntax
   -- The export records the name of its declaration alone, so no public declaration depends on it.
@@ -267,6 +282,7 @@ def elaborateExport : Lean.Elab.Command.CommandElab := fun command ↦ do
     Lean.throwError "A binder or a field takes one clause alone."
   Lean.modifyEnv (exportExtension.addEntry · {
     declaration
+    exportedName := name?.map (·.getString)
     comment := textOf comment
     clauses
     derived := derived.map fun (_, role, text) ↦ (role, text) })

@@ -40,10 +40,11 @@ reads them, so the module tells a citation by the name of its type alone and tak
 its work from the renderer of Markdown that the theory registers for it, and a program records the
 addresses before it reads the theory, as Lean renders Markdown in a computation of its core.
 
-A declaration lies in the module of the theory that declares it, and a declaration that a module of
-the binding declares, such as the model of Effect, in the module of the binding that exports it, as
-the binding states the model itself and places it in a package by the module that exports it, such
-as {lit}`Binding.Effect.Simulation.Functor.EffectFunctor` for the effect functor.
+A declaration lies in the module of the theory that declares it, and a declaration that another
+module declares, such as a functor of Mathlib or the model of Effect of the binding, in the module
+of the binding that exports it, as the binding places it in a package by the module that exports
+it, such as {lit}`Binding.Effect.Simulation.Functor` for {lit}`CategoryTheory.Functor` and
+{lit}`Binding.Effect.Simulation.Functor.EffectFunctor` for the effect functor.
 
 The initializers are enabled by the one {lit}`unsafe` declaration of the theory, which
 {lit}`opaque` implements, as Lean runs the initializers of the modules that a program imports only
@@ -65,29 +66,54 @@ structure Module where
   theorems : List Lean.Name
   deriving Repr, DecidableEq
 
-/-- Gives the module whose file writes a declaration in a target: the imported module of the theory
-that declares it, the imported module that exports it where a module of the binding declares it, or
-the module being written where the declaration lies in no imported module. -/
+/-- Gives the imported module that exports a declaration where another module than the module of
+the theory at the path of the exporting module declares it, such as a module of Mathlib or of the
+binding, and none otherwise. -/
+def foreignExportingModuleOf? (environment : Lean.Environment) (name : Lean.Name) :
+    Option Lean.Name := do
+  let index ← environment.getModuleIdxFor? name
+  let module ← environment.header.moduleNames[index.toNat]?
+  let exporting ← Export.exportingModuleOf? environment name
+  if exporting.replacePrefix `Binding.Effect `Falkara == module then none else some exporting
+
+/-- Gives the module whose file writes a declaration in a target: the imported module that exports
+it where another module than the module of the theory at the path of the exporting module declares
+it, the imported module that declares it otherwise, or the module being written where the
+declaration lies in no imported module. -/
 def declaringModuleOf (environment : Lean.Environment) (name : Lean.Name) : Lean.Name :=
-  match (environment.getModuleIdxFor? name).bind fun index ↦
-      environment.header.moduleNames[index.toNat]? with
-  | some module =>
-    if (`Binding).isPrefixOf module then
-      (Export.exportingModuleOf? environment name).getD module
-    else module
-  | none => environment.mainModule
+  match foreignExportingModuleOf? environment name with
+  | some exporting => exporting
+  | none =>
+    match (environment.getModuleIdxFor? name).bind fun index ↦
+        environment.header.moduleNames[index.toNat]? with
+    | some module => module
+    | none => environment.mainModule
+
+/-- Tells whether a declaration is one of Mathlib or of the core of Lean that the binding exports as
+it stands, such as {lit}`CategoryTheory.Endofunctor.Coalgebra`, rather than one that the theory or
+the binding declares. -/
+def isAdopted (environment : Lean.Environment) (name : Lean.Name) : Bool :=
+  (foreignExportingModuleOf? environment name).isSome &&
+    match (environment.getModuleIdxFor? name).bind fun index ↦
+        environment.header.moduleNames[index.toNat]? with
+    | some module => !(`Falkara).isPrefixOf module && !(`Binding).isPrefixOf module
+    | none => false
 
 /-- Gives what the records of the theory and of the binding give an imported module, its
 declarations and its theorems that the command {lit}`export_typescript` exports, each in the order
-of their lines. -/
+of their lines, or in the order of their commands where another module declares them. -/
 def moduleOf (environment : Lean.Environment) (module : Lean.Name) : Module :=
   let marked := (Export.exportsOf environment).filterMap fun declared ↦
     if (environment.getModuleIdxFor? declared.declaration).isSome &&
         declaringModuleOf environment declared.declaration == module then
       some declared.declaration
     else none
-  let ordered := (marked.map fun name ↦
-      (name, ((Lean.declRangeExt.find? environment name).map (·.range.pos.line)).getD 0)).mergeSort
+  -- A declaration that another module declares, such as one of Mathlib, keeps the place of its
+  -- command among the commands of the module, as its own line lies in the file of that module.
+  let lineOf := fun (name : Lean.Name) ↦
+    if (foreignExportingModuleOf? environment name).isSome then marked.idxOf name
+    else ((Lean.declRangeExt.find? environment name).map (·.range.pos.line)).getD 0
+  let ordered := (marked.map fun name ↦ (name, lineOf name)).mergeSort
     fun first second ↦ first.snd ≤ second.snd
   let isTheorem := fun (name : Lean.Name) ↦ environment.find? name matches some (.thmInfo _)
   {
@@ -125,6 +151,10 @@ def linkedAddressOf? (markdown : String) : Option String :=
       some (last.dropEnd 1).copy else none
   | none => none
 
+/-- Gives the page of a declaration in the documentation of Mathlib. -/
+def pageOf (name : Lean.Name) : String :=
+  s!"https://leanprover-community.github.io/mathlib4_docs/find/#doc/{name}"
+
 /-- Gives the addresses of the sources that an inline of a documentation names: the page of the
 item of a citation that lies in a link, the address that Lean renders every other citation with in
 Markdown, followed by the label of the citation, and the page of a declaration that the role
@@ -137,8 +167,7 @@ partial def addressesOfInline : Lean.Doc.Inline Lean.ElabInline → Lean.CoreM (
       return ((linkedAddressOf? markdown).map
         (s!"{·} {String.join (content.toList.map textOf)}")).toList
     return match value.get? Lean.Doc.Data.Const with
-      | some constant =>
-        [s!"https://leanprover-community.github.io/mathlib4_docs/find/#doc/{constant.name}"]
+      | some constant => [pageOf constant.name]
       | none => []
   | .emph content | .bold content | .concat content =>
     return (← content.toList.mapM addressesOfInline).flatten
@@ -174,8 +203,9 @@ def recordAddresses : Lean.CoreM Unit := do
       (Lean.getStructureFieldsFlattened environment structureName).toList.map (structureName ++ ·)
     else []
   let addresses ← documented.foldlM (init := {}) fun recorded name ↦ do
+    -- A declaration of Mathlib that the binding exports is its own source.
     return match ← renderedAddressesOf name with
-      | [] => recorded
+      | [] => if isAdopted environment name then recorded.insert name [pageOf name] else recorded
       | addresses => recorded.insert name addresses
   Lean.modifyEnv (addressesExtension.setState · addresses (log := .unlogged))
 

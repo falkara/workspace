@@ -36,6 +36,7 @@ the start, so a step names no option that holds none, of which a target would in
 namespace Translation.Vectors.Simulation.StreamCoalgebra
 
 open Falkara.Simulation
+open CategoryTheory.Limits.Types (binaryProductFunctor)
 
 /-- The outputs of the coalgebra of the squares from 0 on. -/
 def behavior : Stream' Rat :=

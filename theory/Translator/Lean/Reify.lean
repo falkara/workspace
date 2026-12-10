@@ -33,6 +33,12 @@ so the rules of {lit}`Translation.Rules`, which resolve every constant when the 
 are the one list of the constants that the translator knows. The reading takes the rules as an
 argument, as it reads them from the environment once rather than at every node.
 
+A declaration of Mathlib that the binding exports, such as the coalgebras of an endofunctor or the
+functor of binary products, is read as a declaration whose value is the declaration itself, so the
+reading takes a structure as the class of the functors or as the root of the bundled structures
+that apply it, and a functor by the declaration that names the fields of the structure that its
+object reduces to.
+
 An object of a functor reduces until it is an object of a functor that is a parameter, such as
 {lit}`G.obj (F.obj X)` of a composite {lit}`F ⋙ G`, or of another functor that the theory gives a
 counterpart, which reduces on its own, as a further step takes the object apart into the fields of
@@ -272,10 +278,11 @@ where
 a type, over a functor on types, or over a type constructor, named as the command
 {lit}`export_typescript` names them or else as their binders, leaving out every instance of a class
 on a parameter, such as {lit}`Monad m`, which constrains the parameter and is no parameter of its
-own, with the rest of its type and its value applied to the parameters, where it has a value, and
-with every category that is a parameter, a binder over a type followed by an instance of the class
-of the categories on it, taken as the category of types, the one category of a target, or refuses
-where the category of types does not fit. -/
+own, with the rest of its type and its value applied to the parameters, where it has a value, the
+declaration itself for a declaration of Mathlib that the binding exports, and with every category
+that is a parameter, a binder over a type followed by an instance of the class of the categories on
+it, taken as the category of types, the one category of a target, or refuses where the category of
+types does not fit. -/
 def parametersOf {m : Type → Type} [Monad m] [MonadControlT Lean.MetaM m]
     [MonadLiftT Lean.MetaM m] {α : Type} (rules : List Translator.Rule)
     (information : Lean.ConstantInfo)
@@ -283,9 +290,13 @@ def parametersOf {m : Type → Type} [Monad m] [MonadControlT Lean.MetaM m]
   -- The universes of the declaration stay open, so that the category of types fixes them.
   let levels ← monadLift (information.levelParams.mapM fun _ ↦ Lean.Meta.mkFreshLevelMVar :
     Lean.MetaM (List Lean.Level))
+  let environment ← monadLift (Lean.getEnv : Lean.MetaM Lean.Environment)
+  -- A declaration of Mathlib that the binding exports takes itself as its value.
+  let value := if Source.isAdopted environment information.name then
+      some (Lean.mkConst information.name levels)
+    else information.value?.map (·.instantiateLevelParams information.levelParams levels)
   loop information.name information.type.getForallArity
-    (information.instantiateTypeLevelParams levels)
-    (information.value?.map (·.instantiateLevelParams information.levelParams levels)) #[]
+    (information.instantiateTypeLevelParams levels) value #[]
 where
   /-- Takes the leading binders of the type one at a time, a category and its instance together,
   with at most as many steps as the type has binders. -/
@@ -524,7 +535,8 @@ def variancesOf (rules : List Translator.Rule) : Nat → Lean.Name → Lean.Meta
       let polaritiesIn := fun (types : List Lean.Expr) ↦
         parameters.toList.mapM fun parameter ↦
           types.flatMapM (polaritiesOf rules fuel parameter true)
-      if Lean.isStructure (← Lean.getEnv) name then
+      let environment ← Lean.getEnv
+      if Lean.isStructure environment name && !Source.isAdopted environment name then
         return ← polaritiesIn ((← fieldTypesOf name parameters).map Prod.snd)
       let some value := value | polaritiesIn []
       if isFunctorType rules rest then

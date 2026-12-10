@@ -5,10 +5,9 @@ Authors: Filip Falcon
 -/
 module
 
-public import Falkara.Simulation.Functor
-public import Falkara.Simulation.Functor.BinaryProductFunctor
 public import Falkara.Simulation.MonadicStream
 public import Mathlib.CategoryTheory.Endofunctor.Algebra
+public import Mathlib.CategoryTheory.Limits.Types.Products
 
 import Mathlib.Data.Seq.Basic
 
@@ -39,6 +38,8 @@ laws hold in every lawful monad as well.
 
 namespace Falkara.Simulation
 
+open scoped CategoryTheory
+
 universe u
 
 /-- A sequence coalgebra, which gives from every state either nothing or an output and the next
@@ -48,8 +49,8 @@ state in a monad.
 abbrev SequenceCoalgebra (Output : Type u) (m : Type u → Type u := Id) [Monad m]
     [LawfulMonad m] :=
   CategoryTheory.Endofunctor.Coalgebra
-    (Functor.comp (Functor.comp (binaryProductFunctor.obj Output)
-      (CategoryTheory.ofTypeFunctor Option)) (CategoryTheory.ofTypeFunctor m))
+    ((CategoryTheory.Limits.Types.binaryProductFunctor.obj Output ⋙
+      CategoryTheory.ofTypeFunctor Option) ⋙ CategoryTheory.ofTypeFunctor m)
 
 /-- The behavior of a sequence coalgebra, which gives from every state the sequence of the outputs
 that the coalgebra gives from the state on until it gives nothing.
@@ -65,7 +66,8 @@ the behavior of the coalgebra whose output is the whole step.
 
 {cite "jacobs2017introduction"}[generalizes Definition 2.3.1] -/
 def SequenceCoalgebra.steps {Output : Type u} (coalgebra : SequenceCoalgebra Output)
-    (state : coalgebra.V) : Stream'.Seq ((binaryProductFunctor.obj Output).obj coalgebra.V) :=
+    (state : coalgebra.V) :
+    Stream'.Seq ((CategoryTheory.Limits.Types.binaryProductFunctor.obj Output).obj coalgebra.V) :=
   Stream'.Seq.corec (fun current ↦
     let step : Option (Output × coalgebra.V) := coalgebra.str current
     step.map fun step ↦ (step, step.2)) state
@@ -100,7 +102,8 @@ output with the next state.
 {cite "jacobs2017introduction"}[generalizes Definition 2.3.1] -/
 def SequenceCoalgebra.stepsM {Output : Type u} {m : Type u → Type u} [Monad m] [LawfulMonad m]
     (coalgebra : SequenceCoalgebra Output m) (state : coalgebra.V) :
-    MonadicStream m ((binaryProductFunctor.obj Output).obj coalgebra.V) :=
+    MonadicStream m
+      ((CategoryTheory.Limits.Types.binaryProductFunctor.obj Output).obj coalgebra.V) :=
   MonadicStream.unfoldOption (fun current ↦
     (fun (step : Option (Output × coalgebra.V)) ↦ step.map fun step ↦ (step, step.2)) <$>
       (coalgebra.str current : m (Option (Output × coalgebra.V)))) state
@@ -142,7 +145,8 @@ theorem mapOutput_eq_functorOfNatTrans_obj {Output MappedOutput : Type u} {m : T
     (f : (output : Output) → MappedOutput) :
     coalgebra.mapOutput f = (CategoryTheory.Endofunctor.Coalgebra.functorOfNatTrans
       (CategoryTheory.Functor.whiskerRight
-        (CategoryTheory.Functor.whiskerRight (binaryProductFunctor.map (TypeCat.ofHom f))
+        (CategoryTheory.Functor.whiskerRight
+          (CategoryTheory.Limits.Types.binaryProductFunctor.map (TypeCat.ofHom f))
           (CategoryTheory.ofTypeFunctor Option))
         (CategoryTheory.ofTypeFunctor m))).obj coalgebra :=
   rfl

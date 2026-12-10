@@ -381,8 +381,10 @@ def programOf (image : Image) (name text : String) :
     match do return (← modulesOf image core, ← parametersOf image core) with
     | .error refusal => return .error [refusal]
     | .ok (modules, parameters) =>
-      let namingOf := Effect.namingOf theory fun declaration ↦
-        (modules.lookup declaration).getD .anonymous
+      -- The image holds no declaration that takes another name in its package than its own, as
+      -- the palette refuses one.
+      let namingOf := Effect.namingOf theory
+        (fun declaration ↦ (modules.lookup declaration).getD .anonymous) fun _ ↦ none
       let parametersOf := fun declaration ↦ (parameters.lookup declaration).getD []
       match Design.Program.designModuleOf theory namingOf parametersOf
           (Design.Program.packageNameOf directory)

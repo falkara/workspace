@@ -37,6 +37,7 @@ names no option that holds none, of which a target would infer no type.
 namespace Translation.Vectors.Simulation.SequenceCoalgebra
 
 open Falkara.Simulation
+open CategoryTheory.Limits.Types (binaryProductFunctor)
 
 /-- The outputs of the coalgebra of the numbers of three options, which ends once the first holds
 none. -/

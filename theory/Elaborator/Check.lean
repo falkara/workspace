@@ -219,7 +219,7 @@ def libraryFilesOf (name text : String) : Lean.MetaM (List (String × String)) :
       let some package := design.package
         | return (diagnosticsName, diagnostics.render) :: sources
       match Package.Published.of package,
-          Package.developmentVersionsOf Package.repositoryManifest with
+          Package.developmentVersionsOf Package.repositoryManifest package with
       | .error reason, _ | _, .error reason => return refusedFor reason
       | .ok published, .ok versions =>
         let unexported := modules.find? fun (module, _) ↦ !package.modules.any (·.path == module)

@@ -45,6 +45,7 @@ components.
 namespace Translation.Vectors.Simulation.MealyMachine
 
 open Falkara.Simulation
+open CategoryTheory.Limits.Types (binaryProductFunctor)
 
 /-- The outputs of the machine of differences upon 1, 2, and then 3 without end. -/
 def behavior : Stream' Rat :=

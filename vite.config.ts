@@ -154,6 +154,7 @@ export default defineConfig(
             'lake exe elaborator Simulation ../applications/editor/designs/Twice.wiring.json ../applications/editor/designs',
             'lake exe elaborator Simulation ../applications/editor/designs/Threshold.wiring.json ../applications/editor/designs',
             'lake exe elaborator ../libraries/presentation/Presentation.library.json ../libraries/presentation',
+            'lake exe elaborator ../libraries/simulation/Simulation.library.json ../libraries/simulation',
           ],
           cwd: 'theory',
           dependsOn: ['theory:build'],
@@ -163,6 +164,7 @@ export default defineConfig(
               'applications/editor/designs/*.design.json',
               'applications/editor/designs/*.wiring.json',
               'libraries/presentation/Presentation.library.json',
+              'libraries/simulation/Simulation.library.json',
             ],
             // Written files kept by Git as `generate` formats them instead.
             output: [],
@@ -191,7 +193,7 @@ export default defineConfig(
         },
         generate: {
           command:
-            'vp fmt libraries/simulation/src libraries/cli/src libraries/presentation libraries/conformance/Translation.test.ts libraries/conformance/ASSUMPTIONS.md applications/editor/src/Palette.theory.ts applications/editor/src/Design.theory.ts applications/editor/src/Diagnostics.theory.ts applications/editor/src/Value.theory.ts applications/editor/designs',
+            'vp fmt libraries/simulation libraries/cli/src libraries/presentation libraries/conformance/Translation.test.ts libraries/conformance/ASSUMPTIONS.md applications/editor/src/Palette.theory.ts applications/editor/src/Design.theory.ts applications/editor/src/Diagnostics.theory.ts applications/editor/src/Value.theory.ts applications/editor/designs',
           dependsOn: ['theory:translate', 'theory:palette', 'theory:designs'],
           // Run every time, as the command rewrites the files it reads.
           cache: false,

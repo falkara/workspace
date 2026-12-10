@@ -1,3 +1,4 @@
+// Written by the elaborator from the design `Simulation`, so every change by hand is lost when the elaborator runs.
 import { defineConfig } from 'vite-plus';
 
 export default defineConfig({

@@ -138,7 +138,8 @@ def lowerVector (vector : Core.Vector) : Except Refusal TypeScript.Statement :=
   -- A vector of a primitive names no declaration of the theory, so no naming and no type
   -- parameter is asked for.
   vectorTestOf
-    { theory := .anonymous, namingOf := Effect.namingOf .anonymous fun _ ↦ .anonymous
+    { theory := .anonymous
+      namingOf := Effect.namingOf .anonymous (fun _ ↦ .anonymous) fun _ ↦ none
       parametersOf := fun _ ↦ [], readers := [] }
     vector.primitive.word
     { text := s!"Checks that {statement}.", addresses := [] } vector.term vector.expected

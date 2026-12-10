@@ -8,7 +8,9 @@ meta import Translator.Target.Effect.Naming
 The module defines the checks of the naming of a declaration of the theory in Effect: a declaration
 named after its module, which takes the words after the name of the module, a declaration that
 takes the name of its module, in either case of its first letter, a declaration of another module,
-which keeps every word, and a declaration outside the namespace of the package.
+which keeps every word, a declaration outside the namespace of the package, a declaration of
+Mathlib, which takes the words from the word that names its module, and a declaration that its
+export names otherwise.
 
 ## Implementation Notes
 
@@ -27,12 +29,21 @@ private meta def fixtureModuleOf : Lean.Name → Lean.Name
   | `Simulation.streamCoalgebra => `Simulation.StreamCoalgebra
   | `Simulation.Functor.id => `Simulation.Coalgebra
   | `Prod.map => `Init.Prelude
+  | `CategoryTheory.Functor.comp => `Binding.Effect.Simulation.Functor
+  | `CategoryTheory.Endofunctor.Coalgebra => `Binding.Effect.Simulation.Coalgebra
+  | `CategoryTheory.coyoneda => `Binding.Effect.Simulation.Functor.ExponentFunctor
   | _ => .anonymous
+
+/-- Gives the name that the export of a declaration that the checks name gives in place of its own,
+and none for every other declaration. -/
+private meta def fixtureNameOf : Lean.Name → Option String
+  | `CategoryTheory.coyoneda => some "exponentFunctor"
+  | _ => none
 
 /-- Gives the text of the naming of a declaration of the package {lit}`Simulation`: its module, its
 words, and whether it takes the name of its module. -/
 private meta def namingTextOf (declaration : Lean.Name) : String :=
-  let naming := namingOf `Simulation fixtureModuleOf declaration
+  let naming := namingOf `Simulation fixtureModuleOf fixtureNameOf declaration
   s!"{naming.module} {naming.words} {naming.takesModuleName}"
 
 /--
@@ -42,10 +53,14 @@ Simulation.StreamCoalgebra [streamCoalgebra] true
 Simulation.Coalgebra [Functor, id] false
 Init.Prelude [Prod, map] false
 [anonymous] [Unplaced] false
+Binding.Effect.Simulation.Functor [comp] false
+Binding.Effect.Simulation.Coalgebra [Coalgebra] true
+Binding.Effect.Simulation.Functor.ExponentFunctor [exponentFunctor] true
 -/
 #guard_msgs in
 #eval
   IO.print ("\n".intercalate
     ([`Simulation.StreamCoalgebra.behavior, `Simulation.StreamCoalgebra,
         `Simulation.streamCoalgebra, `Simulation.Functor.id, `Prod.map,
-        `Simulation.Unplaced].map namingTextOf))
+        `Simulation.Unplaced, `CategoryTheory.Functor.comp,
+        `CategoryTheory.Endofunctor.Coalgebra, `CategoryTheory.coyoneda].map namingTextOf))

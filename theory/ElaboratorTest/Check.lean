@@ -9,7 +9,6 @@ import Binding.Effect.Simulation.Functor.EffectFunctor
 import Binding.Effect.Simulation.Functor.ExponentFunctor
 import Translation.Rules
 import all Binding.Effect.Model
-import all Falkara.Simulation.Coalgebra
 import all Falkara.Simulation.Coalgebra.MealyMachine
 -- The boxes, which the palette names and a program brings into its environment, whole, as this
 -- check runs the design in its own environment and the operation of every box reads its comment.

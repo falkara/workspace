@@ -40,6 +40,7 @@ type.
 namespace Translation.Vectors.Simulation.ResumptionCoalgebra
 
 open Falkara.Simulation
+open CategoryTheory.Limits.Types (binaryProductFunctor)
 
 /-- The outputs of the sequence coalgebra of the coalgebra of the numbers of three options, which
 end once the first holds none. -/
