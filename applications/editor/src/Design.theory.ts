@@ -142,15 +142,15 @@ export type Wire = typeof Wire.Type;
 /** The ways that the package of a design ships: as a library that other packages import, as an application that npm installs as a command, or as a private package that is never published. */
 export const packageKinds = ['library', 'application', 'private'] as const;
 
-/** A module of the package of a library: its path from the source of the library, and the module of the theory that the translator writes it from, where it writes it. */
+/** A module of the package of a library: its path from the source of the library, and the module that declares what the translator writes it from, where it writes it. */
 export const Module = Schema.Struct({
   /** The path of the module from the source of the library without its extension, such as `Colorimetry/Chromaticity`. */
   path: Schema.String,
-  /** The module of the theory that the translator writes the module from, none for a module that the boxes of the library or a person write. */
+  /** The module that declares what the translator writes the module from: a module of the theory, of Mathlib for a declaration that the library publishes as Mathlib states it, such as `Mathlib.CategoryTheory.Endofunctor.Algebra`, or of the binding, none for a module that the boxes of the library or a person write. */
   theory: Schema.optionalKey(Schema.String),
 });
 
-/** A module of the package of a library: its path from the source of the library, and the module of the theory that the translator writes it from, where it writes it. */
+/** A module of the package of a library: its path from the source of the library, and the module that declares what the translator writes it from, where it writes it. */
 export type Module = typeof Module.Type;
 
 /** The package of npm that the program of a design ships as, with what a library publishes beside its modules, which the program `elaborator` writes the files of the package from. */
@@ -177,6 +177,12 @@ export const Package = Schema.Struct({
   modules: Schema.optionalKey(Schema.Array(Module)),
   /** The range of every package that the package takes from its consumer, by its name. */
   peerDependencies: Schema.optionalKey(Schema.Record(Schema.String, Schema.String)),
+  /** The packages that the package checks and tests itself with beside those of every library, by their names, at the versions of the repository. */
+  developmentDependencies: Schema.optionalKey(Schema.Array(Schema.String)),
+  /** Whether the package gives its manifest of npm as the subpath `./package.json`, which a package reads the version of this one from. */
+  manifestExported: Schema.optionalKey(Schema.Boolean),
+  /** Whether the package holds examples in its directory `examples`, which its tests check and which import its public paths, resolved to its source. */
+  examplesIncluded: Schema.optionalKey(Schema.Boolean),
   /** The text of the readme of the package, in Markdown. */
   readme: Schema.optionalKey(Schema.String),
   /** The text of the license of the package. */

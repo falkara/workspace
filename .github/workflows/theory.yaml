@@ -7,7 +7,7 @@ on:
       - package.json
       - vite.config.ts
       - libraries/presentation/**
-      - libraries/simulation/src/**
+      - libraries/simulation/**
       - libraries/cli/src/**
       - libraries/conformance/Translation.test.ts
       - libraries/conformance/ASSUMPTIONS.md
@@ -23,7 +23,7 @@ on:
       - package.json
       - vite.config.ts
       - libraries/presentation/**
-      - libraries/simulation/src/**
+      - libraries/simulation/**
       - libraries/cli/src/**
       - libraries/conformance/Translation.test.ts
       - libraries/conformance/ASSUMPTIONS.md
@@ -80,7 +80,7 @@ jobs:
         # Fails for every rule of the translator that no expression that it reads of the theories of the packages, of their binding, and of the vectors meets, and for every word of a vocabulary of the core that no rule gives a constant, as a rule that nothing reads is deleted rather than kept, and, by the audit, for every rule of Effect that assumes a statement no vector checks and every function that the binding exports and no vector checks, naming it.
         run: npx vp run theory:audit
       - name: Write every file that the theory gives
-        # The translator writes the packages of Presentation, of Simulation, and of the command line and the conformance suite, and fails where a path that it writes holds a file by hand, and where a function or an instance of the theory has no body in TypeScript. The palette writes the palette of the editor and the image of the checker, the export of Lean of every leaf of the palette and of every constant that they name, proofs included. The design writes the schemas of the editor, has the kernel of Lean check the sample design, the sample diagrams of signals, and the library of Presentation, and writes the diagnostics, the program, and the test of each beside it. Oxfmt then formats every file written, as the programs leave their layout to it.
+        # The translator writes the packages of Presentation, of Simulation, and of the command line and the conformance suite, and fails where a path that it writes holds a file by hand, and where a function or an instance of the theory has no body in TypeScript. The palette writes the palette of the editor and the image of the checker, the export of Lean of every leaf of the palette and of every constant that they name, proofs included. The design writes the schemas of the editor, has the kernel of Lean check the sample design, the sample diagrams of signals, and the libraries of Presentation and of Simulation, and writes the diagnostics, the program, and the test of each beside it. Oxfmt then formats every file written, as the programs leave their layout to it.
         run: npx vp run generate
       - name: Check the image by three kernels
         # Lean's kernel as `leanchecker` replays it, nanoda, a kernel of its own, checks it with no axiom beside those of Lean, and the checker loads it as it does in production; all three ship with the toolchain.
@@ -93,6 +93,6 @@ jobs:
       - name: Check that the generated files match the theory
         # A file that the translator, the palette, or the design changes or writes anew means the theory changed without its files.
         run: |
-          git status --porcelain -- libraries/presentation libraries/simulation/src libraries/cli/src libraries/conformance 'applications/editor/src/*.theory.ts' applications/editor/designs applications/checker/assets
-          git diff --exit-code -- libraries/presentation libraries/simulation/src libraries/cli/src libraries/conformance 'applications/editor/src/*.theory.ts' applications/editor/designs applications/checker/assets
-          test -z "$(git status --porcelain -- libraries/presentation libraries/simulation/src libraries/cli/src libraries/conformance 'applications/editor/src/*.theory.ts' applications/editor/designs applications/checker/assets)"
+          git status --porcelain -- libraries/presentation libraries/simulation libraries/cli/src libraries/conformance 'applications/editor/src/*.theory.ts' applications/editor/designs applications/checker/assets
+          git diff --exit-code -- libraries/presentation libraries/simulation libraries/cli/src libraries/conformance 'applications/editor/src/*.theory.ts' applications/editor/designs applications/checker/assets
+          test -z "$(git status --porcelain -- libraries/presentation libraries/simulation libraries/cli/src libraries/conformance 'applications/editor/src/*.theory.ts' applications/editor/designs applications/checker/assets)"

@@ -117,14 +117,16 @@ structure Design.Wire where
   to : Design.Port
   deriving Repr, BEq
 
-/-- A module of the package of a library: its path from the source of the library, and the module of
-the theory that the translator writes it from, where it writes it. -/
+/-- A module of the package of a library: its path from the source of the library, and the module
+that declares what the translator writes it from, where it writes it. -/
 structure Design.Module where
   /-- The path of the module from the source of the library without its extension, such as
   {lit}`Colorimetry/Chromaticity`. -/
   path : String
-  /-- The module of the theory that the translator writes the module from, none for a module that
-  the boxes of the library or a person write. -/
+  /-- The module that declares what the translator writes the module from: a module of the theory,
+  of Mathlib for a declaration that the library publishes as Mathlib states it, such as
+  {lit}`Mathlib.CategoryTheory.Endofunctor.Algebra`, or of the binding, none for a module that the
+  boxes of the library or a person write. -/
   theory : Option String := none
   deriving Repr, BEq
 
@@ -154,6 +156,15 @@ structure Design.Package where
   modules : List Design.Module := []
   /-- The range of every package that the package takes from its consumer, by its name. -/
   peerDependencies : List (String × String) := []
+  /-- The packages that the package checks and tests itself with beside those of every library, by
+  their names, at the versions of the repository. -/
+  developmentDependencies : List String := []
+  /-- Whether the package gives its manifest of npm as the subpath {lit}`./package.json`, which a
+  package reads the version of this one from. -/
+  manifestExported : Bool := false
+  /-- Whether the package holds examples in its directory {lit}`examples`, which its tests check
+  and which import its public paths, resolved to its source. -/
+  examplesIncluded : Bool := false
   /-- The text of the readme of the package, in Markdown. -/
   readme : Option String := none
   /-- The text of the license of the package. -/
@@ -298,9 +309,16 @@ def Design.packageOf (json : Lean.Json) : Except String Design.Package := do
     | .ok (.arr elements) => pure elements.toList
     | .ok _ => throw s!"the package of the design takes its `{field}` as an array"
     | .error _ => pure []
+  let booleanOf := fun (field : String) ↦ match json.getObjVal? field with
+    | .ok (.bool value) => pure value
+    | .ok _ => throw s!"the package of the design takes its `{field}` as a boolean"
+    | .error _ => pure false
   let keywords ← (← arrayOf "keywords").mapM fun
     | .str keyword => pure keyword
     | _ => throw "the package of the design takes every keyword as a string"
+  let developmentDependencies ← (← arrayOf "developmentDependencies").mapM fun
+    | .str dependency => pure dependency
+    | _ => throw "the package of the design takes every development dependency as a string"
   let modules ← (← arrayOf "modules").mapM fun module ↦ do
     let .ok (.str path) := module.getObjVal? "path"
       | throw "a module of the package takes its path as a string"
@@ -317,7 +335,9 @@ def Design.packageOf (json : Lean.Json) : Except String Design.Package := do
     | .ok _ => throw "the package of the design takes its peer dependencies as an object"
     | .error _ => pure []
   return {
-    name, kind, keywords, modules, peerDependencies
+    name, kind, keywords, modules, peerDependencies, developmentDependencies
+    manifestExported := ← booleanOf "manifestExported"
+    examplesIncluded := ← booleanOf "examplesIncluded"
     version := ← stringOf "version"
     description := ← stringOf "description"
     license := ← stringOf "license"
