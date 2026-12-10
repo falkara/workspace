@@ -64,11 +64,13 @@ def contextOf : Lean.MetaM ToCore.Context := do
     identity := identityLabelOf? (← Lean.getEnv) rules
     effect := ← effectLabelOf? rules }
 
-/-- Gives the naming of Effect of every declaration of the theory of a package, by the module that
-the records of the theory and of the binding give the declaration in the environment of the
-reading. -/
+/-- Gives the naming of Effect of every declaration of the theory of a package, by the module and
+the name that the records of the theory and of the binding give the declaration in the environment
+of the reading. -/
 def namingOf (packageNamespace : Lean.Name) : Lean.MetaM (Lean.Name → Effect.Naming) := do
-  return Effect.namingOf packageNamespace (Lean.Source.declaringModuleOf (← Lean.getEnv))
+  let environment ← Lean.getEnv
+  return Effect.namingOf packageNamespace (Lean.Source.declaringModuleOf environment)
+    (Export.exportedNameOf? environment)
 
 /-- Gives what the target Effect knows of the type parameters of every declaration of the theory
 that the theory gives a counterpart and that gives a type, in their order: the default value of

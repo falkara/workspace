@@ -30,16 +30,11 @@ import Translation.Rules
 import all Falkara.Cli.Filename
 import all Falkara.Presentation.Colorimetry.Chromaticity
 import all Falkara.Presentation.Colorimetry.Tristimulus
-import all Falkara.Simulation.Coalgebra
 import all Falkara.Simulation.Coalgebra.DeterministicAutomaton
 import all Falkara.Simulation.Coalgebra.MealyMachine
 import all Falkara.Simulation.Coalgebra.ResumptionCoalgebra
 import all Falkara.Simulation.Coalgebra.SequenceCoalgebra
 import all Falkara.Simulation.Coalgebra.StreamCoalgebra
-import all Falkara.Simulation.Functor
-import all Falkara.Simulation.Functor.BinaryCoproductFunctor
-import all Falkara.Simulation.Functor.BinaryProductFunctor
-import all Falkara.Simulation.Functor.ExponentFunctor
 -- The kernel decides that a term is free of capture by the names that the lowering writes, which
 -- the functions of the strings of Lean build.
 import all Init.Data.String.Basic

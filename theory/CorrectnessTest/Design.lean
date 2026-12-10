@@ -18,7 +18,6 @@ public import Correctness.Lowering
 import Correctness.Status
 import Translation.Rules
 import all Binding.Effect.Model
-import all Falkara.Simulation.Coalgebra
 import all Falkara.Simulation.Coalgebra.MealyMachine
 -- The boxes, which the palette names and a program brings into its environment, whole, as this
 -- check elaborates the diagrams in its own environment and the operation of every box reads its

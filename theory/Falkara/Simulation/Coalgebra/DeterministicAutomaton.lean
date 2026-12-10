@@ -55,6 +55,8 @@ state that the last input leads to, which no input asks for.
 
 namespace Falkara.Simulation
 
+open scoped CategoryTheory
+
 universe u
 
 /-- A deterministic automaton, which gives from every state an output and the next state upon every
@@ -64,8 +66,8 @@ input in a monad.
 abbrev DeterministicAutomaton (Input Output : Type u) (m : Type u → Type u := Id) [Monad m]
     [LawfulMonad m] :=
   CategoryTheory.Endofunctor.Coalgebra
-    (Functor.comp (Functor.comp (CategoryTheory.ofTypeFunctor m)
-      (exponentFunctor.obj (Opposite.op Input))) (binaryProductFunctor.obj Output))
+    ((CategoryTheory.ofTypeFunctor m ⋙ CategoryTheory.coyoneda.obj (Opposite.op Input)) ⋙
+      CategoryTheory.Limits.Types.binaryProductFunctor.obj Output)
 
 /-- The behavior of a deterministic automaton, which gives from every state upon a stream of inputs
 the stream of the outputs of the state and of every state that the inputs lead to one after
@@ -149,8 +151,8 @@ theorem mapOutput_eq_functorOfNatTrans_obj {Input Output MappedOutput : Type u}
     (automaton : DeterministicAutomaton Input Output m) (f : (output : Output) → MappedOutput) :
     automaton.mapOutput f = (CategoryTheory.Endofunctor.Coalgebra.functorOfNatTrans
       (CategoryTheory.Functor.whiskerLeft
-        (Functor.comp (CategoryTheory.ofTypeFunctor m) (exponentFunctor.obj (Opposite.op Input)))
-        (binaryProductFunctor.map (TypeCat.ofHom f)))).obj automaton :=
+        (CategoryTheory.ofTypeFunctor m ⋙ CategoryTheory.coyoneda.obj (Opposite.op Input))
+        (CategoryTheory.Limits.Types.binaryProductFunctor.map (TypeCat.ofHom f)))).obj automaton :=
   rfl
 
 /-- The automaton that maps every input by a function before a deterministic automaton takes it is
@@ -164,8 +166,8 @@ theorem mapInput_eq_functorOfNatTrans_obj {Input MappedInput Output : Type u}
     automaton.mapInput f = (CategoryTheory.Endofunctor.Coalgebra.functorOfNatTrans
       (CategoryTheory.Functor.whiskerRight
         (CategoryTheory.Functor.whiskerLeft (CategoryTheory.ofTypeFunctor m)
-          (exponentFunctor.map (TypeCat.ofHom f).op))
-        (binaryProductFunctor.obj Output))).obj automaton :=
+          (CategoryTheory.coyoneda.map (TypeCat.ofHom f).op))
+        (CategoryTheory.Limits.Types.binaryProductFunctor.obj Output))).obj automaton :=
   rfl
 
 /-- The Mealy machine of a deterministic automaton is the image of the automaton under the functor
@@ -186,13 +188,11 @@ theorem toMealyMachine_eq_functorOfNatTrans_obj {Input Output : Type u} {m : Typ
             exact (Functor.map_map _ _ _).trans (Functor.map_map
               (fun (next : State) ↦ (step.1, next))
               (fun (pair : Output × State) ↦ (pair.1, g pair.2)) (step.2 input)).symm } :
-        Functor.comp
-            (Functor.comp (CategoryTheory.ofTypeFunctor m)
-              (exponentFunctor.obj (Opposite.op Input)))
-            (binaryProductFunctor.obj Output) ⟶
-          Functor.comp
-            (Functor.comp (binaryProductFunctor.obj Output) (CategoryTheory.ofTypeFunctor m))
-            (exponentFunctor.obj (Opposite.op Input)))).obj automaton :=
+        (CategoryTheory.ofTypeFunctor m ⋙ CategoryTheory.coyoneda.obj (Opposite.op Input)) ⋙
+            CategoryTheory.Limits.Types.binaryProductFunctor.obj Output ⟶
+          (CategoryTheory.Limits.Types.binaryProductFunctor.obj Output ⋙
+            CategoryTheory.ofTypeFunctor m) ⋙
+            CategoryTheory.coyoneda.obj (Opposite.op Input))).obj automaton :=
   rfl
 
 /-- In the identity monad, every prefix of the behavior of a deterministic automaton in a monad is

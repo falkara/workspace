@@ -6,13 +6,14 @@ Authors: Filip Falcon
 module
 
 import Translator.Export.Command
-import Falkara.Simulation.Functor.BinaryCoproductFunctor
+import Falkara.Mathlib.Mathlib.CategoryTheory.Types.Basic
 
 /-!
 # Binary Coproduct Functor
 
-The module gives the declarations of {module}`Falkara.Simulation.Functor.BinaryCoproductFunctor`
-that the translator writes as TypeScript their names and their comments there.
+The module gives the functor of binary coproducts of
+{module}`Falkara.Mathlib.Mathlib.CategoryTheory.Types.Basic`, which the translator writes as
+TypeScript, its name and its comments there, as a module of the package of the systems.
 
 ## Implementation Notes
 
@@ -22,7 +23,7 @@ functor either goes on with a value or ends with one of the summand. The summand
 parameter {lit}`Summand`, as the factor of {lit}`binaryProductFunctor` takes {lit}`Factor`.
 -/
 
-export_typescript Falkara.Simulation.binaryCoproductFunctor
+export_typescript CategoryTheory.binaryCoproductFunctor
   r"A functor of binary coproducts, which maps every type to its binary coproduct with the
   summand."
   instance

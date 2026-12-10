@@ -134,14 +134,15 @@ def headOf (rules : List Translator.Rule) (function : Lean.Expr) (expected : Opt
   let name := function.constName
   let environment ← Lean.getEnv
   if let some projection := environment.getProjectionFnInfo? name then
-    -- A field of a structure of Mathlib is written where a declaration of the theory labels the
-    -- structure, such as `Coalgebra` for `CategoryTheory.Endofunctor.Coalgebra`.
+    -- A field of a structure of Mathlib is written where the binding exports the structure or a
+    -- declaration that labels it, such as `CategoryTheory.Endofunctor.Coalgebra` itself.
     if (Export.exportsOf environment).any fun declared ↦
         Export.labels environment declared.declaration name.getPrefix then
       if let (.str _ field, some _) := (name, arguments[projection.numParams]?) then
         return .projection (← fieldNameOf name.getPrefix (.mkSimple field)) projection.numParams
   if let some (.ctorInfo constructor) := environment.find? name then
-    if Export.isExported environment constructor.induct then
+    if Export.isExported environment constructor.induct &&
+        !Source.isAdopted environment constructor.induct then
       testModuleOf constructor.induct
       return .constructor constructor.induct
         (← (Lean.getStructureFields environment constructor.induct).toList.mapM

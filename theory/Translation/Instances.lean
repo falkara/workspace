@@ -5,10 +5,8 @@ Authors: Filip Falcon
 -/
 module
 
-public import Falkara.Simulation.Functor
-public import Falkara.Simulation.Functor.BinaryCoproductFunctor
-public import Falkara.Simulation.Functor.BinaryProductFunctor
-public import Falkara.Simulation.Functor.ExponentFunctor
+public import Falkara.Mathlib.Mathlib.CategoryTheory.Types.Basic
+public import Mathlib.CategoryTheory.Limits.Types.Products
 
 import Translator.Rule.Command
 
@@ -53,46 +51,47 @@ model of Effect in {lit}`Binding.Effect.Model`, as the translation names no bind
 
 namespace Translation.Instances
 
-open CategoryTheory Falkara
+open CategoryTheory
 
 universe u
 
 /-- The identity functor applies a morphism. -/
-theorem identity {X Y : Type u} (f : X ⟶ Y) (value : (Simulation.Functor.id (Type u)).obj X) :
-    ((Simulation.Functor.id (Type u)).map f) value = f value :=
+theorem identity {X Y : Type u} (f : X ⟶ Y) (value : (CategoryTheory.Functor.id (Type u)).obj X) :
+    ((CategoryTheory.Functor.id (Type u)).map f) value = f value :=
   rfl
 
 /-- The composite of two functors applies the action of the second functor on the action of the
 first. -/
 theorem composite (FirstEndofunctor SecondEndofunctor : Type u ⥤ Type u) {X Y : Type u}
-    (f : X ⟶ Y) (value : (Simulation.Functor.comp FirstEndofunctor SecondEndofunctor).obj X) :
-    ((Simulation.Functor.comp FirstEndofunctor SecondEndofunctor).map f) value =
+    (f : X ⟶ Y)
+    (value : (CategoryTheory.Functor.comp FirstEndofunctor SecondEndofunctor).obj X) :
+    ((CategoryTheory.Functor.comp FirstEndofunctor SecondEndofunctor).map f) value =
       (SecondEndofunctor.map (FirstEndofunctor.map f)) value :=
   rfl
 
 /-- A constant functor keeps the value. -/
 theorem constant {Constant X Y : Type u} (f : X ⟶ Y)
-    (value : ((Simulation.Functor.const (Type u)).obj Constant).obj X) :
-    (((Simulation.Functor.const (Type u)).obj Constant).map f) value = value :=
+    (value : ((CategoryTheory.Functor.const (Type u)).obj Constant).obj X) :
+    (((CategoryTheory.Functor.const (Type u)).obj Constant).map f) value = value :=
   rfl
 
 /-- The functor of the binary products applies a morphism to the second component. -/
 theorem binaryProduct {Factor X Y : Type u} (f : X ⟶ Y)
-    (value : (Simulation.binaryProductFunctor.obj Factor).obj X) :
-    ((Simulation.binaryProductFunctor.obj Factor).map f) value =
+    (value : (Limits.Types.binaryProductFunctor.obj Factor).obj X) :
+    ((Limits.Types.binaryProductFunctor.obj Factor).map f) value =
       ((value : Factor × X).1, f (value : Factor × X).2) :=
   rfl
 
 /-- The functor of the exponents applies a morphism to the result of the function. -/
 theorem exponent {Exponent X Y : Type u} (f : X ⟶ Y) (value : Exponent ⟶ X) :
-    ((Simulation.exponentFunctor.obj (Opposite.op Exponent)).map f) value =
+    ((coyoneda.obj (Opposite.op Exponent)).map f) value =
       TypeCat.ofHom fun exponent ↦ f (value exponent) :=
   rfl
 
 /-- The functor of the binary coproducts maps the value of a sum by a morphism. -/
 theorem binaryCoproduct {Summand X Y : Type u} (f : X ⟶ Y)
-    (value : (Simulation.binaryCoproductFunctor Summand).obj X) :
-    ((Simulation.binaryCoproductFunctor Summand).map f) value =
+    (value : (binaryCoproductFunctor Summand).obj X) :
+    ((binaryCoproductFunctor Summand).map f) value =
       @Functor.map (Sum Summand) _ _ _ f value :=
   rfl
 
@@ -100,17 +99,16 @@ theorem binaryCoproduct {Summand X Y : Type u} (f : X ⟶ Y)
 functor of a Mealy machine at the identity monad, at which a test checks the laws of the instance of
 a composite. -/
 abbrev compositeSample (Factor Exponent : Type u) : Type u ⥤ Type u :=
-  Simulation.Functor.comp (Simulation.binaryProductFunctor.obj Factor)
-    (Simulation.exponentFunctor.obj (Opposite.op Exponent))
+  CategoryTheory.Functor.comp (Limits.Types.binaryProductFunctor.obj Factor)
+    (coyoneda.obj (Opposite.op Exponent))
 
 end Translation.Instances
 
-translation_instance Falkara.Simulation.Functor.id Translation.Instances.identity
-translation_instance Falkara.Simulation.Functor.comp Translation.Instances.composite
-translation_instance Falkara.Simulation.Functor.const Translation.Instances.constant
-translation_instance Falkara.Simulation.binaryProductFunctor
+translation_instance CategoryTheory.Functor.id Translation.Instances.identity
+translation_instance CategoryTheory.Functor.comp Translation.Instances.composite
+translation_instance CategoryTheory.Functor.const Translation.Instances.constant
+translation_instance CategoryTheory.Limits.Types.binaryProductFunctor
   Translation.Instances.binaryProduct
-translation_instance Falkara.Simulation.exponentFunctor Translation.Instances.exponent
-translation_instance Falkara.Simulation.binaryCoproductFunctor
-  Translation.Instances.binaryCoproduct
-translation_sample Falkara.Simulation.Functor.comp Translation.Instances.compositeSample
+translation_instance CategoryTheory.coyoneda Translation.Instances.exponent
+translation_instance CategoryTheory.binaryCoproductFunctor Translation.Instances.binaryCoproduct
+translation_sample CategoryTheory.Functor.comp Translation.Instances.compositeSample

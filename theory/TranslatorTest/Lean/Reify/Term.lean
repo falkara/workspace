@@ -11,7 +11,6 @@ import Binding.Effect.Simulation.Functor.BinaryProductFunctor
 import Binding.Effect.Simulation.Functor.EffectFunctor
 import Binding.Effect.Simulation.Functor.ExponentFunctor
 import Translation.Rules
-import all Falkara.Simulation.Coalgebra
 import all Falkara.Simulation.Coalgebra.MealyMachine
 import all Falkara.Simulation.Coalgebra.StreamCoalgebra
 import all Fixture.Point
@@ -45,6 +44,7 @@ open Translator Translator.Lean
 package, whose words the checks write a constructor, a bundle, and a function of the theory by. -/
 meta def namingOf (packageNamespace : Lean.Name) : Lean.MetaM (Lean.Name → Effect.Naming) :=
   return Effect.namingOf packageNamespace (Source.declaringModuleOf (← Lean.getEnv))
+    (Export.exportedNameOf? (← Lean.getEnv))
 
 /-- Gives the lines of the text of a tree, a node on every line, indented by its depth, with the
 explicit arguments of an application alone, as its other arguments are types and instances, the

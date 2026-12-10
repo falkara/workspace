@@ -8,8 +8,8 @@ import Translator.Export.Command
 
 The module defines the checks of the command {lit}`export_typescript`. The command marks the
 declaration that takes a counterpart in TypeScript and leaves every other declaration unmarked,
-exports a declaration of another module, gives the declaration the comment that the command
-requires, names the binder and the field that a clause names and gives the field its comment, keeps
+exports a declaration of another module, under the name that it gives after {lit}`as` or else under
+none, gives the declaration the comment that the command requires, names the binder and the field that a clause names and gives the field its comment, keeps
 the name of a field whose clause names none, and gives the fields of a structure through the
 declaration that labels it. It refuses a name that
 names no declaration, a name that is neither a binder nor a field of the declaration, a clause with
@@ -38,13 +38,18 @@ export_typescript Nat.succ
   r"The successor of a natural number, which another module declares."
   (n → "number")
 
-/-- info: (true, false, true) -/
+export_typescript Nat.pred as "predecessor"
+  r"The predecessor of a natural number, which another module declares and names otherwise."
+
+/-- info: (true, false, true, none, some "predecessor") -/
 #guard_msgs in
-#eval show Lean.CoreM (Bool × Bool × Bool) from do
+#eval show Lean.CoreM (Bool × Bool × Bool × Option String × Option String) from do
   let environment ← Lean.getEnv
   return (Export.isExported environment ``markedDeclaration,
     Export.isExported environment ``unmarkedDeclaration,
-    Export.isExported environment ``Nat.succ)
+    Export.isExported environment ``Nat.succ,
+    Export.exportedNameOf? environment ``Nat.succ,
+    Export.exportedNameOf? environment ``Nat.pred)
 
 /-- error: `markedDeclaration` has a counterpart in TypeScript already. -/
 #guard_msgs in

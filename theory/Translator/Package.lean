@@ -62,8 +62,8 @@ A module of the theory is the module of the package, and a module of the package
 path fails the program rather than takes the declarations of the theory beside it, as
 {module}`Translator.Write` guards it. The header and the file {lit}`.gitattributes` mark every file
 that the program writes as generated, and the header names the translator and the module of the
-theory that the file comes from, or the module of the binding where the binding declares the
-declarations of the file, such as the effect functor.
+theory that the file comes from, or the module of the binding where another module declares the
+declarations of the file, such as the functors of Mathlib and the effect functor.
 
 The imports of a file follow from the names that its declarations name alone, so a file imports
 exactly what it names.
