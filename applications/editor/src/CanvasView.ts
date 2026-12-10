@@ -5,6 +5,8 @@ import { Button, Input, Toggle } from 'effect/ui/kit';
 
 import { checkChip, checkStatusOf } from '#src/CheckView';
 import type * as Design from '#src/Design';
+import * as Distribution from '#src/Distribution';
+import { links, nodes } from '#src/DistributionView';
 import {
   Arrow,
   EditorDef,
@@ -770,6 +772,11 @@ export const stage = EditorDef.fragment((h, model: EditorModel) => {
   const placed = model.design.boxes.map(placedOf(model.design, isExpert(model)));
   // The place of every box, which every wire goes around.
   const obstacles = model.design.boxes.map(boundsOfBox);
+  // The distribution of the design beside its boxes, where it ships as a package.
+  const distribution = Distribution.layoutOf(
+    model.design,
+    new Map(model.design.boxes.map((box) => [box.id, boundsOfBox(box)])),
+  );
   const source = sourceOf(model);
   const aimed = aimedOf(model);
   const rejected = rejectedOf(model);
@@ -986,6 +993,7 @@ export const stage = EditorDef.fragment((h, model: EditorModel) => {
                   .on('pointerleave', EditorMessage.LeftWire()),
               ];
             }),
+            distribution === undefined ? [] : links(h, distribution, obstacles),
             // The wire a drag draws, from its output port to the input port it snaps to, or to the pointer, in the danger over a port that does not take it.
             placed.flatMap(({ box, primitive }) =>
               end === undefined || source === null || source.box !== box.id
@@ -1015,6 +1023,7 @@ export const stage = EditorDef.fragment((h, model: EditorModel) => {
                   ],
             ),
           ),
+          distribution === undefined ? [] : nodes(h, model, distribution),
           placed.map(({ box, primitive }) => {
             // The primitive of the box, where the palette offers it; a box of a primitive it does not offer keeps the neutral colors and shows no glyph.
             const known = Palette.find(box.primitive);

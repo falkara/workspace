@@ -24,6 +24,12 @@ export { Wire } from '#src/Design.theory';
 /** A schema of the package of npm that the program of a design ships as, its name and how it ships, one of `packageKinds`, as the theory states it, which Lean reads and keeps none of. */
 export { Package, packageKinds } from '#src/Design.theory';
 
+/** A schema of a registry that the package of a design is published to, one of `registryKinds` placed on the canvas, as the theory states it, which Lean reads and keeps the position of none of. */
+export { Registry, registryKinds } from '#src/Design.theory';
+
+/** A registry that a package is published to, one of `registryKinds`. */
+export type RegistryKind = (typeof Theory.registryKinds)[number];
+
 /** The longest name that npm takes for a package, its scope included. */
 const packageNameLength = 214;
 
@@ -292,3 +298,34 @@ export const setPackage =
   (chosen: Theory.Package | null) =>
   (design: Theory.Design): Theory.Design =>
     chosen === null ? Struct.omit(design, ['package']) : { ...design, package: chosen };
+
+/**
+ * The design with the node of its package placed on the canvas; a design without a package as it is.
+ *
+ * @param position Where the top left corner of the node lies.
+ */
+export const movePackage =
+  (position: Theory.Position) =>
+  (design: Theory.Design): Theory.Design =>
+    design.package === undefined ? design : { ...design, package: { ...design.package, position } };
+
+/**
+ * The design with the node of a registry its package is published to placed on the canvas; a design whose package is published to no such registry as it is.
+ *
+ * @param registry The registry.
+ * @param position Where the top left corner of the node lies.
+ */
+export const moveRegistry =
+  (registry: RegistryKind, position: Theory.Position) =>
+  (design: Theory.Design): Theory.Design =>
+    design.package?.registries?.some((placed) => placed.registry === registry) === true
+      ? {
+          ...design,
+          package: {
+            ...design.package,
+            registries: design.package.registries.map((placed) =>
+              placed.registry === registry ? { ...placed, position } : placed,
+            ),
+          },
+        }
+      : design;

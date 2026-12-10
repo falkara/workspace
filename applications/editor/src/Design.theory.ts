@@ -139,8 +139,22 @@ export const Wire = Schema.Struct({
 /** A wire, from an output port of a box to an input port of another. */
 export type Wire = typeof Wire.Type;
 
-/** The ways that the package of a design ships: as a library that other packages import, as an application that npm installs as a command, or as a private package that is never published. */
-export const packageKinds = ['library', 'application', 'private'] as const;
+/** The ways that the package of a design ships: as a library that other packages import, or as an application that npm installs as a command. A package that no registry takes is never published. */
+export const packageKinds = ['library', 'application'] as const;
+
+/** The registries that the package of a design is published to: npm and JSR, each of which takes the package of TypeScript that the target Effect writes. */
+export const registryKinds = ['npm', 'jsr'] as const;
+
+/** A registry that the package of a design is published to, a node on the canvas wired from the package. Lean takes its position and keeps none. */
+export const Registry = Schema.Struct({
+  /** The registry that the package is published to. */
+  registry: Schema.Literals(registryKinds),
+  /** Where the top left corner of the node of the registry lies on the canvas. */
+  position: Position,
+});
+
+/** A registry that the package of a design is published to, a node on the canvas wired from the package. Lean takes its position and keeps none. */
+export type Registry = typeof Registry.Type;
 
 /** A module of the package of a library: its path from the source of the library, and the module that declares what the translator writes it from, where it writes it. */
 export const Module = Schema.Struct({
@@ -189,6 +203,10 @@ export const Package = Schema.Struct({
   licenseText: Schema.optionalKey(Schema.String),
   /** The changes of every version of the package, in Markdown, the newest first, as Changesets writes them below the title of the changelog. */
   changelog: Schema.optionalKey(Schema.String),
+  /** Where the top left corner of the node of the package lies on the canvas, none while the canvas has not placed it. Lean takes it and keeps none. */
+  position: Schema.optionalKey(Position),
+  /** The registries that the package is published to, each wired from the package on the canvas, in order, none for a package that is never published. */
+  registries: Schema.optionalKey(Schema.Array(Registry)),
 });
 
 /** The package of npm that the program of a design ships as, with what a library publishes beside its modules, which the program `elaborator` writes the files of the package from. */

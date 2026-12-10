@@ -9,6 +9,7 @@ import { canvasUpdate } from '#src/CanvasUpdate';
 import { Capabilities } from '#src/Capabilities';
 import { CheckDesign, checkUpdate, ExportProgram } from '#src/CheckUpdate';
 import * as Design from '#src/Design';
+import { distributionUpdate } from '#src/DistributionUpdate';
 import {
   EditorDef,
   EditorMessage,
@@ -47,6 +48,7 @@ export const EditorNoDeps = EditorDef.make({
     also: [],
     connecting: null,
     dragging: null,
+    carrying: null,
     guides: [],
     marquee: null,
     cursor: null,
@@ -112,6 +114,7 @@ export const EditorNoDeps = EditorDef.make({
     ...canvasUpdate,
     ...navigationUpdate,
     ...boxUpdate,
+    ...distributionUpdate,
     ...wireUpdate,
     ...menuUpdate,
     ...checkUpdate,

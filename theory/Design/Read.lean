@@ -172,6 +172,9 @@ structure Design.Package where
   /-- The changes of every version of the package, in Markdown, the newest first, as Changesets
   writes them below the title of the changelog. -/
   changelog : Option String := none
+  /-- The registries that the package is published to, each by one of
+  {lit}`Design.registryKinds`, in order, none for a package that is never published. -/
+  registries : List String := []
   deriving Repr, BEq
 
 /-- The diagram of a design: the boxes of an application and the wires between them, by the name
@@ -287,10 +290,31 @@ def Design.wireOf (json : Lean.Json) : Except String Design.Wire := do
   return { «from» := ← Design.portOf source, to := ← Design.portOf target }
 
 /-- The ways that the package of a design ships, one of which its kind names: as a library that
-other packages import, as an application that npm installs as a command, or as a private package
-that is never published. -/
+other packages import, or as an application that npm installs as a command. A package that no
+registry takes is never published. -/
 def Design.packageKinds : List String :=
-  ["library", "application", "private"]
+  ["library", "application"]
+
+/-- The registries that the package of a design is published to, one of which a registry of the
+package names: npm and JSR, each of which takes the package of TypeScript that the target Effect
+writes. -/
+def Design.registryKinds : List String :=
+  ["npm", "jsr"]
+
+/-- Gives the registry of a package that an object of JSON holds, one of
+{lit}`Design.registryKinds` placed on the canvas, or refuses with the reason where it holds none.
+The registry keeps no position, as Lean reads none, while the reading still requires one of
+numbers, as for a box. -/
+def Design.registryOf (json : Lean.Json) : Except String String := do
+  let .ok (.str registry) := json.getObjVal? "registry"
+    | throw "a registry of the package takes its registry as a string"
+  unless Design.registryKinds.contains registry do
+    throw s!"the package of the design is published to no registry `{registry}`"
+  let .ok (.num _) := json.getObjVal? "position" >>= (·.getObjVal? "x")
+    | throw s!"the registry `{registry}` takes a position of numbers"
+  let .ok (.num _) := json.getObjVal? "position" >>= (·.getObjVal? "y")
+    | throw s!"the registry `{registry}` takes a position of numbers"
+  return registry
 
 /-- Gives the package of a design that an object of JSON holds, a name and one of the kinds of a
 package, with the fields that a library publishes where it holds them, or refuses with the reason
@@ -327,6 +351,17 @@ def Design.packageOf (json : Lean.Json) : Except String Design.Package := do
       | .ok _ => throw s!"the module `{path}` of the package takes its theory as a string"
       | .error _ => pure none
     return { path, theory }
+  -- The position is optional, as a package that the canvas has not placed yet keeps none.
+  match json.getObjVal? "position" with
+    | .ok position =>
+      let .ok (.num _) := position.getObjVal? "x"
+        | throw "the package of the design takes a position of numbers"
+      let .ok (.num _) := position.getObjVal? "y"
+        | throw "the package of the design takes a position of numbers"
+    | .error _ => pure ()
+  let registries ← (← arrayOf "registries").mapM Design.registryOf
+  unless registries.eraseDups.length == registries.length do
+    throw "the package of the design is published twice to one registry"
   let peerDependencies ← match json.getObjVal? "peerDependencies" with
     | .ok (.obj ranges) => ranges.toList.mapM fun
       | (dependency, .str range) => pure (dependency, range)
@@ -335,7 +370,7 @@ def Design.packageOf (json : Lean.Json) : Except String Design.Package := do
     | .ok _ => throw "the package of the design takes its peer dependencies as an object"
     | .error _ => pure []
   return {
-    name, kind, keywords, modules, peerDependencies, developmentDependencies
+    name, kind, keywords, modules, peerDependencies, developmentDependencies, registries
     manifestExported := ← booleanOf "manifestExported"
     examplesIncluded := ← booleanOf "examplesIncluded"
     version := ← stringOf "version"
