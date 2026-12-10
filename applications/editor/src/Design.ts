@@ -53,7 +53,7 @@ export const packageNameOf = (file: string | null): string => {
   return isPackageName(suggested) && suggested !== '' ? suggested : 'design';
 };
 
-/** A schema of the design file: the boxes of an application and the wires between them, as the theory states it, which Lean is to elaborate later, with its type. No two boxes share an id, every wire joins boxes of the design, and no input port takes more than one wire, the invariants of a design that `theory/Checker/Design/Read.lean` states once and refuses a file by, and the program `elaborator` writes as the checks of the schema with the same messages, so that a design read from a file is one the editor could have made. */
+/** A schema of the design file: the boxes of an application and the wires between them, as the theory states it, which Lean is to elaborate later, with its type. No two boxes share an id, every wire joins boxes of the design, and no input port takes more than one wire, the invariants of a design that `theory/Design/Read.lean` states once and refuses a file by, and the program `elaborator` writes as the checks of the schema with the same messages, so that a design read from a file is one the editor could have made. */
 export { Design } from '#src/Design.theory';
 
 /** A schema of the design file as the JSON text it is kept in, written indented by two spaces, a value to a line, so that a person reads it and a change to it shows line by line. */
