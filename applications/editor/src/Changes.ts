@@ -320,3 +320,13 @@ export const withoutBox = (id: string, design: Design.Design) =>
     refused: (refused) =>
       refused?.wire.from.box === id || refused?.wire.to.box === id ? null : refused,
   }) satisfies UiStruct.EvolveFields<EditorModel>;
+
+/** What opening the dialog of the package changes: the dialog starts from the package of the design, or from a library named after the file where the design has none, published to no registry. */
+export const withPackageDialog = (model: EditorModel) =>
+  ({
+    dialog: 'package',
+    packageDraft: model.design.package ?? {
+      name: Design.packageNameOf(model.file?.name ?? null),
+      kind: 'library',
+    },
+  }) satisfies UiStruct.EvolveFields<EditorModel>;

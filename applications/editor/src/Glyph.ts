@@ -27,6 +27,8 @@ export const controls = {
   wire: ['M2 11.5h3c2 0 2-7 4-7h5'],
   open: ['M3 8h10', 'M9 4l4 4-4 4'],
   plus: ['M8 3.5v9', 'M3.5 8h9'],
+  package: ['M2.5 5L8 2.5 13.5 5v6L8 13.5 2.5 11z', 'M2.5 5L8 7.5 13.5 5', 'M8 7.5v6'],
+  registry: ['M3 2.5h10v4H3z', 'M3 9.5h10v4H3z', 'M5.5 4.5h.01', 'M5.5 11.5h.01'],
 } satisfies Record<string, ReadonlyArray<string>>;
 
 /** The glyph of every category, which a primitive with no glyph of its own takes: of the operations, each in the circle of an operation, the dot of a value of the field, the angle of the order, the wedge of the Boolean algebra and the fork of the conditional; a square of three boxes in one for a derived form; a square that holds its state, the arrow that maps a value to another, two squares joined, values that flow on, two wires that join into one for the product, and two wires that cross. */

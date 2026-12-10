@@ -1,8 +1,9 @@
 import * as stylex from '@stylexjs/stylex';
 import { Cause, Exit, Option } from 'effect';
-import { Button, Field, Input, RadioGroup } from 'effect/ui/kit';
+import { Button, Checkbox, Field, Input, RadioGroup } from 'effect/ui/kit';
 
 import * as Design from '#src/Design';
+import * as Distribution from '#src/Distribution';
 import {
   EditorDef,
   EditorMessage,
@@ -173,6 +174,33 @@ const styles = stylex.create({
     },
     borderRadius: '50%',
     backgroundColor: stylex.env.color.ground,
+    cursor: 'pointer',
+    outlineColor: stylex.env.color.accent,
+    outlineOffset: 2,
+    outlineStyle: { default: 'none', ':focus-visible': 'solid' },
+    outlineWidth: 2,
+  },
+  // A box to tick for a registry, as a field: a square sunk into the surface, edged by the border, filled with the accent and its tick in the ground while ticked.
+  checkbox: {
+    display: 'grid',
+    placeItems: 'center',
+    boxSizing: 'border-box',
+    width: 18,
+    height: 18,
+    marginBlockStart: 2,
+    padding: 0,
+    borderWidth: 1,
+    borderStyle: 'solid',
+    borderColor: {
+      default: stylex.env.color.border,
+      ':is([data-checked])': stylex.env.color.accent,
+    },
+    borderRadius: stylex.env.space.half,
+    backgroundColor: {
+      default: stylex.env.color.ground,
+      ':is([data-checked])': stylex.env.color.accent,
+    },
+    color: stylex.env.color.ground,
     cursor: 'pointer',
     outlineColor: stylex.env.color.accent,
     outlineOffset: 2,
@@ -370,10 +398,9 @@ const packageKinds: ReadonlyArray<{
 }> = [
   { value: 'library', title: 'Library', description: 'Other packages import it.' },
   { value: 'application', title: 'Application', description: 'npm installs it as a command.' },
-  { value: 'private', title: 'Private', description: 'It is never published.' },
 ];
 
-/** The dialog of the package of the design: the name of the package on npm, which says why npm takes no package of it where it takes none, and how the package ships, one of its ways, with its removal where the design has a package, and its saving, which Enter in the name does too. */
+/** The dialog of the package of the design: the name of the package on npm, which says why npm takes no package of it where it takes none, how the package ships, one of its ways, the registries it is published to, each ticked or not, with its removal where the design has a package, and its saving, which Enter in the name does too. */
 const packageDialog = EditorDef.fragment((h, model: EditorModel) => {
   const close = styled(
     Button(h, { element: h.button.key('close'), onPress: EditorMessage.ClosedDialog() }).attrs({
@@ -477,6 +504,44 @@ const packageDialog = EditorDef.fragment((h, model: EditorModel) => {
               ),
             ),
         }),
+        styled(h.fieldset, styles.packageField).children(
+          styled(h.legend, styles.packageLabel).children('Published to'),
+          Distribution.registries.map(({ kind, title }) =>
+            styled(h.label.key(`registry:${kind}`), styles.kindOption).children(
+              Checkbox(h, {
+                key: `registry:${kind}`,
+                props: {
+                  checked: (draft.registries ?? []).some((placed) => placed.registry === kind),
+                },
+                onEmit: {
+                  Toggled: ({ checked }) =>
+                    EditorMessage.ToggledRegistry({ registry: kind, checked }),
+                },
+                view: (checkbox) =>
+                  styled(
+                    checkbox.root(h.button).attrs({
+                      'aria-labelledby': `registry-${kind}-title`,
+                      'aria-describedby': `registry-${kind}`,
+                    }),
+                    styles.checkbox,
+                  ).children(checkbox.checked ? icon(h, Glyph.controls.check) : []),
+              }),
+              styled(h.span, styles.kindWords).children(
+                h.span.attr('id', `registry-${kind}-title`).children(title),
+                styled(h.span.attr('id', `registry-${kind}`), common.hintText).children(
+                  `Takes the package of ${Distribution.target}.`,
+                ),
+              ),
+            ),
+          ),
+          (draft.registries ?? []).length === 0
+            ? [
+                styled(h.p.key('unpublished'), common.hintText).children(
+                  'The package is never published.',
+                ),
+              ]
+            : [],
+        ),
         styled(h.div, styles.packageActions).children(
           model.design.package === undefined
             ? []
