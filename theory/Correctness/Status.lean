@@ -48,11 +48,12 @@ inductive Status where
 def _root_.Translator.Core.Primitive.status : Primitive → Status
   | .booleanTrue | .booleanFalse | .booleanAnd | .booleanNot | .naturalLessEqual
   | .characterEquals | .characterNotEquals | .booleanOr | .booleanCond | .booleanImplies
-  | .booleanExclusiveOr | .booleanEquivalent | .booleanDifference => .proved
-  | .sequenceMap | .streamZip | .streamCons | .streamTail | .sequenceDestruct | .streamConst
-  | .sequenceNil | .sequenceCons | .computationFail | .resumptionOutputs
-  | .monadicResumptionOutputs => .unstated
-  | .rationalLiteral | .rationalFraction | .rationalNegate | .rationalAdd | .rationalSubtract
+  | .booleanExclusiveOr | .booleanEquivalent | .booleanDifference
+  | .sequenceDestruct => .proved
+  | .computationFail => .unstated
+  | .sequenceMap | .streamZip | .streamCons | .streamTail | .streamConst | .sequenceNil
+  | .sequenceCons | .resumptionOutputs | .monadicResumptionOutputs | .rationalLiteral
+  | .rationalFraction | .rationalNegate | .rationalAdd | .rationalSubtract
   | .rationalMultiply | .optionSome | .optionNone | .streamMap | .optionMap | .streamUnfold
   | .sequenceUnfold | .sumGetRight | .sumRight | .streamMapAccum | .streamScan | .monadPure
   | .monadMap | .monadBind | .monadicStreamUnfold | .monadicStreamUnfoldOption
@@ -78,7 +79,8 @@ variable {interpretation : Interpretation} (host : JavaScript.Host)
 theorem assumption_of_status_proved {primitive : Primitive} (proved : primitive.status = .proved) :
     Assumption host representation primitive := by
   cases primitive <;> simp only [Primitive.status, reduceCtorEq] at proved
-  exacts [assumption_booleanOr host representation, assumption_booleanCond host representation,
+  exacts [assumption_sequenceDestruct host representation,
+    assumption_booleanOr host representation, assumption_booleanCond host representation,
     assumption_booleanTrue host representation, assumption_booleanFalse host representation,
     assumption_naturalLessEqual host representation, assumption_booleanAnd host representation,
     assumption_booleanNot host representation, assumption_booleanImplies host representation,
@@ -92,7 +94,7 @@ theorem assumption_of_status_proved {primitive : Primitive} (proved : primitive.
 proposition that is false. -/
 theorem not_assumption_of_status_unstated {primitive : Primitive}
     (unstated : primitive.status = .unstated) : ¬Assumption host representation primitive := by
-  cases primitive <;> simp only [Primitive.status, reduceCtorEq] at unstated <;>
-    exact fun assumed ↦ assumed
+  cases primitive <;> simp only [Primitive.status, reduceCtorEq] at unstated
+  exact fun assumed ↦ assumed
 
 end Translator.Correctness

@@ -1114,7 +1114,7 @@ theorem keeps_primitive {environment : Environment} {context : Context}
     cases denoted
     exact assumed _ _ environment _ _ _ _ _ (first _ _ firstDenoted) (second _ _ secondDenoted)
       writes
-  case streamMap =>
+  case streamMap | sequenceMap =>
     rcases keeps with _ | ⟨first, _ | ⟨second, _ | ⟨_, _⟩⟩⟩ <;> try cases denoted
     cases type <;> try cases denoted
     obtain ⟨streamType, _, denoted⟩ := Option.bind_eq_some_iff.mp denoted
@@ -1124,6 +1124,44 @@ theorem keeps_primitive {environment : Environment} {context : Context}
     cases denoted
     exact assumed _ _ environment _ _ _ _ _ (first _ _ firstDenoted) (second _ _ secondDenoted)
       writes
+  case streamZip =>
+    rcases keeps with _ | ⟨first, _ | ⟨second, _ | ⟨_, _⟩⟩⟩ <;> try cases denoted
+    cases type <;> try cases denoted
+    rename_i item
+    cases item <;> try cases denoted
+    rename_i names _ _
+    cases names <;> try cases denoted
+    obtain ⟨firstMeaning, firstDenoted, denoted⟩ := Option.bind_eq_some_iff.mp denoted
+    obtain ⟨secondMeaning, secondDenoted, denoted⟩ := Option.bind_eq_some_iff.mp denoted
+    cases denoted
+    exact assumed _ _ environment _ _ _ _ _ (first _ _ firstDenoted) (second _ _ secondDenoted)
+      writes
+  case streamCons | sequenceCons =>
+    rcases keeps with _ | ⟨first, _ | ⟨second, _ | ⟨_, _⟩⟩⟩ <;> try cases denoted
+    cases type <;> try cases denoted
+    obtain ⟨firstMeaning, firstDenoted, denoted⟩ := Option.bind_eq_some_iff.mp denoted
+    obtain ⟨secondMeaning, secondDenoted, denoted⟩ := Option.bind_eq_some_iff.mp denoted
+    cases denoted
+    exact assumed _ environment _ _ _ _ _ (first _ _ firstDenoted) (second _ _ secondDenoted)
+      writes
+  case streamTail | streamConst =>
+    rcases keeps with _ | ⟨first, _ | ⟨_, _⟩⟩ <;> try cases denoted
+    cases type <;> try cases denoted
+    obtain ⟨firstMeaning, firstDenoted, denoted⟩ := Option.bind_eq_some_iff.mp denoted
+    cases denoted
+    exact assumed _ environment _ _ _ (first _ _ firstDenoted) writes
+  case sequenceNil =>
+    rcases keeps with _ | ⟨_, _⟩ <;> try cases denoted
+    cases type <;> cases denoted
+    exact assumed _ environment _ writes
+  case resumptionOutputs | monadicResumptionOutputs =>
+    rcases keeps with _ | ⟨first, _ | ⟨_, _⟩⟩ <;> try cases denoted
+    cases type <;> try cases denoted
+    obtain ⟨resumptionType, _, denoted⟩ := Option.bind_eq_some_iff.mp denoted
+    cases resumptionType <;> try cases denoted
+    obtain ⟨firstMeaning, firstDenoted, denoted⟩ := Option.bind_eq_some_iff.mp denoted
+    cases denoted
+    exact assumed _ _ environment _ _ _ (first _ _ firstDenoted) writes
   case streamMapAccum =>
     rcases keeps with _ | ⟨first, _ | ⟨second, _ | ⟨third, _ | ⟨_, _⟩⟩⟩⟩ <;> try cases denoted
     cases type <;> try cases denoted
@@ -1244,7 +1282,8 @@ theorem keeps_primitive {environment : Environment} {context : Context}
     obtain ⟨secondMeaning, secondDenoted, denoted⟩ := Option.bind_eq_some_iff.mp denoted
     cases denoted
     exact assumed environment _ _ _ _ _ (first _ _ firstDenoted) (second _ _ secondDenoted) writes
-  all_goals exact False.elim assumed
+  case sequenceDestruct => exact absurd writes not_writes_sequenceDestruct
+  case computationFail => exact False.elim assumed
 
 /-- The lowering of a function of one parameter without readers binds no name {lit}`undefined` and
 gives an arrow function of the parameter that its pattern binds, or of none for the one value of the

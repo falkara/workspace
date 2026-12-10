@@ -241,6 +241,14 @@ def Term.type? (context : Context) : Term → Option SemanticType
   | .primitive .arrayMap [function, _] => do
     let .function _ codomain ← Term.type? context function | none
     return .array codomain
+  | .primitive .streamCons [head, _] | .primitive .streamConst [head] =>
+    return .stream (← Term.type? context head)
+  | .primitive .sequenceCons [head, _] => return .sequence (← Term.type? context head)
+  | .primitive .streamTail [stream] => Term.type? context stream
+  | .primitive .streamZip [first, second] => do
+    let .stream firstType ← Term.type? context first | none
+    let .stream secondType ← Term.type? context second | none
+    return .stream (.product none firstType secondType)
   | .primitive .streamScan [_, state, _] => return .stream (← Term.type? context state)
   | .primitive .monadicStreamScan [_, state, _] =>
     return .monadicStream (← Term.type? context state)
@@ -665,6 +673,38 @@ def Term.denote (context : Context) : Term → (type : SemanticType) →
     let streamValue ← Term.denote context stream (.stream domain)
     return fun values ↦
       Primitive.denote.{0} .streamMap _ _ (functionValue values) (streamValue values)
+  | .primitive .sequenceMap [function, sequence], .sequence codomain => do
+    let .sequence domain ← Term.type? interpretation context sequence | none
+    let functionValue ← Term.denote context function (.function domain codomain)
+    let sequenceValue ← Term.denote context sequence (.sequence domain)
+    return fun values ↦
+      Primitive.denote.{0} .sequenceMap _ _ (functionValue values) (sequenceValue values)
+  | .primitive .streamZip [first, second], .stream (.product none firstType secondType) => do
+    let firstValue ← Term.denote context first (.stream firstType)
+    let secondValue ← Term.denote context second (.stream secondType)
+    return fun values ↦
+      Primitive.denote.{0} .streamZip _ _ _ Prod.mk (firstValue values) (secondValue values)
+  | .primitive .streamCons [head, tail], .stream item => do
+    let headValue ← Term.denote context head item
+    let tailValue ← Term.denote context tail (.stream item)
+    return fun values ↦ Primitive.denote.{0} .streamCons _ (headValue values) (tailValue values)
+  | .primitive .streamTail [stream], .stream item => do
+    let streamValue ← Term.denote context stream (.stream item)
+    return fun values ↦ Primitive.denote.{0} .streamTail _ (streamValue values)
+  | .primitive .streamConst [value], .stream item => do
+    let valueValue ← Term.denote context value item
+    return fun values ↦ Primitive.denote.{0} .streamConst _ (valueValue values)
+  | .primitive .sequenceNil [], .sequence item =>
+    return fun _ ↦ Primitive.denote.{0} .sequenceNil (item.Denotation interpretation.types)
+  | .primitive .sequenceCons [head, tail], .sequence item => do
+    let headValue ← Term.denote context head item
+    let tailValue ← Term.denote context tail (.sequence item)
+    return fun values ↦
+      Primitive.denote.{0} .sequenceCons _ (headValue values) (tailValue values)
+  | .primitive .resumptionOutputs [resumption], .sequence item => do
+    let .resumption _ result ← Term.type? interpretation context resumption | none
+    let resumptionValue ← Term.denote context resumption (.resumption item result)
+    return fun values ↦ Primitive.denote.{0} .resumptionOutputs _ _ (resumptionValue values)
   | .primitive .streamMapAccum [step, state, inputs], .stream output => do
     let stateType ← Term.type? interpretation context state
     let .stream input ← Term.type? interpretation context inputs | none
@@ -779,6 +819,12 @@ def Term.denote (context : Context) : Term → (type : SemanticType) →
     return fun values ↦ letI := interpretation.monadInstance
       Primitive.denote.{0} .monadicResumptionUnfold interpretation.types.monad _ _ _
         (stepValue values) (stateValue values)
+  | .primitive .monadicResumptionOutputs [resumption], .monadicStream item => do
+    let .monadicResumption _ result ← Term.type? interpretation context resumption | none
+    let resumptionValue ← Term.denote context resumption (.monadicResumption item result)
+    return fun values ↦ letI := interpretation.monadInstance
+      Primitive.denote.{0} .monadicResumptionOutputs interpretation.types.monad _ _
+        (resumptionValue values)
   | _, _ => none
 
 /-- Gives the list of the values that the elements of a list mean at a semantic type, in order, or
