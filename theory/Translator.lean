@@ -1,9 +1,5 @@
 module  -- shake: keep-all --deprecated_module: ignore
 
-public import Translator.Certificate.Assumption
-public import Translator.Certificate.Implementation
-public import Translator.Certificate.JavaScript
-public import Translator.Certificate.Lowering
 public import Translator.Conformance
 public import Translator.Core.Declaration
 public import Translator.Core.Json

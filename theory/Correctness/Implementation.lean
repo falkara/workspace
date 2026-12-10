@@ -5,7 +5,7 @@ Authors: Filip Falcon
 -/
 module
 
-public import Translator.Certificate.Lowering
+public import Correctness.Lowering
 public import Translator.Target.Effect.Body
 public import Translator.Target.Effect.Shape
 
@@ -33,7 +33,7 @@ the number of the parameters and the arrow function, or a function whose last pa
 stream, which gives the lowered body where the stream is given. The theorem reads the function of
 its parameters that the body is, a function of one parameter for every parameter, which the
 lowering writes as one arrow function of one parameter in another, and which
-{name}`Translator.Certificate.computes_of_lowerBody` covers, so its trust is that of the lowering,
+{name}`Translator.Correctness.computes_of_lowerBody` covers, so its trust is that of the lowering,
 and the body of the innermost arrow function is the body of the implementation, evaluated in the
 environment that binds every parameter to its argument, as the arrow function of all the
 parameters evaluates it.
@@ -61,7 +61,7 @@ def Body.lambda (body : Body) : Term :=
 
 end Translator.Core
 
-namespace Translator.Certificate
+namespace Translator.Correctness
 
 open Core hiding Value
 open JavaScript
@@ -425,4 +425,4 @@ theorem represents_of_implementationOf {context : Effect.Context} {bundles : Lis
     · intro entry member same
       exact unnamed (same ▸ (List.of_mem_zip (List.mem_reverse.mp member)).1)
 
-end Translator.Certificate
+end Translator.Correctness

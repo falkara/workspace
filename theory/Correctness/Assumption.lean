@@ -6,7 +6,7 @@ Authors: Filip Falcon
 module
 
 public import Translator.Target.Effect.Rules
-public import Translator.Certificate.JavaScript
+public import Correctness.JavaScript
 public import Semantics.Term
 
 import all Translator.Target.Effect.Rules
@@ -69,7 +69,7 @@ its meaning, so its assumption is the proposition that is false.
 
 @[expose] public section
 
-namespace Translator.Certificate
+namespace Translator.Correctness
 
 open Core hiding Value
 open JavaScript
@@ -890,4 +890,4 @@ theorem assumption_characterNotEquals : Assumption host representation .characte
     rw [beq_eq_false_iff_ne.mpr differ, bne_iff_ne.mpr same]
     rfl
 
-end Translator.Certificate
+end Translator.Correctness
