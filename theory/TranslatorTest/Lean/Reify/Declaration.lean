@@ -34,6 +34,7 @@ info: [("Coordinate", "data"), ("unit", "value"), ("shift", "function")]
 #eval show Lean.MetaM (List (String × String)) from do
   let module ← reifyModule `Fixture.Coordinate
   let namingOf := Effect.namingOf `Geometry (Source.declaringModuleOf (← Lean.getEnv))
+    (Export.exportedNameOf? (← Lean.getEnv))
   return module.declarations.map fun declaration ↦
     let (name, kind) : Lean.Name × String := match declaration with
       | .data name .. => (name, "data")
@@ -61,6 +62,7 @@ info: [("Clock", "bundle", ["V"]), ("ChimingClock", "bundle", ["B", "V"]), ("Clo
 #eval show Lean.MetaM (List (String × String × List String)) from do
   let module ← reifyModule `Fixture.Clock
   let namingOf := Effect.namingOf `Geometry (Source.declaringModuleOf (← Lean.getEnv))
+    (Export.exportedNameOf? (← Lean.getEnv))
   return module.declarations.map fun declaration ↦
     let names := fun (parameters : List (Core.TypeParameter Tree)) ↦ parameters.map (·.name)
     let (name, kind, parameters) : Lean.Name × String × List String :=

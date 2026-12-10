@@ -1,4 +1,4 @@
-// Written by the translator from `Falkara.Simulation.Functor.BinaryCoproductFunctor`, so every change by hand is lost when the translator runs.
+// Written by the translator from `Binding.Effect.Simulation.Functor.BinaryCoproductFunctor`, so every change by hand is lost when the translator runs.
 import { type HKT, Result } from 'effect';
 
 import * as Functor from '#src/Functor';

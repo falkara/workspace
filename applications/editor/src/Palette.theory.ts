@@ -80,8 +80,8 @@ export const primitives: ReadonlyArray<Palette.Primitive> = [
       lean: `abbrev MealyMachine (Input Output : Type u) (m : Type u → Type u := Id) [Monad m]
     [LawfulMonad m] :=
   CategoryTheory.Endofunctor.Coalgebra
-    (Functor.comp (Functor.comp (binaryProductFunctor.obj Output)
-      (CategoryTheory.ofTypeFunctor m)) (exponentFunctor.obj (Opposite.op Input)))`,
+    ((CategoryTheory.Limits.Types.binaryProductFunctor.obj Output ⋙
+      CategoryTheory.ofTypeFunctor m) ⋙ CategoryTheory.coyoneda.obj (Opposite.op Input))`,
       effect: `export const make = <Input, Output, State>(fields: {
 /** The function that gives the next step of the system from a state. */
 readonly structure: (state: State) => (input: Input) => HKT.Kind<Functor.Id, never, never, never, { readonly output: Output; readonly next: State }>;
@@ -179,7 +179,7 @@ readonly structure: (state: State) => (input: Input) => HKT.Kind<Functor.Id, nev
     source: {
       lean: `def MealyMachine.steps {Input Output : Type u} (machine : MealyMachine Input Output)
     (state : machine.V) (inputs : Stream' Input) :
-    Stream' ((binaryProductFunctor.obj Output).obj machine.V) :=
+    Stream' ((CategoryTheory.Limits.Types.binaryProductFunctor.obj Output).obj machine.V) :=
   Stream'.mapAccum
     (fun current input ↦
       let step : Input ⟶ Output × machine.V := machine.str current
@@ -1313,4 +1313,4 @@ export const derived: ReadonlyArray<Palette.Derived> = [
 ];
 
 /** The identity of the image of the checker that the primitives go with, which the checker gives on `/design/capabilities`. */
-export const image = 'ab892a9eb3d414c9';
+export const image = 'd418f35f0e68c73e';

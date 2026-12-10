@@ -6,13 +6,15 @@ Authors: Filip Falcon
 module
 
 import Translator.Export.Command
-import Falkara.Simulation.Functor
+import Mathlib.CategoryTheory.Functor.Const
 
 /-!
 # Functor
 
-The module gives the declarations of {module}`Falkara.Simulation.Functor` that the translator
-writes as TypeScript their names and their comments there.
+The module gives the functors of {module}`Mathlib.CategoryTheory.Functor.Basic`, the identity
+functor, the composition of functors, and the curried functor of constant functors of
+{module}`Mathlib.CategoryTheory.Functor.Const`, which the translator writes as TypeScript, their
+names and their comments there, as a module of the package of the systems.
 
 ## Implementation Notes
 
@@ -38,7 +40,7 @@ comments of their own in TypeScript, which writes them as types, whose comments 
 article and name the endofunctors and the constant as the type parameters do.
 -/
 
-export_typescript Falkara.Simulation.Functor
+export_typescript CategoryTheory.Functor
   r"An endofunctor, with its action on objects as its type parameter and its action on morphisms."
   (obj → "Endofunctor")
   (map
@@ -53,12 +55,12 @@ export_typescript Falkara.Simulation.Functor
     r"Gives the predicates that tell whether an instance preserves identity morphisms and
     composition, comparing the values of its endofunctor by the given equivalence."
 
-export_typescript Falkara.Simulation.Functor.id
+export_typescript CategoryTheory.Functor.id
   r"An identity functor, which maps every type to itself."
   instance
     r"Gives the instance of the identity functor."
 
-export_typescript Falkara.Simulation.Functor.comp
+export_typescript CategoryTheory.Functor.comp
   r"A composite of two endofunctors, which applies the first endofunctor and then the second
   endofunctor."
   (F → "FirstEndofunctor")
@@ -66,7 +68,7 @@ export_typescript Falkara.Simulation.Functor.comp
   instance
     r"Gives the instance of a composite from the instances of its two endofunctors."
 
-export_typescript Falkara.Simulation.Functor.const
+export_typescript CategoryTheory.Functor.const
   r"A constant functor, which maps every type to the constant."
   (X → "Constant")
   instance

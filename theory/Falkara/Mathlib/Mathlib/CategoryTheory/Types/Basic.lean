@@ -9,7 +9,7 @@ public import Mathlib.CategoryTheory.Types.Basic
 public import Mathlib.Control.Basic
 
 /-!
-# Binary Coproduct Functor
+# Types
 
 The module defines the functor of binary coproducts with a summand, which maps every type $`Y` to
 the binary coproduct $`B + Y`, as the functor of the type constructor {lit}`Sum B` gives it.
@@ -17,13 +17,14 @@ the binary coproduct $`B + Y`, as the functor of the type constructor {lit}`Sum 
 ## Implementation Notes
 
 Mathlib states the binary coproducts of types as colimits and gives no functor of them on types, so
-the module takes the functor of the type constructor {lit}`Sum B`, whose objects are the coproducts
-of Jacobs, a value of the summand or a value of the type.
+the module takes the functor of the type constructor {lit}`Sum B` in the namespace
+{lit}`CategoryTheory`, as Mathlib would take it beside {name}`CategoryTheory.ofTypeFunctor`. Its
+objects are the coproducts of Jacobs, a value of the summand or a value of the type.
 -/
 
 public section
 
-namespace Falkara.Simulation
+namespace CategoryTheory
 
 universe u
 
@@ -31,7 +32,7 @@ universe u
 binary coproduct $`B + Y`.
 
 {name}`CategoryTheory.ofTypeFunctor` -/
-abbrev binaryCoproductFunctor (Summand : Type u) : CategoryTheory.Functor (Type u) (Type u) :=
-  CategoryTheory.ofTypeFunctor (Sum Summand)
+abbrev binaryCoproductFunctor (Summand : Type u) : Type u ⥤ Type u :=
+  ofTypeFunctor (Sum Summand)
 
-end Falkara.Simulation
+end CategoryTheory

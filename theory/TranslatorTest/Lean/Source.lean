@@ -3,6 +3,10 @@ module
 meta import Translator.Lean.Source
 import Translator.Export.Command
 import Falkara.Linter.Bibliography -- shake: keep
+import Binding.Effect.Simulation.Functor
+import Binding.Effect.Simulation.Functor.ExponentFunctor
+import Mathlib.CategoryTheory.Functor.Const
+import Mathlib.CategoryTheory.Yoneda
 
 import all Fixture.Point
 
@@ -16,7 +20,10 @@ that a target derives from a declaration, a comment whose lines join into one pa
 address of every source that the last paragraph of the documentation of the declaration names:
 the DOI of a work followed by the label of the citation, the page of an item, and the page of a
 declaration of Mathlib, each once, while a link around no citation and a paragraph before the last
-name none, and a reason where the theory gives no counterpart. The
+name none, and a reason where the theory gives no counterpart. A declaration of Mathlib that the
+binding exports lies in the module of the binding that exports it, in the order of the commands of
+the module, and takes its own page in the documentation of Mathlib as its source, while a
+declaration of the theory lies in its own module and is not adopted from Mathlib. The
 checks compare as well the definition of a declaration, from the line that names it to the end of
 its range, without its documentation comment, its attributes, and what follows on its last line.
 
@@ -89,6 +96,34 @@ error: `unmarkedDeclaration` has no documentation comment in TypeScript, as the 
   match Translator.Lean.Source.commentOf (← Lean.getEnv) ``unmarkedDeclaration with
   | .ok documentation => pure documentation
   | .error refusal => Lean.throwError refusal.render
+
+/--
+info: { module := `Binding.Effect.Simulation.Functor,
+  declarations := [`CategoryTheory.Functor,
+                   `CategoryTheory.Functor.id,
+                   `CategoryTheory.Functor.comp,
+                   `CategoryTheory.Functor.const],
+  theorems := [] }
+-/
+#guard_msgs in
+#eval show Lean.MetaM Translator.Lean.Source.Module from do
+  return Translator.Lean.Source.moduleOf (← Lean.getEnv) `Binding.Effect.Simulation.Functor
+
+/--
+info: [(`Binding.Effect.Simulation.Functor.ExponentFunctor, true), (`Fixture.Point, false)]
+-/
+#guard_msgs in
+#eval show Lean.MetaM (List (Lean.Name × Bool)) from do
+  let environment ← Lean.getEnv
+  return [``CategoryTheory.coyoneda, ``Geometry.pointAt].map fun name ↦
+    (Translator.Lean.Source.declaringModuleOf environment name,
+      Translator.Lean.Source.isAdopted environment name)
+
+/-- info: ["https://leanprover-community.github.io/mathlib4_docs/find/#doc/CategoryTheory.Functor"] -/
+#guard_msgs in
+#eval show Lean.MetaM (List String) from do
+  Translator.Lean.Source.recordAddresses
+  return Translator.Lean.Source.addressesOf (← Lean.getEnv) ``CategoryTheory.Functor
 
 /--
 info: def shift (x : Nat) : Nat :=

@@ -88,10 +88,15 @@ def imageOf (theory : Lean.Name) (modules : List (Lean.Name × String)) :
       Lean.mkStrLit (Lean.toJson (← instantiationSchemeOf context.rules name)).compress)
   -- The module of every declaration that a term of the image names, as the records of the theory
   -- and of the binding give it, which the checker cannot read.
-  let moduleOf := Lean.Source.declaringModuleOf (← Lean.getEnv)
+  let environment ← Lean.getEnv
+  let moduleOf := Lean.Source.declaringModuleOf environment
   let named := combinators.map (fun (_, name) ↦ name) ++
     cores.flatMap fun (_, _, core) ↦ core.references
   let modules := named.eraseDups.map fun name ↦ (name, moduleOf name)
+  -- The checker names every declaration by its own name, as the image holds no other.
+  if let some name := named.find? (Export.exportedNameOf? environment · |>.isSome) then
+    Lean.throwError m!"`{name}` takes another name in its package than its own, which the image \
+      of the checker holds none of."
   -- What the target Effect knows of the type parameters of the same declarations, which the
   -- checker cannot read either.
   let parametersOf ← effectParametersOf

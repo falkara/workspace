@@ -33,16 +33,11 @@ import all Binding.Effect.Model
 import all Falkara.Cli.Filename
 import all Falkara.Presentation.Colorimetry.Chromaticity
 import all Falkara.Presentation.Colorimetry.Tristimulus
-import all Falkara.Simulation.Coalgebra
-import all Falkara.Simulation.Functor
 import all Falkara.Simulation.Coalgebra.DeterministicAutomaton
 import all Falkara.Simulation.Coalgebra.MealyMachine
 import all Falkara.Simulation.Coalgebra.ResumptionCoalgebra
 import all Falkara.Simulation.Coalgebra.SequenceCoalgebra
 import all Falkara.Simulation.Coalgebra.StreamCoalgebra
-import all Falkara.Simulation.Functor.BinaryCoproductFunctor
-import all Falkara.Simulation.Functor.BinaryProductFunctor
-import all Falkara.Simulation.Functor.ExponentFunctor
 
 /-!
 # Round Trip
@@ -664,12 +659,11 @@ def instanceDenotationOf (package functor : Lean.Name) (body : Core.Body) :
 end
 
 /--
-info: [("Falkara.Simulation.EffectFunctor", "rfl"),
-  ("Falkara.Simulation.Functor", "a class of functors is a declaration of fields"),
-  ("Falkara.Simulation.Functor.id", "rfl"), ("Falkara.Simulation.Functor.comp", "rfl"),
-  ("Falkara.Simulation.Functor.const", "rfl"), ("Falkara.Simulation.binaryCoproductFunctor", "rfl"),
-  ("Falkara.Simulation.binaryProductFunctor", "rfl"), ("Falkara.Simulation.exponentFunctor", "rfl"),
-  ("Falkara.Simulation.Coalgebra", "a bundled structure is a declaration of fields"),
+info: [("CategoryTheory.Endofunctor.Coalgebra", "a bundled structure is a declaration of fields"),
+  ("CategoryTheory.Functor", "a class of functors is a declaration of fields"), ("CategoryTheory.Functor.id", "rfl"),
+  ("CategoryTheory.Functor.comp", "rfl"), ("CategoryTheory.Functor.const", "rfl"),
+  ("CategoryTheory.binaryCoproductFunctor", "rfl"), ("CategoryTheory.Limits.Types.binaryProductFunctor", "rfl"),
+  ("Falkara.Simulation.EffectFunctor", "rfl"), ("CategoryTheory.coyoneda", "rfl"),
   ("Falkara.Simulation.MealyMachine", "a bundled structure is a declaration of fields"),
   ("Falkara.Simulation.MealyMachine.behavior", "a function unbundles its systems"),
   ("Falkara.Simulation.MealyMachine.steps", "a function unbundles its systems"),
@@ -915,13 +909,12 @@ info: [("Falkara.Simulation.MealyMachine.behavior", "rfl by the denotation"),
       | none => return [(name.toString, generic)]
 
 /--
-info: [("Falkara.Simulation.EffectFunctor", "rfl by the denotation"),
-  ("Falkara.Simulation.Functor.id", "rfl by the denotation"),
-  ("Falkara.Simulation.Functor.comp", "rfl by the printer, as the object has no semantic type"),
-  ("Falkara.Simulation.Functor.const", "rfl by the denotation"),
-  ("Falkara.Simulation.binaryCoproductFunctor", "rfl by the denotation"),
-  ("Falkara.Simulation.binaryProductFunctor", "rfl by the denotation"),
-  ("Falkara.Simulation.exponentFunctor", "rfl by the denotation")]
+info: [("CategoryTheory.Functor.id", "rfl by the denotation"),
+  ("CategoryTheory.Functor.comp", "rfl by the printer, as the object has no semantic type"),
+  ("CategoryTheory.Functor.const", "rfl by the denotation"),
+  ("CategoryTheory.binaryCoproductFunctor", "rfl by the denotation"),
+  ("CategoryTheory.Limits.Types.binaryProductFunctor", "rfl by the denotation"),
+  ("Falkara.Simulation.EffectFunctor", "rfl by the denotation"), ("CategoryTheory.coyoneda", "rfl by the denotation")]
 -/
 #guard_msgs in
 #eval show Lean.Elab.TermElabM (List (String × String)) from do

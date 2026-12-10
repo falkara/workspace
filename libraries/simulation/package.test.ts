@@ -1,3 +1,4 @@
+// Written by the elaborator from the design `Simulation`, so every change by hand is lost when the elaborator runs.
 import { describe, expect, it } from '@effect/vitest';
 
 import jsrJson from '#jsr.json' with { type: 'json' };
@@ -37,13 +38,5 @@ describe('exports', () => {
         .map((subpath) => subpath.replace(/^.*\//, ''))
         .sort(),
     );
-  });
-});
-
-describe('brand', () => {
-  it('names a system after the name of the package, which the translator does not know', () => {
-    expect(
-      Entrypoint.Coalgebra.isCoalgebra({ [`~${packageJson.name}/Coalgebra`]: undefined }),
-    ).toBe(true);
   });
 });

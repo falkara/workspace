@@ -31,8 +31,10 @@ and the program writes its diagnostics and a module of its source for every modu
 name, each of which exports the value of every box of the module by the name and with the comment
 of its export, a fraction as the fraction of Effect and the quotient of two boxes as the quotient of
 Effect, and a test for every module whose values state properties, which checks the term of every
-property. Lean accepts the library of {lit}`libraries/presentation`, which holds no box and names
-its package, and the program writes every other file of the package. Lean refuses a box that no
+property. Lean accepts the libraries of {lit}`libraries/presentation` and of
+{lit}`libraries/simulation`, which hold no box and name their packages, and the program writes every
+other file of each package, that of Simulation with the subpath of its manifest, the development
+dependency of its examples, and the paths that its examples import. Lean refuses a box that no
 module exports, a wire between two modules, two boxes that export one name from one module, a
 constant without a value, a primitive that is neither a constant nor an operation of the palette, a
 property that the kernel of Lean computes to be false, a property that names a value that no box
@@ -41,8 +43,9 @@ that the boxes name, each with its kind, its box, and its message.
 
 ## Implementation Notes
 
-The check reads the libraries from their files, so that the library that the program writes the
-package of Presentation from and the library that the check reads are the same.
+The check reads the libraries from their files, so that the libraries that the program writes the
+packages of Presentation and of Simulation from and the libraries that the check reads are the
+same.
 -/
 
 /--
@@ -112,6 +115,25 @@ info: Presentation.library.diagnostics.json, package.json, jsr.json, src/Entrypo
   let files ← Elaborator.libraryFilesOf "Presentation"
     (include_str "../../../libraries/presentation/Presentation.library.json")
   IO.println (", ".intercalate (files.map (·.1)))
+
+/--
+info: Simulation.library.diagnostics.json, package.json, jsr.json, src/Entrypoint.ts, provenance.test.ts, vite.config.ts, package.test.ts, tsconfig.json, tsconfig.app.json, tsconfig.node.json, tsconfig.test.json, README.md, LICENSE, CHANGELOG.md
+    "./package.json": "./package.json"
+    "@effect/platform-node": "4.2.0",
+  resolve: { tsconfigPaths: true },
+    "paths": {
+-/
+#guard_msgs in
+#eval show Lean.MetaM Unit from do
+  let files ← Elaborator.libraryFilesOf "Simulation"
+    (include_str "../../../libraries/simulation/Simulation.library.json")
+  IO.println (", ".intercalate (files.map (·.1)))
+  -- The lines that the choices of the design add to the files of the package.
+  let chosen := ["\"@effect/platform-node\"", "\"./package.json\": ", "\"paths\"", "tsconfigPaths"]
+  files.forM fun (path, text) ↦ do
+    if ["package.json", "tsconfig.test.json", "vite.config.ts"].contains path then
+      (text.splitOn "\n").forM fun line ↦ do
+        if chosen.any fun word ↦ (line.splitOn word).length > 1 then IO.println line
 
 /--
 info: 1 files

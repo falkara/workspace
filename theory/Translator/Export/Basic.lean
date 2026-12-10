@@ -88,6 +88,9 @@ functions that the translator derives from it. -/
 structure _root_.Translator.Export where
   /-- The declaration that the translator writes. -/
   declaration : Lean.Name
+  /-- The name that the declaration takes in its package in place of its own, where the binding
+  gives one. -/
+  exportedName : Option String := none
   /-- The documentation comment that the declaration takes in TypeScript. -/
   comment : String
   /-- The clauses of the binders and the fields of the declaration. -/
@@ -103,9 +106,9 @@ initialize exportExtension : Lean.SimplePersistentEnvExtension Export Unit ←
     addImportedFn := fun _ ↦ ()
   }
 
-/-- Tells whether a declaration labels a structure: whether it is the structure or a declaration
-whose value is the structure, such as
-{lit}`abbrev Coalgebra := @CategoryTheory.Endofunctor.Coalgebra`. -/
+/-- Tells whether a declaration labels a structure: whether it is the structure, such as
+{lit}`CategoryTheory.Endofunctor.Coalgebra`, or a declaration whose value is the structure, such as
+{lit}`abbrev Clockwork := @CategoryTheory.Endofunctor.Coalgebra` of the sample theory. -/
 def labels (environment : Lean.Environment) (declaration structureName : Lean.Name) : Bool :=
   declaration == structureName ||
     match (environment.find? declaration).bind (·.value?) with
@@ -130,6 +133,13 @@ def exportingModuleOf? (environment : Lean.Environment) (declaration : Lean.Name
     if (exportExtension.getModuleEntries environment index).any (·.declaration == declaration) then
       environment.header.moduleNames[index]?
     else none
+
+/-- Gives the name that a declaration takes in its package in place of its own, where the binding
+gives one. -/
+def exportedNameOf? (environment : Lean.Environment) (declaration : Lean.Name) :
+    Option String :=
+  (exportsOf environment).findSome? fun declared ↦
+    if declared.declaration == declaration then declared.exportedName else none
 
 /-- Gives the documentation comment that a declaration takes in TypeScript, where the translator
 writes the declaration. -/

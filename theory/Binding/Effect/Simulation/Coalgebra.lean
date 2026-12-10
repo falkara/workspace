@@ -6,16 +6,17 @@ Authors: Filip Falcon
 module
 
 import Translator.Export.Command
-import Falkara.Simulation.Coalgebra
+import Mathlib.CategoryTheory.Endofunctor.Algebra
 
 /-!
 # Coalgebra
 
-The module gives the declarations of {module}`Falkara.Simulation.Coalgebra` that the translator
-writes as TypeScript their names and their comments there.
+The module gives the coalgebras of {module}`Mathlib.CategoryTheory.Endofunctor.Algebra`, which the
+translator writes as TypeScript, their name and their comments there, as a module of the package of
+the systems.
 -/
 
-export_typescript Falkara.Simulation.Coalgebra
+export_typescript CategoryTheory.Endofunctor.Coalgebra
   r"A system that gives from every state its next step, in the shape that its endofunctor sets."
   (F → "Endofunctor")
   (V → "State")

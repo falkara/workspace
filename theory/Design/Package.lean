@@ -26,12 +26,16 @@ license, and the changelog, as the design holds their texts.
 ## Implementation Notes
 
 The manifest of npm takes the versions of the packages that a library checks and tests itself with,
-Effect and {lit}`@effect/vitest`, from the manifest of the repository that holds the theory, as
-the build of the theory reads it, so that a design gives the same package in one build and the bot
-that moves the dependencies of the repository moves those of the package with them. The manifests
-are written in the order of their fields, as {lit}`JSON.stringify` writes them, which the objects
-of {name}`Lean.Json` keep no order of. The configurations and the test of the exports are the same
-for every library, so the theory holds them as templates.
+Effect, {lit}`@effect/vitest`, and those that its design names, from the manifest of the repository
+that holds the theory, as the build of the theory reads it, so that a design gives the same package
+in one build and the bot that moves the dependencies of the repository moves those of the package
+with them. The manifests are written in the order of their fields, as {lit}`JSON.stringify` writes
+them, which the objects of {name}`Lean.Json` keep no order of. The configurations and the test of
+the exports are the same for every library but for two choices of its design, so the theory holds
+them as templates: a library that holds examples resolves the public paths that its examples
+import to its source, which the configurations of its tests and of Vite+ add to the templates, and
+a library that gives its manifest as a subpath takes a second template of the test of the
+exports, which leaves the manifest out of its modules.
 -/
 
 public section
@@ -91,16 +95,21 @@ def Manifest.print (manifest : Manifest) : String :=
 def repositoryManifest : String :=
   include_str "../../package.json"
 
-/-- The packages that a library checks and tests itself with, which its manifest takes as
+/-- The packages that every library checks and tests itself with, which its manifest takes as
 development dependencies at the versions of the repository. -/
-def developmentDependencies : List String :=
+def sharedDevelopmentDependencies : List String :=
   ["@effect/vitest", "effect"]
 
 /-- Gives the version of every development dependency of a library in the manifest of the
-repository, by its name, or the reason where the manifest holds no version of one. -/
-def developmentVersionsOf (manifest : String) : Except String (List (String × String)) := do
+repository, those of every library and those that its package names, by its name in the order of
+the names, or the reason where the manifest holds no version of one. -/
+def developmentVersionsOf (manifest : String) (package : Design.Package) :
+    Except String (List (String × String)) := do
   let json ← Lean.Json.parse manifest
-  developmentDependencies.mapM fun dependency ↦ do
+  let names :=
+    (sharedDevelopmentDependencies ++ package.developmentDependencies).eraseDups.mergeSort
+    fun first second ↦ decide (first ≤ second)
+  names.mapM fun dependency ↦ do
     let .ok (.str version) := json.getObjVal? "devDependencies" >>= (·.getObjVal? dependency)
       | throw s!"The manifest of the repository holds no version of `{dependency}`."
     return (dependency, version)
@@ -159,7 +168,8 @@ def subpathsOf (package : Design.Package) : List (String × String) :=
 
 /-- Gives the manifest of npm of a published library, given the versions of its development
 dependencies. Every module of the package is a subpath of its path, after the entry point at the
-root, which points at the files that Vite+ packs from the module. -/
+root, which points at the files that Vite+ packs from the module, followed by the manifest itself
+where the package gives it. -/
 def manifestOf (published : Published) (versions : List (String × String)) : Manifest :=
   let repository := s!"https://github.com/{published.repository}"
   .object ([
@@ -179,9 +189,11 @@ def manifestOf (published : Published) (versions : List (String × String)) : Ma
     ("sideEffects", .boolean false),
     ("imports", .object [("#jsr.json", .string "./jsr.json"),
       ("#package.json", .string "./package.json"), ("#src/*", .string "./src/*.ts")]),
-    ("exports", .object ((subpathsOf published.package).map fun (module, subpath) ↦
+    ("exports", .object (((subpathsOf published.package).map fun (module, subpath) ↦
       (subpath, .object [("types", .string s!"./dist/{module}.d.mts"),
-        ("default", .string s!"./dist/{module}.mjs")]))),
+        ("default", .string s!"./dist/{module}.mjs")])) ++
+      (if published.package.manifestExported then
+        [("./package.json", .string "./package.json")] else []))),
     ("publishConfig", .object [("access", .string "public")]),
     ("scripts", .object [("prepack", .string "vp pack")]),
     ("devDependencies", .object (versions.map fun (name, version) ↦ (name, .string version)))] ++
@@ -251,15 +263,39 @@ describe('provenance', () => \{
 });
 "
 
-/-- The configurations of TypeScript and of Vite+ of a published library and the test of its
-exports, each by its path from the package and its text, as the theory holds them. -/
-def templates : List (String × String) := [
+/-- Gives the configuration of the tests of a library, which takes the examples of the library and
+resolves the public paths that they import to its source where the package holds examples. -/
+def testConfigurationOf (package : Design.Package) : String :=
+  let template := include_str "Templates/tsconfig.test.json.template"
+  if !package.examplesIncluded then template else
+    (template.replace "    \"types\"" s!"    \"paths\": \{
+      \"{package.name}\": [\"./src/Entrypoint.ts\"],
+      \"{package.name}/*\": [\"./src/*.ts\"]
+    }, // Public paths of the examples resolved to the source of the package.
+    \"types\"").replace "\"*.test.ts\"]" "\"*.test.ts\", \"examples/**/*.ts\"]"
+
+/-- Gives the configuration of Vite+ of a library, which resolves the public paths that its
+examples import by the paths of the configuration of its tests where the package holds examples. -/
+def viteConfigurationOf (package : Design.Package) : String :=
+  let template := include_str "Templates/vite.config.ts.template"
+  if !package.examplesIncluded then template else
+    template.replace "  test: {" "  // The public paths that the examples import, resolved by the \
+      paths of tsconfig.test.json to the source of the package.
+  resolve: { tsconfigPaths: true },
+  test: {"
+
+/-- Gives the configurations of TypeScript and of Vite+ of a published library and the test of its
+exports, each by its path from the package and its text, as the theory holds them and the package
+chooses them. -/
+def templatesOf (package : Design.Package) : List (String × String) := [
   ("tsconfig.json", include_str "Templates/tsconfig.json.template"),
   ("tsconfig.app.json", include_str "Templates/tsconfig.app.json.template"),
   ("tsconfig.node.json", include_str "Templates/tsconfig.node.json.template"),
-  ("tsconfig.test.json", include_str "Templates/tsconfig.test.json.template"),
-  ("vite.config.ts", include_str "Templates/vite.config.ts.template"),
-  ("package.test.ts", include_str "Templates/package.test.ts.template")]
+  ("tsconfig.test.json", testConfigurationOf package),
+  ("vite.config.ts", viteConfigurationOf package),
+  ("package.test.ts", if package.manifestExported then
+      include_str "Templates/package.test.ts.manifest.template"
+    else include_str "Templates/package.test.ts.template")]
 
 /-- Gives every file of the package of a published library beside its modules and their tests,
 each by its path from the package and its text, given the header of the files of TypeScript, the
@@ -268,6 +304,7 @@ development dependencies. A file of TypeScript opens with the header, and a mani
 configuration, and a text of Markdown or of the license carry none. -/
 def filesOf (header : String) (modules : List String) (published : Published)
     (versions : List (String × String)) : List (String × String) :=
+  let templates := templatesOf published.package
   let typeScript := templates.filter (·.1.endsWith ".ts") |>.map fun (path, text) ↦
     (path, s!"// {header}\n{text}")
   -- The test of the provenance names no file of its own, as `import.meta.glob` leaves it out.

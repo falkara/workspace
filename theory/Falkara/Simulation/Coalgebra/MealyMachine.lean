@@ -5,11 +5,9 @@ Authors: Filip Falcon
 -/
 module
 
-public import Falkara.Simulation.Functor
-public import Falkara.Simulation.Functor.BinaryProductFunctor
-public import Falkara.Simulation.Functor.ExponentFunctor
 public import Falkara.Simulation.MonadicStream
 public import Mathlib.CategoryTheory.Endofunctor.Algebra
+public import Mathlib.CategoryTheory.Limits.Types.Products
 
 /-!
 # Mealy Machine
@@ -102,6 +100,8 @@ of the values fed back is a value.
 
 namespace Falkara.Simulation
 
+open scoped CategoryTheory
+
 universe u
 
 /-- A Mealy machine, which gives from every state upon every input an output and the next state in a
@@ -111,8 +111,8 @@ monad.
 abbrev MealyMachine (Input Output : Type u) (m : Type u → Type u := Id) [Monad m]
     [LawfulMonad m] :=
   CategoryTheory.Endofunctor.Coalgebra
-    (Functor.comp (Functor.comp (binaryProductFunctor.obj Output)
-      (CategoryTheory.ofTypeFunctor m)) (exponentFunctor.obj (Opposite.op Input)))
+    ((CategoryTheory.Limits.Types.binaryProductFunctor.obj Output ⋙
+      CategoryTheory.ofTypeFunctor m) ⋙ CategoryTheory.coyoneda.obj (Opposite.op Input))
 
 /-- The behavior of a Mealy machine, which gives from every state upon a stream of inputs the stream
 of the outputs that the machine gives upon the inputs one after another.
@@ -134,7 +134,7 @@ state, the behavior of the machine whose output is the whole step.
 {cite "jacobs2017introduction"}[generalizes Definition 2.3.1] -/
 def MealyMachine.steps {Input Output : Type u} (machine : MealyMachine Input Output)
     (state : machine.V) (inputs : Stream' Input) :
-    Stream' ((binaryProductFunctor.obj Output).obj machine.V) :=
+    Stream' ((CategoryTheory.Limits.Types.binaryProductFunctor.obj Output).obj machine.V) :=
   Stream'.mapAccum
     (fun current input ↦
       let step : Input ⟶ Output × machine.V := machine.str current
@@ -258,7 +258,7 @@ an output with the next state.
 {cite "jacobs2017introduction"}[generalizes Definition 2.3.1] -/
 def MealyMachine.stepsM {Input Output : Type u} {m : Type u → Type u} [Monad m] [LawfulMonad m]
     (machine : MealyMachine Input Output m) (state : machine.V) (inputs : Stream' Input) :
-    MonadicStream m ((binaryProductFunctor.obj Output).obj machine.V) :=
+    MonadicStream m ((CategoryTheory.Limits.Types.binaryProductFunctor.obj Output).obj machine.V) :=
   MonadicStream.mapAccum
     (fun current input ↦
       let step : Input ⟶ m (Output × machine.V) := machine.str current
@@ -277,9 +277,10 @@ theorem mapOutput_eq_functorOfNatTrans_obj {Input Output MappedOutput : Type u}
     (f : (output : Output) → MappedOutput) :
     machine.mapOutput f = (CategoryTheory.Endofunctor.Coalgebra.functorOfNatTrans
       (CategoryTheory.Functor.whiskerRight
-        (CategoryTheory.Functor.whiskerRight (binaryProductFunctor.map (TypeCat.ofHom f))
+        (CategoryTheory.Functor.whiskerRight
+          (CategoryTheory.Limits.Types.binaryProductFunctor.map (TypeCat.ofHom f))
           (CategoryTheory.ofTypeFunctor m))
-        (exponentFunctor.obj (Opposite.op Input)))).obj machine :=
+        (CategoryTheory.coyoneda.obj (Opposite.op Input)))).obj machine :=
   rfl
 
 /-- The machine that maps every input by a function before a Mealy machine takes it is the image of
@@ -292,8 +293,9 @@ theorem mapInput_eq_functorOfNatTrans_obj {Input MappedInput Output : Type u}
     (f : (input : MappedInput) → Input) :
     machine.mapInput f = (CategoryTheory.Endofunctor.Coalgebra.functorOfNatTrans
       (CategoryTheory.Functor.whiskerLeft
-        (Functor.comp (binaryProductFunctor.obj Output) (CategoryTheory.ofTypeFunctor m))
-        (exponentFunctor.map (TypeCat.ofHom f).op))).obj machine :=
+        (CategoryTheory.Limits.Types.binaryProductFunctor.obj Output ⋙
+          CategoryTheory.ofTypeFunctor m)
+        (CategoryTheory.coyoneda.map (TypeCat.ofHom f).op))).obj machine :=
   rfl
 
 /-- In the identity monad, every prefix of the behavior of a Mealy machine in a monad is the prefix

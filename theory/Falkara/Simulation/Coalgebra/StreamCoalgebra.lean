@@ -42,6 +42,8 @@ composes with a machine as the module {lit}`MealyMachine` composes machines.
 
 namespace Falkara.Simulation
 
+open scoped CategoryTheory
+
 universe u
 
 /-- A stream coalgebra, which gives from every state an output and the next state in a monad.
@@ -49,7 +51,7 @@ universe u
 {cite "jacobs2017introduction"}[Corollary 2.3.6.1] -/
 abbrev StreamCoalgebra (Output : Type u) (m : Type u → Type u := Id) [Monad m] [LawfulMonad m] :=
   CategoryTheory.Endofunctor.Coalgebra
-    (Functor.comp (binaryProductFunctor.obj Output) (CategoryTheory.ofTypeFunctor m))
+    (CategoryTheory.Limits.Types.binaryProductFunctor.obj Output ⋙ CategoryTheory.ofTypeFunctor m)
 
 /-- The behavior of a stream coalgebra, which gives from every state the stream of the outputs that
 the coalgebra gives from the state on.
@@ -65,7 +67,8 @@ coalgebra whose output is the whole step.
 
 {cite "jacobs2017introduction"}[generalizes Definition 2.3.1] -/
 def StreamCoalgebra.steps {Output : Type u} (coalgebra : StreamCoalgebra Output)
-    (state : coalgebra.V) : Stream' ((binaryProductFunctor.obj Output).obj coalgebra.V) :=
+    (state : coalgebra.V) :
+    Stream' ((CategoryTheory.Limits.Types.binaryProductFunctor.obj Output).obj coalgebra.V) :=
   Stream'.corec' (fun current ↦
     let step : Output × coalgebra.V := coalgebra.str current
     (step, step.2)) state
@@ -109,7 +112,8 @@ of the steps that the coalgebra takes from the state on, each an output with the
 {cite "jacobs2017introduction"}[generalizes Definition 2.3.1] -/
 def StreamCoalgebra.stepsM {Output : Type u} {m : Type u → Type u} [Monad m] [LawfulMonad m]
     (coalgebra : StreamCoalgebra Output m) (state : coalgebra.V) :
-    MonadicStream m ((binaryProductFunctor.obj Output).obj coalgebra.V) :=
+    MonadicStream m
+      ((CategoryTheory.Limits.Types.binaryProductFunctor.obj Output).obj coalgebra.V) :=
   MonadicStream.unfold (fun current ↦
     (fun (step : Output × coalgebra.V) ↦ (step, step.2)) <$>
       (coalgebra.str current : m (Output × coalgebra.V))) state
@@ -125,7 +129,8 @@ theorem mapOutput_eq_functorOfNatTrans_obj {Output MappedOutput : Type u} {m : T
     [Monad m] [LawfulMonad m] (coalgebra : StreamCoalgebra Output m)
     (f : (output : Output) → MappedOutput) :
     coalgebra.mapOutput f = (CategoryTheory.Endofunctor.Coalgebra.functorOfNatTrans
-      (CategoryTheory.Functor.whiskerRight (binaryProductFunctor.map (TypeCat.ofHom f))
+      (CategoryTheory.Functor.whiskerRight
+        (CategoryTheory.Limits.Types.binaryProductFunctor.map (TypeCat.ofHom f))
         (CategoryTheory.ofTypeFunctor m))).obj coalgebra :=
   rfl
 
