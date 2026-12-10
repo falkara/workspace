@@ -73,16 +73,12 @@ jobs:
       - name: Check the theory, the translator, the palette, the design, and the checker
         # Builds the checks of the theory with lake test and those of the checker, the translator, the palette, and the design, which lie outside the test driver, as those of the cache of Mathlib do. The check of the certificate instantiates its theorem at every function of the theory that the meaning of the core covers.
         run: npx vp run theory:test
-      - name: Lint the theory, the translator, the palette, the design, and the checker
-        # Runs the linters of the environment with lake lint and on the libraries outside the lint driver, and fails where a root module misses a module of its library, and where a module imports a module it never uses or one that another import implies, as `lake shake` finds them.
+      - name: Lint the theory, the translator, the palette, the design, the checker, and the checks
+        # Runs the linters of the environment with lake lint, on the libraries outside the lint driver, and on every module of the checks, which have no root module, and fails where a root module misses a module of its library, and where a module imports a module it never uses or one that another import implies, as `lake shake` finds them. The task names every library as `lakefile.toml` declares it.
         run: npx vp run theory:lint
       - name: Check that the theories read every rule of the translator and that a vector checks every exported function
         # Fails for every rule of the translator that no expression that it reads of the theories of the packages, of their binding, and of the vectors meets, and for every word of a vocabulary of the core that no rule gives a constant, as a rule that nothing reads is deleted rather than kept, and, by the audit, for every rule of Effect that assumes a statement no vector checks and every function that the binding exports and no vector checks, naming it.
         run: npx vp run theory:audit
-      - name: Lint the checks
-        # The checks have no root module, so the step names every module of their libraries, which the lint driver never lints. Each module is linted in a process of its own, as the environments that one process imports add up past the memory of the runner.
-        working-directory: theory
-        run: find FalkaraTest ExamplesTest OperationTest TranslatorTest TranslationTest BindingTest SemanticsTest CorrectnessTest DesignTest CheckerTest PaletteTest ElaboratorTest AuditTest FixtureTest -name '*.lean' | sed 's/\.lean$//; s|/|.|g' | sort | xargs -n 1 lake exe runLinter
       - name: Write every file that the theory gives
         # The translator writes the packages of Presentation, of Simulation, and of the command line and the conformance suite, and fails where a path that it writes holds a file by hand, and where a function or an instance of the theory has no body in TypeScript. The palette writes the palette of the editor and the image of the checker, the export of Lean of every leaf of the palette and of every constant that they name, proofs included. The design writes the schemas of the editor, has the kernel of Lean check the sample design, the sample diagrams of signals, and the library of Presentation, and writes the diagnostics, the program, and the test of each beside it. Oxfmt then formats every file written, as the programs leave their layout to it.
         run: npx vp run generate
