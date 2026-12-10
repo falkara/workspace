@@ -33,7 +33,7 @@ describe('prerendering', () => {
   );
 
   it.effect(
-    'hydrates what it rendered without a mismatch, the editor, its switch of the mode and of the color scheme, and the fields of the dialog of the package adopting their elements',
+    'hydrates what it rendered without a mismatch, the editor, its switch of the mode and of the color scheme, and the fields and the registries of the dialog of the package adopting their elements',
     () =>
       Effect.gen(function* () {
         const rendered = yield* ssr(Editor, {}, { static: true });
@@ -48,6 +48,8 @@ describe('prerendering', () => {
           '/Editor/Scheme[scheme]',
           '/Editor/Field[name]',
           '/Editor/RadioGroup[kind]',
+          '/Editor/Checkbox[registry:npm]',
+          '/Editor/Checkbox[registry:jsr]',
         ]);
       }).pipe(Effect.provide(TestHost.layer())),
   );

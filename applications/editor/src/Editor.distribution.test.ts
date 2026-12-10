@@ -1,0 +1,248 @@
+import { describe, expect, it } from '@effect/vitest';
+import { Effect } from 'effect';
+import { HtmlCommand } from 'effect/ui/html';
+import { HtmlLocator, HtmlScene } from 'effect/ui/html/testing';
+import { Checkbox, CheckboxEvents, RadioGroup, RadioGroupEvents } from 'effect/ui/kit';
+import { Locator, Story } from 'effect/ui/testing';
+
+import type * as Design from '#src/Design';
+import * as Distribution from '#src/Distribution';
+import { Editor } from '#src/Editor';
+import { EditorMessage, boundsOfBox } from '#src/EditorDefinition';
+import * as Geometry from '#src/Geometry';
+import * as Palette from '#src/Palette';
+
+/** The answer of the development server to the editor as it starts, which a Story and a Scene give in place of the Subscription that asks for it, so that the palette offers every primitive. */
+const development = EditorMessage.AnsweredCapabilities({
+  offer: { check: true, run: true, expert: true, image: Palette.image },
+});
+
+/** A box of a design at a position, exporting its value from a module where one is given. */
+const boxAt = (id: string, x: number, y: number, module?: string): Design.Box => ({
+  id,
+  primitive: 'Wiring.constant',
+  position: { x, y },
+  parameters: {},
+  ...(module === undefined
+    ? {}
+    : { export: { module, name: id, documentation: `The value ${id}.` } }),
+});
+
+/** The rectangle of every box of a design, by its id, as the canvas lays them out. */
+const boundsOf = (boxes: ReadonlyArray<Design.Box>) =>
+  new Map(
+    boxes.map((box) => [
+      box.id,
+      { ...box.position, width: Geometry.boxWidth, height: Geometry.boxHeight(1) },
+    ]),
+  );
+
+describe('layout', () => {
+  it('lays out nothing for a design that ships as no package', () => {
+    expect(Distribution.layoutOf({ boxes: [], wires: [] }, new Map())).toBeUndefined();
+  });
+
+  it('links every box a module of a library exports to the row of its module, with no frame', () => {
+    const boxes = [boxAt('half', 0, 0, 'Length'), boxAt('hue', 0, 96, 'Color'), boxAt('x', 0, 192)];
+    const layout = Distribution.layoutOf(
+      {
+        boxes,
+        wires: [],
+        package: {
+          name: 'units',
+          kind: 'library',
+          modules: [{ path: 'Color' }, { path: 'Length', theory: 'Falkara.Length' }],
+        },
+      },
+      boundsOf(boxes),
+    );
+
+    expect(layout?.rows).toStrictEqual([
+      { name: 'Color', theory: undefined },
+      { name: 'Length', theory: 'Falkara.Length' },
+    ]);
+    expect(layout?.frame).toBeUndefined();
+    const at = layout?.package.bounds ?? { x: 0, y: 0 };
+    expect(layout?.links).toStrictEqual([
+      {
+        key: 'export:half',
+        from: { x: Geometry.boxWidth, y: Geometry.headerHeight / 2 },
+        to: Distribution.rowAnchor(at, 1),
+      },
+      {
+        key: 'export:hue',
+        from: { x: Geometry.boxWidth, y: 96 + Geometry.headerHeight / 2 },
+        to: Distribution.rowAnchor(at, 0),
+      },
+    ]);
+  });
+
+  it('frames the boxes of an application, which send its program to the package, and links the package to every registry', () => {
+    const boxes = [boxAt('a', 0, 0), boxAt('b', 320, 64)];
+    const layout = Distribution.layoutOf(
+      {
+        boxes,
+        wires: [],
+        package: {
+          name: 'tool',
+          kind: 'application',
+          position: { x: 800, y: 0 },
+          registries: [{ registry: 'npm', position: { x: 1200, y: 32 } }],
+        },
+      },
+      boundsOf(boxes),
+    );
+
+    expect(layout?.rows).toStrictEqual([{ name: 'program', theory: undefined }]);
+    expect(layout?.frame).toStrictEqual({
+      x: -Distribution.framePadding,
+      y: -Distribution.framePadding,
+      width: 320 + Geometry.boxWidth + Distribution.framePadding * 2,
+      height: 64 + Geometry.boxHeight(1) + Distribution.framePadding * 2,
+    });
+    expect(layout?.links.map((link) => link.key)).toStrictEqual(['program', 'registry:npm']);
+    expect(layout?.links[1]).toStrictEqual({
+      key: 'registry:npm',
+      from: Geometry.outputAnchor({ x: 800, y: 0 }, 0),
+      to: Distribution.rowAnchor({ x: 1200, y: 32 }, 0),
+    });
+  });
+
+  it('places a package the design places nowhere right of every box, level with the highest', () => {
+    const boxes = [boxAt('a', 0, 40), boxAt('b', 320, -8)];
+    expect(
+      Distribution.packagePositionOf(
+        { boxes, wires: [], package: { name: 'tool', kind: 'application' } },
+        [...boundsOf(boxes).values()],
+      ),
+    ).toStrictEqual(Geometry.snap({ x: 320 + Geometry.boxWidth + Geometry.largeStep, y: -8 }));
+  });
+});
+
+describe('view', () => {
+  /** The scene with a box placed and the dialog of the package opened from the menu of the file. */
+  const withPackageDialog = Effect.gen(function* () {
+    const scene = (yield* HtmlScene.make(Editor, {}))
+      .fireDocument('keydown', { key: 'Escape' })
+      .subscription('capabilities', development);
+    return scene
+      .click(HtmlLocator.role('button', { name: 'Mealy machine' }))
+      .click(HtmlLocator.role('button', { name: 'File' }))
+      .resolve(HtmlCommand.Focus, { found: true })
+      .click(HtmlLocator.role('menuitem', { name: 'Package…' }));
+  });
+
+  /** The text of the design file, as View JSON shows it, without the numbers of its lines. */
+  const designFileOf = (scene: Effect.Success<typeof withPackageDialog>) =>
+    Locator.textOf(
+      scene
+        .click(HtmlLocator.role('button', { name: 'File' }))
+        .resolve(HtmlCommand.Focus, { found: true })
+        .click(HtmlLocator.role('menuitem', { name: 'View JSON' }))
+        .get(HtmlLocator.role('group', { name: 'Design file' })),
+    ).replace(/\d+(?=[{} "\]])/g, '');
+
+  it.effect(
+    'draws the package and every registry ticked in its dialog on the canvas, which the design file holds',
+    () =>
+      Effect.gen(function* () {
+        const scene = (yield* withPackageDialog)
+          .childEmit(RadioGroup, 'kind', RadioGroupEvents.Picked({ value: 'application' }))
+          .childEmit(Checkbox, 'registry:npm', CheckboxEvents.Toggled({ checked: true }))
+          .childEmit(Checkbox, 'registry:jsr', CheckboxEvents.Toggled({ checked: true }))
+          .click(HtmlLocator.role('button', { name: 'Save' }));
+
+        scene
+          .expect(
+            HtmlLocator.role('button', {
+              name: 'Package design, an application, published to npm and JSR',
+            }),
+          )
+          .toExist()
+          .expect(
+            HtmlLocator.role('button', {
+              name: 'Registry npm, which takes the package of TypeScript',
+            }),
+          )
+          .toExist()
+          .expect(
+            HtmlLocator.role('button', {
+              name: 'Registry JSR, which takes the package of TypeScript',
+            }),
+          )
+          .toExist();
+        const file = designFileOf(scene);
+        expect(file).toContain('"registry": "npm"');
+        expect(file).toContain('"registry": "jsr"');
+      }),
+  );
+
+  it.effect('publishes a package to no registry where none is ticked, as the dialog says', () =>
+    Effect.gen(function* () {
+      const scene = (yield* withPackageDialog)
+        .childEmit(Checkbox, 'registry:npm', CheckboxEvents.Toggled({ checked: true }))
+        .childEmit(Checkbox, 'registry:npm', CheckboxEvents.Toggled({ checked: false }));
+
+      scene.expect(Locator.text('The package is never published.')).toExist();
+      scene
+        .click(HtmlLocator.role('button', { name: 'Save' }))
+        .expect(
+          HtmlLocator.role('button', {
+            name: 'Package design, a library, published to no registry',
+          }),
+        )
+        .toExist();
+      expect(designFileOf(scene)).not.toContain('"registries"');
+    }),
+  );
+
+  it.effect(
+    'opens the dialog of the package by a click on its node, and moves the node by its header',
+    () =>
+      Effect.gen(function* () {
+        const scene = (yield* withPackageDialog).click(
+          HtmlLocator.role('button', { name: 'Save' }),
+        );
+        const node = HtmlLocator.role('button', {
+          name: 'Package design, a library, published to no registry',
+        });
+
+        scene
+          .click(node)
+          .expect(HtmlLocator.role('textbox', { name: 'Name on npm' }))
+          .toHaveValue('design')
+          .click(HtmlLocator.role('button', { name: 'Cancel' }));
+
+        const header = Locator.inside(node, Locator.text('design'));
+        scene
+          .fire(header, 'pointerdown', { button: 0, x: 100, y: 100 })
+          .fire(header, 'pointermove', { x: 100 + Geometry.gridStep * 4, y: 100 })
+          .fire(header, 'pointerup');
+        expect(designFileOf(scene)).toContain('"position": {      "x":');
+      }),
+  );
+
+  it.effect('takes the node back to where it lay where the browser takes the drag over', () =>
+    Effect.gen(function* () {
+      const story = yield* Story.make(Editor, {});
+      story
+        .send(EditorMessage.ClickedPrimitive({ primitive: 'MealyMachine.make', pointer: false }))
+        .send(EditorMessage.ChoseFileItem({ item: 'package' }))
+        .send(EditorMessage.SubmittedPackage());
+      const before = story.model.design;
+
+      story
+        .send(EditorMessage.PressedNode({ node: 'package', x: 0, y: 0 }))
+        .send(EditorMessage.MovedNode({ x: 200, y: 200 }))
+        .send(EditorMessage.CancelledNode());
+
+      expect(story.model.design.package?.position).toStrictEqual(
+        Distribution.packagePositionOf(before, before.boxes.map(boundsOfBox)),
+      );
+      expect(story.model.carrying).toBe(null);
+
+      story.send(EditorMessage.ClickedNode());
+      expect(story.model.dialog).toBe('package');
+    }),
+  );
+});

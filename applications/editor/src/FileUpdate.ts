@@ -1,12 +1,27 @@
 import { Clipboard } from '@effect/platform-browser';
-import { Array, Effect, Exit, Option, Result, Schema } from 'effect';
+import { Array, Effect, Exit, Option, Result, Schema, Struct } from 'effect';
 import { Command } from 'effect/ui';
 import { HtmlCommand, HtmlFiles } from 'effect/ui/html';
 
 import { canvas } from '#src/CanvasView';
-import { designOf, opened, recorded, refused, selecting, withToast } from '#src/Changes';
+import {
+  designOf,
+  opened,
+  recorded,
+  refused,
+  selecting,
+  withPackageDialog,
+  withToast,
+} from '#src/Changes';
 import * as Design from '#src/Design';
-import { EditorDef, EditorMessage, type EditorModel, isExpert } from '#src/EditorDefinition';
+import * as Distribution from '#src/Distribution';
+import {
+  EditorDef,
+  EditorMessage,
+  type EditorModel,
+  boundsOfBox,
+  isExpert,
+} from '#src/EditorDefinition';
 import * as Examples from '#src/Examples';
 import { fileItem } from '#src/MenuView';
 
@@ -132,15 +147,7 @@ export const fileUpdate = {
                 onSuccess: (json) => $.set(closed).run(CopyDesign.make({ json })),
               })
             : item === 'package'
-              ? // The dialog starts from the package of the design, or from a library named after the file where the design has none.
-                $.set({
-                  ...closed,
-                  dialog: item,
-                  packageDraft: $.model.design.package ?? {
-                    name: Design.packageNameOf($.model.file?.name ?? null),
-                    kind: 'library',
-                  },
-                })
+              ? $.set({ ...closed, ...withPackageDialog($.model) })
               : $.set({ ...closed, dialog: item });
   }),
   PressedSave: EditorDef.update('PressedSave', ($) =>
@@ -167,11 +174,31 @@ export const fileUpdate = {
   PickedPackageKind: EditorDef.update('PickedPackageKind', ($, { kind }) =>
     $.evolve({ packageDraft: (draft) => (draft === null ? null : { ...draft, kind }) }),
   ),
+  // A registry ticked publishes the package to it, its node placed right of the package, under the registries already placed; unticked, the package is published to it no longer.
+  ToggledRegistry: EditorDef.update('ToggledRegistry', ($, { registry, checked }) =>
+    $.evolve({
+      packageDraft: (draft) => {
+        if (draft === null) return null;
+        const kept = (draft.registries ?? []).filter((placed) => placed.registry !== registry);
+        const at = Distribution.packagePositionOf(
+          { ...$.model.design, package: draft },
+          $.model.design.boxes.map(boundsOfBox),
+        );
+        const registries = checked
+          ? [...kept, { registry, position: Distribution.registryPositionOf(at, kept.length) }]
+          : kept;
+        return registries.length === 0
+          ? Struct.omit(draft, ['registries'])
+          : { ...draft, position: at, registries };
+      },
+    }),
+  ),
   // The design takes the package written, in one step of the history, and the dialog closes; a name that npm takes for no package keeps the dialog open, its field saying why.
   SubmittedPackage: EditorDef.update('SubmittedPackage', ($) => {
     const draft = $.model.packageDraft;
     if (draft === null || !Design.isPackageName(draft.name.trim())) return $.model;
-    const chosen = { name: draft.name.trim(), kind: draft.kind };
+    // The design keeps every field of its package the dialog does not write, as a library publishes beside its name.
+    const chosen = { ...draft, name: draft.name.trim() };
     return $.evolve({
       ...recorded($.model, null),
       design: Design.setPackage(chosen),
