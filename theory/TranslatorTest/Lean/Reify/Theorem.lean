@@ -1,7 +1,7 @@
 module
 
 meta import Translator.Lean.Reify.Theorem
-import Translator.Rule.Rules
+import Translation.Rules
 import all Fixture.Point
 
 /-!

@@ -4,7 +4,7 @@ meta import Translator.Target.Effect.Rules
 meta import Translator.Rule.Basic
 meta import Translator.Target
 meta import Translator.TypeScript.Print
-import Translator.Rule.Vectors
+import Translation.Vectors
 
 /-!
 # Rules

@@ -1,23 +1,5 @@
 module  -- shake: keep-all --deprecated_module: ignore
 
-public import Translator.Binding.Effect.Cli.Filename
-public import Translator.Binding.Effect.Model
-public import Translator.Binding.Effect.Presentation.Colorimetry.Chromaticity
-public import Translator.Binding.Effect.Presentation.Colorimetry.Tristimulus
-public import Translator.Binding.Effect.Presentation.Layout
-public import Translator.Binding.Effect.Presentation.Length
-public import Translator.Binding.Effect.Presentation.Viewport
-public import Translator.Binding.Effect.Simulation.Coalgebra
-public import Translator.Binding.Effect.Simulation.Coalgebra.DeterministicAutomaton
-public import Translator.Binding.Effect.Simulation.Coalgebra.MealyMachine
-public import Translator.Binding.Effect.Simulation.Coalgebra.ResumptionCoalgebra
-public import Translator.Binding.Effect.Simulation.Coalgebra.SequenceCoalgebra
-public import Translator.Binding.Effect.Simulation.Coalgebra.StreamCoalgebra
-public import Translator.Binding.Effect.Simulation.Functor
-public import Translator.Binding.Effect.Simulation.Functor.BinaryCoproductFunctor
-public import Translator.Binding.Effect.Simulation.Functor.BinaryProductFunctor
-public import Translator.Binding.Effect.Simulation.Functor.EffectFunctor
-public import Translator.Binding.Effect.Simulation.Functor.ExponentFunctor
 public import Translator.Certificate.Assumption
 public import Translator.Certificate.Implementation
 public import Translator.Certificate.JavaScript
@@ -53,21 +35,6 @@ public import Translator.Path
 public import Translator.Refusal
 public import Translator.Rule.Basic
 public import Translator.Rule.Command
-public import Translator.Rule.Instances
-public import Translator.Rule.Rules
-public import Translator.Rule.Values
-public import Translator.Rule.Vectors
-public import Translator.Rule.Vectors.Cli.Filename
-public import Translator.Rule.Vectors.Presentation.Colorimetry.Chromaticity
-public import Translator.Rule.Vectors.Presentation.Colorimetry.Tristimulus
-public import Translator.Rule.Vectors.Simulation.Coalgebra.DeterministicAutomaton
-public import Translator.Rule.Vectors.Simulation.Coalgebra.MealyMachine
-public import Translator.Rule.Vectors.Simulation.Coalgebra.ResumptionCoalgebra
-public import Translator.Rule.Vectors.Simulation.Coalgebra.SequenceCoalgebra
-public import Translator.Rule.Vectors.Simulation.Coalgebra.StreamCoalgebra
-public import Translator.Semantics.Primitive
-public import Translator.Semantics.Term
-public import Translator.Semantics.Type
 public import Translator.Target
 public import Translator.Target.Effect.Body
 public import Translator.Target.Effect.Declaration

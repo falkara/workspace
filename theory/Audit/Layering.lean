@@ -81,17 +81,11 @@ def layers : List Layer := [
   ⟨"Notion", [`Operation.Notion], []⟩,
   ⟨"Box", [`Operation.Box], ["Notion"]⟩,
   ⟨"Rule", [`Translator.Rule], ["Core"]⟩,
-  ⟨"Lists",
-    [`Translator.Rule.Rules, `Translator.Rule.Vectors,
-      `Translator.Rule.Instances, `Translator.Rule.Values],
-    ["Cli", "Mathlib", "Presentation", "Simulation", "Rule"]⟩,
-  ⟨"Model", [`Translator.Binding.Effect.Model], ["Rule"]⟩,
+  ⟨"Translation", [`Translation], ["Cli", "Mathlib", "Presentation", "Simulation", "Rule"]⟩,
+  ⟨"Model", [`Binding.Effect.Model], ["Rule"]⟩,
   ⟨"Export", [`Translator.Export.Basic], []⟩,
   ⟨"ExportCommand", [`Translator.Export.Command], ["Export"]⟩,
-  ⟨"Bindings",
-    [`Translator.Binding.Effect.Simulation, `Translator.Binding.Effect.Presentation,
-      `Translator.Binding.Effect.Cli],
-    ["Cli", "ExportCommand", "Model", "Presentation", "Simulation"]⟩,
+  ⟨"Binding", [`Binding], ["Cli", "ExportCommand", "Model", "Presentation", "Simulation"]⟩,
   ⟨"TypeScript", [`Translator.TypeScript], []⟩,
   ⟨"Design", [`Design], []⟩,
   ⟨"DesignSchema", [`Design.Schema], ["Design", "TypeScript"]⟩,
@@ -130,7 +124,7 @@ def layers : List Layer := [
       "TypeScript", "Write"]⟩,
   ⟨"CheckerProgram", [`Checker.Program, `Checker.Main],
     ["Checker", "Core", "Design", "DesignProgram", "Effect", "ImageLayout", "TypeScript"]⟩,
-  ⟨"Semantics", [`Translator.Semantics], ["Core", "Mathlib", "Simulation"]⟩,
+  ⟨"Semantics", [`Semantics], ["Core", "Mathlib", "Simulation"]⟩,
   ⟨"Certificate", [`Translator.Certificate], ["Effect", "Semantics", "TypeScript"]⟩,
   ⟨"Audit", [`Audit], []⟩,
   ⟨"Fixture", [`Fixture], ["ExportCommand", "Rule"]⟩]
@@ -138,7 +132,7 @@ def layers : List Layer := [
 /-- The edges along which a layer may import the whole of a module of another layer, its proofs
 included, each with its reason. -/
 def wholeImports : List ((String × String) × String) := [
-  (("Lists", "Presentation"), "The values of the translation take the equations of the whites \
+  (("Translation", "Presentation"), "The values of the translation take the equations of the whites \
     with their proofs, as a theorem imported without its proof is an axiom, which the command \
     `translation_value` refuses."),
   (("Certificate", "Effect"), "The certificate proves a theorem of the lowering of a term, which \
@@ -150,7 +144,8 @@ def wholeImports : List ((String × String) × String) := [
 /-- The root modules of the libraries of the package, each of which imports every module of its
 library. -/
 def roots : List Name :=
-  [`Falkara, `Examples, `Operation, `Design, `Checker, `Translator, `Palette, `Elaborator, `Audit, `Fixture]
+  [`Falkara, `Examples, `Operation, `Translator, `Translation, `Binding, `Semantics, `Design, `Checker,
+    `Palette, `Elaborator, `Audit, `Fixture]
 
 /-- Gives the layer of a module of a library of the package, the layer of its longest prefix in
 a table, or none where it is a root module or no prefix of the table names it. -/

@@ -5,7 +5,7 @@ public import Fixture.Coordinate
 meta import Translator.Translate
 import Translator.Export.Command
 import Translator.Rule.Command
-import Translator.Rule.Rules
+import Translation.Rules
 
 import all Fixture.Clock
 import all Fixture.Lamp

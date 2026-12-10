@@ -1,30 +1,30 @@
 module
 
-meta import all TranslatorTest.RoundTrip
+meta import all SemanticsTest.RoundTrip
 public meta import Translator.Certificate.Implementation
 public meta import Lean.Elab.Term
 meta import Lean.Elab.Tactic
 meta import Translator.Lean.Body
 meta import Translator.Lean.Reify.Declaration
 meta import Translator.Translate
-import Translator.Binding.Effect.Cli.Filename
-import Translator.Binding.Effect.Model
-import Translator.Binding.Effect.Presentation.Colorimetry.Chromaticity
-import Translator.Binding.Effect.Presentation.Colorimetry.Tristimulus
-import Translator.Binding.Effect.Simulation.Coalgebra
-import Translator.Binding.Effect.Simulation.Coalgebra.DeterministicAutomaton
-import Translator.Binding.Effect.Simulation.Coalgebra.MealyMachine
-import Translator.Binding.Effect.Simulation.Coalgebra.ResumptionCoalgebra
-import Translator.Binding.Effect.Simulation.Coalgebra.SequenceCoalgebra
-import Translator.Binding.Effect.Simulation.Coalgebra.StreamCoalgebra
-import Translator.Binding.Effect.Simulation.Functor
-import Translator.Binding.Effect.Simulation.Functor.BinaryCoproductFunctor
-import Translator.Binding.Effect.Simulation.Functor.BinaryProductFunctor
-import Translator.Binding.Effect.Simulation.Functor.EffectFunctor
-import Translator.Binding.Effect.Simulation.Functor.ExponentFunctor
+import Binding.Effect.Cli.Filename
+import Binding.Effect.Model
+import Binding.Effect.Presentation.Colorimetry.Chromaticity
+import Binding.Effect.Presentation.Colorimetry.Tristimulus
+import Binding.Effect.Simulation.Coalgebra
+import Binding.Effect.Simulation.Coalgebra.DeterministicAutomaton
+import Binding.Effect.Simulation.Coalgebra.MealyMachine
+import Binding.Effect.Simulation.Coalgebra.ResumptionCoalgebra
+import Binding.Effect.Simulation.Coalgebra.SequenceCoalgebra
+import Binding.Effect.Simulation.Coalgebra.StreamCoalgebra
+import Binding.Effect.Simulation.Functor
+import Binding.Effect.Simulation.Functor.BinaryCoproductFunctor
+import Binding.Effect.Simulation.Functor.BinaryProductFunctor
+import Binding.Effect.Simulation.Functor.EffectFunctor
+import Binding.Effect.Simulation.Functor.ExponentFunctor
 import Translator.Certificate.Implementation
-import Translator.Rule.Instances
-import Translator.Rule.Rules
+import Translation.Instances
+import Translation.Rules
 import all Falkara.Cli.Filename
 import all Falkara.Presentation.Colorimetry.Chromaticity
 import all Falkara.Presentation.Colorimetry.Tristimulus

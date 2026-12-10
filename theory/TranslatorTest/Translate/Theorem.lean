@@ -1,7 +1,7 @@
 module
 
 meta import Translator.Package
-import Translator.Rule.Rules
+import Translation.Rules
 
 import all Fixture.Bell
 import all Fixture.Carillon

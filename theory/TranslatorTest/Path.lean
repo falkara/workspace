@@ -20,4 +20,4 @@ refuses.
 #guard_msgs in
 #eval [Translator.pathOf `Falkara.Presentation `Falkara.Presentation.Colorimetry.Tristimulus,
   Translator.pathOf `Falkara.Simulation `Falkara.Simulation.Functor,
-  Translator.pathOf `Falkara.Simulation `Translator.Binding.Effect.Simulation.Functor.EffectFunctor]
+  Translator.pathOf `Falkara.Simulation `Binding.Effect.Simulation.Functor.EffectFunctor]

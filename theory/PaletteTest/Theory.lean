@@ -1,7 +1,7 @@
 module
 
 meta import Palette.Theory
-import Translator.Rule.Rules
+import Translation.Rules
 -- The boxes, which the palette names and a program brings into its environment, whole, as this
 -- check runs the palette in its own environment and reads the comment of every box.
 import all Operation.Box.Bool.If

@@ -2,7 +2,7 @@ module
 
 meta import Translator.Lean.Reify.Declaration
 meta import Translator.Target.Effect.Naming
-import Translator.Rule.Rules
+import Translation.Rules
 import all Fixture.Clock
 import all Fixture.Coordinate
 

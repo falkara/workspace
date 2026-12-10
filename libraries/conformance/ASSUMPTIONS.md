@@ -2,7 +2,7 @@
 
 # Assumptions
 
-The register lists everything that Falkara assumes of Effect: the model of an effect, the rule by which Effect writes every primitive of the core that the translator reads the theory into, and the functions of Effect that a test measures with. The translator writes it from the rules of `Translator/Target/Effect/Rules`, the vectors of `Translator/Rule/Vectors`, the model of `Translator/Binding/Effect/Model`, and the harness of `Translator/Target/Effect/Harness`, beside the tests of the vectors in `Translation.test.ts`, so it lists every rule, the model, and the harness as the binding states them. The lowering of the core into TypeScript is the translator's own, which its checks test, and lies outside the register.
+The register lists everything that Falkara assumes of Effect: the model of an effect, the rule by which Effect writes every primitive of the core that the translator reads the theory into, and the functions of Effect that a test measures with. The translator writes it from the rules of `Translator/Target/Effect/Rules`, the vectors of `Translation/Vectors`, the model of `Binding/Effect/Model`, and the harness of `Translator/Target/Effect/Harness`, beside the tests of the vectors in `Translation.test.ts`, so it lists every rule, the model, and the harness as the binding states them. The lowering of the core into TypeScript is the translator's own, which its checks test, and lies outside the register.
 
 A vector is a closed declaration of the theory that applies a primitive, whose value the kernel of Lean computes, and its test compares that value with the value of the expression that the rule writes. It checks the rule at its own values alone, and a stream and a resumption at their first elements, so the vectors test the assumptions and prove none. A template writes the argument at an index as a hole, such as `$0`, and an argument that it takes for a function that gives a function as the function of both parameters, `(x, y) => $0(x)(y)`.
 
@@ -29,602 +29,602 @@ An assumption states what an expression of Effect gives, and the audit of the ru
 - Read from: `OfNat.ofNat` at `Rat`
 - Written as: `Rational.fromBigInt($0)`
 - Assumes: `Rational.fromBigInt(n)` is the rational number `n`
-- Vectors: `Translator.Rule.Vectors.rationalLiteral`
+- Vectors: `Translation.Vectors.rationalLiteral`
 
 ### `rationalFraction`
 
 - Read from:
 - Written as: `Rational.makeUnsafe($0, $1)`
 - Assumes: `Rational.makeUnsafe(n, d)` is the rational number `n / d` for a positive `d`
-- Vectors: `Translator.Rule.Vectors.rationalFraction`
+- Vectors: `Translation.Vectors.rationalFraction`
 
 ### `rationalNegate`
 
 - Read from: `Neg.neg` at `Rat`
 - Written as: `Rational.negate($0)`
 - Assumes: `Rational.negate(x)` is `-x`
-- Vectors: `Translator.Rule.Vectors.rationalNegate`
+- Vectors: `Translation.Vectors.rationalNegate`
 
 ### `rationalAdd`
 
 - Read from: `HAdd.hAdd` at `Rat`
 - Written as: `Rational.sum($0, $1)`
 - Assumes: `Rational.sum(x, y)` is `x + y`
-- Vectors: `Translator.Rule.Vectors.rationalAdd`
+- Vectors: `Translation.Vectors.rationalAdd`
 
 ### `rationalSubtract`
 
 - Read from: `HSub.hSub` at `Rat`
 - Written as: `Rational.subtract($0, $1)`
 - Assumes: `Rational.subtract(x, y)` is `x - y`
-- Vectors: `Translator.Rule.Vectors.rationalSubtract`
+- Vectors: `Translation.Vectors.rationalSubtract`
 
 ### `rationalMultiply`
 
 - Read from: `HMul.hMul` at `Rat`
 - Written as: `Rational.multiply($0, $1)`
 - Assumes: `Rational.multiply(x, y)` is `x * y`
-- Vectors: `Translator.Rule.Vectors.rationalMultiply`
+- Vectors: `Translation.Vectors.rationalMultiply`
 
 ### `streamMap`
 
 - Read from: `Stream'.map`
 - Written as: `Stream.map($1, $0)`
 - Assumes: `Stream.map(s, f)` gives `f` of every element of `s`, in order
-- Vectors: `Translator.Rule.Vectors.streamMap`
+- Vectors: `Translation.Vectors.streamMap`
 
 ### `sequenceMap`
 
 - Read from: `Stream'.Seq.map`
 - Written as: `Stream.map($1, $0)`
 - Assumes: `Stream.map(s, f)` gives `f` of every element of the sequence `s`, in order
-- Vectors: `Translator.Rule.Vectors.sequenceMap`
+- Vectors: `Translation.Vectors.sequenceMap`
 
 ### `streamZip`
 
 - Read from: `Stream'.zip`
 - Written as: `Stream.zip($0, $1)`
 - Assumes: `Stream.zip(s, t)` pairs the elements of `s` and `t`, in order
-- Vectors: `Translator.Rule.Vectors.streamZip`
+- Vectors: `Translation.Vectors.streamZip`
 
 ### `streamCons`
 
 - Read from: `Stream'.cons`
 - Written as: `Stream.prepend($1, [$0])`
 - Assumes: `Stream.prepend(s, [x])` is `x` followed by `s`
-- Vectors: `Translator.Rule.Vectors.streamCons`
+- Vectors: `Translation.Vectors.streamCons`
 
 ### `streamTail`
 
 - Read from: `Stream'.tail`
 - Written as: `Stream.drop($0, 1)`
 - Assumes: `Stream.drop(s, 1)` is `s` after its first element
-- Vectors: `Translator.Rule.Vectors.streamTail`
+- Vectors: `Translation.Vectors.streamTail`
 
 ### `streamConst`
 
 - Read from: `Stream'.const`
 - Written as: `Stream.forever(Stream.succeed($0))`
 - Assumes: `Stream.forever(Stream.succeed(x))` repeats `x`
-- Vectors: `Translator.Rule.Vectors.streamConst`
+- Vectors: `Translation.Vectors.streamConst`
 
 ### `sequenceCons`
 
 - Read from: `Stream'.Seq.cons`
 - Written as: `Stream.prepend($1, [$0])`
 - Assumes: `Stream.prepend(s, [x])` is the sequence `x` followed by `s`
-- Vectors: `Translator.Rule.Vectors.sequenceCons`
+- Vectors: `Translation.Vectors.sequenceCons`
 
 ### `optionMap`
 
 - Read from: `Option.map`
 - Written as: `Option.map($1, $0)`
 - Assumes: `Option.map(o, f)` holds `f` of the value of `o`, and none where `o` holds none
-- Vectors: `Translator.Rule.Vectors.sequenceUnfold`
+- Vectors: `Translation.Vectors.sequenceUnfold`
 
 ### `streamUnfold`
 
 - Read from: `Stream'.corec'`
 - Written as: `Stream.unfold($1, Function.flow($0, Effect.succeed))`
 - Assumes: `Stream.unfold(s, Function.flow(f, Effect.succeed))` gives the first components of the pairs that `f` gives from `s` on, each from the second component of the pair before
-- Vectors: `Translator.Rule.Vectors.streamUnfold`, `Translator.Rule.Vectors.streamUnfoldPattern`
+- Vectors: `Translation.Vectors.streamUnfold`, `Translation.Vectors.streamUnfoldPattern`
 
 ### `sequenceUnfold`
 
 - Read from: `Stream'.Seq.corec`
 - Written as: `Stream.unfold($1, Function.flow($0, Option.getOrUndefined, Effect.succeed))`
 - Assumes: `Stream.unfold(s, Function.flow(f, Option.getOrUndefined, Effect.succeed))` gives the first components of the pairs that `f` gives from `s` on, each from the second component of the pair before, and ends where `f` gives none
-- Vectors: `Translator.Rule.Vectors.sequenceUnfold`
+- Vectors: `Translation.Vectors.sequenceUnfold`
 
 ### `sumGetRight`
 
 - Read from: `Sum.getRight?`
 - Written as: `Result.getSuccess($0)`
 - Assumes: `Result.getSuccess(r)` holds the success of `r`, and none where `r` is a failure
-- Vectors: `Translator.Rule.Vectors.sumGetRight`
+- Vectors: `Translation.Vectors.sumGetRight`
 
 ### `streamMapAccum`
 
 - Read from: `Stream'.mapAccum`
 - Written as: `Stream.mapAccum($2, Function.constant($1), Function.flow((x, y) => $0(x)(y), ([output, next]) => [next, [output]] as const))`
 - Assumes: `Stream.mapAccum(s, Function.constant(state), Function.flow(f, ([output, next]) => [next, [output]] as const))` gives the first component of the pair that `f` gives from the state upon every element of `s`, in order, each from the second component of the pair before, from `state` on
-- Vectors: `Translator.Rule.Vectors.streamMapAccum`
+- Vectors: `Translation.Vectors.streamMapAccum`
 
 ### `streamScan`
 
 - Read from: `Stream'.scanl`
 - Written as: `Stream.scan($2, Function.constant($1), (x, y) => $0(x)(y))`
 - Assumes: `Stream.scan(s, Function.constant(state), f)` gives `state` and then the state that `f` gives from the state before upon every element of `s`, in order
-- Vectors: `Translator.Rule.Vectors.streamScan`
+- Vectors: `Translation.Vectors.streamScan`
 
 ### `monadPure`
 
 - Read from: `Pure.pure` at a type parameter, `Pure.pure` at `ReaderT`
 - Written as: `Effect.succeed($0)`
 - Assumes: `Effect.succeed(x)` gives `x` and never fails
-- Vectors: `Translator.Rule.Vectors.monadPure`
+- Vectors: `Translation.Vectors.monadPure`
 
 ### `monadMap`
 
 - Read from: `Functor.map` at a type parameter, `Functor.map` at `ReaderT`
 - Written as: `Effect.map($1, $0)`
 - Assumes: `Effect.map(e, f)` gives `f` of the value that `e` gives, and fails where `e` fails
-- Vectors: `Translator.Rule.Vectors.monadMap`, `Translator.Rule.Vectors.monadMapFails`
+- Vectors: `Translation.Vectors.monadMap`, `Translation.Vectors.monadMapFails`
 
 ### `monadBind`
 
 - Read from: `Bind.bind` at a type parameter, `Bind.bind` at `ReaderT`
 - Written as: `Effect.flatMap($0, $1)`
 - Assumes: `Effect.flatMap(e, f)` runs `e` and then `f` of the value that `e` gives, and fails with the first failure
-- Vectors: `Translator.Rule.Vectors.monadBind`, `Translator.Rule.Vectors.monadBindFirstFails`, `Translator.Rule.Vectors.monadBindSecondFails`
+- Vectors: `Translation.Vectors.monadBind`, `Translation.Vectors.monadBindFirstFails`, `Translation.Vectors.monadBindSecondFails`
 
 ### `computationFail`
 
 - Read from: `MonadExcept.throw`
 - Written as: `Effect.fail($0)`
 - Assumes: `Effect.fail(x)` fails with `x`
-- Vectors: `Translator.Rule.Vectors.monadBindSecondFails`
+- Vectors: `Translation.Vectors.monadBindSecondFails`
 
 ### `monadicStreamUnfold`
 
 - Read from: `Falkara.Simulation.MonadicStream.unfold`
 - Written as: `Stream.unfold($1, $0)`
 - Assumes: `Stream.unfold(s, f)` gives the first components of the pairs that the effects of `f` give from `s` on, each from the second component of the pair before, running an effect of `f` for every element in order, and fails where an effect fails
-- Vectors: `Translator.Rule.Vectors.monadicStreamUnfold`
+- Vectors: `Translation.Vectors.monadicStreamUnfold`
 
 ### `monadicStreamUnfoldOption`
 
 - Read from: `Falkara.Simulation.MonadicStream.unfoldOption`
 - Written as: `Stream.unfold($1, Function.flow($0, Effect.map(Option.getOrUndefined)))`
 - Assumes: `Stream.unfold(s, Function.flow(f, Effect.map(Option.getOrUndefined)))` gives the first components of the pairs that the effects of `f` give from `s` on, each from the second component of the pair before, running an effect of `f` for every element in order, ends where an effect gives none, and fails where an effect fails
-- Vectors: `Translator.Rule.Vectors.monadicStreamUnfoldOption`, `Translator.Rule.Vectors.monadicStreamUnfoldOptionFails`
+- Vectors: `Translation.Vectors.monadicStreamUnfoldOption`, `Translation.Vectors.monadicStreamUnfoldOptionFails`
 
 ### `monadicStreamMapAccum`
 
 - Read from: `Falkara.Simulation.MonadicStream.mapAccum`
 - Written as: `Stream.mapAccumEffect($2, Function.constant($1), Function.flow((x, y) => $0(x)(y), Effect.map(([output, next]) => [next, [output]] as const)))`
 - Assumes: `Stream.mapAccumEffect(s, Function.constant(state), Function.flow(f, Effect.map(([output, next]) => [next, [output]] as const)))` gives the first component of the pair that the effect of `f` gives from the state upon every element of `s`, in order, each from the second component of the pair before, from `state` on, running an effect of `f` for every element, and fails where an effect or `s` fails
-- Vectors: `Translator.Rule.Vectors.monadicStreamMapAccum`
+- Vectors: `Translation.Vectors.monadicStreamMapAccum`
 
 ### `monadicStreamScan`
 
 - Read from: `Falkara.Simulation.MonadicStream.scan`
 - Written as: `Stream.scanEffect($2, Function.constant($1), (x, y) => $0(x)(y))`
 - Assumes: `Stream.scanEffect(s, Function.constant(state), f)` gives `state` and then the state that the effect of `f` gives from the state before upon every element of `s`, in order, running an effect of `f` for every element after the first, and fails where an effect or `s` fails
-- Vectors: `Translator.Rule.Vectors.monadicStreamScan`
+- Vectors: `Translation.Vectors.monadicStreamScan`
 
 ### `monadicStreamMap`
 
 - Read from: `Falkara.Simulation.MonadicStream.map`
 - Written as: `Stream.map($1, $0)`
 - Assumes: `Stream.map(s, f)` gives `f` of every element of the stream of effects `s`, in order, and fails where `s` fails
-- Vectors: `Translator.Rule.Vectors.monadicStreamMap`
+- Vectors: `Translation.Vectors.monadicStreamMap`
 
 ### `optionGetD`
 
 - Read from: `Option.getD`
 - Written as: `Option.getOrElse($0, Function.constant($1))`
 - Assumes: `Option.getOrElse(o, Function.constant(x))` is the value of `o`, and `x` where `o` holds none
-- Vectors: `Translator.Rule.Vectors.optionGetD`, `Translator.Rule.Vectors.optionGetDNone`
+- Vectors: `Translation.Vectors.optionGetD`, `Translation.Vectors.optionGetDNone`
 
 ### `sumMap`
 
 - Read from: `Functor.map` at `Sum`
 - Written as: `Result.map($1, $0)`
 - Assumes: `Result.map(r, f)` holds `f` of the success of `r`, and the failure of `r` where `r` fails
-- Vectors: `Translator.Rule.Vectors.sumMap`, `Translator.Rule.Vectors.sumMapLeft`
+- Vectors: `Translation.Vectors.sumMap`, `Translation.Vectors.sumMapLeft`
 
 ### `resumptionUnfold`
 
 - Read from: `Falkara.Simulation.Resumption.corec`
 - Written as: `Channel.flattenTake(Channel.flattenArray(Stream.toChannel(Stream.paginate($1, Function.flow($0, (step) => [[Result.match(step, { onFailure: Exit.succeed, onSuccess: (pair) => Array.of(pair[0]) })], Option.map(Result.getSuccess(step), (pair) => pair[1])] as const, Effect.succeed)))))`
 - Assumes: `Channel.flattenTake(Channel.flattenArray(Stream.toChannel(Stream.paginate(s, Function.flow(f, (step) => [[Result.match(step, { onFailure: Exit.succeed, onSuccess: (pair) => Array.of(pair[0]) })], Option.map(Result.getSuccess(step), (pair) => pair[1])] as const, Effect.succeed)))))` emits the first components of the pairs that `f` gives from `s` on, each from the second component of the pair before, one for every pull, and ends with the failure of the result that `f` gives where it gives one
-- Vectors: `Translator.Rule.Vectors.resumptionUnfold`
+- Vectors: `Translation.Vectors.resumptionUnfold`
 
 ### `monadicResumptionUnfold`
 
 - Read from: `Falkara.Simulation.MonadicResumption.unfold`
 - Written as: `Channel.flattenTake(Channel.flattenArray(Stream.toChannel(Stream.paginate($1, Function.flow($0, Effect.map((step) => [[Result.match(step, { onFailure: Exit.succeed, onSuccess: (pair) => Array.of(pair[0]) })], Option.map(Result.getSuccess(step), (pair) => pair[1])] as const))))))`
 - Assumes: `Channel.flattenTake(Channel.flattenArray(Stream.toChannel(Stream.paginate(s, Function.flow(f, Effect.map((step) => [[Result.match(step, { onFailure: Exit.succeed, onSuccess: (pair) => Array.of(pair[0]) })], Option.map(Result.getSuccess(step), (pair) => pair[1])] as const))))))` emits the first components of the pairs that the effects of `f` give from `s` on, each from the second component of the pair before, running an effect of `f` for every pull in order, ends with the failure of the result that an effect gives where it gives one, without a further effect, and fails where an effect fails
-- Vectors: `Translator.Rule.Vectors.monadicResumptionUnfold`, `Translator.Rule.Vectors.monadicResumptionUnfoldFails`
+- Vectors: `Translation.Vectors.monadicResumptionUnfold`, `Translation.Vectors.monadicResumptionUnfoldFails`
 
 ### `rationalDivide`
 
 - Read from: `Rat.div?`
 - Written as: `Rational.divide($0, $1)`
 - Assumes: `Rational.divide(x, y)` holds `x / y`, and none where `y` is 0
-- Vectors: `Translator.Rule.Vectors.rationalDivide`, `Translator.Rule.Vectors.rationalDivideZero`
+- Vectors: `Translation.Vectors.rationalDivide`, `Translation.Vectors.rationalDivideZero`
 
 ### `rationalQuotient`
 
 - Read from: `HDiv.hDiv` at `Rat`
 - Written as: `Option.getOrElse(Rational.divide($0, $1), Function.constant(Rational.fromBigInt(0n)))`
 - Assumes: `Option.getOrElse(Rational.divide(x, y), Function.constant(Rational.fromBigInt(0n)))` is `x / y`, and 0 where `y` is 0
-- Vectors: `Translator.Rule.Vectors.rationalQuotient`, `Translator.Rule.Vectors.rationalQuotientZero`
+- Vectors: `Translation.Vectors.rationalQuotient`, `Translation.Vectors.rationalQuotientZero`
 
 ### `rationalMinimum`
 
 - Read from: `Min.min` at `Rat`
 - Written as: `Rational.min($0, $1)`
 - Assumes: `Rational.min(x, y)` is the lesser of `x` and `y`
-- Vectors: `Translator.Rule.Vectors.rationalMinimum`, `Translator.Rule.Vectors.rationalMinimumFirst`
+- Vectors: `Translation.Vectors.rationalMinimum`, `Translation.Vectors.rationalMinimumFirst`
 
 ### `rationalMaximum`
 
 - Read from: `Max.max` at `Rat`
 - Written as: `Rational.max($0, $1)`
 - Assumes: `Rational.max(x, y)` is the greater of `x` and `y`
-- Vectors: `Translator.Rule.Vectors.rationalMaximum`, `Translator.Rule.Vectors.rationalMaximumSecond`
+- Vectors: `Translation.Vectors.rationalMaximum`, `Translation.Vectors.rationalMaximumSecond`
 
 ### `rationalLessThan`
 
 - Read from: `LT.lt` at `Rat`
 - Written as: `Rational.isLessThan($0, $1)`
 - Assumes: `Rational.isLessThan(x, y)` holds where `x` is less than `y`
-- Vectors: `Translator.Rule.Vectors.rationalLessThan`
+- Vectors: `Translation.Vectors.rationalLessThan`
 
 ### `rationalLessEqual`
 
 - Read from: `LE.le` at `Rat`
 - Written as: `Rational.isLessThanOrEqualTo($0, $1)`
 - Assumes: `Rational.isLessThanOrEqualTo(x, y)` holds where `x` is at most `y`
-- Vectors: `Translator.Rule.Vectors.rationalLessEqual`
+- Vectors: `Translation.Vectors.rationalLessEqual`
 
 ### `rationalEquals`
 
 - Read from: `Eq` at `Rat`
 - Written as: `Rational.equals($0, $1)`
 - Assumes: `Rational.equals(x, y)` holds where `x` and `y` are equal
-- Vectors: `Translator.Rule.Vectors.rationalEquals`
+- Vectors: `Translation.Vectors.rationalEquals`
 
 ### `booleanOr`
 
 - Read from: `Bool.or`, `Max.max` at `Bool`
 - Written as: `$0 || $1`
 - Assumes: `a || b` holds where either holds
-- Vectors: `Translator.Rule.Vectors.booleanOr`, `Translator.Rule.Vectors.booleanSup`
+- Vectors: `Translation.Vectors.booleanOr`, `Translation.Vectors.booleanSup`
 
 ### `booleanCond`
 
 - Read from: `cond`
 - Written as: `$0 ? $1 : $2`
 - Assumes: `c ? a : b` is `a` where `c` holds and `b` where it does not
-- Vectors: `Translator.Rule.Vectors.booleanCond`
+- Vectors: `Translation.Vectors.booleanCond`
 
 ### `optionMap₂`
 
 - Read from: `Option.map₂`
 - Written as: `Option.zipWith($1, $2, (x, y) => $0(x)(y))`
 - Assumes: `Option.zipWith(a, b, f)` holds `f` of the values of `a` and `b`, and none where either holds none
-- Vectors: `Translator.Rule.Vectors.optionMap₂`, `Translator.Rule.Vectors.optionMap₂First`, `Translator.Rule.Vectors.optionMap₂Second`
+- Vectors: `Translation.Vectors.optionMap₂`, `Translation.Vectors.optionMap₂First`, `Translation.Vectors.optionMap₂Second`
 
 ### `monadMap₂`
 
 - Read from: `Applicative.map₂` at a type parameter, `Applicative.map₂` at `ReaderT`
 - Written as: `Effect.zipWith($1, $2, (x, y) => $0(x)(y))`
 - Assumes: `Effect.zipWith(a, b, f)` runs `a` and then `b`, gives `f` of their values, and fails with the first failure
-- Vectors: `Translator.Rule.Vectors.monadMap₂`, `Translator.Rule.Vectors.monadMap₂FirstFails`, `Translator.Rule.Vectors.monadMap₂SecondFails`
+- Vectors: `Translation.Vectors.monadMap₂`, `Translation.Vectors.monadMap₂FirstFails`, `Translation.Vectors.monadMap₂SecondFails`
 
 ### `resumptionOutputs`
 
 - Read from: `Falkara.Simulation.Resumption.outputs`
 - Written as: `Stream.fromChannel($0)`
 - Assumes: `Stream.fromChannel(c)` gives the outputs of the channel `c`, in order, and ends where `c` ends, without its result
-- Vectors: `Translator.Rule.Vectors.resumptionOutputs`
+- Vectors: `Translation.Vectors.resumptionOutputs`
 
 ### `monadicResumptionOutputs`
 
 - Read from: `Falkara.Simulation.MonadicResumption.outputs`
 - Written as: `Stream.fromChannel($0)`
 - Assumes: `Stream.fromChannel(c)` gives the outputs of the channel `c`, in order, and ends where `c` ends, without its result
-- Vectors: `Translator.Rule.Vectors.monadicResumptionOutputs`, `Translator.Rule.Vectors.monadicResumptionOutputsFails`
+- Vectors: `Translation.Vectors.monadicResumptionOutputs`, `Translation.Vectors.monadicResumptionOutputsFails`
 
 ### `stringCharacters`
 
 - Read from: `String.toList`
 - Written as: `Array.fromIterable($0)`
 - Assumes: `Array.fromIterable(s)` gives the characters of a well-formed string `s`, one for every code point
-- Vectors: `Translator.Rule.Vectors.stringCharacters`
+- Vectors: `Translation.Vectors.stringCharacters`
 
 ### `stringOfCharacters`
 
 - Read from: `String.ofList`
 - Written as: `Array.join($0, '')`
 - Assumes: `Array.join(cs, '')` is the string of the characters `cs`
-- Vectors: `Translator.Rule.Vectors.stringOfCharacters`
+- Vectors: `Translation.Vectors.stringOfCharacters`
 
 ### `arrayLength`
 
 - Read from: `List.length`
 - Written as: `Array.length($0)`
 - Assumes: `Array.length(xs)` is the number of the elements of `xs`
-- Vectors: `Translator.Rule.Vectors.arrayLength`
+- Vectors: `Translation.Vectors.arrayLength`
 
 ### `naturalLessEqual`
 
 - Read from: `LE.le` at `Nat`
 - Written as: `$0 <= $1`
 - Assumes: `a <= b` holds where `a` is at most `b`
-- Vectors: `Translator.Rule.Vectors.naturalLessEqual`
+- Vectors: `Translation.Vectors.naturalLessEqual`
 
 ### `booleanAnd`
 
 - Read from: `Bool.and`, `Min.min` at `Bool`
 - Written as: `$0 && $1`
 - Assumes: `a && b` holds where both hold
-- Vectors: `Translator.Rule.Vectors.booleanAnd`, `Translator.Rule.Vectors.booleanInf`
+- Vectors: `Translation.Vectors.booleanAnd`, `Translation.Vectors.booleanInf`
 
 ### `booleanNot`
 
 - Read from: `Bool.not`, `Compl.compl` at `Bool`
 - Written as: `!$0`
 - Assumes: `!a` holds where `a` does not
-- Vectors: `Translator.Rule.Vectors.booleanNot`, `Translator.Rule.Vectors.booleanCompl`
+- Vectors: `Translation.Vectors.booleanNot`, `Translation.Vectors.booleanCompl`
 
 ### `booleanImplies`
 
 - Read from: `HImp.himp` at `Bool`
 - Written as: `!$0 || $1`
 - Assumes: `!a || b` holds where `a` implies `b`
-- Vectors: `Translator.Rule.Vectors.booleanImplies`
+- Vectors: `Translation.Vectors.booleanImplies`
 
 ### `booleanExclusiveOr`
 
 - Read from: `symmDiff` at `Bool`
 - Written as: `$0 !== $1`
 - Assumes: `a !== b` holds where exactly one of the booleans `a` and `b` holds
-- Vectors: `Translator.Rule.Vectors.booleanExclusiveOr`
+- Vectors: `Translation.Vectors.booleanExclusiveOr`
 
 ### `booleanEquivalent`
 
 - Read from: `bihimp` at `Bool`
 - Written as: `$0 === $1`
 - Assumes: `a === b` holds where the booleans `a` and `b` both hold or neither does
-- Vectors: `Translator.Rule.Vectors.booleanEquivalent`
+- Vectors: `Translation.Vectors.booleanEquivalent`
 
 ### `booleanDifference`
 
 - Read from: `SDiff.sdiff` at `Bool`
 - Written as: `$0 && !$1`
 - Assumes: `a && !b` holds where `a` holds and `b` does not
-- Vectors: `Translator.Rule.Vectors.booleanDifference`
+- Vectors: `Translation.Vectors.booleanDifference`
 
 ### `arrayEvery`
 
 - Read from: `List.all`
 - Written as: `Array.every($0, $1)`
 - Assumes: `Array.every(xs, p)` holds where `p` holds of every element of `xs`
-- Vectors: `Translator.Rule.Vectors.arrayEvery`
+- Vectors: `Translation.Vectors.arrayEvery`
 
 ### `arrayContains`
 
 - Read from: `List.contains` at `String`, `List.contains` at `Char`
 - Written as: `Array.contains($0, $1)`
 - Assumes: `Array.contains(xs, x)` holds where `x` is an element of `xs`
-- Vectors: `Translator.Rule.Vectors.arrayContainsString`, `Translator.Rule.Vectors.arrayContainsCharacter`
+- Vectors: `Translation.Vectors.arrayContainsString`, `Translation.Vectors.arrayContainsCharacter`
 
 ### `arrayHead`
 
 - Read from: `List.head?`
 - Written as: `Array.head($0)`
 - Assumes: `Array.head(xs)` holds the first element of `xs`, and none where `xs` is empty
-- Vectors: `Translator.Rule.Vectors.arrayHead`
+- Vectors: `Translation.Vectors.arrayHead`
 
 ### `arrayLast`
 
 - Read from: `List.getLast?`
 - Written as: `Array.last($0)`
 - Assumes: `Array.last(xs)` holds the last element of `xs`, and none where `xs` is empty
-- Vectors: `Translator.Rule.Vectors.arrayLast`
+- Vectors: `Translation.Vectors.arrayLast`
 
 ### `optionAny`
 
 - Read from: `Option.any`
 - Written as: `Option.exists($1, $0)`
 - Assumes: `Option.exists(o, p)` holds where `o` holds a value of which `p` holds
-- Vectors: `Translator.Rule.Vectors.arrayHead`, `Translator.Rule.Vectors.arrayLast`
+- Vectors: `Translation.Vectors.arrayHead`, `Translation.Vectors.arrayLast`
 
 ### `arrayTakeWhile`
 
 - Read from: `List.takeWhile`
 - Written as: `Array.takeWhile($1, $0)`
 - Assumes: `Array.takeWhile(xs, p)` gives the elements of `xs` before the first of which `p` does not hold
-- Vectors: `Translator.Rule.Vectors.arrayTakeWhile`
+- Vectors: `Translation.Vectors.arrayTakeWhile`
 
 ### `arrayMap`
 
 - Read from: `List.map`
 - Written as: `Array.map($1, $0)`
 - Assumes: `Array.map(xs, f)` gives `f` of every element of `xs`, in order
-- Vectors: `Translator.Rule.Vectors.arrayMap`
+- Vectors: `Translation.Vectors.arrayMap`
 
 ### `characterToUpper`
 
 - Read from: `Char.toUpper`
 - Written as: `'a' <= $0 && $0 <= 'z' ? $0.toUpperCase() : $0`
 - Assumes: `'a' <= c && c <= 'z' ? c.toUpperCase() : c` is the capital of a letter `c` from `a` to `z`, and `c` otherwise
-- Vectors: `Translator.Rule.Vectors.arrayMap`
+- Vectors: `Translation.Vectors.arrayMap`
 
 ### `characterEquals`
 
 - Read from: `BEq.beq` at `Char`
 - Written as: `$0 === $1`
 - Assumes: `a === b` holds where the characters `a` and `b` are one
-- Vectors: `Translator.Rule.Vectors.characterEquals`
+- Vectors: `Translation.Vectors.characterEquals`
 
 ### `characterNotEquals`
 
 - Read from: `bne` at `Char`
 - Written as: `$0 !== $1`
 - Assumes: `a !== b` holds where the characters `a` and `b` differ
-- Vectors: `Translator.Rule.Vectors.characterNotEquals`
+- Vectors: `Translation.Vectors.characterNotEquals`
 
 ### `integerLiteral`
 
 - Read from: `OfNat.ofNat` at `Int`
 - Written as: `$0`
 - Assumes: `nn` is the integer `n`
-- Vectors: `Translator.Rule.Vectors.integerLiteral`
+- Vectors: `Translation.Vectors.integerLiteral`
 
 ### `integerOfNatural`
 
 - Read from: `Nat.cast` at `Int`
 - Written as: `globalThis.BigInt($0)`
 - Assumes: `globalThis.BigInt(n)` is the integer of the natural number `n`, which a number holds exactly
-- Vectors: `Translator.Rule.Vectors.integerOfNatural`
+- Vectors: `Translation.Vectors.integerOfNatural`
 
 ### `integerNegate`
 
 - Read from: `Neg.neg` at `Int`
 - Written as: `0n - $0`
 - Assumes: `0n - a` is `-a`
-- Vectors: `Translator.Rule.Vectors.integerNegate`
+- Vectors: `Translation.Vectors.integerNegate`
 
 ### `integerAdd`
 
 - Read from: `HAdd.hAdd` at `Int`
 - Written as: `$0 + $1`
 - Assumes: `a + b` is `a + b`
-- Vectors: `Translator.Rule.Vectors.integerAdd`
+- Vectors: `Translation.Vectors.integerAdd`
 
 ### `integerSubtract`
 
 - Read from: `HSub.hSub` at `Int`
 - Written as: `$0 - $1`
 - Assumes: `a - b` is `a - b`
-- Vectors: `Translator.Rule.Vectors.integerSubtract`
+- Vectors: `Translation.Vectors.integerSubtract`
 
 ### `integerMultiply`
 
 - Read from: `HMul.hMul` at `Int`
 - Written as: `$0 * $1`
 - Assumes: `a * b` is `a * b`
-- Vectors: `Translator.Rule.Vectors.integerMultiply`
+- Vectors: `Translation.Vectors.integerMultiply`
 
 ### `integerFloorDivide`
 
 - Read from: `Int.fdiv`
 - Written as: `$1 === 0n ? 0n : $0 / $1 - ($0 % $1 !== 0n && $0 < 0n !== $1 < 0n ? 1n : 0n)`
 - Assumes: `b === 0n ? 0n : a / b - (a % b !== 0n && (a < 0n) !== (b < 0n) ? 1n : 0n)` is the quotient of `a` and `b` rounded toward negative infinity, and `0` where `b` is `0`
-- Vectors: `Translator.Rule.Vectors.integerFloorDivide`
+- Vectors: `Translation.Vectors.integerFloorDivide`
 
 ### `integerShiftLeft`
 
 - Read from: `HShiftLeft.hShiftLeft` at `Int`
 - Written as: `$0 << globalThis.BigInt($1)`
 - Assumes: `a << globalThis.BigInt(n)` is `a` times 2 to the power of `n`
-- Vectors: `Translator.Rule.Vectors.integerShiftLeft`
+- Vectors: `Translation.Vectors.integerShiftLeft`
 
 ### `integerLessThan`
 
 - Read from: `LT.lt` at `Int`
 - Written as: `$0 < $1`
 - Assumes: `a < b` holds where `a` is less than `b`
-- Vectors: `Translator.Rule.Vectors.integerLessThan`
+- Vectors: `Translation.Vectors.integerLessThan`
 
 ### `integerLessEqual`
 
 - Read from: `LE.le` at `Int`
 - Written as: `$0 <= $1`
 - Assumes: `a <= b` holds where `a` is at most `b`
-- Vectors: `Translator.Rule.Vectors.integerLessEqual`
+- Vectors: `Translation.Vectors.integerLessEqual`
 
 ### `integerEquals`
 
 - Read from: `Eq` at `Int`
 - Written as: `$0 === $1`
 - Assumes: `a === b` holds where the integers `a` and `b` are equal
-- Vectors: `Translator.Rule.Vectors.integerEquals`
+- Vectors: `Translation.Vectors.integerEquals`
 
 ### `naturalAdd`
 
 - Read from: `HAdd.hAdd` at `Nat`
 - Written as: `$0 + $1`
 - Assumes: `a + b` is `a + b` for natural numbers whose sum a number holds exactly
-- Vectors: `Translator.Rule.Vectors.naturalAdd`
+- Vectors: `Translation.Vectors.naturalAdd`
 
 ### `naturalSubtract`
 
 - Read from: `HSub.hSub` at `Nat`
 - Written as: `$0 <= $1 ? 0 : $0 - $1`
 - Assumes: `a <= b ? 0 : a - b` is the difference of the natural numbers `a` and `b`, and `0` where `b` is at least `a`
-- Vectors: `Translator.Rule.Vectors.naturalSubtract`
+- Vectors: `Translation.Vectors.naturalSubtract`
 
 ### `naturalMultiply`
 
 - Read from: `HMul.hMul` at `Nat`
 - Written as: `$0 * $1`
 - Assumes: `a * b` is `a * b` for natural numbers whose product a number holds exactly
-- Vectors: `Translator.Rule.Vectors.naturalMultiply`
+- Vectors: `Translation.Vectors.naturalMultiply`
 
 ### `rationalOfInteger`
 
 - Read from: `Int.cast` at `Rat`
 - Written as: `Rational.fromBigInt($0)`
 - Assumes: `Rational.fromBigInt(a)` is the rational number of the integer `a`
-- Vectors: `Translator.Rule.Vectors.rationalOfInteger`
+- Vectors: `Translation.Vectors.rationalOfInteger`
 
 ### `rationalFloor`
 
 - Read from: `Int.floor` at `Rat`
 - Written as: `$0.numerator / $0.denominator - ($0.numerator % $0.denominator < 0n ? 1n : 0n)`
 - Assumes: `q.numerator / q.denominator - (q.numerator % q.denominator < 0n ? 1n : 0n)` is the greatest integer at most `q`, whose denominator is positive
-- Vectors: `Translator.Rule.Vectors.rationalFloor`
+- Vectors: `Translation.Vectors.rationalFloor`
 
 ### `rationalCeil`
 
 - Read from: `Int.ceil` at `Rat`
 - Written as: `$0.numerator / $0.denominator + (0n < $0.numerator % $0.denominator ? 1n : 0n)`
 - Assumes: `q.numerator / q.denominator + (0n < q.numerator % q.denominator ? 1n : 0n)` is the least integer at least `q`, whose denominator is positive
-- Vectors: `Translator.Rule.Vectors.rationalCeil`
+- Vectors: `Translation.Vectors.rationalCeil`
 
 ### `integerSize`
 
 - Read from: `Int.size`
 - Written as: `$0 === 0n ? 0 : ($0 < 0n ? 0n - $0 : $0).toString(2).length`
 - Assumes: `a === 0n ? 0 : (a < 0n ? 0n - a : a).toString(2).length` is the number of the bits of the absolute value of `a`
-- Vectors: `Translator.Rule.Vectors.integerSize`
+- Vectors: `Translation.Vectors.integerSize`
 
 ### `integerNthRoot`
 
 - Read from: `Int.nthRoot`
 - Written as: `$0 === 0 ? 1n : ($1 < 0n ? 0n : BigInt.nthRootUnsafe($1, $0))`
 - Assumes: `n === 0 ? 1n : x < 0n ? 0n : BigInt.nthRootUnsafe(x, n)` is the floor of the `n`-th root of `x`, `0` where `x` is below `0`, and `1` at the degree `0`
-- Vectors: `Translator.Rule.Vectors.integerNthRoot`
+- Vectors: `Translation.Vectors.integerNthRoot`
 
 ### `optionBind`
 
 - Read from: `Option.bind`
 - Written as: `Option.flatMap($0, $1)`
 - Assumes: `Option.flatMap(o, f)` is `f` of the value of `o`, and none where `o` holds none
-- Vectors: `Translator.Rule.Vectors.optionBind`
+- Vectors: `Translation.Vectors.optionBind`
 
 ### `naturalIterate`
 
 - Read from: `Nat.iterate`
 - Written as: `$1 === 0 ? $2 : Iterable.reduce(Iterable.replicate($0, $1), $2, (value, step) => step(value))`
 - Assumes: `n === 0 ? x : Iterable.reduce(Iterable.replicate(f, n), x, (value, step) => step(value))` is `f` applied to `x` `n` times, as `Iterable.replicate` repeats `f` `n` times from 1
-- Vectors: `Translator.Rule.Vectors.naturalIterate`
+- Vectors: `Translation.Vectors.naturalIterate`
 
 ## Structural rules
 

@@ -6,7 +6,7 @@ meta import Lean.Elab.Term
 import Batteries.Tactic.Lint.Basic
 import Batteries.Tactic.Lint.Misc
 import Translator.Export.Command
-import Translator.Rule.Rules
+import Translation.Rules
 
 /-!
 # Type

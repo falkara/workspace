@@ -1,7 +1,7 @@
 module
 
 meta import Elaborator.Check
-import Translator.Rule.Rules
+import Translation.Rules
 -- The boxes, which the palette names and a program brings into its environment, whole, as this
 -- check runs the library in its own environment and the operation of every box reads its comment.
 import all Operation.Box.Bool.If
