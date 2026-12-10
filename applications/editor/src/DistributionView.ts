@@ -109,7 +109,7 @@ const styles = stylex.create({
     [handle.fill]: stylex.env.color.text,
     [handle.ring]: stylex.env.color.text,
   },
-  // The frame around the boxes of an application, which sends its program to the package: a dashed hairline in the quieter color, taking no pointer, so that the boxes in it stay the boxes.
+  // The frame around the boxes of the program: a dashed hairline in the quieter color, taking no pointer, so that the boxes in it stay the boxes.
   frame: (x: number, y: number, width: number, height: number) => ({
     position: 'absolute',
     insetBlockStart: 0,
@@ -165,7 +165,7 @@ const dot = EditorDef.fragment((h, linked: boolean) =>
 );
 
 /**
- * The frame around the boxes of an application and the nodes of the distribution of the design: the node of its package, named by the package and listing its modules, and the node of every registry it is published to. A press on the header of a node drags it, and a click on a node, or Enter, opens the dialog of the package.
+ * The frame around the boxes of the program and the nodes of the distribution of the design: the node of its package, named by the package and listing its modules, and the node of every registry it is published to. A press on the header of a node drags it, and a click on a node, or Enter, opens the dialog of the package.
  *
  * @param model What the editor holds.
  * @param layout The distribution laid out on the canvas.
