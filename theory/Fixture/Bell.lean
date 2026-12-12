@@ -36,15 +36,15 @@ def Bell.peal {B : Type} (bell : Bell B) (state : bell.V) : Stream' B :=
 def Bell.answer {B : Type} (bell : Bell B) (state : bell.V) (heard : Stream' B) : Stream' (B × B) :=
   Stream'.zip Prod.mk heard (bell.peal state)
 
-export_typescript Bell
+export_api Bell
   r"A bell that rings a chime and moves to its next state."
   constructor
     r"Creates a bell from the function that gives its chime and its next state."
 
-export_typescript Bell.peal
+export_api Bell.peal
   r"The peal of a bell, the stream of the chimes that it rings from a state on."
 
-export_typescript Bell.answer
+export_api Bell.answer
   r"The answer of a bell to the chimes it hears, every chime it hears with the chime it
   rings."
 

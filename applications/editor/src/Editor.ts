@@ -85,6 +85,7 @@ export const EditorNoDeps = EditorDef.make({
     exporting: false,
     dialog: null,
     packageDraft: null,
+    exportTarget: 'effect',
     expanded: [],
     outlineActive: null,
     outlineFilter: '',

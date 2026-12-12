@@ -5,8 +5,9 @@ Authors: Filip Falcon
 -/
 module
 
+public import Lean.Meta.Basic
 public import Translator.Core.Specification
-public import Translator.Lean.Reify.Declaration
+public import Translator.Lean.Source
 public import Translator.Target.Effect.Naming
 public import Translator.Target.Effect.Parameter
 public import Translator.TypeScript.Syntax
@@ -49,9 +50,11 @@ test of Effect, and the laws of the class of functors at every instance of the m
 the same file, such as {lit}`Functor.test.ts`, and so does every vector of a function of the
 module, which checks the function that the translator writes at the value that the kernel of Lean
 computes for the vector. Before it gives a file, the translation fails with a reason for every
-comment that the command {lit}`export_typescript` gives a declaration under a role whose function
-the translator never derives from it, such as {lit}`constructor` on a function, and it fails at a
-declaration that lacks the comment of a function the translator derives from it.
+comment that the command {lit}`export_api` gives a declaration under a role whose function
+the translator never derives from it, such as {lit}`constructor` on a function, and for every role
+that the clause of a target omits, as the target Effect writes every function that the translator
+derives, and it fails at a declaration that lacks the comment of a function the translator derives
+from it.
 
 ## Implementation Notes
 
@@ -75,51 +78,22 @@ namespace Translator
 
 open Translator.Lean
 
-/-- Gives the roles of the functions that the translator derives from a declaration of a kind, in
-the order of {name}`Export.Derived.order`: the schema and the constructor of a
-structure of data, the constructor of any other structure and of a bundled structure, the schema of
-a refinement, the constructor and the axioms of a class of functors, and the instance of a functor,
-a curried functor, and a type constructor, beside the primitive constructor and the guard of a
-bundled structure that is its own root and the function at the monad of Effect that a function in a
-monad takes, which its definition tells. -/
-def derivedOf : DeclarationKind → List Export.Derived
-  | .dataStructure => [.schema, .constructor]
-  | .structure | .bundled => [.constructor]
-  | .refinement .. => [.schema]
-  | .functorClass => [.constructor, .axioms]
-  | .functor | .curriedFunctor | .typeConstructor => [.instance]
-  | .type | .function | .value => []
-
-/-- Gives a refusal for every comment that the command {lit}`export_typescript` gives a declaration
+/-- Gives a refusal for every comment that the command {lit}`export_api` gives a declaration
 of the theory under a role whose function the translator never derives from the declaration, such
-as a constructor of a function. -/
+as a constructor of a function, and for every role that the clause of a target omits: one whose
+function the translator never derives, and else one whose function the packages of the target
+cannot leave out, as the target Effect writes every function that the translator derives. -/
 def surplusOf (name : Lean.Name) : Lean.MetaM (List Refusal) := do
   let environment ← Lean.getEnv
-  -- A theorem takes a test and no declaration, so the translator derives no function from it.
-  let derived ← if environment.find? name matches some (.thmInfo _) then pure [] else
-    let kind ← kindOf name
-    -- A function in a monad that applies an operation of the monad takes a function at the
-    -- monad of Effect.
-    let effect ← if kind matches .function then
-        pure ((← functionMonadsOf (← rulesOf) (← Lean.getConstInfo name)).any
-          (·.any (·.2 matches .computation ..)))
-      else pure false
-    -- A kind of system whose monad is a type parameter with a default value takes a constructor
-    -- at the monad of Effect.
-    let effectConstructor ← if kind matches .bundled then
-        parametersOf (← rulesOf) (← Lean.getConstInfo name) fun parameters _ _ ↦ do
-          let inMonad ← parameters.toList.anyM fun parameter ↦ do
-            return isTypeConstructorType (← Lean.Meta.inferType parameter) &&
-              (← defaultOf? parameter).isSome
-          return inMonad && (← effectLabelOf? (← rulesOf)).isSome
-      else pure false
-    -- A bundled structure that is its own root takes the primitive constructor and the guard.
-    let ownRoot ← if kind matches .bundled then pure ((← rootOf name) == name) else pure false
-    pure (derivedOf kind ++ (if ownRoot then [.primitiveConstructor, .guard] else []) ++
-      (if effectConstructor then [.effectConstructor] else []) ++ if effect then [.effect] else [])
-  return (Export.Derived.order.filter fun role ↦ !derived.contains role &&
+  let derived ← derivedRolesOf name
+  let comments := (Export.Derived.order.filter fun role ↦ !derived.contains role &&
     (Export.derivedCommentOf? environment name role).isSome).map
       (.surplusComment name)
+  let omissions := Export.Target.all.flatMap fun target ↦
+    (Export.omittedOf environment target name).map fun role ↦
+      if derived.contains role then .unsupportedOmission name target role
+      else .surplusOmission name target role
+  return comments ++ omissions
 
 /-- Gives the module of the core that a module of the theory of a package takes, as a file writes
 it, with every declaration that the theory gives a counterpart in TypeScript and the body of every

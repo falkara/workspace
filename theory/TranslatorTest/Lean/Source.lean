@@ -14,7 +14,7 @@ import all Fixture.Point
 # Source
 
 The module defines the checks of what the records of the theory and of the binding give a module:
-the declarations and the theorems of a module that the command {lit}`export_typescript` exports,
+the declarations and the theorems of a module that the command {lit}`export_api` exports,
 each in the order of their lines, the documentation of a declaration, of a field, and of a function
 that a target derives from a declaration, a comment whose lines join into one paragraph with the
 address of every source that the last paragraph of the documentation of the declaration names:
@@ -52,7 +52,7 @@ before the last, and links an address that cites nothing.
 [{cite "cie2020ilv"}[17-23-053]](https://cie.co.at/eilvterm/17-23-053) once more -/
 def citedDeclaration : Nat := 0
 
-export_typescript citedDeclaration
+export_api citedDeclaration
   r"The declaration that cites the table
   of the records over two lines."
 

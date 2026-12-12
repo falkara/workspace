@@ -9,7 +9,6 @@ public import Lean.Meta.Basic
 public import Translator.Core.Specification
 public import Translator.Refusal
 
-import Translator.Lean.Reify.Declaration
 import Translator.Target
 import Translator.Translate
 import Translator.Target.Effect.Register

@@ -26,7 +26,7 @@ Effect names them. They vary in TypeScript with the effect, as {lit}`Effect.Effe
 whereas the model reads its requirements.
 -/
 
-export_typescript Falkara.Simulation.EffectFunctor
+export_api Falkara.Simulation.EffectFunctor
   r"An effect functor, which maps every type to the effects that need the requirements and either
   fail with the failure or succeed with a value of the type."
   instance

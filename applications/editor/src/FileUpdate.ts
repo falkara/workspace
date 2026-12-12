@@ -174,6 +174,10 @@ export const fileUpdate = {
   PickedPackageKind: EditorDef.update('PickedPackageKind', ($, { kind }) =>
     $.evolve({ packageDraft: (draft) => (draft === null ? null : { ...draft, kind }) }),
   ),
+  // The target picked shows the exports in its package at once, on the canvas too, as it changes no field of the design.
+  PickedExportTarget: EditorDef.update('PickedExportTarget', ($, { target }) =>
+    $.evolve({ exportTarget: () => target }),
+  ),
   // A registry ticked publishes the package to it, its node placed right of the package, under the registries already placed; unticked, the package is published to it no longer.
   ToggledRegistry: EditorDef.update('ToggledRegistry', ($, { registry, checked }) =>
     $.evolve({

@@ -18,7 +18,8 @@ makes the reading refuse where the form requires the field and read where the fo
 optional. Diagnostics with a refusal that names a box and
 a port, a box and a parameter, a box alone, or none, a type, a term, and a run whose term, state,
 and selections take every case of their unions take the form of the diagnostics, as do diagnostics
-without a run, and every object that they hold has the fields of the form alone. A rational number,
+without a run and diagnostics with the declarations that the modules of a library export, and every
+object that they hold has the fields of the form alone. A rational number,
 a pair, and a stream that Lean writes take the form of a value, and every field of each, left out
 of it, makes the reading of a value refuse. The module of a form names the schema of a value of the
 editor, lists names before the schema that takes one of them, prints the type of a union before its
@@ -167,7 +168,14 @@ open Design Design.Schema Translator
         state := .pair (.pair .unit (.box "leaf")) (.delay "delay")
         inputs := ["input"]
         outputs := [.rational 1 2, .pair (.rational 0 1) (.rational (-3) 1)] } },
-    { design := "Sample", refusals := [], types := [], terms := [] }]
+    { design := "Sample", refusals := [], types := [], terms := [] },
+    -- The declarations that the modules of a library export, one of a module without a role.
+    { design := "Sample", refusals := [], types := [], terms := [],
+      modules := some [
+        ("Machine", [⟨"Sample.Machine", "bundled", ["constructor"],
+          [⟨"effect", ["Machine", "make"], "export interface Machine {}"⟩]⟩]),
+        ("Machine/Run", [⟨"Sample.Machine.run", "function", [],
+          [⟨"effect", ["run"], "run: () => void"⟩]⟩])] }]
   -- Every sample design file parses, takes the form, and reads.
   let unread := (samples.filter fun (name, _) ↦ !parsed.any (·.1 == name)).map (·.1) ++
     parsed.flatMap fun (name, text, json) ↦

@@ -220,7 +220,50 @@ export const Run = Schema.Struct({
 /** The run of a diagram of signals that Lean accepts: the term that the checker compiles it into, the state that the term starts from, the input boxes in the order of the product of the inputs, and the first values of its outputs, which the kernel of Lean computes, against which a run of the term is checked. */
 export type Run = typeof Run.Type;
 
-/** The diagnostics of a design, which the program `elaborator` writes and the checker answers alike: whether Lean accepts the design, every refusal, the type and the term of every box that Lean checks, by the id of the box, and the run of a diagram of signals that Lean accepts. */
+/** The words of every target that the translator writes a package in. */
+export const targets = ['effect'] as const;
+
+/** The words of every role of a function that the translator derives from a declaration, such as its constructor. */
+export const roles = [
+  'schema',
+  'constructor',
+  'primitiveConstructor',
+  'guard',
+  'effectConstructor',
+  'axioms',
+  'instance',
+  'effect',
+] as const;
+
+/** The counterpart of an exported declaration in the package of a target: the names that the package exports it by and its signature there. */
+export const Counterpart = Schema.Struct({
+  /** The target whose package holds the counterpart. */
+  target: Schema.Literals(targets),
+  /** The names that the package of the target exports the declaration and the functions derived from it by, in the order of the package. */
+  names: Schema.Array(Schema.String),
+  /** The signature of the declaration in the package of the target, on one line. */
+  signature: Schema.String,
+});
+
+/** The counterpart of an exported declaration in the package of a target: the names that the package exports it by and its signature there. */
+export type Counterpart = typeof Counterpart.Type;
+
+/** A declaration that a module of a library exports, with its kind, the roles of the functions that the translator derives from it, and its counterpart in every target. */
+export const ExportedDeclaration = Schema.Struct({
+  /** The name of the declaration in Lean. */
+  declaration: Schema.String,
+  /** The kind of the declaration as the translator reads it, such as `bundled` or `function`. */
+  kind: Schema.String,
+  /** The roles of the functions that the translator derives from the declaration. */
+  roles: Schema.Array(Schema.Literals(roles)),
+  /** The counterpart of the declaration in every target, in the order of the targets. */
+  counterparts: Schema.Array(Counterpart),
+});
+
+/** A declaration that a module of a library exports, with its kind, the roles of the functions that the translator derives from it, and its counterpart in every target. */
+export type ExportedDeclaration = typeof ExportedDeclaration.Type;
+
+/** The diagnostics of a design, which the program `elaborator` writes and the checker answers alike: whether Lean accepts the design, every refusal, the type and the term of every box that Lean checks, by the id of the box, the run of a diagram of signals that Lean accepts, and the declarations that every module of a library exports. */
 export const Diagnostics = Schema.Struct({
   /** The name of the design, which the name of its file gives. */
   design: Schema.String,
@@ -234,7 +277,9 @@ export const Diagnostics = Schema.Struct({
   terms: Schema.Record(Schema.String, Term),
   /** The run of a diagram of signals that Lean accepts, none for a design and for a refused diagram. */
   run: Schema.optionalKey(Run),
+  /** The declarations that every module of a library exports, by the path of the module, none for a design and for a library whose theory the program `elaborator` reads no module of. */
+  modules: Schema.optionalKey(Schema.Record(Schema.String, Schema.Array(ExportedDeclaration))),
 });
 
-/** The diagnostics of a design, which the program `elaborator` writes and the checker answers alike: whether Lean accepts the design, every refusal, the type and the term of every box that Lean checks, by the id of the box, and the run of a diagram of signals that Lean accepts. */
+/** The diagnostics of a design, which the program `elaborator` writes and the checker answers alike: whether Lean accepts the design, every refusal, the type and the term of every box that Lean checks, by the id of the box, the run of a diagram of signals that Lean accepts, and the declarations that every module of a library exports. */
 export type Diagnostics = typeof Diagnostics.Type;

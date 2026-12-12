@@ -27,7 +27,7 @@ structure Point where
   /-- The first coordinate of the point. -/
   first : Coordinate
 
-export_typescript Point
+export_api Point
   r"A point by its first coordinate."
   (first
     r"The first coordinate of the point.")
@@ -40,14 +40,14 @@ export_typescript Point
 def pointAt (coordinate : Coordinate) : Option Point :=
   some ⟨coordinate⟩
 
-export_typescript pointAt
+export_api pointAt
   r"Gives the point at a coordinate."
 
 /-- The point at a coordinate is the point whose first coordinate it is. -/
 theorem pointAt_first (coordinate : Coordinate) : pointAt coordinate = some ⟨coordinate⟩ :=
   rfl
 
-export_typescript pointAt_first
+export_api pointAt_first
   r"The point at a coordinate is the point whose first coordinate it is."
 
 /-- The points at two equal coordinates are equal. -/
@@ -55,7 +55,7 @@ theorem pointAt_eq (first second : Coordinate) (same : first = second) :
     pointAt first = pointAt second := by
   rw [same]
 
-export_typescript pointAt_eq
+export_api pointAt_eq
   r"The points at two equal coordinates are equal."
 
 end Geometry

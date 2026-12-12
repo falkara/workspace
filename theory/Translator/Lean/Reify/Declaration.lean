@@ -60,7 +60,7 @@ def curriedTargetOf? (rules : List Translator.Rule) (type : Lean.Expr) : Option 
   | _ => none
 
 /-- Runs a computation on the object of a curried functor at a type parameter, the functor on types
-that the curried functor gives, with the parameter named as the command {lit}`export_typescript` of
+that the curried functor gives, with the parameter named as the command {lit}`export_api` of
 the declaration names it or else as the definition of the curried functor names its object, and
 with the parameter taken by {lit}`Opposite.op` where the curried functor maps the opposite of the
 types, given the declaration and the type of the curried functor, or refuses where the definition
@@ -96,7 +96,7 @@ def curriedObjectOf {m : Type → Type} [Monad m] [MonadControlT Lean.MetaM m]
       computation parameter (Lean.mkApp object parameter)
 
 /-- Runs a computation on the fields of the type of the functors on types, with a local functor in
-place of the action of the functor on types, named as the command {lit}`export_typescript` names
+place of the action of the functor on types, named as the command {lit}`export_api` names
 the field {lit}`obj` or else as the field, and the type of every other field that is no proof, as
 {name}`normalizedOf` reads it, and the statement of every field that is an axiom, given the type of
 the functors. -/
@@ -155,6 +155,20 @@ inductive DeclarationKind where
   | function
   /-- A value, a declaration that takes no parameters. -/
   | value
+
+/-- Gives the word that names a kind of declaration in the diagnostics of a library. -/
+def DeclarationKind.word : DeclarationKind → String
+  | .dataStructure => "dataStructure"
+  | .structure => "structure"
+  | .refinement .. => "refinement"
+  | .bundled => "bundled"
+  | .type => "type"
+  | .functor => "functor"
+  | .curriedFunctor => "curriedFunctor"
+  | .functorClass => "functorClass"
+  | .typeConstructor => "typeConstructor"
+  | .function => "function"
+  | .value => "value"
 
 /-- Gives the kind of a declaration of the theory. -/
 def kindOf (name : Lean.Name) : Lean.MetaM DeclarationKind := do
@@ -228,7 +242,7 @@ where
 
 /-- Gives where an application of a function of the theory holds every type that the function
 takes, by the name that the declaration of the function gives it: the argument at every type
-parameter over a type, named as the command {lit}`export_typescript` names the parameter or else as
+parameter over a type, named as the command {lit}`export_api` names the parameter or else as
 its binder, and the carrier of the argument at every bundled parameter, the field of the structure
 whose value is a type, named as {lit}`unbundledOf` names the type parameter of the field. A type
 parameter over a functor or over a type constructor takes no type, as the monad of the
@@ -298,7 +312,7 @@ def instantiationOf (rules : List Translator.Rule) (function : Lean.Expr)
 
 /-- Runs a computation on a function type of the theory whose parameters include bundled
 structures, with a type parameter in place of every field whose value is a type of every such
-parameter, named as the command {lit}`export_typescript` names the field, and after its binder as
+parameter, named as the command {lit}`export_api` names the field, and after its binder as
 well where several parameters bundle types, such as {lit}`FirstState`, and the function type with
 the type of every such parameter applied to its type parameters, as a target writes it, and every
 projection of such a field replaced by its type parameter, such as
@@ -528,7 +542,7 @@ def documentationOf (reading : Except Refusal Core.Documentation) :
   | .error refusal => Lean.throwError refusal.render
 
 /-- Gives the record of the structure that the object of a curried functor gives, where the
-declaration of the functor names its fields and the command {lit}`export_typescript` gives the
+declaration of the functor names its fields and the command {lit}`export_api` gives the
 structure a clause, with the name of the clause, its documentation, a type parameter for every
 argument of the structure, named after the field whose type it is, its fields, and the trees of its
 arguments, or refuses with the reason where a field takes no argument of the structure as its type

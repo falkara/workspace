@@ -28,7 +28,7 @@ The product takes in TypeScript the record {lit}`Product` with the fields {lit}`
 output and the next state, so that TypeScript tells the two apart even where they are of one type.
 -/
 
-export_typescript CategoryTheory.Limits.Types.binaryProductFunctor
+export_api CategoryTheory.Limits.Types.binaryProductFunctor
   r"A functor of binary products, which maps every type to its binary product with the factor."
   (X → "Factor")
   (Prod → "Product"

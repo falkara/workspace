@@ -13,7 +13,7 @@ import Falkara.Linter.Bibliography -- shake: keep
 The module defines the checks of the documentation comments of TypeScript that the declarations of
 the theory take: a declaration that cites an item of a work with a page for every item takes the
 page of the item, a declaration that cites any other work takes the DOI of the work, a declaration
-that cites no work takes the comment of its command {lit}`export_typescript` alone, a declaration
+that cites no work takes the comment of its command {lit}`export_api` alone, a declaration
 that the binding never gives a counterpart in TypeScript takes none, and a function that the
 translator derives from a declaration takes the comment that the command gives under its role, with
 the DOI of the work that the declaration cites, and none under a role that the command leaves out. A
@@ -29,7 +29,7 @@ public section
 [{cite "cie2020ilv"}[17-23-053]](https://cie.co.at/eilvterm/17-23-053) -/
 def entryDeclaration : Nat := 0
 
-export_typescript entryDeclaration
+export_api entryDeclaration
   r"The declaration that cites an entry of the vocabulary."
 
 /-- The declaration that cites a data table.
@@ -37,7 +37,7 @@ export_typescript entryDeclaration
 {cite "cie2019colour"}[sumOfColumns] -/
 def tableDeclaration : Nat := 0
 
-export_typescript tableDeclaration
+export_api tableDeclaration
   r"The declaration that cites a data table."
   constructor
     r"Creates the declaration from the sum of its columns."
@@ -45,7 +45,7 @@ export_typescript tableDeclaration
 /-- The declaration that cites no work. -/
 def uncitedDeclaration : Nat := 0
 
-export_typescript uncitedDeclaration
+export_api uncitedDeclaration
   r"The declaration that cites no work."
 
 /-- The declaration that the binding never gives a counterpart in TypeScript. -/
@@ -101,7 +101,7 @@ info: /**
   printComment
     (Translator.Lean.Source.derivedCommentOf (← Lean.getEnv) ``tableDeclaration .constructor)
 
-/-- error: `tableDeclaration` has no comment of its schema in TypeScript, as its command `export_typescript` gives none under `schema`. -/
+/-- error: `tableDeclaration` has no comment of its schema in TypeScript, as its command `export_api` gives none under `schema`. -/
 #guard_msgs in
 #eval show Lean.MetaM Unit from do
   printComment (Translator.Lean.Source.derivedCommentOf (← Lean.getEnv) ``tableDeclaration .schema)
@@ -118,7 +118,7 @@ structure Shelf where
   {cite "cie2019colour"}[sumOfColumns] -/
   book : Nat
 
-export_typescript Shelf
+export_api Shelf
   r"The structure whose field cites the table."
   (book
     r"The book that the shelf holds.")

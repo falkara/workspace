@@ -276,7 +276,7 @@ where
 
 /-- Runs a computation on the type parameters of a declaration, the leading binders of its type over
 a type, over a functor on types, or over a type constructor, named as the command
-{lit}`export_typescript` names them or else as their binders, leaving out every instance of a class
+{lit}`export_api` names them or else as their binders, leaving out every instance of a class
 on a parameter, such as {lit}`Monad m`, which constrains the parameter and is no parameter of its
 own, with the rest of its type and its value applied to the parameters, where it has a value, the
 declaration itself for a declaration of Mathlib that the binding exports, and with every category
@@ -386,7 +386,7 @@ def defaultOf? (parameter : Lean.Expr) : Lean.MetaM (Option Lean.Expr) := do
   return (← Lean.Meta.inferType parameter).getOptParamDefault?
 
 /-- Gives the name that a field of a structure takes in a target, as the clause of the command
-{lit}`export_typescript` of the declaration that labels the structure names it or else as the
+{lit}`export_api` of the declaration that labels the structure names it or else as the
 structure names it. -/
 def fieldNameOf {m : Type → Type} [Monad m] [Lean.MonadEnv m] (structureName field : Lean.Name) :
     m String := do
@@ -406,7 +406,7 @@ def bundledOf (type : Lean.Expr) : Lean.MetaM (Option Lean.Name) := do
 
 /-- Runs a computation on the fields of a bundled structure that a type of the theory applies, with
 a type parameter in place of every field whose value is a type, named as the command
-{lit}`export_typescript` names it or else as the field, and the type of every other field, with
+{lit}`export_api` names it or else as the field, and the type of every other field, with
 every such type parameter in place of the projection of its field, as {name}`normalizedOf` reads
 it, or refuses where the type of a field depends on another field. -/
 def bundledFieldsOf {m : Type → Type} [Monad m] [MonadControlT Lean.MetaM m]

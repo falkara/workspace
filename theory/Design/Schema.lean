@@ -8,6 +8,7 @@ module
 public import Design.Read
 public import Translator.TypeScript.Syntax
 
+import Translator.Export.Basic
 import Translator.TypeScript.Imports
 
 /-!
@@ -428,10 +429,35 @@ def diagnostics : Form where
             product of the inputs.", shape := .array .string },
         { name := "outputs", documentation := "The first values of the outputs of the diagram, as \
             the kernel of Lean computes them.", shape := .array .value }],
+    .literals "targets" "The words of every target that the translator writes a package in."
+      (Translator.Export.Target.all.map (·.word)),
+    .literals "roles" "The words of every role of a function that the translator derives from a \
+        declaration, such as its constructor."
+      (Translator.Export.Derived.order.map (·.word)),
+    .object "Counterpart" "The counterpart of an exported declaration in the package of a target: \
+        the names that the package exports it by and its signature there."
+      [{ name := "target", documentation := "The target whose package holds the counterpart.",
+          shape := .literal "targets" },
+        { name := "names", documentation := "The names that the package of the target exports the \
+            declaration and the functions derived from it by, in the order of the package.",
+          shape := .array .string },
+        { name := "signature", documentation := "The signature of the declaration in the package \
+            of the target, on one line.", shape := .string }],
+    .object "ExportedDeclaration" "A declaration that a module of a library exports, with its \
+        kind, the roles \
+        of the functions that the translator derives from it, and its counterpart in every target."
+      [{ name := "declaration", documentation := "The name of the declaration in Lean.",
+          shape := .string },
+        { name := "kind", documentation := "The kind of the declaration as the translator reads \
+            it, such as `bundled` or `function`.", shape := .string },
+        { name := "roles", documentation := "The roles of the functions that the translator \
+            derives from the declaration.", shape := .array (.literal "roles") },
+        { name := "counterparts", documentation := "The counterpart of the declaration in every \
+            target, in the order of the targets.", shape := .array (.named "Counterpart") }],
     .object "Diagnostics" "The diagnostics of a design, which the program `elaborator` writes and the \
         checker answers alike: whether Lean accepts the design, every refusal, the type and the \
-        term of every box that Lean checks, by the id of the box, and the run of a diagram of \
-        signals that Lean accepts."
+        term of every box that Lean checks, by the id of the box, the run of a diagram of \
+        signals that Lean accepts, and the declarations that every module of a library exports."
       [{ name := "design", documentation := "The name of the design, which the name of its file \
             gives.", shape := .string },
         { name := "accepted", documentation := "Whether Lean accepts the design, which it does \
@@ -445,7 +471,11 @@ def diagnostics : Form where
           shape := .record (.named "Term") },
         { name := "run", documentation := "The run of a diagram of signals that Lean accepts, none \
             for a design and for a refused diagram.", shape := .named "Run",
-          optional := true }]]
+          optional := true },
+        { name := "modules", documentation := "The declarations that every module of a library \
+            exports, by the path of the module, none for a design and for a library whose theory \
+            the program `elaborator` reads no module of.",
+          shape := .record (.array (.named "ExportedDeclaration")), optional := true }]]
 
 /-- The form of a value of a parameter of a box or of an output of a diagram of signals, which the
 editor writes into a design file and reads from the diagnostics, and {lit}`Design/Value` reads and

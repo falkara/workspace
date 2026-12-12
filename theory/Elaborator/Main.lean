@@ -9,7 +9,6 @@ import Elaborator.Check
 import Design.Program
 import Elaborator.Refusal
 import Design.Schema
-import Translator.Lean.Source
 import Translator.Translate
 import Translator.Write
 import Translator.TypeScript.Print
@@ -71,11 +70,17 @@ public def main (arguments : List String) : IO Unit := do
       | throw (IO.userError (← Elaborator.CheckRefusal.arguments.render.toString))
     Lean.initSearchPath (← Lean.findSysroot)
     Translator.Lean.Source.enableInitializers
+    -- The modules of the theory of the library and of its binding, where the theory has a
+    -- directory, whose exports the diagnostics give.
+    let modules ← if ← (System.FilePath.mk "Falkara" / name).pathExists then
+        Translator.Lean.Source.modulesOf name
+      else pure []
     let environment ← Lean.importModules
       -- The boxes of Falkara Workspace, which the operations of the palette name.
-      #[{ module := `Translation.Rules }, { module := `Operation }] {} (loadExts := true)
+      ((modules ++ [`Translation.Rules, `Operation]).map ({ module := · })).toArray {}
+      (loadExts := true)
     let files ← Translator.runIn environment
-      (Elaborator.libraryFilesOf name (← IO.FS.readFile file))
+      (Elaborator.libraryFilesOf modules name (← IO.FS.readFile file))
     let directory := System.FilePath.mk directory
     -- The modules carry the header of the program, and the diagnostics, which are JSON, carry
     -- none, so they are written over whatever their path holds.

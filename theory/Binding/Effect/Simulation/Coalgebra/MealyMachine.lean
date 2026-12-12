@@ -39,7 +39,7 @@ prefix rather than a stream in the monad, and the laws of the feedback, which sp
 solves an equation or of a machine upon pairs, which no test draws, take no test.
 -/
 
-export_typescript Falkara.Simulation.MealyMachine
+export_api Falkara.Simulation.MealyMachine
   r"A Mealy machine, which gives from every state upon every input an output and the next state in
   a monad."
   (m → "Monad")
@@ -51,28 +51,28 @@ export_typescript Falkara.Simulation.MealyMachine
     every state upon every input the effect of an output and the next state, taking its types
     from the annotations of the parameters of the function and from the effects it gives."
 
-export_typescript Falkara.Simulation.MealyMachine.behavior
+export_api Falkara.Simulation.MealyMachine.behavior
   r"The behavior of a Mealy machine, which gives from every state upon a stream of inputs the
   stream of the outputs that the machine gives upon the inputs one after another."
 
-export_typescript Falkara.Simulation.MealyMachine.steps
+export_api Falkara.Simulation.MealyMachine.steps
   r"The steps of a Mealy machine, which gives from every state upon a stream of inputs the stream
   of the steps that the machine takes upon the inputs one after another, each an output with the
   next state, the behavior of the machine whose output is the whole step."
 
-export_typescript Falkara.Simulation.MealyMachine.mapOutput
+export_api Falkara.Simulation.MealyMachine.mapOutput
   r"The machine that maps every output of a Mealy machine by a function, upon the state space of
   the machine."
   effect
     r"The machine that maps every output of a Mealy machine whose every step is an effect by a
     function, upon the state space of the machine."
 
-export_typescript Falkara.Simulation.MealyMachine.mapInput
+export_api Falkara.Simulation.MealyMachine.mapInput
   r"The machine that maps every input by a function before a Mealy machine takes it, upon the
   state space of the machine."
   (m → "Monad")
 
-export_typescript Falkara.Simulation.MealyMachine.series
+export_api Falkara.Simulation.MealyMachine.series
   r"The machine that feeds every output of a Mealy machine into another as its input, upon the
   pairs of the states of the two machines."
   effect
@@ -80,7 +80,7 @@ export_typescript Falkara.Simulation.MealyMachine.series
     another as its input, upon the pairs of the states of the two machines, running the effect of
     the first machine before the effect of the second."
 
-export_typescript Falkara.Simulation.MealyMachine.parallel
+export_api Falkara.Simulation.MealyMachine.parallel
   r"The machine that runs two Mealy machines side by side, each upon its part of every input, upon
   the pairs of the states of the two machines."
   effect
@@ -88,20 +88,20 @@ export_typescript Falkara.Simulation.MealyMachine.parallel
     upon its part of every input, upon the pairs of the states of the two machines, running the
     effect of the first machine before the effect of the second."
 
-export_typescript Falkara.Simulation.MealyMachine.ofFunction
+export_api Falkara.Simulation.MealyMachine.ofFunction
   r"The machine that gives upon every input the value of a function at the input, upon a state
   that holds nothing."
   effect
     r"The machine whose every step is an effect that gives upon every input the value of a
     function at the input and fails with nothing, upon a state that holds nothing."
 
-export_typescript Falkara.Simulation.MealyMachine.identity
+export_api Falkara.Simulation.MealyMachine.identity
   r"The machine that gives every input as its output, upon a state that holds nothing."
   effect
     r"The machine whose every step is an effect that gives every input as its output and fails
     with nothing, upon a state that holds nothing."
 
-export_typescript Falkara.Simulation.MealyMachine.feedback
+export_api Falkara.Simulation.MealyMachine.feedback
   r"The machine that feeds the second part of every output of a Mealy machine back as the second
   part of its next input, upon the pairs of a state of the machine and the value fed back, so the
   first value fed back is a part of the state that it starts from."
@@ -111,7 +111,7 @@ export_typescript Falkara.Simulation.MealyMachine.feedback
     machine and the value fed back, so the first value fed back is a part of the state that it
     starts from."
 
-export_typescript Falkara.Simulation.MealyMachine.behaviorM
+export_api Falkara.Simulation.MealyMachine.behaviorM
   r"The behavior of a Mealy machine in a monad, which gives from every state upon a stream of
   inputs the stream in the monad of the outputs that the machine gives upon the inputs one after
   another."
@@ -120,7 +120,7 @@ export_typescript Falkara.Simulation.MealyMachine.behaviorM
     upon a stream of inputs the stream of the outputs that the machine gives upon the inputs one
     after another, and fails where a step or the inputs fail."
 
-export_typescript Falkara.Simulation.MealyMachine.stepsM
+export_api Falkara.Simulation.MealyMachine.stepsM
   r"The steps of a Mealy machine in a monad, which gives from every state upon a stream of inputs
   the stream in the monad of the steps that the machine takes upon the inputs one after another,
   each an output with the next state."
@@ -130,88 +130,88 @@ export_typescript Falkara.Simulation.MealyMachine.stepsM
     after another, each an output with the next state, and fails where a step or the inputs
     fail."
 
-export_typescript Falkara.Simulation.MealyMachine.behaviorM_eq_map_stepsM
+export_api Falkara.Simulation.MealyMachine.behaviorM_eq_map_stepsM
   r"Running a Mealy machine whose every step is an effect gives the outputs of its steps, and the
   same failure."
 
-export_typescript Falkara.Simulation.MealyMachine.behaviorM_mapOutput
+export_api Falkara.Simulation.MealyMachine.behaviorM_mapOutput
   r"Running a Mealy machine whose every step is an effect with mapped outputs gives the outputs
   of running it, mapped, and the same failure."
 
-export_typescript Falkara.Simulation.MealyMachine.behaviorM_mapInput
+export_api Falkara.Simulation.MealyMachine.behaviorM_mapInput
   r"Running a Mealy machine whose every step is an effect with mapped inputs gives what running
   it upon the mapped inputs gives, and the same failure."
 
-export_typescript Falkara.Simulation.MealyMachine.behaviorM_ofFunction_series
+export_api Falkara.Simulation.MealyMachine.behaviorM_ofFunction_series
   r"Running the machine of a function in series with a Mealy machine whose every step is an
   effect gives what running the machine with inputs mapped by the function gives, and the same
   failure."
 
-export_typescript Falkara.Simulation.MealyMachine.behaviorM_series_ofFunction
+export_api Falkara.Simulation.MealyMachine.behaviorM_series_ofFunction
   r"Running a Mealy machine whose every step is an effect in series with the machine of a
   function gives what running the machine with outputs mapped by the function gives, and the same
   failure."
 
-export_typescript Falkara.Simulation.MealyMachine.behaviorM_identity_series
+export_api Falkara.Simulation.MealyMachine.behaviorM_identity_series
   r"Running the identity machine in series with a Mealy machine whose every step is an effect
   gives what running the machine gives, and the same failure."
 
-export_typescript Falkara.Simulation.MealyMachine.behaviorM_series_identity
+export_api Falkara.Simulation.MealyMachine.behaviorM_series_identity
   r"Running a Mealy machine whose every step is an effect in series with the identity machine
   gives what running the machine gives, and the same failure."
 
-export_typescript Falkara.Simulation.MealyMachine.behaviorM_series_assoc
+export_api Falkara.Simulation.MealyMachine.behaviorM_series_assoc
   r"Running three Mealy machines whose every step is an effect in series gives the same outputs
   and the same failure whichever two of them are put in series first."
 
-export_typescript Falkara.Simulation.MealyMachine.behavior_eq
+export_api Falkara.Simulation.MealyMachine.behavior_eq
   r"Running a Mealy machine upon inputs gives first its output upon the first input and then what
   running it from the next state gives upon the rest of the inputs."
 
-export_typescript Falkara.Simulation.MealyMachine.steps_eq
+export_api Falkara.Simulation.MealyMachine.steps_eq
   r"Running the steps of a Mealy machine upon inputs gives first its step upon the first input
   and then what running them from the next state gives upon the rest of the inputs."
 
-export_typescript Falkara.Simulation.MealyMachine.behavior_eq_map_steps
+export_api Falkara.Simulation.MealyMachine.behavior_eq_map_steps
   r"Running a Mealy machine gives the outputs of its steps."
 
-export_typescript Falkara.Simulation.MealyMachine.behavior_mapOutput
+export_api Falkara.Simulation.MealyMachine.behavior_mapOutput
   r"Running a Mealy machine with mapped outputs gives the outputs of running it, mapped."
 
-export_typescript Falkara.Simulation.MealyMachine.behavior_mapInput
+export_api Falkara.Simulation.MealyMachine.behavior_mapInput
   r"Running a Mealy machine with mapped inputs gives what running it upon the mapped inputs
   gives."
 
-export_typescript Falkara.Simulation.MealyMachine.behavior_series
+export_api Falkara.Simulation.MealyMachine.behavior_series
   r"Running two Mealy machines in series gives what running the second upon the outputs of the
   first gives."
 
-export_typescript Falkara.Simulation.MealyMachine.behavior_parallel
+export_api Falkara.Simulation.MealyMachine.behavior_parallel
   r"Running two Mealy machines side by side gives the pairs of what each gives upon its part of
   the inputs."
 
-export_typescript Falkara.Simulation.MealyMachine.behavior_ofFunction
+export_api Falkara.Simulation.MealyMachine.behavior_ofFunction
   r"Running the machine of a function gives the value of the function at every input."
 
-export_typescript Falkara.Simulation.MealyMachine.behavior_identity
+export_api Falkara.Simulation.MealyMachine.behavior_identity
   r"Running the identity machine gives the inputs as they are."
 
-export_typescript Falkara.Simulation.MealyMachine.behavior_identity_series
+export_api Falkara.Simulation.MealyMachine.behavior_identity_series
   r"Running the identity machine in series with a Mealy machine gives what running the machine
   gives."
 
-export_typescript Falkara.Simulation.MealyMachine.behavior_series_identity
+export_api Falkara.Simulation.MealyMachine.behavior_series_identity
   r"Running a Mealy machine in series with the identity machine gives what running the machine
   gives."
 
-export_typescript Falkara.Simulation.MealyMachine.behavior_ofFunction_series
+export_api Falkara.Simulation.MealyMachine.behavior_ofFunction_series
   r"Running the machine of a function in series with a Mealy machine gives what running the
   machine with inputs mapped by the function gives."
 
-export_typescript Falkara.Simulation.MealyMachine.behavior_series_ofFunction
+export_api Falkara.Simulation.MealyMachine.behavior_series_ofFunction
   r"Running a Mealy machine in series with the machine of a function gives what running the
   machine with outputs mapped by the function gives."
 
-export_typescript Falkara.Simulation.MealyMachine.behavior_series_assoc
+export_api Falkara.Simulation.MealyMachine.behavior_series_assoc
   r"Running three Mealy machines in series gives the same outputs whichever two of them are put
   in series first."

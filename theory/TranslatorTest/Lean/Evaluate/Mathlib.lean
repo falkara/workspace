@@ -42,7 +42,7 @@ structure Point where
   /-- The second coordinate of the point. -/
   y : Rat
 
-export_typescript Point
+export_api Point
   r"The point that the checks evaluate."
   (x
     r"The first coordinate of the point.")

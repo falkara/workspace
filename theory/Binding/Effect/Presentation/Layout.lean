@@ -15,7 +15,7 @@ The module gives the declarations of {module}`Falkara.Presentation.Layout` that 
 writes as TypeScript their names and their comments there.
 -/
 
-export_typescript Falkara.Presentation.measures
+export_api Falkara.Presentation.measures
   r"The line lengths of the USWDS 3 measure tokens, from the shortest to the longest. Measured in
   ex, the x-height of the font they are set in, a relative unit, so that a column follows the font
   and every size a reader gives it and narrows with the window. Narrowing the window is the

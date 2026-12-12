@@ -11,7 +11,6 @@ public import Palette.Primitive
 
 import Palette.Module
 import Palette.Operations
-import Translator.Lean.Reify
 import Translator.Translate
 import Translator.TypeScript.Print
 

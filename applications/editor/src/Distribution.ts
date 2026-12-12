@@ -1,6 +1,7 @@
 import { Array, Option } from 'effect';
 
 import type * as Design from '#src/Design';
+import type * as Diagnostics from '#src/Diagnostics';
 import * as Geometry from '#src/Geometry';
 
 // The distribution of a design on the canvas: the node of its package, which the program of the design ships as, and the node of every registry the package is published to, beside the boxes and wired from them, so that the whole program and where it goes are seen on one canvas. Lean reads the positions of the nodes and keeps none, as it does those of the boxes.
@@ -20,13 +21,38 @@ export const registries: ReadonlyArray<{
 /** The type of the package every registry takes, the package of TypeScript that the target Effect writes, which the output of the package gives and the input of every registry shows. */
 export const target = 'TypeScript';
 
-/** The row of the node of the package that a wire enters: a module of a library by its path, or the program of an application, which the frame around the boxes sends. */
+/** The targets whose packages the exports of a library are shown in, each with the name the dialog of the package shows. */
+export const exportTargets: ReadonlyArray<{
+  readonly kind: Diagnostics.Target;
+  readonly title: string;
+}> = [{ kind: 'effect', title: 'Effect' }];
+
+/** The declarations every module of a library exports, by the path of the module, as the diagnostics of the library give them. */
+export type Exports = Readonly<Record<string, ReadonlyArray<Diagnostics.ExportedDeclaration>>>;
+
+/** The row of the node of the package: a module of a library by its path, or the program of an application, which the frame around the boxes sends and a wire enters; or, under the row of its module, a declaration the module exports, which no wire enters. */
 export interface Row {
-  /** The name the row shows: the path of a module, or `program`. */
+  /** The name the row shows: the path of a module, `program`, or the name a declaration takes in the package of the target shown. */
   readonly name: string;
   /** The module of the theory the translator writes the module from, where it writes it, which the row says in place of a wire from a box. */
   readonly theory: string | undefined;
+  /** The declaration the row shows, with its counterpart in the target shown; none for the row of a module or of the program. */
+  readonly exported:
+    | { readonly path: string; readonly counterpart: Diagnostics.Counterpart }
+    | undefined;
 }
+
+/**
+ * Gives the counterpart of a declaration in the package of a target, where the diagnostics give one.
+ *
+ * @param declaration The declaration a module exports.
+ * @param target The target whose package is shown.
+ */
+export const counterpartOf = (
+  declaration: Diagnostics.ExportedDeclaration,
+  target: Diagnostics.Target,
+): Diagnostics.Counterpart | undefined =>
+  declaration.counterparts.find((counterpart) => counterpart.target === target);
 
 /** A wire of the distribution: from a box, or the frame around the boxes, to the row of the node of the package it feeds, or from the package to a registry, by its two ends on the canvas and the key that names it among the others. */
 export interface Link {
@@ -50,7 +76,7 @@ export interface Placed {
 export interface Layout {
   /** The node of the package. */
   readonly package: Placed;
-  /** The rows of the node of the package, from the top. */
+  /** The rows of the node of the package, from the top, every module followed by the declarations it exports. */
   readonly rows: ReadonlyArray<Row>;
   /** The node of every registry the package is published to, in the order of the design. */
   readonly registries: ReadonlyArray<Placed>;
@@ -70,14 +96,35 @@ const gap = Geometry.largeStep;
 const registryHeight = Geometry.boxHeight(1);
 
 /**
- * Gives the rows of the node of a package: every module of a library by its path, or the program of an application, as one row, where it has no module.
+ * Gives the rows of the node of a package: every module of a library by its path, each followed by a row for every declaration it exports that has a counterpart in the target shown, or the program of an application, as one row, where it has no module.
  *
  * @param chosen The package of the design.
+ * @param exports The declarations every module exports, as the diagnostics of the library give them.
+ * @param target The target whose package the declarations are shown in.
  */
-export const rowsOf = (chosen: Design.Package): ReadonlyArray<Row> =>
+export const rowsOf = (
+  chosen: Design.Package,
+  exports: Exports = {},
+  target: Diagnostics.Target = 'effect',
+): ReadonlyArray<Row> =>
   chosen.kind === 'library' && (chosen.modules ?? []).length > 0
-    ? (chosen.modules ?? []).map((module) => ({ name: module.path, theory: module.theory }))
-    : [{ name: 'program', theory: undefined }];
+    ? (chosen.modules ?? []).flatMap((module) => [
+        { name: module.path, theory: module.theory, exported: undefined },
+        ...(exports[module.path] ?? []).flatMap((declaration) =>
+          Option.toArray(
+            Option.flatMap(
+              Option.fromNullishOr(counterpartOf(declaration, target)),
+              (counterpart) =>
+                Option.map(Array.head(counterpart.names), (name) => ({
+                  name,
+                  theory: undefined,
+                  exported: { path: module.path, counterpart },
+                })),
+            ),
+          ),
+        ),
+      ])
+    : [{ name: 'program', theory: undefined, exported: undefined }];
 
 /**
  * Gives where the node of the package of a design lies: where the design places it, else right of every box and level with the highest, else at the first place of a box.
@@ -120,14 +167,18 @@ export const rowAnchor = (position: Design.Position, index: number): Design.Posi
  *
  * @param design The design.
  * @param bounds The rectangle of every box of the design, by its id, which `boundsOfBox` gives.
+ * @param exports The declarations every module of a library exports, as its diagnostics give them, which the node of the package lists under their modules.
+ * @param target The target whose package the declarations are shown in.
  */
 export const layoutOf = (
   design: Design.Design,
   bounds: ReadonlyMap<string, Geometry.Bounds>,
+  exports: Exports = {},
+  target: Diagnostics.Target = 'effect',
 ): Layout | undefined => {
   const chosen = design.package;
   if (chosen === undefined) return undefined;
-  const rows = rowsOf(chosen);
+  const rows = rowsOf(chosen, exports, target);
   const at = packagePositionOf(design, [...bounds.values()]);
   const placed: Placed = {
     node: 'package',
@@ -153,7 +204,10 @@ export const layoutOf = (
     Option.toArray(
       Option.flatMap(Option.fromNullishOr(box.export), (named) =>
         Option.map(
-          Array.findFirstIndex(rows, (row) => row.name === named.module),
+          Array.findFirstIndex(
+            rows,
+            (row) => row.exported === undefined && row.name === named.module,
+          ),
           (index) => ({
             key: `export:${box.id}`,
             from: {

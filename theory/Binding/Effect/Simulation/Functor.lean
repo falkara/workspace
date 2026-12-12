@@ -40,7 +40,7 @@ comments of their own in TypeScript, which writes them as types, whose comments 
 article and name the endofunctors and the constant as the type parameters do.
 -/
 
-export_typescript CategoryTheory.Functor
+export_api CategoryTheory.Functor
   r"An endofunctor, with its action on objects as its type parameter and its action on morphisms."
   (obj → "Endofunctor")
   (map
@@ -55,12 +55,12 @@ export_typescript CategoryTheory.Functor
     r"Gives the predicates that tell whether an instance preserves identity morphisms and
     composition, comparing the values of its endofunctor by the given equivalence."
 
-export_typescript CategoryTheory.Functor.id
+export_api CategoryTheory.Functor.id
   r"An identity functor, which maps every type to itself."
   instance
     r"Gives the instance of the identity functor."
 
-export_typescript CategoryTheory.Functor.comp
+export_api CategoryTheory.Functor.comp
   r"A composite of two endofunctors, which applies the first endofunctor and then the second
   endofunctor."
   (F → "FirstEndofunctor")
@@ -68,7 +68,7 @@ export_typescript CategoryTheory.Functor.comp
   instance
     r"Gives the instance of a composite from the instances of its two endofunctors."
 
-export_typescript CategoryTheory.Functor.const
+export_api CategoryTheory.Functor.const
   r"A constant functor, which maps every type to the constant."
   (X → "Constant")
   instance

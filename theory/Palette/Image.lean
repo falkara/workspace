@@ -16,7 +16,6 @@ import Translator.Target.Effect.Rules
 import Translator.Core.Json
 import Translator.Core.References
 import Translator.Lean.Body
-import Translator.Lean.Reify.Declaration
 import Translator.Translate
 
 /-!
@@ -94,7 +93,7 @@ def imageOf (theory : Lean.Name) (modules : List (Lean.Name × String)) :
     cores.flatMap fun (_, _, core) ↦ core.references
   let modules := named.eraseDups.map fun name ↦ (name, moduleOf name)
   -- The checker names every declaration by its own name, as the image holds no other.
-  if let some name := named.find? (Export.exportedNameOf? environment · |>.isSome) then
+  if let some name := named.find? (Export.exportedNameOf? environment .effect · |>.isSome) then
     Lean.throwError m!"`{name}` takes another name in its package than its own, which the image \
       of the checker holds none of."
   -- What the target Effect knows of the type parameters of the same declarations, which the

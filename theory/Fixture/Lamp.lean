@@ -12,7 +12,7 @@ import Translator.Export.Command
 
 The module defines a bundled structure, a lamp, and the lantern, which labels the lamp and which the
 checks of the translator write from another module, with the clauses of the command
-{lit}`export_typescript` that give the type of lights of the lamp the type parameter {lit}`Shade`
+{lit}`export_api` that give the type of lights of the lamp the type parameter {lit}`Shade`
 and its light the field {lit}`beam` with a comment of its own, and the comments of the primitive
 constructor and of the guard of the lantern, which no other declaration labels the lamp beside.
 -/
@@ -31,7 +31,7 @@ structure Lamp where
 /-- A lantern, a lamp that shows a light. -/
 abbrev Lantern := Lamp
 
-export_typescript Lantern
+export_api Lantern
   r"A lantern, a lamp that shows a light."
   (Light → "Shade")
   (light → "beam"

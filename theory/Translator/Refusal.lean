@@ -39,7 +39,7 @@ inductive Refusal where
   /-- A declaration has no documentation comment, as the theory never gives it a counterpart. -/
   | noComment (name : Lean.Name)
   /-- A field of a structure has no documentation comment, as no clause of the command
-  {lit}`export_typescript` gives it one. -/
+  {lit}`export_api` gives it one. -/
   | noFieldComment (structureName field : Lean.Name)
   /-- A declaration has no comment under the role of a function that the translator derives from
   it. -/
@@ -47,6 +47,12 @@ inductive Refusal where
   /-- A declaration takes a comment under the role of a function that the translator never derives
   from it. -/
   | surplusComment (name : Lean.Name) (role : Export.Derived)
+  /-- The clause of a target of a declaration omits a role whose function the translator never
+  derives from the declaration. -/
+  | surplusOmission (name : Lean.Name) (target : Export.Target) (role : Export.Derived)
+  /-- The clause of a target of a declaration omits a role whose function the packages of the
+  target cannot leave out. -/
+  | unsupportedOmission (name : Lean.Name) (target : Export.Target) (role : Export.Derived)
   /-- A declaration takes a category that is not the category of types. -/
   | foreignCategory (type : Lean.Expr)
   /-- An expression is no binder that a telescope opens. -/
@@ -273,13 +279,18 @@ def Refusal.render : Refusal → Lean.MessageData
   | .noComment name => m!"`{name}` has no documentation comment in TypeScript, as the theory \
       never gives it a counterpart in TypeScript."
   | .noFieldComment structureName field => m!"The field `{field}` of `{structureName}` has no \
-      documentation comment in TypeScript, as no clause of the command `export_typescript` gives \
+      documentation comment in TypeScript, as no clause of the command `export_api` gives \
       it one."
   | .noDerivedComment name role => m!"`{name}` has no comment of its {role.word} in TypeScript, \
-      as its command `export_typescript` gives none under `{role.word}`."
+      as its command `export_api` gives none under `{role.word}`."
   | .surplusComment name role => m!"`{name}` takes no comment under `{role.word}` in its \
-      command `export_typescript`, as the translator derives no {role.word} from the \
+      command `export_api`, as the translator derives no {role.word} from the \
       declaration."
+  | .surplusOmission name target role => m!"The clause of `{target.word}` of `{name}` omits \
+      `{role.word}`, which the translator never derives from the declaration."
+  | .unsupportedOmission name target role => m!"The clause of `{target.word}` of `{name}` omits \
+      `{role.word}`, and the packages of `{target.word}` write every function that the \
+      translator derives from a declaration."
   | .foreignCategory type => m!"`{type}` takes a category that is not the category of types, the \
       one category of TypeScript."
   | .noBinder binder => m!"`{binder}` is no binder."
@@ -389,9 +400,9 @@ def Refusal.render : Refusal → Lean.MessageData
       `{structureName}` takes no argument of the structure as its type."
   | .noClauseFieldComment field structureName declaration => m!"The field `{field}` of \
       `{structureName}` has no documentation comment in TypeScript, as no clause of the command \
-      `export_typescript` of `{declaration}` gives it one."
+      `export_api` of `{declaration}` gives it one."
   | .noClauseComment structureName declaration => m!"`{structureName}` has no documentation \
-      comment in TypeScript, as its clause of the command `export_typescript` of `{declaration}` \
+      comment in TypeScript, as its clause of the command `export_api` of `{declaration}` \
       gives none."
   | .noTestModule name => m!"`{name}` lies in no module of the theory that a test can import."
   | .noApplicableMorphism morphism shape => m!"`{morphism}` is no morphism that a test can apply, \

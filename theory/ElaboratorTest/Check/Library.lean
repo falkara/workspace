@@ -2,6 +2,8 @@ module
 
 meta import Elaborator.Check
 import Translation.Rules
+-- The sample theory, whose module of coordinates the check of the exports reads.
+import all Fixture.Coordinate
 -- The boxes, which the palette names and a program brings into its environment, whole, as this
 -- check runs the library in its own environment and the operation of every box reads its comment.
 import all Operation.Box.Bool.If
@@ -39,7 +41,10 @@ module exports, a wire between two modules, two boxes that export one name from 
 constant without a value, a primitive that is neither a constant nor an operation of the palette, a
 property that the kernel of Lean computes to be false, a property that names a value that no box
 exports, a property of no boolean, and a package that lacks a field that its files take or a module
-that the boxes name, each with its kind, its box, and its message.
+that the boxes name, each with its kind, its box, and its message. The diagnostics of a library
+give every declaration that a module of its theory exports, by the path of the module, with its
+kind, its roles, and its counterpart in Effect, the names that Effect exports it by and its
+signature on one line, as the module of coordinates of the sample theory shows.
 
 ## Implementation Notes
 
@@ -102,7 +107,7 @@ expect(Rational.equals(point, Rational.makeUnsafe(4n, 3n))).toBe(true);
 -/
 #guard_msgs in
 #eval show Lean.MetaM Unit from do
-  let files ← Elaborator.libraryFilesOf "Length" (include_str "../Length.library.json")
+  let files ← Elaborator.libraryFilesOf [] "Length" (include_str "../Length.library.json")
   IO.println (", ".intercalate (files.map (·.1)))
   if let some (_, length) := files.find? (·.1 == "src/Length.ts") then IO.print length
   if let some (_, test) := files.find? (·.1 == "src/Length.test.ts") then IO.print test
@@ -112,7 +117,7 @@ info: Presentation.library.diagnostics.json, package.json, jsr.json, src/Entrypo
 -/
 #guard_msgs in
 #eval show Lean.MetaM Unit from do
-  let files ← Elaborator.libraryFilesOf "Presentation"
+  let files ← Elaborator.libraryFilesOf [] "Presentation"
     (include_str "../../../libraries/presentation/Presentation.library.json")
   IO.println (", ".intercalate (files.map (·.1)))
 
@@ -125,7 +130,7 @@ info: Simulation.library.diagnostics.json, package.json, jsr.json, src/Entrypoin
 -/
 #guard_msgs in
 #eval show Lean.MetaM Unit from do
-  let files ← Elaborator.libraryFilesOf "Simulation"
+  let files ← Elaborator.libraryFilesOf [] "Simulation"
     (include_str "../../../libraries/simulation/Simulation.library.json")
   IO.println (", ".intercalate (files.map (·.1)))
   -- The lines that the choices of the design add to the files of the package.
@@ -148,7 +153,7 @@ none: package.json, src/Entrypoint.ts; private: true; imports JSR: false; tests 
   [ ("npm", (text.replace s!",\n      {jsr}" "")),
     ("none", ((text.replace s!",\n      {jsr}" "").replace s!"\n      {npm}\n    " ""))].forM
     fun (label, text) ↦ do
-      let files ← Elaborator.libraryFilesOf "Presentation" text
+      let files ← Elaborator.libraryFilesOf [] "Presentation" text
       let textOf := fun (path : String) ↦ ((files.find? (·.1 == path)).map (·.2)).getD ""
       let shown := files.map (·.1) |>.filter fun path ↦
         path == "jsr.json" || path == "package.json" || path == "src/Entrypoint.ts"
@@ -225,7 +230,7 @@ untranslatable `Refused`: The term of `Refused` has no program: The package `@fa
         \"directory\": \"libraries/refused\", \"modules\": [\{\"path\": \"Viewport\"}], \
         \"readme\": \"\", \"licenseText\": \"\", \"changelog\": \"\"}}"]
   for library in libraries do
-    let files ← Elaborator.libraryFilesOf "Refused" library
+    let files ← Elaborator.libraryFilesOf [] "Refused" library
     -- The diagnostics alone, and every refusal by its kind, its box, and its message.
     let refusals := (files.head?.map (·.2)).bind fun text ↦
       (Lean.Json.parse text >>= (·.getObjVal? "refusals") >>= Lean.Json.getArr?).toOption
@@ -233,3 +238,69 @@ untranslatable `Refused`: The term of `Refused` has no program: The package `@fa
     for refusal in (refusals.getD #[]).toList do
       let field := fun (name : String) ↦ (refusal.getObjValAs? String name).toOption.getD ""
       IO.println s!"{field "kind"} `{field "box"}`: {field "message"}"
+
+/--
+info: {
+  "design": "Geometry",
+  "accepted": true,
+  "refusals": [],
+  "types": {},
+  "terms": {},
+  "modules": {
+    "Fixture/Coordinate": [
+      {
+        "declaration": "Geometry.Coordinate",
+        "kind": "dataStructure",
+        "roles": [
+          "schema",
+          "constructor"
+        ],
+        "counterparts": [
+          {
+            "target": "effect",
+            "names": [
+              "Coordinate",
+              "make"
+            ],
+            "signature": "export const Coordinate = Schema.Struct({ value: Schema.Rational, }).pipe(Schema.brand('Coordinate'));"
+          }
+        ]
+      },
+      {
+        "declaration": "Geometry.unit",
+        "kind": "value",
+        "roles": [],
+        "counterparts": [
+          {
+            "target": "effect",
+            "names": [
+              "unit"
+            ],
+            "signature": "export const unit: Coordinate = make({ value: Rational.fromBigInt(1n) });"
+          }
+        ]
+      },
+      {
+        "declaration": "Geometry.Coordinate.shift",
+        "kind": "function",
+        "roles": [],
+        "counterparts": [
+          {
+            "target": "effect",
+            "names": [
+              "shift"
+            ],
+            "signature": "shift: { (coordinate: Coordinate, offset: Rational.Rational): Coordinate; (offset: Rational.Rational): (coordinate: Coordinate) => Coordinate }"
+          }
+        ]
+      }
+    ]
+  }
+}
+-/
+#guard_msgs in
+#eval show Lean.MetaM Unit from do
+  let modules ← Elaborator.libraryExportsOf `Geometry [`Fixture.Coordinate]
+  let diagnostics : Design.Diagnostics :=
+    { design := "Geometry", refusals := [], types := [], terms := [], modules := some modules }
+  IO.print diagnostics.render
