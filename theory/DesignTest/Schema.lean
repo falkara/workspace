@@ -12,7 +12,8 @@ meta import Translator.TypeScript.Print
 The module defines the checks of the forms of JSON that the editor and Lean exchange against the
 reading of a design, the diagnostics that Lean writes, and the reading and the writing of a value.
 Every sample design file of the editor in {lit}`applications/editor/designs`, the library of
-{lit}`libraries/presentation`, and the sample library {lit}`Length` take the form of a design file and read, the samples hold an object
+{lit}`libraries/presentation`, the sample library {lit}`Length`, and the sample library
+{lit}`Coalgebra` of declarations take the form of a design file and read, the samples hold an object
 of every definition of the form, and every field of every object of a sample, left out of it,
 makes the reading refuse where the form requires the field and read where the form takes it as
 optional. Diagnostics with a refusal that names a box and
@@ -147,7 +148,8 @@ open Design Design.Schema Translator
     ("Twice.wiring", include_str "../../applications/editor/designs/Twice.wiring.json"),
     ("Presentation.library",
       include_str "../../libraries/presentation/Presentation.library.json"),
-    ("Length.library", include_str "../ElaboratorTest/Length.library.json")]
+    ("Length.library", include_str "../ElaboratorTest/Length.library.json"),
+    ("Coalgebra.library", include_str "Coalgebra.library.json")]
   let parsed := samples.filterMap fun (name, text) ↦
     (Lean.Json.parse text).toOption.map (name, text, ·)
   -- Diagnostics with a refusal that names a box and a port, a box and a parameter, a box alone, and

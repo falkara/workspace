@@ -1,0 +1,95 @@
+{
+  "boxes": [],
+  "wires": [],
+  "package": {
+    "name": "@falkara/coalgebra",
+    "kind": "library",
+    "position": { "x": 32, "y": 32 },
+    "modules": [
+      {
+        "path": "Coalgebra",
+        "theory": "Mathlib.CategoryTheory.Endofunctor.Algebra",
+        "declarations": [
+          {
+            "declaration": "CategoryTheory.Endofunctor.Coalgebra",
+            "position": { "x": 64, "y": 96 },
+            "export": {
+              "documentation": "A system that gives from every state its next step, in the shape that its endofunctor sets.",
+              "clauses": [
+                { "binder": "F", "name": "Endofunctor" },
+                { "binder": "V", "name": "State" },
+                {
+                  "binder": "str",
+                  "name": "structure",
+                  "documentation": "The function that gives the next step of the system from a state."
+                }
+              ],
+              "derived": [
+                {
+                  "role": "constructor",
+                  "documentation": "Creates a system from the instance of its endofunctor and the function that gives its next step."
+                },
+                {
+                  "role": "primitiveConstructor",
+                  "documentation": "Creates a system from its fields, as every other constructor and every combinator of the system does."
+                },
+                {
+                  "role": "guard",
+                  "documentation": "Tells whether a value is a system of any kind."
+                }
+              ]
+            }
+          }
+        ]
+      },
+      {
+        "path": "Functor",
+        "theory": "Mathlib.CategoryTheory.Functor.Basic",
+        "declarations": [
+          {
+            "declaration": "CategoryTheory.Functor",
+            "position": { "x": 64, "y": 288 },
+            "export": {
+              "documentation": "An endofunctor, with its action on objects as its type parameter and its action on morphisms.",
+              "clauses": [
+                { "binder": "obj", "name": "Endofunctor" },
+                { "binder": "map", "documentation": "The action of a functor on morphisms." }
+              ],
+              "derived": [
+                {
+                  "role": "constructor",
+                  "documentation": "Creates an instance of an endofunctor from its action on morphisms."
+                },
+                {
+                  "role": "axioms",
+                  "documentation": "Gives the predicates that tell whether an instance preserves identity morphisms and composition, comparing the values of its endofunctor by the given equivalence."
+                }
+              ],
+              "targets": [{ "target": "effect", "omitted": ["axioms"] }]
+            }
+          },
+          {
+            "declaration": "CategoryTheory.coyoneda",
+            "position": { "x": 64, "y": 480 },
+            "export": {
+              "name": "exponentFunctor",
+              "documentation": "An exponent functor, which maps every type to the functions from the exponent into the type.",
+              "clauses": [{ "binder": "k", "name": "Exponent" }],
+              "derived": [
+                {
+                  "role": "instance",
+                  "documentation": "Gives the instance of an exponent functor, which maps the result of a function."
+                }
+              ],
+              "targets": [{ "target": "effect", "name": "exponent" }]
+            }
+          },
+          {
+            "declaration": "CategoryTheory.Functor.const",
+            "position": { "x": 64, "y": 672 }
+          }
+        ]
+      }
+    ]
+  }
+}

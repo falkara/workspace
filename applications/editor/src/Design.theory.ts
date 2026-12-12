@@ -156,15 +156,99 @@ export const Registry = Schema.Struct({
 /** A registry that the package of a design is published to, a node on the canvas wired from the package. Lean takes its position and keeps none. */
 export type Registry = typeof Registry.Type;
 
-/** A module of the package of a library: its path from the source of the library, and the module that declares what the translator writes it from, where it writes it. */
+/** The words of every target that the translator writes a package in. */
+export const targets = ['effect'] as const;
+
+/** The words of every role of a function that the translator derives from a declaration, such as its constructor. */
+export const roles = [
+  'schema',
+  'constructor',
+  'primitiveConstructor',
+  'guard',
+  'effectConstructor',
+  'axioms',
+  'instance',
+  'effect',
+] as const;
+
+/** A clause of a binder or a field of an exported declaration: the name that it takes in the package of every target and its documentation comment there, as the command `export_api` states them. */
+export const Clause = Schema.Struct({
+  /** The binder or the field as the theory names it, such as `V`. */
+  binder: Schema.String,
+  /** The name that the binder or the field takes in the package, such as `State`, none where it keeps the name that the theory gives it. */
+  name: Schema.optionalKey(Schema.String),
+  /** The documentation comment of the field in the package, none where the field takes none. */
+  documentation: Schema.optionalKey(Schema.String),
+});
+
+/** A clause of a binder or a field of an exported declaration: the name that it takes in the package of every target and its documentation comment there, as the command `export_api` states them. */
+export type Clause = typeof Clause.Type;
+
+/** A function that the translator derives from an exported declaration, by its role, with its documentation comment in the package. */
+export const DerivedFunction = Schema.Struct({
+  /** The role of the function. */
+  role: Schema.Literals(roles),
+  /** The documentation comment of the function in the package. */
+  documentation: Schema.String,
+});
+
+/** A function that the translator derives from an exported declaration, by its role, with its documentation comment in the package. */
+export type DerivedFunction = typeof DerivedFunction.Type;
+
+/** A clause of an exported declaration that holds for one target alone. */
+export const TargetClause = Schema.Struct({
+  /** The target that the clause holds for. */
+  target: Schema.Literals(targets),
+  /** The name that the declaration takes in the package of the target in place of the name that it takes in every other, none where the clause gives none. */
+  name: Schema.optionalKey(Schema.String),
+  /** The roles of the functions that the target leaves out, none where it leaves out none. */
+  omitted: Schema.optionalKey(Schema.Array(Schema.Literals(roles))),
+});
+
+/** A clause of an exported declaration that holds for one target alone. */
+export type TargetClause = typeof TargetClause.Type;
+
+/** The export of a declaration of the theory from a module of a library, which the translator writes in every target, as the command `export_api` states it. */
+export const DeclarationExport = Schema.Struct({
+  /** The name that the declaration takes in the package in place of its own, none where it keeps its own. */
+  name: Schema.optionalKey(Schema.String),
+  /** The documentation comment that the declaration takes in the package. */
+  documentation: Schema.String,
+  /** The clauses of the binders and the fields of the declaration, in order, none while it states none. */
+  clauses: Schema.optionalKey(Schema.Array(Clause)),
+  /** The functions that the translator derives from the declaration, in the order of their roles, none while it documents none. */
+  derived: Schema.optionalKey(Schema.Array(DerivedFunction)),
+  /** The clauses of the declaration that hold for one target alone, one for a target at most, none while it states none. */
+  targets: Schema.optionalKey(Schema.Array(TargetClause)),
+});
+
+/** The export of a declaration of the theory from a module of a library, which the translator writes in every target, as the command `export_api` states it. */
+export type DeclarationExport = typeof DeclarationExport.Type;
+
+/** A declaration of the theory placed in a module of a library as a box, which the library exports where the box names an export and keeps internal otherwise. Lean takes its position and keeps none. */
+export const Declaration = Schema.Struct({
+  /** The name of the declaration in Lean, such as `CategoryTheory.Endofunctor.Coalgebra`. */
+  declaration: Schema.String,
+  /** Where the top left corner of the box lies on the canvas. */
+  position: Position,
+  /** The export of the declaration from its module, none for a declaration that the library keeps internal. */
+  export: Schema.optionalKey(DeclarationExport),
+});
+
+/** A declaration of the theory placed in a module of a library as a box, which the library exports where the box names an export and keeps internal otherwise. Lean takes its position and keeps none. */
+export type Declaration = typeof Declaration.Type;
+
+/** A module of the package of a library: its path from the source of the library, the module that declares what the translator writes it from, where it writes it, and the declarations of the theory that it holds as boxes. */
 export const Module = Schema.Struct({
   /** The path of the module from the source of the library without its extension, such as `Colorimetry/Chromaticity`. */
   path: Schema.String,
   /** The module that declares what the translator writes the module from: a module of the theory, of Mathlib for a declaration that the library publishes as Mathlib states it, such as `Mathlib.CategoryTheory.Endofunctor.Algebra`, or of the binding, none for a module that the boxes of the library or a person write. */
   theory: Schema.optionalKey(Schema.String),
+  /** The declarations of the theory that the module holds as boxes, in order, none while it holds none. */
+  declarations: Schema.optionalKey(Schema.Array(Declaration)),
 });
 
-/** A module of the package of a library: its path from the source of the library, and the module that declares what the translator writes it from, where it writes it. */
+/** A module of the package of a library: its path from the source of the library, the module that declares what the translator writes it from, where it writes it, and the declarations of the theory that it holds as boxes. */
 export type Module = typeof Module.Type;
 
 /** The package of npm that the program of a design ships as, with what a library publishes beside its modules, which the program `elaborator` writes the files of the package from. */

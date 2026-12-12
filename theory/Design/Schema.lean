@@ -246,16 +246,74 @@ def design : Form where
           shape := .literal "registryKinds" },
         { name := "position", documentation := "Where the top left corner of the node of the \
             registry lies on the canvas.", shape := .named "Position" }],
-    .object "Module" "A module of the package of a library: its path from the source of the \
-        library, and the module that declares what the translator writes it from, where it writes \
+    .literals "targets" "The words of every target that the translator writes a package in."
+      (Translator.Export.Target.all.map (·.word)),
+    .literals "roles" "The words of every role of a function that the translator derives from a \
+        declaration, such as its constructor."
+      (Translator.Export.Derived.order.map (·.word)),
+    .object "Clause" "A clause of a binder or a field of an exported declaration: the name that it \
+        takes in the package of every target and its documentation comment there, as the command \
+        `export_api` states them."
+      [{ name := "binder", documentation := "The binder or the field as the theory names it, such \
+            as `V`.", shape := .string },
+        { name := "name", documentation := "The name that the binder or the field takes in the \
+            package, such as `State`, none where it keeps the name that the theory gives it.",
+          shape := .string, optional := true },
+        { name := "documentation", documentation := "The documentation comment of the field in the \
+            package, none where the field takes none.", shape := .string, optional := true }],
+    .object "DerivedFunction" "A function that the translator derives from an exported \
+        declaration, by its role, with its documentation comment in the package."
+      [{ name := "role", documentation := "The role of the function.", shape := .literal "roles" },
+        { name := "documentation", documentation := "The documentation comment of the function in \
+            the package.", shape := .string }],
+    .object "TargetClause" "A clause of an exported declaration that holds for one target alone."
+      [{ name := "target", documentation := "The target that the clause holds for.",
+          shape := .literal "targets" },
+        { name := "name", documentation := "The name that the declaration takes in the package of \
+            the target in place of the name that it takes in every other, none where the clause \
+            gives none.", shape := .string, optional := true },
+        { name := "omitted", documentation := "The roles of the functions that the target leaves \
+            out, none where it leaves out none.", shape := .array (.literal "roles"),
+          optional := true }],
+    .object "DeclarationExport" "The export of a declaration of the theory from a module of a \
+        library, which the translator writes in every target, as the command `export_api` states \
         it."
+      [{ name := "name", documentation := "The name that the declaration takes in the package in \
+            place of its own, none where it keeps its own.", shape := .string, optional := true },
+        { name := "documentation", documentation := "The documentation comment that the \
+            declaration takes in the package.", shape := .string },
+        { name := "clauses", documentation := "The clauses of the binders and the fields of the \
+            declaration, in order, none while it states none.", shape := .array (.named "Clause"),
+          optional := true },
+        { name := "derived", documentation := "The functions that the translator derives from the \
+            declaration, in the order of their roles, none while it documents none.",
+          shape := .array (.named "DerivedFunction"), optional := true },
+        { name := "targets", documentation := "The clauses of the declaration that hold for one \
+            target alone, one for a target at most, none while it states none.",
+          shape := .array (.named "TargetClause"), optional := true }],
+    .object "Declaration" "A declaration of the theory placed in a module of a library as a box, \
+        which the library exports where the box names an export and keeps internal otherwise. \
+        Lean takes its position and keeps none."
+      [{ name := "declaration", documentation := "The name of the declaration in Lean, such as \
+            `CategoryTheory.Endofunctor.Coalgebra`.", shape := .string },
+        { name := "position", documentation := "Where the top left corner of the box lies on the \
+            canvas.", shape := .named "Position" },
+        { name := "export", documentation := "The export of the declaration from its module, none \
+            for a declaration that the library keeps internal.",
+          shape := .named "DeclarationExport", optional := true }],
+    .object "Module" "A module of the package of a library: its path from the source of the \
+        library, the module that declares what the translator writes it from, where it writes it, \
+        and the declarations of the theory that it holds as boxes."
       [{ name := "path", documentation := "The path of the module from the source of the library \
             without its extension, such as `Colorimetry/Chromaticity`.", shape := .string },
         { name := "theory", documentation := "The module that declares what the translator writes \
             the module from: a module of the theory, of Mathlib for a declaration that the library \
             publishes as Mathlib states it, such as `Mathlib.CategoryTheory.Endofunctor.Algebra`, \
             or of the binding, none for a module that the boxes of the library or a person write.",
-          shape := .string, optional := true }],
+          shape := .string, optional := true },
+        { name := "declarations", documentation := "The declarations of the theory that the module \
+            holds as boxes, in order, none while it holds none.",
+          shape := .array (.named "Declaration"), optional := true }],
     .object "Package" "The package of npm that the program of a design ships as, with what a \
         library publishes beside its modules, which the program `elaborator` writes the files of the \
         package from."
