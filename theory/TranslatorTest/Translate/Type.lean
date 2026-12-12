@@ -36,7 +36,7 @@ structure MarkedStructure where
   /-- The value of the structure. -/
   value : Rat
 
-export_typescript MarkedStructure
+export_api MarkedStructure
   r"The structure that the checks give a counterpart in TypeScript."
   (value
     r"The value of the structure.")
@@ -156,7 +156,7 @@ structure Pair (First Second : Type) where
   /-- The function that gives the second value from the first. -/
   second : (first : First) → Second
 
-export_typescript Pair
+export_api Pair
   r"The structure with type parameters that the checks write, a first value and the function that
   gives a second value from it."
   (first
@@ -194,7 +194,7 @@ export_typescript Pair
 #eval show Lean.MetaM (List String) from do
   (← Translator.surplusOf ``MarkedStructure).mapM (·.render.toString)
 
-/-- info: ["`Pair` takes no comment under `schema` in its command `export_typescript`, as the translator derives no schema from the declaration."] -/
+/-- info: ["`Pair` takes no comment under `schema` in its command `export_api`, as the translator derives no schema from the declaration."] -/
 #guard_msgs in
 #eval show Lean.MetaM (List String) from do
   (← Translator.surplusOf ``Pair).mapM (·.render.toString)

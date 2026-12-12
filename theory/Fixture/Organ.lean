@@ -37,7 +37,7 @@ open CategoryTheory
 tone and the next state. -/
 abbrev tonesFunctor := Limits.Types.binaryProductFunctor
 
-export_typescript tonesFunctor
+export_api tonesFunctor
   r"The curried functor of the tones, which maps every type of tones to the functor that gives a
   tone and the next state."
   (X → "Tone")
@@ -54,7 +54,7 @@ export_typescript tonesFunctor
 abbrev Organ (Key Tone : Type) :=
   Endofunctor.Coalgebra (GearTrain (tonesFunctor.obj Tone) (dialsFunctor.obj (Opposite.op Key)))
 
-export_typescript Organ
+export_api Organ
   r"An organ that sounds a tone upon every key and moves to its next state."
   constructor
     r"Creates an organ from the function that gives its tone and its next state upon a key."
@@ -68,7 +68,7 @@ def Organ.play {Key Tone : Type} (organ : Organ Key Tone) (state : organ.V)
       ((step rest.head).1, (step rest.head).2, rest.tail))
     (state, keys)
 
-export_typescript Organ.play
+export_api Organ.play
   r"The tones that an organ plays from a state upon the keys one after another."
 
 /-- The sounds of an organ from a state upon the keys one after another, every tone with the next
@@ -81,7 +81,7 @@ def Organ.sounds {Key Tone : Type} (organ : Organ Key Tone) (state : organ.V)
       (step rest.head, (step rest.head).2, rest.tail))
     (state, keys)
 
-export_typescript Organ.sounds
+export_api Organ.sounds
   r"The sounds of an organ from a state upon the keys one after another, every tone with the next
   state."
 
@@ -95,7 +95,7 @@ def Organ.transpose {Key Tone Transposed : Type} (organ : Organ Key Tone)
     (TypeCat.ofHom fun key ↦ (interval (step key).1, (step key).2) :
       Key ⟶ Transposed × organ.V)
 
-export_typescript Organ.transpose
+export_api Organ.transpose
   r"The organ that transposes every tone of an organ by an interval, upon the state space of the
   organ."
 
@@ -103,7 +103,7 @@ export_typescript Organ.transpose
 abbrev MusicBox (Key Tone : Type) :=
   Endofunctor.Coalgebra (GearTrain (dialsFunctor.obj (Opposite.op Key)) (tonesFunctor.obj Tone))
 
-export_typescript MusicBox
+export_api MusicBox
   r"A music box that sounds a tone from every state and moves to its next state upon a key."
   constructor
     r"Creates a music box from the function that gives its tone and its next state upon a key."
@@ -119,7 +119,7 @@ theorem play_eq {Key Tone : Type} (organ : Organ Key Tone) (state : organ.V)
       Stream'.cons (step keys.head).1 (organ.play (step keys.head).2 keys.tail) :=
   Stream'.corec'_eq _ _
 
-export_typescript play_eq
+export_api play_eq
   r"The tones of an organ open with the tone upon the first key and go on with the tones at the
   next state upon the rest of the keys."
 
@@ -129,7 +129,7 @@ theorem play_eq_map_sounds {Key Tone : Type} (organ : Organ Key Tone) (state : o
   simp only [Organ.play, Organ.sounds, Stream'.corec', Stream'.corec_def]
   rfl
 
-export_typescript play_eq_map_sounds
+export_api play_eq_map_sounds
   r"The tones of an organ are the tones of its sounds."
 
 /-- The tones of the organ that transposes every tone of an organ are the transposed tones of the
@@ -146,7 +146,7 @@ theorem play_transpose {Key Tone Transposed : Type} (organ : Organ Key Tone)
   erw [Organ.play_eq organ current rest, Stream'.map_cons]
   rfl
 
-export_typescript play_transpose
+export_api play_transpose
   r"The tones of the organ that transposes every tone of an organ are the transposed tones of the
   organ."
 
@@ -157,7 +157,7 @@ theorem sound_eq {Key Tone : Type} (organ : Organ Key Tone) (state : organ.V) (k
     @Eq ((tonesFunctor.obj Tone).obj organ.V) (step key) ((step key).1, (step key).2) :=
   rfl
 
-export_typescript sound_eq
+export_api sound_eq
   r"The sound of an organ upon a key is its tone beside its next state."
 
 end Organ
@@ -170,7 +170,7 @@ theorem peal_eq {B : Type} (bell : Bell B) (state : bell.V) :
     bell.peal state = Stream'.cons (bell.str state).1 (bell.peal (bell.str state).2) :=
   Stream'.corec'_eq _ _
 
-export_typescript peal_eq
+export_api peal_eq
   r"The peal of a bell opens with the chime that the bell rings and goes on with the peal at the
   next state."
 
@@ -180,7 +180,7 @@ theorem answer_eq {B : Type} (bell : Bell B) (state : bell.V) (heard : Stream' B
     bell.answer state heard = Stream'.zip Prod.mk heard (bell.peal state) :=
   rfl
 
-export_typescript answer_eq
+export_api answer_eq
   r"The answer of a bell pairs every chime it hears with a chime of its peal."
 
 /-- The first chimes of the answer of a bell are the chimes that the bell hears. -/
@@ -188,7 +188,7 @@ theorem map_fst_answer {B : Type} (bell : Bell B) (state : bell.V) (heard : Stre
     (bell.answer state heard).map Prod.fst = heard :=
   rfl
 
-export_typescript map_fst_answer
+export_api map_fst_answer
   r"The first chimes of the answer of a bell are the chimes that the bell hears."
 
 /-- The first chime of the peal of a bell at a state is the chime that the bell rings from the
@@ -215,7 +215,7 @@ theorem snd_str_apply {Key Tone : Type} (box : MusicBox Key Tone) (state : box.V
     (step.1, step.2 key).2 = step.2 key :=
   rfl
 
-export_typescript snd_str_apply
+export_api snd_str_apply
   r"The state that a key leads a music box to is the state that its transition gives upon the
   key."
 
@@ -227,7 +227,7 @@ theorem mk_fst_snd_pause_toll {B : Type} (pause : Option B) (toll : PUnit ⊕ B)
     ((pause, toll).1, (pause, toll).2) = (pause, toll) :=
   rfl
 
-export_typescript mk_fst_snd_pause_toll
+export_api mk_fst_snd_pause_toll
   r"The pair of the parts of the pair of a pause and a toll is the pair of the pause and the
   toll."
 
@@ -236,7 +236,7 @@ theorem cons_head_tail_rests (rests : Stream' PUnit) :
     Stream'.cons rests.head rests.tail = rests :=
   Stream'.eta rests
 
-export_typescript cons_head_tail_rests
+export_api cons_head_tail_rests
   r"The first rest before the rests after it gives the rests."
 
 /-- The first part of the pair of a state of a carillon with itself is the state, which a test
@@ -245,7 +245,7 @@ theorem Carillon.fst_state {B : Type} {m : Type → Type} [Monad m] [LawfulMonad
     (carillon : Carillon B m) (state : carillon.V) : (state, state).1 = state :=
   rfl
 
-export_typescript Carillon.fst_state
+export_api Carillon.fst_state
   r"The first part of a state with itself is the state."
 
 /-- The chime that a choice gives from two chimes is the chime that it gives from the pair of

@@ -26,7 +26,7 @@ TypeScript, which writes it as the type of the functor it gives at an exponent, 
 comment opens with an article and names the exponent as the type parameter does.
 -/
 
-export_typescript CategoryTheory.coyoneda as "exponentFunctor"
+export_api CategoryTheory.coyoneda as "exponentFunctor"
   r"An exponent functor, which maps every type to the functions from the exponent into the type."
   (k → "Exponent")
   instance

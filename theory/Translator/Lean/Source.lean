@@ -15,7 +15,7 @@ import Lean.Elab.DocString.Builtin
 # Source
 
 The module defines what the records of the theory and of the binding give a module: the
-declarations and the theorems that the command {lit}`export_typescript` exports, in the order of
+declarations and the theorems that the command {lit}`export_api` exports, in the order of
 their lines, the module that a declaration lies in, the name that a field takes in a target, and
 the documentation that the command gives a declaration, a field, or a function that
 a target derives from a declaration, with the address of every source that the last paragraph of
@@ -56,7 +56,7 @@ public section
 namespace Translator.Lean.Source
 
 /-- The declarations and the theorems of a module of the theory or of the binding that the command
-{lit}`export_typescript` exports, each in the order of their lines. -/
+{lit}`export_api` exports, each in the order of their lines. -/
 structure Module where
   /-- The module of the theory or of the binding. -/
   module : Lean.Name
@@ -100,7 +100,7 @@ def isAdopted (environment : Lean.Environment) (name : Lean.Name) : Bool :=
     | none => false
 
 /-- Gives what the records of the theory and of the binding give an imported module, its
-declarations and its theorems that the command {lit}`export_typescript` exports, each in the order
+declarations and its theorems that the command {lit}`export_api` exports, each in the order
 of their lines, or in the order of their commands where another module declares them. -/
 def moduleOf (environment : Lean.Environment) (module : Lean.Name) : Module :=
   let marked := (Export.exportsOf environment).filterMap fun declared ↦
@@ -122,7 +122,7 @@ def moduleOf (environment : Lean.Environment) (module : Lean.Name) : Module :=
     theorems := (ordered.filter (isTheorem ·.1)).map Prod.fst }
 
 /-- Gives the name that a field of a structure takes in a target, as the clause of the command
-{lit}`export_typescript` of the declaration that labels the structure names it or else as the
+{lit}`export_api` of the declaration that labels the structure names it or else as the
 structure names it. -/
 def fieldNameOf (environment : Lean.Environment) (structureName field : Lean.Name) : String :=
   ((Export.fieldClauseOf? environment structureName field).map (·.name)).getD
@@ -233,7 +233,7 @@ def documentationOf (environment : Lean.Environment) (text : String) (source : O
   addresses := (source.map (addressesOf environment)).getD [] }
 
 /-- Gives the documentation of a declaration, the comment that the command
-{lit}`export_typescript` gives, with the address of every source that the declaration names, or
+{lit}`export_api` gives, with the address of every source that the declaration names, or
 refuses where the command gives none. -/
 def commentOf (environment : Lean.Environment) (name : Lean.Name) :
     Except Refusal Core.Documentation := do
@@ -241,7 +241,7 @@ def commentOf (environment : Lean.Environment) (name : Lean.Name) :
   return documentationOf environment comment name
 
 /-- Gives the documentation of a field of a structure, the comment that the clause of the command
-{lit}`export_typescript` of the declaration that labels the structure gives, with the address of
+{lit}`export_api` of the declaration that labels the structure gives, with the address of
 every source that the field names, or refuses where no clause gives one. -/
 def fieldCommentOf (environment : Lean.Environment) (structureName field : Lean.Name) :
     Except Refusal Core.Documentation := do
@@ -251,7 +251,7 @@ def fieldCommentOf (environment : Lean.Environment) (structureName field : Lean.
   return documentationOf environment comment (structureName ++ field)
 
 /-- Gives the documentation of the function of a role that a target derives from a declaration,
-such as its constructor, the comment that the command {lit}`export_typescript` gives under the
+such as its constructor, the comment that the command {lit}`export_api` gives under the
 role, with the address of every source that the declaration names, or refuses where the command
 gives none. -/
 def derivedCommentOf (environment : Lean.Environment) (name : Lean.Name)

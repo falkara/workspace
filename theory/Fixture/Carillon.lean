@@ -65,18 +65,18 @@ def Carillon.tolls {B : Type u} (carillon : Carillon B) (state : carillon.V) :
     Stream' (PUnit ⊕ B) :=
   (carillon.rounds state).map fun round ↦ .inr round.1
 
-export_typescript restingFunctor
+export_api restingFunctor
   r"The resting functor, which moves no state."
   instance
     r"Gives the gear of the resting functor, which maps every state as it is."
 
-export_typescript Belfry
+export_api Belfry
   r"A belfry, the monad of the peals that read a rope of type `R` and either fail with a crack of
   type `E` or ring."
   instance
     r"Gives the gear of a belfry, which maps the chime that a peal rings."
 
-export_typescript Carillon
+export_api Carillon
   r"A carillon that rings a chime and moves to its next state in a monad."
   constructor
     r"Creates a carillon that rings at once from the function that gives its chime and its next
@@ -85,14 +85,14 @@ export_typescript Carillon
     r"Creates a carillon that rings in a peal from the function that gives the peal of its chime
     and its next state."
 
-export_typescript Carillon.rounds
+export_api Carillon.rounds
   r"The rounds of a carillon, every chime that it rings with the next state."
 
-export_typescript Carillon.pair
+export_api Carillon.pair
   r"The carillon that rings two carillons side by side and keeps the chime of the first after a
   choice, upon the pairs of their states."
 
-export_typescript Carillon.tolls
+export_api Carillon.tolls
   r"The tolls of a carillon, a pause before every chime that it rings."
 
 end Geometry

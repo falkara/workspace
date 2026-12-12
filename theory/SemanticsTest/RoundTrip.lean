@@ -828,7 +828,7 @@ info: [("Falkara.Simulation.MealyMachine.behavior", "rfl by the denotation"),
     return none
   let context : ToCore.TermContext :=
     { rules, streams := [], unavailable := Target.unavailableOf Effect.rule }
-  -- The fields of the core take the names that the command `export_typescript` gives them: the
+  -- The fields of the core take the names that the command `export_api` gives them: the
   -- structure of a coalgebra and the output and the next state of the product of a step, and the
   -- fields of the structures of data of Presentation, as Lean names them.
   let fields := [("structure", "str"), ("output", "1"), ("next", "2"), ("X", "X"), ("Y", "Y"),

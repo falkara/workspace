@@ -17,11 +17,11 @@ meta import Mathlib.Util.VersoRoles -- shake: keep
 /-!
 # Command
 
-The module defines the command {lit}`export_typescript`, which gives a declaration of the theory
-the declaration that the translator writes as TypeScript, as
+The module defines the command {lit}`export_api`, which gives a declaration of the theory the
+export that the translator writes in every target, as
 
 ```code lean
-export_typescript Falkara.Presentation.Chromaticity
+export_api Falkara.Presentation.Chromaticity
   r"A property of a color stimulus that its chromaticity coordinates $x$ and $y$ define."
   (x
     r"The quotient of the tristimulus value $X$ and the sum $X + Y + Z$.")
@@ -34,7 +34,7 @@ export_typescript Falkara.Presentation.Chromaticity
 ```
 
 with the declaration, the name that it takes in its package after {lit}`as`, where it is another
-than its own, as {lit}`export_typescript CategoryTheory.coyoneda as "exponentFunctor"`, the
+than its own, as {lit}`export_api CategoryTheory.coyoneda as "exponentFunctor"`, the
 documentation comment that it takes in TypeScript as a raw string literal, a clause for every binder
 or field with the name that it takes there, as {lit}`(V → "State")`, where it is another than its
 own, and its documentation comment, then, for every function that the
@@ -45,18 +45,24 @@ takes in TypeScript, where {lit}`primitiveConstructor` is the constructor that b
 of a bundled structure that no other declaration labels and of every bundled structure that
 applies it, {lit}`guard` the function that tells such a value, {lit}`effectConstructor` the
 constructor of a kind of system in a monad at the monad of Effect, and {lit}`effect` a function in
-a monad at the monad of Effect. In short, the command takes the form
+a monad at the monad of Effect, and last, for every target where the declaration differs from every
+other target, {lit}`for` and the word of the target, the name that the declaration takes in the
+package of the target after {lit}`as`, and the roles of the functions that the target leaves out
+after {lit}`omit`, as {lit}`for effect as "exponent"` or {lit}`for effect omit instance`. In short,
+the command takes the form
 
 ```
-export_typescript <declaration> [as <name>] <comment>
+export_api <declaration> [as <name>] <comment>
   (<binder> [→ <name>] [<comment>])*
   (<role> <comment>)*
+  (for <target> [as <name>] [omit <role>+])*
 ```
 
-with brackets around what a declaration may leave out and {lit}`*` after what it may repeat,
-{lit}`<comment>` a raw string literal, {lit}`<name>` a string, and {lit}`<role>` one of
-{lit}`schema`, {lit}`constructor`, {lit}`primitiveConstructor`, {lit}`guard`,
-{lit}`effectConstructor`, {lit}`axioms`, {lit}`instance`, and {lit}`effect`, in that order.
+with brackets around what a declaration may leave out, {lit}`*` after what it may repeat, and
+{lit}`+` after what it repeats at least once, {lit}`<comment>` a raw string literal, {lit}`<name>`
+a string, {lit}`<role>` one of {lit}`schema`, {lit}`constructor`, {lit}`primitiveConstructor`,
+{lit}`guard`, {lit}`effectConstructor`, {lit}`axioms`, {lit}`instance`, and {lit}`effect`, in that
+order after the clauses, and {lit}`<target>` the word of a target, {lit}`effect` alone today.
 
 ## Implementation Notes
 
@@ -118,6 +124,15 @@ such as a schedule, by one constructor that gives it a brand and {lit}`pipe`, wh
 constructor calls, and tells it by the brand alone; every bundled structure that applies the
 label, such as a Mealy machine, is built by the primitive constructor of the label, so it takes
 neither.
+
+The command states the export of a declaration once for every target, the declaration, its name,
+its roles, and its comments, so the packages of every target hold the same declarations under the
+same names, each in the casing of its target, and a clause of a target states only where the target
+differs, which the command checks against the targets as the module compiles, so a clause of a
+target that the translator lacks fails to elaborate. The translator, which alone knows the
+functions it derives from a declaration, refuses a clause that omits a role whose function it never
+derives, and a target refuses an omission of a function that its packages cannot leave out, rather
+than writing the function regardless.
 
 The command runs while a module compiles, so it lies in a meta section, and it writes into the
 record of {module}`Translator.Export.Basic`, which it imports at both phases.
@@ -213,26 +228,57 @@ syntax derivedRole := &"schema" <|> &"constructor" <|> &"primitiveConstructor" <
 from a declaration, after the word of its role. -/
 syntax derivedComment := derivedRole ppSpace typeScriptComment
 
-/-- The syntax of the counterpart of a declaration in TypeScript: the declaration, the name that it
-takes in its package where it is another than its own, the documentation comment that it takes
-there, the clauses of its binders and fields, and the comments of the functions that the translator
-derives from it. -/
-syntax (name := exportTypeScript) "export_typescript " ident (&" as " str)? ppSpace
-  typeScriptComment (ppSpace typeScriptClause)* (ppSpace derivedComment)* : command
+/-- The syntax of a clause that holds for one target alone: the word of the target, the name that
+the declaration takes in the package of the target where it is another than the name that it takes
+in every other, and the roles of the functions that the target leaves out. -/
+syntax targetClause := "for " ident (&" as " str)? (" omit" (ppSpace derivedRole)+)?
+
+/-- The syntax of the export of a declaration: the declaration, the name that it takes in its
+package where it is another than its own, the documentation comment that it takes in TypeScript,
+the clauses of its binders and fields, the comments of the functions that the translator derives
+from it, and the clauses that hold for one target alone. -/
+syntax (name := exportApi) "export_api " ident (&" as " str)? ppSpace
+  typeScriptComment (ppSpace typeScriptClause)* (ppSpace derivedComment)*
+  (ppSpace targetClause)* : command
 
 /-- Gives the text of a documentation comment in TypeScript, the contents of its raw string
 literal. -/
 def textOf (comment : Lean.TSyntax ``typeScriptComment) : String :=
   (⟨comment.raw[0]⟩ : Lean.StrLit).getString
 
-/-- The command that gives a declaration its counterpart in TypeScript, refusing a name that names
-no declaration, a declaration whose counterpart in TypeScript the binding gives already, a name
-that the declaration does not bind, a clause with neither a name nor a comment, a second clause of
-one binder or field, a second comment of one role, and a comment out of the order of the roles. -/
-@[command_elab exportTypeScript]
+/-- Gives the role that the syntax of the word of a role names, or fails where it names none. -/
+def roleOf (word : Lean.TSyntax ``derivedRole) : Lean.MetaM Derived := do
+  -- The syntax of a role holds its word in a node of the word alone.
+  let some role := Derived.order.find? (·.word == word.raw[0][0].getAtomVal)
+    | Lean.throwErrorAt word "A role is one of `schema`, `constructor`, `primitiveConstructor`, \
+        `guard`, `effectConstructor`, `axioms`, `instance`, and `effect`."
+  return role
+
+/-- Gives the clause of a target that the syntax of the clause states, refusing a word that names
+no target, a clause with neither a name nor an omission, and a role that the clause omits twice. -/
+def targetClauseOf (clause : Lean.TSyntax ``targetClause) : Lean.MetaM TargetClause := do
+  let `(targetClause| for $word:ident $[as $name?]? $[omit $roles*]?) := clause
+    | Lean.throwErrorAt clause "A clause of a target takes the word of the target, the name that \
+        the declaration takes there, and the roles that the target leaves out."
+  let words := ", ".intercalate (Target.all.map (s!"`{·.word}`"))
+  let some target := Target.all.find? (·.word == word.getId.toString)
+    | Lean.throwErrorAt word m!"`{word.getId}` names no target, which is one of {words}."
+  let omitted ← (roles.getD #[]).toList.mapM roleOf
+  if name?.isNone && omitted.isEmpty then
+    Lean.throwErrorAt clause m!"The clause of `{target.word}` takes a name or a role that it \
+      omits."
+  if omitted.eraseDups.length != omitted.length then
+    Lean.throwErrorAt clause m!"The clause of `{target.word}` omits a role once alone."
+  return { target, name := name?.map (·.getString), omitted }
+
+/-- The command that gives a declaration its export, refusing a name that names no declaration, a
+declaration that the binding exports already, a name that the declaration does not bind, a clause
+with neither a name nor a comment, a second clause of one binder or field, a second comment of one
+role, a comment out of the order of the roles, and a second clause of one target. -/
+@[command_elab exportApi]
 def elaborateExport : Lean.Elab.Command.CommandElab := fun command ↦ do
-  let `(export_typescript $identifier:ident $[as $name?]? $comment:typeScriptComment $clauses*
-      $derivedComments:derivedComment*) := command
+  let `(export_api $identifier:ident $[as $name?]? $comment:typeScriptComment $clauses*
+      $derivedComments:derivedComment* $targetClauses:targetClause*) := command
     | Lean.Elab.throwUnsupportedSyntax
   -- The export records the name of its declaration alone, so no public declaration depends on it.
   Lean.Elab.Command.liftTermElabM <| Lean.withoutExporting do
@@ -240,7 +286,7 @@ def elaborateExport : Lean.Elab.Command.CommandElab := fun command ↦ do
   -- An export records the name of its declaration alone, which `lake shake` sees in no constant.
   Lean.recordExtraModUseFromDecl declaration (isMeta := false)
   if isExported (← Lean.getEnv) declaration then
-    Lean.throwErrorAt identifier m!"`{declaration}` has a counterpart in TypeScript already."
+    Lean.throwErrorAt identifier m!"`{declaration}` has an export already."
   let binders ← bindersOf declaration
   let clauses ← clauses.toList.mapM fun (clause : Lean.TSyntax ``typeScriptClause) ↦ do
     let `(typeScriptClause| ($binder:ident $[→ $name?]? $[$fieldComment?]?)) := clause
@@ -260,12 +306,7 @@ def elaborateExport : Lean.Elab.Command.CommandElab := fun command ↦ do
     let `(derivedComment| $word:derivedRole $text:typeScriptComment) := derivedComment
       | Lean.throwErrorAt derivedComment "A comment of a function that the translator derives \
           takes the word of its role and its text."
-    -- The syntax of a role holds its word in a node of the word alone.
-    let some role := Derived.order.find? (·.word == word.raw[0][0].getAtomVal)
-      | Lean.throwErrorAt word "A role is one of `schema`, `constructor`, \
-          `primitiveConstructor`, `guard`, `effectConstructor`, `axioms`, `instance`, and \
-          `effect`."
-    return (word, role, textOf text)
+    return (word, ← roleOf word, textOf text)
   -- The comments take the order that the translator writes their functions in, so every
   -- declaration lists them alike.
   derived.zipIdx.forM fun ((word, role, _), index) ↦ do
@@ -280,11 +321,16 @@ def elaborateExport : Lean.Elab.Command.CommandElab := fun command ↦ do
   let named := clauses.map (·.binder)
   if named.eraseDups.length != named.length then
     Lean.throwError "A binder or a field takes one clause alone."
+  let targetClauses ← targetClauses.toList.mapM fun clause ↦ targetClauseOf clause
+  let targets := targetClauses.map (·.target)
+  if targets.eraseDups.length != targets.length then
+    Lean.throwError "A target takes one clause alone."
   Lean.modifyEnv (exportExtension.addEntry · {
     declaration
     exportedName := name?.map (·.getString)
     comment := textOf comment
     clauses
-    derived := derived.map fun (_, role, text) ↦ (role, text) })
+    derived := derived.map fun (_, role, text) ↦ (role, text)
+    targetClauses })
 
 end Translator.Export.Command

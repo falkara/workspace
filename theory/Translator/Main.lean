@@ -15,7 +15,7 @@ import Translator.Write
 # Main
 
 The module defines the program {lit}`translator`, which writes the declarations of the theory of a
-package that the binding exports by the command {lit}`export_typescript` into files of TypeScript,
+package that the binding exports by the command {lit}`export_api` into files of TypeScript,
 a file for every module of the theory, as {module}`Translator.Package` gives them. The program
 takes the directory of the theory of the package, such as {lit}`Presentation` for
 {lit}`Falkara/Presentation`, {lit}`Binding/Effect/Presentation`, and

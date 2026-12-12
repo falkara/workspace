@@ -3,5 +3,605 @@
   "accepted": true,
   "refusals": [],
   "types": {},
-  "terms": {}
+  "terms": {},
+  "modules": {
+    "Coalgebra": [
+      {
+        "declaration": "CategoryTheory.Endofunctor.Coalgebra",
+        "kind": "bundled",
+        "roles": ["constructor", "primitiveConstructor", "guard"],
+        "counterparts": [
+          {
+            "target": "effect",
+            "names": ["Coalgebra", "make", "of", "isCoalgebra"],
+            "signature": "export interface Coalgebra<out Endofunctor extends HKT.TypeLambda, in out State> extends Pipeable.Pipeable { readonly [TypeId]: typeof TypeId; readonly structure: (state: State) => HKT.Kind<Endofunctor, never, never, never, State>; }"
+          }
+        ]
+      }
+    ],
+    "Coalgebra/DeterministicAutomaton": [
+      {
+        "declaration": "Falkara.Simulation.DeterministicAutomaton",
+        "kind": "bundled",
+        "roles": ["constructor", "effectConstructor"],
+        "counterparts": [
+          {
+            "target": "effect",
+            "names": ["DeterministicAutomaton", "make", "of", "makeEffect"],
+            "signature": "export interface DeterministicAutomaton<in Input, out Output, in out State, out Monad extends HKT.TypeLambda = Functor.Id> extends Coalgebra.Coalgebra<Functor.Comp<Functor.Comp<Monad, ExponentFunctor.ExponentFunctor<Input>>, BinaryProductFunctor.BinaryProductFunctor<Output>>, State> { readonly structure: (state: State) => { readonly output: Output; readonly next: (input: Input) => HKT.Kind<Monad, never, never, never, State> }; }"
+          }
+        ]
+      },
+      {
+        "declaration": "Falkara.Simulation.DeterministicAutomaton.behavior",
+        "kind": "function",
+        "roles": [],
+        "counterparts": [
+          {
+            "target": "effect",
+            "names": ["behavior"],
+            "signature": "behavior: { <Input, Output, State, E = never, R = never>(automaton: DeterministicAutomaton<Input, Output, State>, state: State, inputs: Stream.Stream<Input, E, R>): Stream.Stream<Output, E, R>; <Input, Output, State>(automaton: DeterministicAutomaton<Input, Output, State>, state: State): <E = never, R = never>(inputs: Stream.Stream<Input, E, R>) => Stream.Stream<Output, E, R> }"
+          }
+        ]
+      },
+      {
+        "declaration": "Falkara.Simulation.DeterministicAutomaton.mapOutput",
+        "kind": "function",
+        "roles": [],
+        "counterparts": [
+          {
+            "target": "effect",
+            "names": ["mapOutput"],
+            "signature": "mapOutput: { <Input, Output, MappedOutput, State, Monad extends HKT.TypeLambda>(automaton: DeterministicAutomaton<Input, Output, State, Monad>, f: (output: Output) => MappedOutput): DeterministicAutomaton<Input, MappedOutput, State, Monad>; <Output, MappedOutput>(f: (output: Output) => MappedOutput): <Input, State, Monad extends HKT.TypeLambda>(automaton: DeterministicAutomaton<Input, Output, State, Monad>) => DeterministicAutomaton<Input, MappedOutput, State, Monad> }"
+          }
+        ]
+      },
+      {
+        "declaration": "Falkara.Simulation.DeterministicAutomaton.mapInput",
+        "kind": "function",
+        "roles": [],
+        "counterparts": [
+          {
+            "target": "effect",
+            "names": ["mapInput"],
+            "signature": "mapInput: { <Input, MappedInput, Output, State, Monad extends HKT.TypeLambda>(automaton: DeterministicAutomaton<Input, Output, State, Monad>, f: (input: MappedInput) => Input): DeterministicAutomaton<MappedInput, Output, State, Monad>; <Input, MappedInput>(f: (input: MappedInput) => Input): <Output, State, Monad extends HKT.TypeLambda>(automaton: DeterministicAutomaton<Input, Output, State, Monad>) => DeterministicAutomaton<MappedInput, Output, State, Monad> }"
+          }
+        ]
+      },
+      {
+        "declaration": "Falkara.Simulation.DeterministicAutomaton.toMealyMachine",
+        "kind": "function",
+        "roles": ["effect"],
+        "counterparts": [
+          {
+            "target": "effect",
+            "names": ["toMealyMachine", "toMealyMachineEffect"],
+            "signature": "toMealyMachine: <Input, Output, State>(automaton: DeterministicAutomaton<Input, Output, State>) => MealyMachine.MealyMachine<Input, Output, State>"
+          }
+        ]
+      },
+      {
+        "declaration": "Falkara.Simulation.DeterministicAutomaton.behaviorM",
+        "kind": "function",
+        "roles": ["effect"],
+        "counterparts": [
+          {
+            "target": "effect",
+            "names": ["behaviorEffect"],
+            "signature": "behaviorEffect: { <Input, Output, State, E, R, E2 = never, R2 = never>(automaton: DeterministicAutomaton<Input, Output, State, EffectFunctor.EffectFunctor<E, R>>, state: State, inputs: Stream.Stream<Input, E2, R2>): Stream.Stream<Output, E | E2, R | R2>; <Input, Output, State, E, R>(automaton: DeterministicAutomaton<Input, Output, State, EffectFunctor.EffectFunctor<E, R>>, state: State): <E2 = never, R2 = never>(inputs: Stream.Stream<Input, E2, R2>) => Stream.Stream<Output, E | E2, R | R2> }"
+          }
+        ]
+      }
+    ],
+    "Coalgebra/MealyMachine": [
+      {
+        "declaration": "Falkara.Simulation.MealyMachine",
+        "kind": "bundled",
+        "roles": ["constructor", "effectConstructor"],
+        "counterparts": [
+          {
+            "target": "effect",
+            "names": ["MealyMachine", "make", "of", "makeEffect"],
+            "signature": "export interface MealyMachine<in Input, in out Output, in out State, out Monad extends HKT.TypeLambda = Functor.Id> extends Coalgebra.Coalgebra<Functor.Comp<Functor.Comp<BinaryProductFunctor.BinaryProductFunctor<Output>, Monad>, ExponentFunctor.ExponentFunctor<Input>>, State> { readonly structure: (state: State) => (input: Input) => HKT.Kind<Monad, never, never, never, { readonly output: Output; readonly next: State }>; }"
+          }
+        ]
+      },
+      {
+        "declaration": "Falkara.Simulation.MealyMachine.behavior",
+        "kind": "function",
+        "roles": [],
+        "counterparts": [
+          {
+            "target": "effect",
+            "names": ["behavior"],
+            "signature": "behavior: { <Input, Output, State, E = never, R = never>(machine: MealyMachine<Input, Output, State>, state: State, inputs: Stream.Stream<Input, E, R>): Stream.Stream<Output, E, R>; <Input, Output, State>(machine: MealyMachine<Input, Output, State>, state: State): <E = never, R = never>(inputs: Stream.Stream<Input, E, R>) => Stream.Stream<Output, E, R> }"
+          }
+        ]
+      },
+      {
+        "declaration": "Falkara.Simulation.MealyMachine.steps",
+        "kind": "function",
+        "roles": [],
+        "counterparts": [
+          {
+            "target": "effect",
+            "names": ["steps"],
+            "signature": "steps: { <Input, Output, State, E = never, R = never>(machine: MealyMachine<Input, Output, State>, state: State, inputs: Stream.Stream<Input, E, R>): Stream.Stream<{ readonly output: Output; readonly next: State }, E, R>; <Input, Output, State>(machine: MealyMachine<Input, Output, State>, state: State): <E = never, R = never>(inputs: Stream.Stream<Input, E, R>) => Stream.Stream<{ readonly output: Output; readonly next: State }, E, R> }"
+          }
+        ]
+      },
+      {
+        "declaration": "Falkara.Simulation.MealyMachine.mapOutput",
+        "kind": "function",
+        "roles": ["effect"],
+        "counterparts": [
+          {
+            "target": "effect",
+            "names": ["mapOutput", "mapOutputEffect"],
+            "signature": "mapOutput: { <Input, Output, MappedOutput, State>(machine: MealyMachine<Input, Output, State>, f: (output: Output) => MappedOutput): MealyMachine<Input, MappedOutput, State>; <Output, MappedOutput>(f: (output: Output) => MappedOutput): <Input, State>(machine: MealyMachine<Input, Output, State>) => MealyMachine<Input, MappedOutput, State> }"
+          }
+        ]
+      },
+      {
+        "declaration": "Falkara.Simulation.MealyMachine.mapInput",
+        "kind": "function",
+        "roles": [],
+        "counterparts": [
+          {
+            "target": "effect",
+            "names": ["mapInput"],
+            "signature": "mapInput: { <Input, MappedInput, Output, State, Monad extends HKT.TypeLambda>(machine: MealyMachine<Input, Output, State, Monad>, f: (input: MappedInput) => Input): MealyMachine<MappedInput, Output, State, Monad>; <Input, MappedInput>(f: (input: MappedInput) => Input): <Output, State, Monad extends HKT.TypeLambda>(machine: MealyMachine<Input, Output, State, Monad>) => MealyMachine<MappedInput, Output, State, Monad> }"
+          }
+        ]
+      },
+      {
+        "declaration": "Falkara.Simulation.MealyMachine.series",
+        "kind": "function",
+        "roles": ["effect"],
+        "counterparts": [
+          {
+            "target": "effect",
+            "names": ["series", "seriesEffect"],
+            "signature": "series: { <Input, Middle, Output, FirstState, SecondState>(first: MealyMachine<Input, Middle, FirstState>, second: MealyMachine<Middle, Output, SecondState>): MealyMachine<Input, Output, readonly [FirstState, SecondState]>; <Middle, Output, SecondState>(second: MealyMachine<Middle, Output, SecondState>): <Input, FirstState>(first: MealyMachine<Input, Middle, FirstState>) => MealyMachine<Input, Output, readonly [FirstState, SecondState]> }"
+          }
+        ]
+      },
+      {
+        "declaration": "Falkara.Simulation.MealyMachine.parallel",
+        "kind": "function",
+        "roles": ["effect"],
+        "counterparts": [
+          {
+            "target": "effect",
+            "names": ["parallel", "parallelEffect"],
+            "signature": "parallel: { <FirstInput, FirstOutput, SecondInput, SecondOutput, FirstState, SecondState>(first: MealyMachine<FirstInput, FirstOutput, FirstState>, second: MealyMachine<SecondInput, SecondOutput, SecondState>): MealyMachine<readonly [FirstInput, SecondInput], readonly [FirstOutput, SecondOutput], readonly [FirstState, SecondState]>; <SecondInput, SecondOutput, SecondState>(second: MealyMachine<SecondInput, SecondOutput, SecondState>): <FirstInput, FirstOutput, FirstState>(first: MealyMachine<FirstInput, FirstOutput, FirstState>) => MealyMachine<readonly [FirstInput, SecondInput], readonly [FirstOutput, SecondOutput], readonly [FirstState, SecondState]> }"
+          }
+        ]
+      },
+      {
+        "declaration": "Falkara.Simulation.MealyMachine.ofFunction",
+        "kind": "function",
+        "roles": ["effect"],
+        "counterparts": [
+          {
+            "target": "effect",
+            "names": ["ofFunction", "ofFunctionEffect"],
+            "signature": "ofFunction: <Input, Output>(f: (input: Input) => Output) => MealyMachine<Input, Output, void>"
+          }
+        ]
+      },
+      {
+        "declaration": "Falkara.Simulation.MealyMachine.identity",
+        "kind": "function",
+        "roles": ["effect"],
+        "counterparts": [
+          {
+            "target": "effect",
+            "names": ["identity", "identityEffect"],
+            "signature": "identity: <Value>() => MealyMachine<Value, Value, void>"
+          }
+        ]
+      },
+      {
+        "declaration": "Falkara.Simulation.MealyMachine.feedback",
+        "kind": "function",
+        "roles": ["effect"],
+        "counterparts": [
+          {
+            "target": "effect",
+            "names": ["feedback", "feedbackEffect"],
+            "signature": "feedback: <Input, Output, Loop, State>(machine: MealyMachine<readonly [Input, Loop], readonly [Output, Loop], State>) => MealyMachine<Input, Output, readonly [State, Loop]>"
+          }
+        ]
+      },
+      {
+        "declaration": "Falkara.Simulation.MealyMachine.behaviorM",
+        "kind": "function",
+        "roles": ["effect"],
+        "counterparts": [
+          {
+            "target": "effect",
+            "names": ["behaviorEffect"],
+            "signature": "behaviorEffect: { <Input, Output, State, E, R, E2 = never, R2 = never>(machine: MealyMachine<Input, Output, State, EffectFunctor.EffectFunctor<E, R>>, state: State, inputs: Stream.Stream<Input, E2, R2>): Stream.Stream<Output, E | E2, R | R2>; <Input, Output, State, E, R>(machine: MealyMachine<Input, Output, State, EffectFunctor.EffectFunctor<E, R>>, state: State): <E2 = never, R2 = never>(inputs: Stream.Stream<Input, E2, R2>) => Stream.Stream<Output, E | E2, R | R2> }"
+          }
+        ]
+      },
+      {
+        "declaration": "Falkara.Simulation.MealyMachine.stepsM",
+        "kind": "function",
+        "roles": ["effect"],
+        "counterparts": [
+          {
+            "target": "effect",
+            "names": ["stepsEffect"],
+            "signature": "stepsEffect: { <Input, Output, State, E, R, E2 = never, R2 = never>(machine: MealyMachine<Input, Output, State, EffectFunctor.EffectFunctor<E, R>>, state: State, inputs: Stream.Stream<Input, E2, R2>): Stream.Stream<{ readonly output: Output; readonly next: State }, E | E2, R | R2>; <Input, Output, State, E, R>(machine: MealyMachine<Input, Output, State, EffectFunctor.EffectFunctor<E, R>>, state: State): <E2 = never, R2 = never>(inputs: Stream.Stream<Input, E2, R2>) => Stream.Stream<{ readonly output: Output; readonly next: State }, E | E2, R | R2> }"
+          }
+        ]
+      }
+    ],
+    "Coalgebra/ResumptionCoalgebra": [
+      {
+        "declaration": "Falkara.Simulation.ResumptionCoalgebra",
+        "kind": "bundled",
+        "roles": ["constructor", "effectConstructor"],
+        "counterparts": [
+          {
+            "target": "effect",
+            "names": ["ResumptionCoalgebra", "make", "of", "makeEffect"],
+            "signature": "export interface ResumptionCoalgebra<in out Output, in out Done, in out State, out Monad extends HKT.TypeLambda = Functor.Id> extends Coalgebra.Coalgebra<Functor.Comp<Functor.Comp<BinaryProductFunctor.BinaryProductFunctor<Output>, BinaryCoproductFunctor.BinaryCoproductFunctor<Done>>, Monad>, State> { readonly structure: (state: State) => HKT.Kind<Monad, never, never, never, Result.Result<{ readonly output: Output; readonly next: State }, Done>>; }"
+          }
+        ]
+      },
+      {
+        "declaration": "Falkara.Simulation.ResumptionCoalgebra.toSequenceCoalgebra",
+        "kind": "function",
+        "roles": ["effect"],
+        "counterparts": [
+          {
+            "target": "effect",
+            "names": ["toSequenceCoalgebra", "toSequenceCoalgebraEffect"],
+            "signature": "toSequenceCoalgebra: <Output, Done, State>(coalgebra: ResumptionCoalgebra<Output, Done, State>) => SequenceCoalgebra.SequenceCoalgebra<Output, State>"
+          }
+        ]
+      },
+      {
+        "declaration": "Falkara.Simulation.ResumptionCoalgebra.behavior",
+        "kind": "function",
+        "roles": [],
+        "counterparts": [
+          {
+            "target": "effect",
+            "names": ["behavior"],
+            "signature": "behavior: <Output, Done, State>(coalgebra: ResumptionCoalgebra<Output, Done, State>, state: State) => Stream.Stream<Output>"
+          }
+        ]
+      },
+      {
+        "declaration": "Falkara.Simulation.ResumptionCoalgebra.steps",
+        "kind": "function",
+        "roles": [],
+        "counterparts": [
+          {
+            "target": "effect",
+            "names": ["steps"],
+            "signature": "steps: <Output, Done, State>(coalgebra: ResumptionCoalgebra<Output, Done, State>, state: State) => Stream.Stream<{ readonly output: Output; readonly next: State }>"
+          }
+        ]
+      },
+      {
+        "declaration": "Falkara.Simulation.ResumptionCoalgebra.behaviorM",
+        "kind": "function",
+        "roles": ["effect"],
+        "counterparts": [
+          {
+            "target": "effect",
+            "names": ["behaviorEffect"],
+            "signature": "behaviorEffect: <Output, Done, State, E, R>(coalgebra: ResumptionCoalgebra<Output, Done, State, EffectFunctor.EffectFunctor<E, R>>, state: State) => Stream.Stream<Output, E, R>"
+          }
+        ]
+      },
+      {
+        "declaration": "Falkara.Simulation.ResumptionCoalgebra.stepsM",
+        "kind": "function",
+        "roles": ["effect"],
+        "counterparts": [
+          {
+            "target": "effect",
+            "names": ["stepsEffect"],
+            "signature": "stepsEffect: <Output, Done, State, E, R>(coalgebra: ResumptionCoalgebra<Output, Done, State, EffectFunctor.EffectFunctor<E, R>>, state: State) => Stream.Stream<{ readonly output: Output; readonly next: State }, E, R>"
+          }
+        ]
+      },
+      {
+        "declaration": "Falkara.Simulation.ResumptionCoalgebra.channel",
+        "kind": "function",
+        "roles": [],
+        "counterparts": [
+          {
+            "target": "effect",
+            "names": ["channel"],
+            "signature": "channel: <Output, Done, State>(coalgebra: ResumptionCoalgebra<Output, Done, State>, state: State) => Channel.Channel<Array.NonEmptyReadonlyArray<Output>, never, Done>"
+          }
+        ]
+      },
+      {
+        "declaration": "Falkara.Simulation.ResumptionCoalgebra.channelM",
+        "kind": "function",
+        "roles": ["effect"],
+        "counterparts": [
+          {
+            "target": "effect",
+            "names": ["channelEffect"],
+            "signature": "channelEffect: <Output, Done, State, E, R>(coalgebra: ResumptionCoalgebra<Output, Done, State, EffectFunctor.EffectFunctor<E, R>>, state: State) => Channel.Channel<Array.NonEmptyReadonlyArray<Output>, E, Done, unknown, unknown, unknown, R>"
+          }
+        ]
+      }
+    ],
+    "Coalgebra/SequenceCoalgebra": [
+      {
+        "declaration": "Falkara.Simulation.SequenceCoalgebra",
+        "kind": "bundled",
+        "roles": ["constructor", "effectConstructor"],
+        "counterparts": [
+          {
+            "target": "effect",
+            "names": ["SequenceCoalgebra", "make", "of", "makeEffect"],
+            "signature": "export interface SequenceCoalgebra<in out Output, in out State, out Monad extends HKT.TypeLambda = Functor.Id> extends Coalgebra.Coalgebra<Functor.Comp<Functor.Comp<BinaryProductFunctor.BinaryProductFunctor<Output>, Option.OptionTypeLambda>, Monad>, State> { readonly structure: (state: State) => HKT.Kind<Monad, never, never, never, Option.Option<{ readonly output: Output; readonly next: State }>>; }"
+          }
+        ]
+      },
+      {
+        "declaration": "Falkara.Simulation.SequenceCoalgebra.behavior",
+        "kind": "function",
+        "roles": [],
+        "counterparts": [
+          {
+            "target": "effect",
+            "names": ["behavior"],
+            "signature": "behavior: <Output, State>(coalgebra: SequenceCoalgebra<Output, State>, state: State) => Stream.Stream<Output>"
+          }
+        ]
+      },
+      {
+        "declaration": "Falkara.Simulation.SequenceCoalgebra.steps",
+        "kind": "function",
+        "roles": [],
+        "counterparts": [
+          {
+            "target": "effect",
+            "names": ["steps"],
+            "signature": "steps: <Output, State>(coalgebra: SequenceCoalgebra<Output, State>, state: State) => Stream.Stream<{ readonly output: Output; readonly next: State }>"
+          }
+        ]
+      },
+      {
+        "declaration": "Falkara.Simulation.SequenceCoalgebra.mapOutput",
+        "kind": "function",
+        "roles": ["effect"],
+        "counterparts": [
+          {
+            "target": "effect",
+            "names": ["mapOutput", "mapOutputEffect"],
+            "signature": "mapOutput: { <Output, MappedOutput, State>(coalgebra: SequenceCoalgebra<Output, State>, f: (output: Output) => MappedOutput): SequenceCoalgebra<MappedOutput, State>; <Output, MappedOutput>(f: (output: Output) => MappedOutput): <State>(coalgebra: SequenceCoalgebra<Output, State>) => SequenceCoalgebra<MappedOutput, State> }"
+          }
+        ]
+      },
+      {
+        "declaration": "Falkara.Simulation.SequenceCoalgebra.behaviorM",
+        "kind": "function",
+        "roles": ["effect"],
+        "counterparts": [
+          {
+            "target": "effect",
+            "names": ["behaviorEffect"],
+            "signature": "behaviorEffect: <Output, State, E, R>(coalgebra: SequenceCoalgebra<Output, State, EffectFunctor.EffectFunctor<E, R>>, state: State) => Stream.Stream<Output, E, R>"
+          }
+        ]
+      },
+      {
+        "declaration": "Falkara.Simulation.SequenceCoalgebra.stepsM",
+        "kind": "function",
+        "roles": ["effect"],
+        "counterparts": [
+          {
+            "target": "effect",
+            "names": ["stepsEffect"],
+            "signature": "stepsEffect: <Output, State, E, R>(coalgebra: SequenceCoalgebra<Output, State, EffectFunctor.EffectFunctor<E, R>>, state: State) => Stream.Stream<{ readonly output: Output; readonly next: State }, E, R>"
+          }
+        ]
+      }
+    ],
+    "Coalgebra/StreamCoalgebra": [
+      {
+        "declaration": "Falkara.Simulation.StreamCoalgebra",
+        "kind": "bundled",
+        "roles": ["constructor", "effectConstructor"],
+        "counterparts": [
+          {
+            "target": "effect",
+            "names": ["StreamCoalgebra", "make", "of", "makeEffect"],
+            "signature": "export interface StreamCoalgebra<in out Output, in out State, out Monad extends HKT.TypeLambda = Functor.Id> extends Coalgebra.Coalgebra<Functor.Comp<BinaryProductFunctor.BinaryProductFunctor<Output>, Monad>, State> { readonly structure: (state: State) => HKT.Kind<Monad, never, never, never, { readonly output: Output; readonly next: State }>; }"
+          }
+        ]
+      },
+      {
+        "declaration": "Falkara.Simulation.StreamCoalgebra.behavior",
+        "kind": "function",
+        "roles": [],
+        "counterparts": [
+          {
+            "target": "effect",
+            "names": ["behavior"],
+            "signature": "behavior: <Output, State>(coalgebra: StreamCoalgebra<Output, State>, state: State) => Stream.Stream<Output>"
+          }
+        ]
+      },
+      {
+        "declaration": "Falkara.Simulation.StreamCoalgebra.steps",
+        "kind": "function",
+        "roles": [],
+        "counterparts": [
+          {
+            "target": "effect",
+            "names": ["steps"],
+            "signature": "steps: <Output, State>(coalgebra: StreamCoalgebra<Output, State>, state: State) => Stream.Stream<{ readonly output: Output; readonly next: State }>"
+          }
+        ]
+      },
+      {
+        "declaration": "Falkara.Simulation.StreamCoalgebra.mapOutput",
+        "kind": "function",
+        "roles": ["effect"],
+        "counterparts": [
+          {
+            "target": "effect",
+            "names": ["mapOutput", "mapOutputEffect"],
+            "signature": "mapOutput: { <Output, MappedOutput, State>(coalgebra: StreamCoalgebra<Output, State>, f: (output: Output) => MappedOutput): StreamCoalgebra<MappedOutput, State>; <Output, MappedOutput>(f: (output: Output) => MappedOutput): <State>(coalgebra: StreamCoalgebra<Output, State>) => StreamCoalgebra<MappedOutput, State> }"
+          }
+        ]
+      },
+      {
+        "declaration": "Falkara.Simulation.StreamCoalgebra.toMealyMachine",
+        "kind": "function",
+        "roles": [],
+        "counterparts": [
+          {
+            "target": "effect",
+            "names": ["toMealyMachine"],
+            "signature": "toMealyMachine: <Output, State, Monad extends HKT.TypeLambda>(coalgebra: StreamCoalgebra<Output, State, Monad>) => MealyMachine.MealyMachine<void, Output, State, Monad>"
+          }
+        ]
+      },
+      {
+        "declaration": "Falkara.Simulation.StreamCoalgebra.behaviorM",
+        "kind": "function",
+        "roles": ["effect"],
+        "counterparts": [
+          {
+            "target": "effect",
+            "names": ["behaviorEffect"],
+            "signature": "behaviorEffect: <Output, State, E, R>(coalgebra: StreamCoalgebra<Output, State, EffectFunctor.EffectFunctor<E, R>>, state: State) => Stream.Stream<Output, E, R>"
+          }
+        ]
+      },
+      {
+        "declaration": "Falkara.Simulation.StreamCoalgebra.stepsM",
+        "kind": "function",
+        "roles": ["effect"],
+        "counterparts": [
+          {
+            "target": "effect",
+            "names": ["stepsEffect"],
+            "signature": "stepsEffect: <Output, State, E, R>(coalgebra: StreamCoalgebra<Output, State, EffectFunctor.EffectFunctor<E, R>>, state: State) => Stream.Stream<{ readonly output: Output; readonly next: State }, E, R>"
+          }
+        ]
+      }
+    ],
+    "Functor": [
+      {
+        "declaration": "CategoryTheory.Functor",
+        "kind": "functorClass",
+        "roles": ["constructor", "axioms"],
+        "counterparts": [
+          {
+            "target": "effect",
+            "names": ["Functor", "make", "axioms"],
+            "signature": "export interface Functor<in out Endofunctor extends HKT.TypeLambda> extends HKT.TypeClass<Endofunctor> { readonly map: <X, Y>(f: (x: X) => Y) => (value: HKT.Kind<Endofunctor, never, never, never, X>) => HKT.Kind<Endofunctor, never, never, never, Y>; }"
+          }
+        ]
+      },
+      {
+        "declaration": "CategoryTheory.Functor.id",
+        "kind": "functor",
+        "roles": ["instance"],
+        "counterparts": [
+          {
+            "target": "effect",
+            "names": ["Id", "id"],
+            "signature": "export interface Id extends HKT.TypeLambda { readonly type: this['Target']; }"
+          }
+        ]
+      },
+      {
+        "declaration": "CategoryTheory.Functor.comp",
+        "kind": "functor",
+        "roles": ["instance"],
+        "counterparts": [
+          {
+            "target": "effect",
+            "names": ["Comp", "comp"],
+            "signature": "export interface Comp<in out FirstEndofunctor extends HKT.TypeLambda, out SecondEndofunctor extends HKT.TypeLambda> extends HKT.TypeLambda { readonly type: HKT.Kind<SecondEndofunctor, never, never, never, HKT.Kind<FirstEndofunctor, never, never, never, this['Target']>>; }"
+          }
+        ]
+      },
+      {
+        "declaration": "CategoryTheory.Functor.const",
+        "kind": "curriedFunctor",
+        "roles": ["instance"],
+        "counterparts": [
+          {
+            "target": "effect",
+            "names": ["Const", "const"],
+            "signature": "export interface Const<out Constant> extends HKT.TypeLambda { readonly type: Constant; }"
+          }
+        ]
+      }
+    ],
+    "Functor/BinaryCoproductFunctor": [
+      {
+        "declaration": "CategoryTheory.binaryCoproductFunctor",
+        "kind": "functor",
+        "roles": ["instance"],
+        "counterparts": [
+          {
+            "target": "effect",
+            "names": ["BinaryCoproductFunctor", "functor"],
+            "signature": "export interface BinaryCoproductFunctor<out Summand> extends HKT.TypeLambda { readonly type: Result.Result<this['Target'], Summand>; }"
+          }
+        ]
+      }
+    ],
+    "Functor/BinaryProductFunctor": [
+      {
+        "declaration": "CategoryTheory.Limits.Types.binaryProductFunctor",
+        "kind": "curriedFunctor",
+        "roles": ["instance"],
+        "counterparts": [
+          {
+            "target": "effect",
+            "names": ["Product", "BinaryProductFunctor", "functor"],
+            "signature": "export interface BinaryProductFunctor<out Factor> extends HKT.TypeLambda { readonly type: Product<Factor, this['Target']>; }"
+          }
+        ]
+      }
+    ],
+    "Functor/EffectFunctor": [
+      {
+        "declaration": "Falkara.Simulation.EffectFunctor",
+        "kind": "typeConstructor",
+        "roles": ["instance"],
+        "counterparts": [
+          {
+            "target": "effect",
+            "names": ["EffectFunctor", "functor"],
+            "signature": "export interface EffectFunctor<out E, out R> extends HKT.TypeLambda { readonly type: Effect.Effect<this['Target'], E, R>; }"
+          }
+        ]
+      }
+    ],
+    "Functor/ExponentFunctor": [
+      {
+        "declaration": "CategoryTheory.coyoneda",
+        "kind": "curriedFunctor",
+        "roles": ["instance"],
+        "counterparts": [
+          {
+            "target": "effect",
+            "names": ["ExponentFunctor", "functor"],
+            "signature": "export interface ExponentFunctor<in Exponent> extends HKT.TypeLambda { readonly type: (exponent: Exponent) => this['Target']; }"
+          }
+        ]
+      }
+    ]
+  }
 }

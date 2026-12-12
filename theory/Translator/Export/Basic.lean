@@ -10,11 +10,12 @@ public import Lean.EnvExtension
 /-!
 # Export
 
-The module defines the export of a declaration that the translator writes as TypeScript, the
+The module defines the export of a declaration that the translator writes in every target, the
 documentation comment and the clauses that it takes there, the documentation comments of the
-functions that the translator derives from it, each by its role, and the record of every export,
-which the command {lit}`export_typescript` of {lit}`Translator.Export.Command` fills while a module
-compiles and the reading of the translator reads when it runs.
+functions that the translator derives from it, each by its role, the targets and the clauses that
+hold for one target alone, and the record of every export, which the command {lit}`export_api` of
+{lit}`Translator.Export.Command` fills while a module compiles and the reading of the translator
+reads when it runs.
 
 ## Implementation Notes
 
@@ -71,7 +72,7 @@ def Derived.order : List Derived :=
   [.schema, .constructor, .primitiveConstructor, .guard, .effectConstructor, .axioms, .instance,
     .effect]
 
-/-- Gives the word that names a role in the command {lit}`export_typescript`. -/
+/-- Gives the word that names a role in the command {lit}`export_api`. -/
 def Derived.word : Derived → String
   | .schema => "schema"
   | .constructor => "constructor"
@@ -82,9 +83,37 @@ def Derived.word : Derived → String
   | .instance => "instance"
   | .effect => "effect"
 
-/-- A declaration that the translator writes as TypeScript, with the documentation comment that it
-takes in TypeScript, the clauses of its binders and fields, and the documentation comments of the
-functions that the translator derives from it. -/
+/-- A target that the translator writes a package in, such as Effect, whose packages are of
+TypeScript. -/
+inductive Target where
+  /-- Effect, whose packages are of TypeScript. -/
+  | effect
+  deriving BEq, Repr
+
+/-- Every target, in the order that the diagnostics of a library list the counterparts of a
+declaration in. -/
+def Target.all : List Target :=
+  [.effect]
+
+/-- Gives the word that names a target in the command {lit}`export_api`. -/
+def Target.word : Target → String
+  | .effect => "effect"
+
+/-- A clause of a declaration that holds for one target alone: the name that the declaration takes
+in the package of the target in place of the name that it takes in every other, where the clause
+gives one, and the roles whose functions the target leaves out. -/
+structure TargetClause where
+  /-- The target that the clause holds for. -/
+  target : Target
+  /-- The name that the declaration takes in the package of the target, where the clause gives
+  one. -/
+  name : Option String
+  /-- The roles of the functions that the target leaves out. -/
+  omitted : List Derived
+
+/-- A declaration that the translator writes in every target, with the documentation comment that
+it takes in TypeScript, the clauses of its binders and fields, the documentation comments of the
+functions that the translator derives from it, and the clauses that hold for one target alone. -/
 structure _root_.Translator.Export where
   /-- The declaration that the translator writes. -/
   declaration : Lean.Name
@@ -98,6 +127,8 @@ structure _root_.Translator.Export where
   /-- The documentation comment that every function the translator derives from the declaration
   takes in TypeScript, by the role of the function. -/
   derived : List (Derived × String)
+  /-- The clauses of the declaration that hold for one target alone, one for a target at most. -/
+  targetClauses : List TargetClause := []
 
 /-- The record of the declarations that the translator writes as TypeScript. -/
 initialize exportExtension : Lean.SimplePersistentEnvExtension Export Unit ←
@@ -134,12 +165,25 @@ def exportingModuleOf? (environment : Lean.Environment) (declaration : Lean.Name
       environment.header.moduleNames[index]?
     else none
 
-/-- Gives the name that a declaration takes in its package in place of its own, where the binding
-gives one. -/
-def exportedNameOf? (environment : Lean.Environment) (declaration : Lean.Name) :
+/-- Gives the name that a declaration takes in the package of a target in place of its own, where
+the binding gives one: the name of the clause of the target, and else the name that the declaration
+takes in every target. -/
+def exportedNameOf? (environment : Lean.Environment) (target : Target) (declaration : Lean.Name) :
     Option String :=
   (exportsOf environment).findSome? fun declared ↦
-    if declared.declaration == declaration then declared.exportedName else none
+    if declared.declaration == declaration then
+      ((declared.targetClauses.find? (·.target == target)).bind (·.name)).orElse fun _ ↦
+        declared.exportedName
+    else none
+
+/-- Gives the roles of the functions that a target leaves out of a declaration, as the clause of
+the target names them. -/
+def omittedOf (environment : Lean.Environment) (target : Target) (declaration : Lean.Name) :
+    List Derived :=
+  ((exportsOf environment).findSome? fun declared ↦
+    if declared.declaration == declaration then
+      (declared.targetClauses.find? (·.target == target)).map (·.omitted)
+    else none).getD []
 
 /-- Gives the documentation comment that a declaration takes in TypeScript, where the translator
 writes the declaration. -/

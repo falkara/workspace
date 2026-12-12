@@ -27,7 +27,7 @@ structure Shelf (Item : Type) where
   /-- The item on the shelf. -/
   item : Item
 
-export_typescript Shelf
+export_api Shelf
   r"The structure with a type parameter that the checks read."
   (item
     r"The item on the shelf.")

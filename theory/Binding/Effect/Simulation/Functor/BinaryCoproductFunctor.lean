@@ -23,7 +23,7 @@ functor either goes on with a value or ends with one of the summand. The summand
 parameter {lit}`Summand`, as the factor of {lit}`binaryProductFunctor` takes {lit}`Factor`.
 -/
 
-export_typescript CategoryTheory.binaryCoproductFunctor
+export_api CategoryTheory.binaryCoproductFunctor
   r"A functor of binary coproducts, which maps every type to its binary coproduct with the
   summand."
   instance

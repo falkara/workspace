@@ -24,7 +24,7 @@ structure Coordinate where
   /-- The value of the coordinate. -/
   value : Rat
 
-export_typescript Coordinate
+export_api Coordinate
   r"A coordinate of a point."
   (value
     r"The value of the coordinate.")
@@ -37,14 +37,14 @@ export_typescript Coordinate
 def unit : Coordinate :=
   ⟨1⟩
 
-export_typescript unit
+export_api unit
   r"The coordinate whose value is 1."
 
 /-- The coordinate shifted by an offset. -/
 def Coordinate.shift (coordinate : Coordinate) (offset : Rat) : Coordinate :=
   ⟨coordinate.value + offset⟩
 
-export_typescript Coordinate.shift
+export_api Coordinate.shift
   r"The coordinate shifted by an offset."
 
 end Geometry

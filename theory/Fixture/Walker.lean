@@ -30,7 +30,7 @@ structure Step (State Trace : Type) where
   /-- The trace the step leaves. -/
   trace : Trace
 
-export_typescript Step
+export_api Step
   r"A step of a walk, the state it reaches and the trace it leaves."
   (state
     r"The state the step reaches.")
@@ -43,7 +43,7 @@ export_typescript Step
 abbrev Step.Move (State Input Trace : Type) : Type :=
   (currentState : State) → (input : Input) → Step State Trace
 
-export_typescript Step.Move
+export_api Step.Move
   r"A function that gives the step from a state upon an input."
 
 /-- A walker that takes a step upon every input. -/
@@ -51,7 +51,7 @@ structure Walker (State Input Trace : Type) where
   /-- The function that gives the step of the walker from a state upon an input. -/
   move : Step.Move State Input Trace
 
-export_typescript Walker
+export_api Walker
   r"A walker that takes a step upon every input."
   (move
     r"The function that gives the step of the walker from a state upon an input.")
@@ -63,7 +63,7 @@ def Walker.next {State Input Trace : Type} (walker : Walker State Input Trace) (
     (input : Input) : State :=
   (walker.move state input).state
 
-export_typescript Walker.next
+export_api Walker.next
   r"Gives the state a walker reaches from a state upon an input."
 
 /-- A course that turns every coordinate into another. -/
@@ -71,7 +71,7 @@ structure Course where
   /-- The function that gives the coordinate the course turns a coordinate into. -/
   turn : (coordinate : Coordinate) → Coordinate
 
-export_typescript Course
+export_api Course
   r"A course that turns every coordinate into another."
   (turn
     r"The function that gives the coordinate the course turns a coordinate into.")

@@ -19,7 +19,9 @@ The module defines the diagnostics of a design, which the editor reads from the 
 whether Lean accepts it, every refusal with its kind, the box, the port, and the parameter that it
 names, and its message, the type of every box that the kernel of Lean checks, and its term in Lean,
 its expression in Effect, and the name that its program binds the expression to, each by the id of
-the box, the run of a diagram of signals that Lean accepts, and the JSON text of the diagnostics,
+the box, the run of a diagram of signals that Lean accepts, the declarations that every module of a
+library exports, each with its kind, its roles, and its counterpart in every target, by the path of
+the module, and the JSON text of the diagnostics,
 an object of these fields in this order, indented by two spaces, a value to a line, as the editor
 writes the JSON text of a design. The run of a diagram is its term and its state without their
 types, the ids of its input boxes in the order of the product of its inputs, and the first values
@@ -69,6 +71,31 @@ def Design.Run.toJson (run : Design.Run) : Lean.Json :=
     ("inputs", .arr (run.inputs.map Lean.Json.str).toArray),
     ("outputs", .arr (run.outputs.map Value.toJson).toArray)]
 
+/-- The counterpart of an exported declaration in the package of a target: the names that the
+package exports it by and the signature of the declaration there. -/
+structure Design.Counterpart where
+  /-- The word of the target, such as {lit}`effect`. -/
+  target : String
+  /-- The names that the package of the target exports the declaration and the functions derived
+  from it by, in the order of the package. -/
+  names : List String
+  /-- The signature of the declaration in the package of the target, on one line. -/
+  signature : String
+  deriving Repr, BEq
+
+/-- A declaration that a module of a library exports, with its kind, the roles of the functions
+that the translator derives from it, and its counterpart in every target. -/
+structure Design.ExportedDeclaration where
+  /-- The name of the declaration in Lean. -/
+  declaration : String
+  /-- The word of the kind of the declaration, such as {lit}`bundled` or {lit}`function`. -/
+  kind : String
+  /-- The words of the roles of the functions that the translator derives from the declaration. -/
+  roles : List String
+  /-- The counterpart of the declaration in every target, in the order of the targets. -/
+  counterparts : List Design.Counterpart
+  deriving Repr, BEq
+
 /-- The diagnostics of a design. -/
 structure Design.Diagnostics where
   /-- The name of the design. -/
@@ -85,6 +112,9 @@ structure Design.Diagnostics where
   /-- The run of a diagram of signals that Lean accepts, none for a design and for a refused
   diagram. -/
   run : Option Design.Run := none
+  /-- The declarations that every module of a library exports, by the path of the module, none for
+  a design and for a library whose theory the program {lit}`elaborator` reads no module of. -/
+  modules : Option (List (String × List Design.ExportedDeclaration)) := none
   deriving Repr, BEq
 
 /-- Gives the JSON text of a string, between double quotes with every character that JSON escapes
@@ -98,6 +128,26 @@ def Design.objectOf (indentation : String) (members : List (String × String)) :
   if members.isEmpty then "{}" else
   "{\n" ++ ",\n".intercalate (members.map fun (name, value) ↦
     s!"{indentation}  {Design.quotedOf name}: {value}") ++ s!"\n{indentation}}"
+
+/-- Gives the JSON text of an array of elements, each the JSON text of its value on a line of its
+own at an indentation, and {lit}`[]` where it has none. -/
+def Design.arrayOf (indentation : String) (elements : List String) : String :=
+  if elements.isEmpty then "[]" else
+  "[\n" ++ ",\n".intercalate (elements.map (s!"{indentation}  " ++ ·)) ++ s!"\n{indentation}]"
+
+/-- Gives the JSON text of a declaration that a module of a library exports, at an indentation. -/
+def Design.ExportedDeclaration.render (indentation : String)
+    (exported : Design.ExportedDeclaration) : String :=
+  let inner := indentation ++ "  "
+  Design.objectOf indentation [
+    ("declaration", Design.quotedOf exported.declaration),
+    ("kind", Design.quotedOf exported.kind),
+    ("roles", Design.arrayOf inner (exported.roles.map Design.quotedOf)),
+    ("counterparts", Design.arrayOf inner (exported.counterparts.map fun counterpart ↦
+      Design.objectOf (inner ++ "  ") [
+        ("target", Design.quotedOf counterpart.target),
+        ("names", Design.arrayOf (inner ++ "    ") (counterpart.names.map Design.quotedOf)),
+        ("signature", Design.quotedOf counterpart.signature)]))]
 
 /-- Gives the JSON text of the diagnostics of a design, followed by a line break. -/
 def Design.Diagnostics.render (diagnostics : Design.Diagnostics) : String :=
@@ -118,4 +168,9 @@ def Design.Diagnostics.render (diagnostics : Design.Diagnostics) : String :=
       (box, Design.objectOf "    "
         [("lean", Design.quotedOf term.lean), ("effect", Design.quotedOf term.effect),
           ("binding", Design.quotedOf term.binding)])))] ++
-      (diagnostics.run.map fun run ↦ ("run", run.toJson.compress)).toList) ++ "\n"
+      (diagnostics.run.map fun run ↦ ("run", run.toJson.compress)).toList ++
+      (diagnostics.modules.map fun modules ↦ ("modules", Design.objectOf "  "
+        (modules.map fun (path, exports) ↦
+          (path, Design.arrayOf "    "
+            (exports.map (Design.ExportedDeclaration.render "      ")))))).toList) ++
+    "\n"

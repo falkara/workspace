@@ -16,7 +16,7 @@ translator writes as TypeScript, their name and their comments there, as a modul
 the systems.
 -/
 
-export_typescript CategoryTheory.Endofunctor.Coalgebra
+export_api CategoryTheory.Endofunctor.Coalgebra
   r"A system that gives from every state its next step, in the shape that its endofunctor sets."
   (F → "Endofunctor")
   (V → "State")

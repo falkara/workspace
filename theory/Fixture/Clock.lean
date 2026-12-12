@@ -26,7 +26,7 @@ of Mathlib as it stands, which the checks write as a type lambda with a type par
 of chimes, the curried functor of the dials, the coyoneda embedding of Mathlib as it stands, which
 maps the opposite of the types and which the checks write as a type lambda with a type parameter
 for the type of settings, named {lit}`Setting` by a clause of the command
-{lit}`export_typescript`, a gear, the functor of Mathlib as it stands, which the checks write as a
+{lit}`export_api`, a gear, the functor of Mathlib as it stands, which the checks write as a
 type class of Effect with its action on types named {lit}`Motion` by a clause of the command, and a
 gear train, the composite of Mathlib as it stands, which the checks write as a type lambda with a
 type parameter for each of its functors, named {lit}`Driver` and {lit}`Follower` by the command.
@@ -69,17 +69,17 @@ abbrev Gear := @CategoryTheory.Functor
 /-- A gear train, which moves every state by one gear and then by another. -/
 abbrev GearTrain := @Functor.comp
 
-export_typescript Clock
+export_api Clock
   r"A clock that ticks from every state to its next state."
   constructor
     r"Creates a clock from the function that gives its next state."
 
-export_typescript ChimingClock
+export_api ChimingClock
   r"A clock that chimes and ticks from every state to its next state."
   constructor
     r"Creates a chiming clock from the function that gives its chime and its next state."
 
-export_typescript Clockwork
+export_api Clockwork
   r"A clockwork that moves every state by a functor."
   (str
     r"structure morphism of the coalgebra")
@@ -90,26 +90,26 @@ export_typescript Clockwork
   guard
     r"Tells whether a value is a clockwork."
 
-export_typescript ChimeFunctor
+export_api ChimeFunctor
   r"The functor of the chimes, which gives a chime and the next state."
   instance
     r"Gives the gear of the functor of the chimes, which maps the next state and keeps the
     chime."
 
-export_typescript chimesFunctor
+export_api chimesFunctor
   r"The curried functor of the chimes, which maps every type of chimes to the functor of the
   chimes."
   instance
     r"Gives the gear of the functor of the chimes at a type of chimes."
 
-export_typescript dialsFunctor
+export_api dialsFunctor
   r"The curried functor of the dials, which maps every type of settings to the functor that turns
   a setting into the next state."
   (k → "Setting")
   instance
     r"Gives the gear of the functor of the dials at a type of settings."
 
-export_typescript Gear
+export_api Gear
   r"A gear, a functor that a clockwork moves its states by."
   (obj → "Motion")
   (map
@@ -123,7 +123,7 @@ export_typescript Gear
   axioms
     r"Gives the axioms of a gear as predicates that tell whether a gear keeps them."
 
-export_typescript GearTrain
+export_api GearTrain
   r"A gear train, which moves every state by one gear and then by another."
   (F → "Driver")
   (G → "Follower")

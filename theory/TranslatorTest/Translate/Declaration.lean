@@ -38,7 +38,7 @@ functor of the dials, which maps the opposite of the types, takes a type paramet
 settings, which TypeScript reads as contravariant, and the gear train, a composite of two functors,
 takes a type parameter for each of them, which {lit}`HKT.Kind` applies one inside the other. The
 lantern of the fixture {lit}`Lamp` takes its type of lights as the type parameter and its light as
-the field, with its comment, that the clauses of the command {lit}`export_typescript` of the lantern
+the field, with its comment, that the clauses of the command {lit}`export_api` of the lantern
 give in another module, and is a root of its own. A function value takes the name of its type where
 its type is a type parameter, such as {lit}`state` for {lit}`State`, and {lit}`value` otherwise. A
 value of a type with no value in TypeScript, a value of a structure of another module, and a
@@ -56,7 +56,7 @@ structure Point where
   /-- The second coordinate of the point. -/
   y : Rat
 
-export_typescript Point
+export_api Point
   r"The structure that the checks write."
   (x
     r"The first coordinate of the point.")
@@ -71,28 +71,28 @@ export_typescript Point
 def Point.sum (point : Point) : Rat :=
   point.x + point.y
 
-export_typescript Point.sum
+export_api Point.sum
   r"The function that the checks write, a function of a structure."
 
 /-- The function that the checks write. -/
 def pointOf (coordinate : Rat) : Option Point :=
   some ⟨coordinate, coordinate⟩
 
-export_typescript pointOf
+export_api pointOf
   r"The function that the checks write."
 
 /-- The rational value that the checks write. -/
 def origin : Rat :=
   0
 
-export_typescript origin
+export_api origin
   r"The rational value that the checks write."
 
 /-- The value of a structure that the checks write. -/
 def corner : Point :=
   ⟨1 / 2, -3⟩
 
-export_typescript corner
+export_api corner
   r"The value of a structure that the checks write."
 
 /-- The value that the checks write from its equation, as the kernel of Lean never reduces its
@@ -100,7 +100,7 @@ definition. -/
 noncomputable def tenth : Rat :=
   Classical.choose (⟨1 / 10, rfl⟩ : ∃ value : Rat, value = 1 / 10)
 
-export_typescript tenth
+export_api tenth
   r"The value that the checks write from its equation."
 
 /-- The value that the checks write is a tenth. -/
@@ -111,14 +111,14 @@ theorem tenth_eq : tenth = 1 / 10 :=
 def missingCoordinate : Option Rat :=
   none
 
-export_typescript missingCoordinate
+export_api missingCoordinate
   r"The value that the checks refuse, as an option has no value in TypeScript."
 
 /-- The value that the checks refuse, as its structure lies in another module. -/
 def unitCoordinate : Coordinate :=
   ⟨1⟩
 
-export_typescript unitCoordinate
+export_api unitCoordinate
   r"The value that the checks refuse, as its structure lies in another module."
 
 /-- The function that the checks leave unmarked. -/

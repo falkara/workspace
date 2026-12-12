@@ -5,14 +5,13 @@ Authors: Filip Falcon
 -/
 module
 
-public import Lean.Meta.Basic
 public import Translator.Core.Specification
-public import Translator.Lean.ToCore.Type
+public import Translator.Lean.Reify.Declaration
 public import Translator.Target.Effect.Naming
 public import Translator.Target.Effect.Parameter
+public import Translator.TypeScript.Syntax
 
 import Translator.Lean.Body
-import Translator.Lean.Reify.Declaration
 import Translator.Lean.Reify.Vector
 import Translator.Lean.ToCore.Declaration
 import Translator.Target.Effect.Declaration
@@ -70,7 +69,52 @@ of the reading. -/
 def namingOf (packageNamespace : Lean.Name) : Lean.MetaM (Lean.Name → Effect.Naming) := do
   let environment ← Lean.getEnv
   return Effect.namingOf packageNamespace (Lean.Source.declaringModuleOf environment)
-    (Export.exportedNameOf? environment)
+    (Export.exportedNameOf? environment .effect)
+
+/-- Gives the roles of the functions that the translator derives from a declaration of a kind, in
+the order of {name}`Export.Derived.order`: the schema and the constructor of a
+structure of data, the constructor of any other structure and of a bundled structure, the schema of
+a refinement, the constructor and the axioms of a class of functors, and the instance of a functor,
+a curried functor, and a type constructor, beside the primitive constructor and the guard of a
+bundled structure that is its own root and the function at the monad of Effect that a function in a
+monad takes, which its definition tells. -/
+def derivedOf : DeclarationKind → List Export.Derived
+  | .dataStructure => [.schema, .constructor]
+  | .structure | .bundled => [.constructor]
+  | .refinement .. => [.schema]
+  | .functorClass => [.constructor, .axioms]
+  | .functor | .curriedFunctor | .typeConstructor => [.instance]
+  | .type | .function | .value => []
+
+/-- Gives the roles of the functions that the translator derives from a declaration of the theory,
+in the order of {name}`Export.Derived.order`: those of its kind, the primitive constructor and the
+guard of a bundled structure that is its own root, the constructor at the monad of Effect of a kind
+of system whose monad is a type parameter with a default value, and the function at the monad of
+Effect of a function in a monad that applies an operation of the monad, and none of a theorem, which
+takes a test and no declaration. -/
+def derivedRolesOf (name : Lean.Name) : Lean.MetaM (List Export.Derived) := do
+  if (← Lean.getEnv).find? name matches some (.thmInfo _) then return []
+  let kind ← kindOf name
+  -- A function in a monad that applies an operation of the monad takes a function at the monad of
+  -- Effect.
+  let effect ← if kind matches .function then
+      pure ((← functionMonadsOf (← rulesOf) (← Lean.getConstInfo name)).any
+        (·.any (·.2 matches .computation ..)))
+    else pure false
+  -- A kind of system whose monad is a type parameter with a default value takes a constructor at
+  -- the monad of Effect.
+  let effectConstructor ← if kind matches .bundled then
+      parametersOf (← rulesOf) (← Lean.getConstInfo name) fun parameters _ _ ↦ do
+        let inMonad ← parameters.toList.anyM fun parameter ↦ do
+          return isTypeConstructorType (← Lean.Meta.inferType parameter) &&
+            (← defaultOf? parameter).isSome
+        return inMonad && (← effectLabelOf? (← rulesOf)).isSome
+    else pure false
+  -- A bundled structure that is its own root takes the primitive constructor and the guard.
+  let ownRoot ← if kind matches .bundled then pure ((← rootOf name) == name) else pure false
+  let derived := derivedOf kind ++ (if ownRoot then [.primitiveConstructor, .guard] else []) ++
+    (if effectConstructor then [.effectConstructor] else []) ++ if effect then [.effect] else []
+  return Export.Derived.order.filter derived.contains
 
 /-- Gives what the target Effect knows of the type parameters of every declaration of the theory
 that the theory gives a counterpart and that gives a type, in their order: the default value of
@@ -117,6 +161,55 @@ def declarationOf (packageNamespace name : Lean.Name) : Lean.MetaM String := do
     (← functorClassOf)) with
   | .ok statements => return TypeScript.Statement.printBlock statements
   | .error refusal => Lean.throwError refusal.render
+
+/-- The counterpart of an exported declaration in the package of a target: the names that the
+package exports it and the functions derived from it by, and its signature there. -/
+structure Counterpart where
+  /-- The target whose package holds the counterpart. -/
+  target : Export.Target
+  /-- The names that the package exports the declaration and the functions derived from it by, in
+  the order of the package. -/
+  names : List String
+  /-- The signature of the declaration in the package, on one line. -/
+  signature : String
+
+/-- A declaration that a module of the theory of a package exports, with its kind, the roles of the
+functions that the translator derives from it, and its counterpart in every target. -/
+structure ExportedDeclaration where
+  /-- The declaration. -/
+  declaration : Lean.Name
+  /-- The kind of the declaration. -/
+  kind : DeclarationKind
+  /-- The roles of the functions that the translator derives from the declaration. -/
+  roles : List Export.Derived
+  /-- The counterpart of the declaration in every target, in the order of the targets. -/
+  counterparts : List Counterpart
+
+/-- Gives the name that a statement of TypeScript exports, where it exports one. -/
+def exportedNameOf? : TypeScript.Statement → Option String
+  | .constant _ true name .. | .typeAlias _ true name .. | .interface _ true name ..
+  | .function _ true name .. | .exportAs _ name => some name
+  | _ => none
+
+/-- Gives the characters of a text without its comments, each from {lit}`/*` to {lit}`*/`, given
+whether a comment is open. -/
+def withoutComments : Bool → List Char → List Char
+  | false, '/' :: '*' :: rest => withoutComments true rest
+  | false, character :: rest => character :: withoutComments false rest
+  | true, '*' :: '/' :: rest => withoutComments false rest
+  | true, _ :: rest => withoutComments true rest
+  | _, [] => []
+
+/-- Gives a text without its comments and with every run of white space in it as one space, and
+none at either end. -/
+def oneLineOf (text : String) : String :=
+  let characters := withoutComments false text.toList
+  let (words, current) := characters.foldl (init := ([], [])) fun (words, current) character ↦
+    if character.isWhitespace then
+      (if current.isEmpty then words else String.ofList current.reverse :: words, [])
+    else (words, character :: current)
+  let words := if current.isEmpty then words else String.ofList current.reverse :: words
+  " ".intercalate words.reverse
 
 /-- Gives the type of TypeScript that a type of the theory takes, as the translator reads it into a
 tree, translates it into the core, and lowers it into Effect, or fails with the reason where the
@@ -180,5 +273,62 @@ def vectorTermOf (declaration : Lean.Name) :
       (tree.source.approxDepth.toNat + 256) with
   | .ok term => return (term, expected)
   | .error refusal => Lean.throwError refusal.render
+
+/-- Gives the declarations that a module of the theory of a package exports, each with its kind, its
+roles, and its counterpart in Effect: the names of every statement that Effect exports for it, the
+name of every reading of a function at a monad and of its instance among them, and as its
+signature, on one line, the name of its first reading and the type of the function where it is a
+function, and else the first statement that bears its own name, or else the first, without its
+documentation comment, or fails with the reason where a declaration has no counterpart. -/
+def exportedDeclarationsOf (packageNamespace module : Lean.Name) (declarations : List Lean.Name) :
+    Lean.MetaM (List ExportedDeclaration) := do
+  let core ← coreModuleOf module
+  let namingOf ← namingOf packageNamespace
+  let context : Effect.Context :=
+    { theory := packageNamespace, mainModule := module, namingOf,
+      parametersOf := ← effectParametersOf, channels := false }
+  declarations.mapM fun name ↦ do
+    let naming := namingOf name
+    let own := core.declarations.filter (·.declaration == name)
+    let statements ← match own.flatMapM (Effect.lowerDeclaration context core.functorClass) with
+      | .ok statements => pure statements
+      | .error refusal => Lean.throwError refusal.render
+    -- The module writes the instance of a functor apart from its declarations.
+    let instances := own.filterMap fun
+      | .instance .. =>
+        some (Effect.instanceNameOf (core.functorClass.map namingOf) naming)
+      | _ => none
+    -- A function without its body takes the statement of its type, named as a type, so the names
+    -- of a function are those of its readings at their monads, each a value.
+    let readings := own.filterMap fun
+      | .function _ _ _ _ monad .. =>
+        some (Effect.valueNameOf (Effect.functionNamingOf monad naming))
+      | _ => none
+    let exported := statements.filter (exportedNameOf? · |>.isSome)
+    let ownNames := [Effect.typeNameOf naming, Effect.valueNameOf naming]
+    let principal := (exported.find? fun statement ↦
+      (exportedNameOf? statement).any ownNames.contains).orElse fun _ ↦ exported.head?
+    let signature := match readings.head?, principal with
+      | some reading, some (.typeAlias _ _ _ _ type) => s!"{reading}: {type.print}"
+      | some reading, some (.interface _ _ _ _ _ members) =>
+        s!"{reading}: {(TypeScript.TypeExpression.object members).print}"
+      | _, some (.constant _ exported name type value) =>
+        TypeScript.Statement.printBlock [.constant none exported name type value]
+      | _, some (.typeAlias _ exported name typeParameters type) =>
+        TypeScript.Statement.printBlock [.typeAlias none exported name typeParameters type]
+      | _, some (.interface _ exported name typeParameters extended members) =>
+        TypeScript.Statement.printBlock
+          [.interface none exported name typeParameters extended members]
+      | _, some statement => TypeScript.Statement.printBlock [statement]
+      | _, none => ""
+    let names := if readings.isEmpty then exported.filterMap exportedNameOf? else readings
+    return {
+      declaration := name
+      kind := ← kindOf name
+      roles := ← derivedRolesOf name
+      counterparts := [{
+        target := .effect
+        names := (names ++ instances).eraseDups
+        signature := oneLineOf signature }] }
 
 end Translator

@@ -3,5 +3,257 @@
   "accepted": true,
   "refusals": [],
   "types": {},
-  "terms": {}
+  "terms": {},
+  "modules": {
+    "Colorimetry/Chromaticity": [
+      {
+        "declaration": "Falkara.Presentation.Chromaticity",
+        "kind": "dataStructure",
+        "roles": ["schema", "constructor"],
+        "counterparts": [
+          {
+            "target": "effect",
+            "names": ["Chromaticity", "make"],
+            "signature": "export const Chromaticity = Schema.Struct({ x: Schema.Rational, y: Schema.Rational, }).pipe(Schema.brand('Chromaticity'));"
+          }
+        ]
+      },
+      {
+        "declaration": "Falkara.Presentation.Chromaticity.z",
+        "kind": "function",
+        "roles": [],
+        "counterparts": [
+          {
+            "target": "effect",
+            "names": ["z"],
+            "signature": "z: (chromaticity: Chromaticity) => Rational.Rational"
+          }
+        ]
+      },
+      {
+        "declaration": "Falkara.Presentation.Chromaticity.ofTristimulus",
+        "kind": "function",
+        "roles": [],
+        "counterparts": [
+          {
+            "target": "effect",
+            "names": ["ofTristimulus"],
+            "signature": "ofTristimulus: (tristimulus: Tristimulus.Tristimulus) => Option.Option<Chromaticity>"
+          }
+        ]
+      },
+      {
+        "declaration": "Falkara.Presentation.Chromaticity.white",
+        "kind": "value",
+        "roles": [],
+        "counterparts": [
+          {
+            "target": "effect",
+            "names": ["white"],
+            "signature": "export const white: Chromaticity = make({ x: Rational.makeUnsafe(71740714395483087745n, 229403741865818214921n), y: Rational.makeUnsafe(75479154764200873016n, 229403741865818214921n) });"
+          }
+        ]
+      }
+    ],
+    "Colorimetry/Tristimulus": [
+      {
+        "declaration": "Falkara.Presentation.Tristimulus",
+        "kind": "dataStructure",
+        "roles": ["schema", "constructor"],
+        "counterparts": [
+          {
+            "target": "effect",
+            "names": ["Tristimulus", "make"],
+            "signature": "export const Tristimulus = Schema.Struct({ X: Schema.Rational, Y: Schema.Rational, Z: Schema.Rational, }).pipe(Schema.brand('Tristimulus'));"
+          }
+        ]
+      },
+      {
+        "declaration": "Falkara.Presentation.Tristimulus.add",
+        "kind": "function",
+        "roles": [],
+        "counterparts": [
+          {
+            "target": "effect",
+            "names": ["add"],
+            "signature": "add: { (first: Tristimulus, second: Tristimulus): Tristimulus; (second: Tristimulus): (first: Tristimulus) => Tristimulus }"
+          }
+        ]
+      },
+      {
+        "declaration": "Falkara.Presentation.Tristimulus.scale",
+        "kind": "function",
+        "roles": [],
+        "counterparts": [
+          {
+            "target": "effect",
+            "names": ["scale"],
+            "signature": "scale: { (tristimulus: Tristimulus, factor: Rational.Rational): Tristimulus; (factor: Rational.Rational): (tristimulus: Tristimulus) => Tristimulus }"
+          }
+        ]
+      },
+      {
+        "declaration": "Falkara.Presentation.Tristimulus.white",
+        "kind": "value",
+        "roles": [],
+        "counterparts": [
+          {
+            "target": "effect",
+            "names": ["white"],
+            "signature": "export const white: Tristimulus = make({ X: Rational.makeUnsafe(71740714395483087745n, 75479154764200873016n), Y: Rational.fromBigInt(1n), Z: Rational.makeUnsafe(10272984088266781770n, 9434894345525109127n) });"
+          }
+        ]
+      }
+    ],
+    "Layout": [
+      {
+        "declaration": "Falkara.Presentation.measures",
+        "kind": "value",
+        "roles": [],
+        "counterparts": [
+          {
+            "target": "effect",
+            "names": ["measures"],
+            "signature": "export const measures: ReadonlyArray<number> = [44, 60, 64, 68, 72, 88];"
+          }
+        ]
+      }
+    ],
+    "Length": [
+      {
+        "declaration": "Falkara.Presentation.finestLayoutUnit",
+        "kind": "value",
+        "roles": [],
+        "counterparts": [
+          {
+            "target": "effect",
+            "names": ["finestLayoutUnit"],
+            "signature": "export const finestLayoutUnit: Rational.Rational = Rational.makeUnsafe(1n, 64n);"
+          }
+        ]
+      },
+      {
+        "declaration": "Falkara.Presentation.coarsestLayoutUnit",
+        "kind": "value",
+        "roles": [],
+        "counterparts": [
+          {
+            "target": "effect",
+            "names": ["coarsestLayoutUnit"],
+            "signature": "export const coarsestLayoutUnit: Rational.Rational = Rational.makeUnsafe(1n, 60n);"
+          }
+        ]
+      },
+      {
+        "declaration": "Falkara.Presentation.inch",
+        "kind": "value",
+        "roles": [],
+        "counterparts": [
+          {
+            "target": "effect",
+            "names": ["inch"],
+            "signature": "export const inch: Rational.Rational = Rational.fromBigInt(96n);"
+          }
+        ]
+      },
+      {
+        "declaration": "Falkara.Presentation.pointsPerInch",
+        "kind": "value",
+        "roles": [],
+        "counterparts": [
+          {
+            "target": "effect",
+            "names": ["pointsPerInch"],
+            "signature": "export const pointsPerInch: Rational.Rational = Rational.fromBigInt(72n);"
+          }
+        ]
+      },
+      {
+        "declaration": "Falkara.Presentation.point",
+        "kind": "value",
+        "roles": [],
+        "counterparts": [
+          {
+            "target": "effect",
+            "names": ["point"],
+            "signature": "export const point: Rational.Rational = Rational.makeUnsafe(4n, 3n);"
+          }
+        ]
+      },
+      {
+        "declaration": "Falkara.Presentation.viewportWidthUnits",
+        "kind": "value",
+        "roles": [],
+        "counterparts": [
+          {
+            "target": "effect",
+            "names": ["viewportWidthUnits"],
+            "signature": "export const viewportWidthUnits: Rational.Rational = Rational.fromBigInt(100n);"
+          }
+        ]
+      }
+    ],
+    "Viewport": [
+      {
+        "declaration": "Falkara.Presentation.minimumViewportWidth",
+        "kind": "value",
+        "roles": [],
+        "counterparts": [
+          {
+            "target": "effect",
+            "names": ["minimumViewportWidth"],
+            "signature": "export const minimumViewportWidth: Rational.Rational = Rational.fromBigInt(320n);"
+          }
+        ]
+      },
+      {
+        "declaration": "Falkara.Presentation.viewportWidthFactor",
+        "kind": "value",
+        "roles": [],
+        "counterparts": [
+          {
+            "target": "effect",
+            "names": ["viewportWidthFactor"],
+            "signature": "export const viewportWidthFactor: Rational.Rational = Rational.fromBigInt(4n);"
+          }
+        ]
+      },
+      {
+        "declaration": "Falkara.Presentation.maximumViewportWidth",
+        "kind": "value",
+        "roles": [],
+        "counterparts": [
+          {
+            "target": "effect",
+            "names": ["maximumViewportWidth"],
+            "signature": "export const maximumViewportWidth: Rational.Rational = Rational.fromBigInt(1280n);"
+          }
+        ]
+      },
+      {
+        "declaration": "Falkara.Presentation.lowestMaximumPageZoomFactor",
+        "kind": "value",
+        "roles": [],
+        "counterparts": [
+          {
+            "target": "effect",
+            "names": ["lowestMaximumPageZoomFactor"],
+            "signature": "export const lowestMaximumPageZoomFactor: Rational.Rational = Rational.fromBigInt(3n);"
+          }
+        ]
+      },
+      {
+        "declaration": "Falkara.Presentation.highestMaximumPageZoomFactor",
+        "kind": "value",
+        "roles": [],
+        "counterparts": [
+          {
+            "target": "effect",
+            "names": ["highestMaximumPageZoomFactor"],
+            "signature": "export const highestMaximumPageZoomFactor: Rational.Rational = Rational.fromBigInt(5n);"
+          }
+        ]
+      }
+    ]
+  }
 }
