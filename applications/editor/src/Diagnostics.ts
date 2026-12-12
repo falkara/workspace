@@ -27,6 +27,18 @@ export { State } from '#src/Diagnostics.theory';
 /** A schema of the run of a diagram of signals that Lean accepts, against whose first outputs a run of its term is checked. */
 export { Run } from '#src/Diagnostics.theory';
 
+/** The targets the translator writes a package in, `Export.Target` of the theory, Effect alone today. */
+export { targets } from '#src/Diagnostics.theory';
+
+/** A target the translator writes a package in. */
+export type Target = (typeof Theory.targets)[number];
+
+/** A schema of the counterpart of an exported declaration in the package of a target: the names the package exports it by and its signature there. */
+export { Counterpart } from '#src/Diagnostics.theory';
+
+/** A schema of a declaration a module of a library exports, with its kind, the roles of the functions derived from it, and its counterpart in every target, as the program `elaborator` writes it into the diagnostics of the library. */
+export { ExportedDeclaration } from '#src/Diagnostics.theory';
+
 /**
  * A schema of the diagnostics of a design, the file `<Name>.design.diagnostics.json` or `<Name>.wiring.diagnostics.json` that the program `elaborator` writes, which the checker of production answers alike, as the theory states them.
  *

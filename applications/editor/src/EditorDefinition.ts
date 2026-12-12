@@ -406,6 +406,8 @@ export const EditorModel = Schema.Struct({
   dialog: Schema.NullOr(Schema.Literals(['json', 'shortcuts', 'package'])),
   /** The package of the design as the person writes it in its dialog, which the design takes as the dialog is saved; none while the dialog is closed. */
   packageDraft: Schema.NullOr(Package),
+  /** The target whose package the node of the package and its dialog show the exports of a library in, Effect alone today. */
+  exportTarget: Schema.Literals(Diagnostics.targets),
   /** The boxes of the outline whose wires the person unfolded, by their ids. */
   expanded: Schema.Array(Schema.String),
   /** The row of the outline, by its key, that takes the keyboard's focus as the outline is tabbed into, as the outline is one stop of the order of focus; the first row where none is, or where it is no longer shown. */
@@ -574,6 +576,13 @@ export const diagnosticsOf = (model: EditorModel): Option.Option<Diagnostics.Dia
         }),
       })
     : Option.none();
+
+/** The declarations every module of a library exports, by the path of the module, as the diagnostics of the design as it stands give them; none where they give none. */
+export const exportsOf = (model: EditorModel): Distribution.Exports =>
+  Option.match(diagnosticsOf(model), {
+    onNone: () => ({}),
+    onSome: (diagnostics) => diagnostics.modules ?? {},
+  });
 
 /** The primitives the palette offers in the mode of the editor, of those it offers by what the checker does, `Palette.offered`. */
 export const offeredOf = (model: EditorModel): ReadonlyArray<Palette.Primitive> =>
@@ -845,11 +854,17 @@ export const viewportMiddleOf = (model: EditorModel): Position =>
         y: model.panel.y + middleOf(model, model.panel).y,
       };
 
-/** The rectangle of every node of the distribution of a design and of the frame of its boxes, none where it ships as no package. */
-export const distributionBoundsOf = (design: Design): ReadonlyArray<Geometry.Bounds> => {
+/** The rectangle of every node of the distribution of a design and of the frame of its boxes, none where it ships as no package, the node of a library as tall as the declarations it lists. */
+export const distributionBoundsOf = (
+  design: Design,
+  exports: Distribution.Exports = {},
+  target: Diagnostics.Target = 'effect',
+): ReadonlyArray<Geometry.Bounds> => {
   const layout = Distribution.layoutOf(
     design,
     new Map(design.boxes.map((box) => [box.id, boundsOfBox(box)])),
+    exports,
+    target,
   );
   return layout === undefined
     ? []
@@ -874,7 +889,7 @@ export const fitOf = (
           ...design.boxes.filter((box) => ids.includes(box.id)).map(boundsOfBox),
           // A fit to every box takes in the distribution of the design too, which lies beside them.
           ...(design.boxes.every((box) => ids.includes(box.id))
-            ? distributionBoundsOf(design)
+            ? distributionBoundsOf(design, exportsOf(model), model.exportTarget)
             : []),
         ]),
       ),
@@ -1086,6 +1101,8 @@ export const EditorMessage = UiSchema.TaggedEnum({
   UpdatedPackageName: { name: Schema.String },
   /** How the package ships was picked in its dialog. */
   PickedPackageKind: { kind: Package.fields.kind },
+  /** The target whose package the exports of a library are shown in was picked in the dialog of the package. */
+  PickedExportTarget: { target: Schema.Literals(Diagnostics.targets) },
   /** The dialog of the package was saved, which gives the design the package written in it. */
   SubmittedPackage: {},
   /** The package of the design was removed in its dialog. */

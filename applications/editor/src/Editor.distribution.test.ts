@@ -5,10 +5,12 @@ import { HtmlLocator, HtmlScene } from 'effect/ui/html/testing';
 import { Checkbox, CheckboxEvents, RadioGroup, RadioGroupEvents } from 'effect/ui/kit';
 import { Locator, Story } from 'effect/ui/testing';
 
+import { CheckDesign } from '#src/CheckUpdate';
 import type * as Design from '#src/Design';
+import type * as Diagnostics from '#src/Diagnostics';
 import * as Distribution from '#src/Distribution';
 import { Editor } from '#src/Editor';
-import { EditorMessage, boundsOfBox } from '#src/EditorDefinition';
+import { EditorMessage, boundsOfBox, distributionBoundsOf, exportsOf } from '#src/EditorDefinition';
 import * as Geometry from '#src/Geometry';
 import * as Palette from '#src/Palette';
 
@@ -27,6 +29,30 @@ const boxAt = (id: string, x: number, y: number, module?: string): Design.Box =>
     ? {}
     : { export: { module, name: id, documentation: `The value ${id}.` } }),
 });
+
+/** The counterpart in Effect of the hue that the module `Color` of the checks exports. */
+const hueInEffect: Diagnostics.Counterpart = {
+  target: 'effect',
+  names: ['Hue', 'make'],
+  signature:
+    "export const Hue = Schema.Struct({ angle: Schema.Rational }).pipe(Schema.brand('Hue'));",
+};
+
+/** A declaration that the module `Color` of the checks exports, with its counterpart in Effect. */
+const hue: Diagnostics.ExportedDeclaration = {
+  declaration: 'Units.Hue',
+  kind: 'dataStructure',
+  roles: ['schema', 'constructor'],
+  counterparts: [hueInEffect],
+};
+
+/** A declaration that the module `Color` of the checks exports and that has no counterpart in any target, which the node lists nowhere. */
+const unexported: Diagnostics.ExportedDeclaration = {
+  declaration: 'Units.chroma',
+  kind: 'value',
+  roles: [],
+  counterparts: [],
+};
 
 /** The rectangle of every box of a design, by its id, as the canvas lays them out. */
 const boundsOf = (boxes: ReadonlyArray<Design.Box>) =>
@@ -58,8 +84,8 @@ describe('layout', () => {
     );
 
     expect(layout?.rows).toStrictEqual([
-      { name: 'Color', theory: undefined },
-      { name: 'Length', theory: 'Falkara.Length' },
+      { name: 'Color', theory: undefined, exported: undefined },
+      { name: 'Length', theory: 'Falkara.Length', exported: undefined },
     ]);
     expect(layout?.frame).toStrictEqual({
       x: -Distribution.framePadding,
@@ -98,7 +124,9 @@ describe('layout', () => {
       boundsOf(boxes),
     );
 
-    expect(layout?.rows).toStrictEqual([{ name: 'program', theory: undefined }]);
+    expect(layout?.rows).toStrictEqual([
+      { name: 'program', theory: undefined, exported: undefined },
+    ]);
     expect(layout?.frame).toStrictEqual({
       x: -Distribution.framePadding,
       y: -Distribution.framePadding,
@@ -111,6 +139,33 @@ describe('layout', () => {
       from: Geometry.outputAnchor({ x: 800, y: 0 }, 0),
       to: Distribution.rowAnchor({ x: 1200, y: 32 }, 0),
     });
+  });
+
+  it('lists every declaration a module exports under its module, by its name in the target, and links boxes to the module rows alone', () => {
+    const boxes = [boxAt('half', 0, 0, 'Length')];
+    const layout = Distribution.layoutOf(
+      {
+        boxes,
+        wires: [],
+        package: {
+          name: 'units',
+          kind: 'library',
+          modules: [{ path: 'Color' }, { path: 'Length' }],
+        },
+      },
+      boundsOf(boxes),
+      { Color: [hue, unexported] },
+    );
+
+    expect(layout?.rows).toStrictEqual([
+      { name: 'Color', theory: undefined, exported: undefined },
+      { name: 'Hue', theory: undefined, exported: { path: 'Color', counterpart: hueInEffect } },
+      { name: 'Length', theory: undefined, exported: undefined },
+    ]);
+    expect(layout?.package.bounds.height).toBe(Geometry.boxHeight(3));
+    expect(layout?.links[0]?.to).toStrictEqual(
+      Distribution.rowAnchor(layout?.package.bounds ?? { x: 0, y: 0 }, 2),
+    );
   });
 
   it('places a package the design places nowhere right of every box, level with the highest', () => {
@@ -224,6 +279,54 @@ describe('view', () => {
           .fire(header, 'pointermove', { x: 100 + Geometry.gridStep * 4, y: 100 })
           .fire(header, 'pointerup');
         expect(designFileOf(scene)).toContain('"position": {      "x":');
+      }),
+  );
+
+  it.effect(
+    'shows the declarations the diagnostics of a library give under its modules, in the target picked, until the design changes',
+    () =>
+      Effect.gen(function* () {
+        const story = yield* Story.make(Editor, {});
+        const design: Design.Design = {
+          boxes: [boxAt('half', 0, 0, 'Length')],
+          wires: [],
+          package: {
+            name: 'units',
+            kind: 'library',
+            modules: [{ path: 'Color' }, { path: 'Length' }],
+          },
+        };
+        story
+          .send(development)
+          .send(EditorMessage.OpenedDesign({ name: 'Units.library.json', design }))
+          .send(EditorMessage.ClickedCheck())
+          .expectExact(CheckDesign);
+        story.resolve(
+          CheckDesign,
+          EditorMessage.SucceededCheckDesign({
+            diagnostics: {
+              design: 'Units',
+              accepted: true,
+              refusals: [],
+              types: {},
+              terms: {},
+              modules: { Color: [hue] },
+            },
+            outputs: null,
+          }),
+        );
+
+        expect(exportsOf(story.model)).toStrictEqual({ Color: [hue] });
+        expect(distributionBoundsOf(story.model.design, exportsOf(story.model))[0]?.height).toBe(
+          Geometry.boxHeight(3),
+        );
+
+        story.send(EditorMessage.PickedExportTarget({ target: 'effect' }));
+        expect(story.model.exportTarget).toBe('effect');
+
+        // A change that Lean reads leaves the diagnostics behind, and the declarations with them.
+        story.send(EditorMessage.ClickedClear());
+        expect(exportsOf(story.model)).toStrictEqual({});
       }),
   );
 

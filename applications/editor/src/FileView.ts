@@ -8,6 +8,7 @@ import {
   EditorDef,
   EditorMessage,
   type EditorModel,
+  exportsOf,
   isProgramOffered,
   isRunOffered,
   isStarting,
@@ -122,6 +123,42 @@ const styles = stylex.create({
     gap: stylex.env.space.two,
     paddingBlockEnd: stylex.env.space.two,
     paddingInline: stylex.env.space.two,
+  },
+  // The modules of a library and the declarations they export, a list that scrolls within the dialog where it outgrows a third of the window.
+  exports: {
+    display: 'grid',
+    gap: stylex.env.space.one,
+    maxHeight: '33vh',
+    overflowY: 'auto',
+  },
+  exportModule: {
+    display: 'grid',
+    gap: stylex.env.space.half,
+  },
+  // The path of a module, in the mono, as every path is.
+  exportPath: {
+    marginBlock: 0,
+    fontFamily: stylex.env.font.mono,
+    fontSize: stylex.env.fontSize.small,
+    fontWeight: 600,
+  },
+  exportRow: {
+    display: 'grid',
+    gap: stylex.env.space.half,
+    paddingInlineStart: stylex.env.space.oneAndHalf,
+    minWidth: 0,
+  },
+  // The names a package exports a declaration by, in the mono, as they are typed.
+  exportNames: {
+    fontFamily: stylex.env.font.mono,
+    fontSize: stylex.env.fontSize.small,
+  },
+  // The signature of a declaration, in the quieter mono, wrapped anywhere, as it is one long line of code.
+  exportSignature: {
+    color: stylex.env.color.mutedText,
+    fontFamily: stylex.env.font.mono,
+    fontSize: stylex.env.fontSize.small,
+    overflowWrap: 'anywhere',
   },
   // A field of the form, its label above it.
   packageField: {
@@ -400,6 +437,74 @@ const packageKinds: ReadonlyArray<{
   { value: 'application', title: 'Application', description: 'npm installs it as a command.' },
 ];
 
+/** The exports of a library in the dialog of its package, which the theory states and the dialog shows alone: the target whose package they are shown in, one of its targets, and every module with the declarations it exports, each by the names its package exports it by and its signature there; nothing where the diagnostics of the design give no export. */
+const exportsSection = EditorDef.fragment((h, model: EditorModel) => {
+  const modules = Object.entries(exportsOf(model));
+  if (modules.length === 0) return [];
+  return [
+    styled(h.fieldset.key('exports'), styles.packageField).children(
+      styled(h.legend, styles.packageLabel).children('Exports'),
+      RadioGroup(h, {
+        key: 'target',
+        props: {
+          value: model.exportTarget,
+          items: Distribution.exportTargets.map(({ kind }) => ({ value: kind })),
+        },
+        onEmit: {
+          Picked: ({ value }) =>
+            EditorMessage.PickedExportTarget({
+              target:
+                Distribution.exportTargets.find((target) => target.kind === value)?.kind ??
+                'effect',
+            }),
+        },
+        view: (group) =>
+          group.root(h.div.attr('aria-label', 'Exports in')).children(
+            Distribution.exportTargets.map(({ kind, title }) =>
+              styled(h.label.key(kind), styles.kindOption).children(
+                styled(
+                  group.radio({ element: h.button.key(`${kind}:radio`), value: kind }),
+                  styles.radio,
+                )
+                  .attrs({ 'aria-labelledby': `target-${kind}` })
+                  .children(
+                    Option.match(
+                      Option.fromNullishOr(
+                        group.indicator({ element: h.span.key(`${kind}:dot`), value: kind }),
+                      ),
+                      { onNone: () => [], onSome: (dot) => [styled(dot, styles.radioDot)] },
+                    ),
+                  ),
+                h.span.attr('id', `target-${kind}`).children(title),
+              ),
+            ),
+          ),
+      }),
+      styled(h.div, styles.exports).children(
+        modules.map(([path, declarations]) =>
+          styled(h.section.key(`module:${path}`), styles.exportModule).children(
+            styled(h.h3, styles.exportPath).children(path),
+            declarations.flatMap((declaration) =>
+              Option.toArray(
+                Option.map(
+                  Option.fromNullishOr(Distribution.counterpartOf(declaration, model.exportTarget)),
+                  (counterpart) =>
+                    styled(h.div.key(`declaration:${declaration.declaration}`), styles.exportRow)
+                      .attr('title', declaration.declaration)
+                      .children(
+                        styled(h.span, styles.exportNames).children(counterpart.names.join(', ')),
+                        styled(h.code, styles.exportSignature).children(counterpart.signature),
+                      ),
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    ),
+  ];
+});
+
 /** The dialog of the package of the design: the name of the package on npm, which says why npm takes no package of it where it takes none, how the package ships, one of its ways, the registries it is published to, each ticked or not, with its removal where the design has a package, and its saving, which Enter in the name does too. */
 const packageDialog = EditorDef.fragment((h, model: EditorModel) => {
   const close = styled(
@@ -542,6 +647,7 @@ const packageDialog = EditorDef.fragment((h, model: EditorModel) => {
               ]
             : [],
         ),
+        exportsSection(h, model),
         styled(h.div, styles.packageActions).children(
           model.design.package === undefined
             ? []

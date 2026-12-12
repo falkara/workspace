@@ -14,6 +14,7 @@ import {
   type EditorModel,
   aimedOf,
   boundsOfBox,
+  exportsOf,
   isDirty,
   isExpert,
   frameOf,
@@ -776,6 +777,8 @@ export const stage = EditorDef.fragment((h, model: EditorModel) => {
   const distribution = Distribution.layoutOf(
     model.design,
     new Map(model.design.boxes.map((box) => [box.id, boundsOfBox(box)])),
+    exportsOf(model),
+    model.exportTarget,
   );
   const source = sourceOf(model);
   const aimed = aimedOf(model);

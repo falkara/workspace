@@ -84,6 +84,11 @@ const styles = stylex.create({
   output: {
     flexDirection: 'row-reverse',
   },
+  // The row of a declaration a module exports, indented under its module by a step of the grid and in the quieter text, as it is read alone and no wire enters it.
+  exported: {
+    paddingInlineStart: stylex.env.space.oneAndHalf,
+    color: stylex.env.color.mutedText,
+  },
   // The name of a row: the path of a module or the type a registry takes, in the mono, as they are measured or typed.
   name: {
     minWidth: 0,
@@ -249,12 +254,24 @@ export const nodes = EditorDef.fragment((h, model: EditorModel, layout: Distribu
       styled(h.div, styles.rows).children(
         styled(h.div, styles.side).children(
           layout.rows.map((row, index) =>
-            styled(h.div.key(`row:${row.name}`), styles.row(Geometry.portHeight))
-              .attr('title', row.theory === undefined ? row.name : `${row.name} from ${row.theory}`)
-              .children(
-                dot(h, isLinked(Distribution.rowAnchor(at, index))),
-                styled(h.span, styles.name).children(row.name),
-              ),
+            row.exported === undefined
+              ? styled(h.div.key(`row:${row.name}`), styles.row(Geometry.portHeight))
+                  .attr(
+                    'title',
+                    row.theory === undefined ? row.name : `${row.name} from ${row.theory}`,
+                  )
+                  .children(
+                    dot(h, isLinked(Distribution.rowAnchor(at, index))),
+                    styled(h.span, styles.name).children(row.name),
+                  )
+              : // A declaration a module exports, which no wire enters, so it takes no dot and lies indented under its module, in the quieter color.
+                styled(
+                  h.div.key(`export:${row.exported.path}:${row.name}`),
+                  styles.row(Geometry.portHeight),
+                  styles.exported,
+                )
+                  .attr('title', row.exported.counterpart.signature)
+                  .children(styled(h.span, styles.name).children(row.name)),
           ),
         ),
         styled(h.div, styles.side).children(
