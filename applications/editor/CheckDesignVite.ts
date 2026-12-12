@@ -53,7 +53,7 @@ const isStream = (value: unknown): value is Stream.Stream<unknown> => Stream.isS
 type Mode = 'check' | 'run' | 'program';
 
 /**
- * Answers a request of the editor at a root, the directory of the editor, to check a design, to run it, or to give its program: writes the design file the request posts into a directory of its own, `<Name>.wiring.json` for a diagram of signals and `<Name>.design.json` for a design of machines, under the name `?name=` gives or `Editor`, has `lake exe elaborator Simulation <design file> <directory>` check it from the `theory` directory of the repository, two levels above the root, and answers with the diagnostics the program writes there, `<Name>.wiring.diagnostics.json` or `<Name>.design.diagnostics.json`, as JSON. The directory is removed once the answer is made.
+ * Answers a request of the editor at a root, the directory of the editor, to check a design, to run it, or to give its program: writes the design file the request posts into a directory of its own, `<Name>.library.json` for a design whose package ships as a library, `<Name>.wiring.json` for a diagram of signals and `<Name>.design.json` for a design of machines, under the name `?name=` gives or `Editor`, has the program `elaborator` check it from the `theory` directory of the repository, two levels above the root, `lake exe elaborator <design file> <directory>` for a library, which reads the theory of the library by its name, as `Simulation` for `Simulation.library.json`, and `lake exe elaborator Simulation <design file> <directory>` otherwise, and answers with the diagnostics the program writes there, `<Name>.library.diagnostics.json`, `<Name>.wiring.diagnostics.json` or `<Name>.design.diagnostics.json`, as JSON, those of a library with the declarations every module of it exports. A run of a library loads no program, as a library has none, and a request of the program of a library is answered with the status 400. The directory is removed once the answer is made.
  *
  * A request of the program answers as the checker of production does: where Lean accepts the design, with the program and its test that the program `elaborator` wrote, `<Name>.wiring.ts` and `<Name>.wiring.test.ts`, or `<Name>.design.ts` and `<Name>.design.test.ts`, the test none where the design has no stream, and the path `<Name>.wiring` or `<Name>.design` that the test imports the program by; where Lean refuses it, with the status 422 and the diagnostics.
  *
@@ -91,18 +91,28 @@ const answer = (root: string, mode: Mode) =>
       ),
       () => designName,
     );
-    // The kind of the design file, as the program `elaborator` reads it by its extension: a diagram of signals, which holds a box of the plumbing, or a design of machines, as the development server elaborates the texts of Lean; a text that holds no design is left to the program to refuse.
+    // The kind of the design file, as the program `elaborator` reads it by its extension: a library, whose package ships as one, a diagram of signals, which holds a box of the plumbing, or a design of machines, as the development server elaborates the texts of Lean; a text that holds no design is left to the program to refuse.
     const kind = Exit.match(Design.fromJson(text), {
       onFailure: () => 'design',
-      onSuccess: (decoded) => (Palette.isSignals(true, decoded.boxes) ? 'wiring' : 'design'),
+      onSuccess: (decoded) =>
+        decoded.package?.kind === 'library'
+          ? 'library'
+          : Palette.isSignals(true, decoded.boxes)
+            ? 'wiring'
+            : 'design',
     });
+    if (mode === 'program' && kind === 'library')
+      return HttpServerResponse.text(
+        'Expected a design with a program, and a library ships as a package instead.',
+        { status: 400 },
+      );
     // The design file, named as the program `elaborator` reads a design.
     const design = path.join(directory, `${name}.${kind}.json`);
     yield* fileSystem.writeFileString(design, text);
-    // The program `elaborator` as it runs, from the theory, where Lake finds it.
+    // The program `elaborator` as it runs, from the theory, where Lake finds it: a library by its file alone, as the program reads its theory by its name, and every other design against the theory `Simulation`.
     const checker = yield* ChildProcess.make(
       'lake',
-      ['exe', 'elaborator', 'Simulation', design, directory],
+      ['exe', 'elaborator', ...(kind === 'library' ? [] : ['Simulation']), design, directory],
       { cwd: path.resolve(root, '..', '..', 'theory') },
     );
     // What the program `elaborator` wrote to its output and its errors, read as it runs, and the code it exited with.
@@ -137,9 +147,9 @@ const answer = (root: string, mode: Mode) =>
         { contentType: 'application/json' },
       );
     }
-    // The program of the design that the program `elaborator` wrote, loaded where the design is run and Lean accepts it, as a design Lean refuses has none.
+    // The program of the design that the program `elaborator` wrote, loaded where the design is run and Lean accepts it, as a design Lean refuses has none, and a library neither.
     const program =
-      run && decoded.accepted
+      run && decoded.accepted && kind !== 'library'
         ? yield* path.toFileUrl(path.join(directory, `${name}.${kind}.ts`)).pipe(
             Effect.flatMap((url) =>
               Effect.tryPromise({
