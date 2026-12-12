@@ -173,7 +173,10 @@ where the package gives it. -/
 def manifestOf (published : Published) (versions : List (String × String)) : Manifest :=
   let repository := s!"https://github.com/{published.repository}"
   .object ([
-    ("name", .string published.package.name),
+    ("name", .string published.package.name)] ++
+    -- A package that npm takes no copy of is private, so that npm refuses to publish it.
+    (if published.package.registries.contains "npm" then []
+      else [("private", .boolean true)]) ++ [
     ("version", .string published.version),
     ("description", .string published.description)] ++
     (if published.package.keywords.isEmpty then []
@@ -187,14 +190,16 @@ def manifestOf (published : Published) (versions : List (String × String)) : Ma
     ("files", .array [.string "dist"]),
     ("type", .string "module"),
     ("sideEffects", .boolean false),
-    ("imports", .object [("#jsr.json", .string "./jsr.json"),
-      ("#package.json", .string "./package.json"), ("#src/*", .string "./src/*.ts")]),
+    ("imports", .object ((if published.package.registries.contains "jsr" then
+      [("#jsr.json", .string "./jsr.json")] else []) ++
+      [("#package.json", .string "./package.json"), ("#src/*", .string "./src/*.ts")])),
     ("exports", .object (((subpathsOf published.package).map fun (module, subpath) ↦
       (subpath, .object [("types", .string s!"./dist/{module}.d.mts"),
         ("default", .string s!"./dist/{module}.mjs")])) ++
       (if published.package.manifestExported then
-        [("./package.json", .string "./package.json")] else []))),
-    ("publishConfig", .object [("access", .string "public")]),
+        [("./package.json", .string "./package.json")] else [])))] ++
+    (if published.package.registries.contains "npm" then
+      [("publishConfig", .object [("access", .string "public")])] else []) ++ [
     ("scripts", .object [("prepack", .string "vp pack")]),
     ("devDependencies", .object (versions.map fun (name, version) ↦ (name, .string version)))] ++
     (if published.package.peerDependencies.isEmpty then []
@@ -263,6 +268,17 @@ describe('provenance', () => \{
 });
 "
 
+/-- Gives the test of the exports of a library from its template, which checks the manifest of JSR
+beside that of npm where JSR takes the package, and that of npm alone otherwise. -/
+def exportsTestOf (template : String) (package : Design.Package) : String :=
+  if package.registries.contains "jsr" then template
+  else template
+    |>.replace "import jsrJson from '#jsr.json' with { type: 'json' };\n" ""
+    |>.replace ", in `package.json` and in `jsr.json` alike" ", in `package.json`"
+    |>.replace "    expect(jsrJson.exports).toEqual(
+      Object.fromEntries(modules.map(([subpath, module]) => [subpath, `./dist/${module}.mjs`])),
+    );\n" ""
+
 /-- Gives the configuration of the tests of a library, which takes the examples of the library and
 resolves the public paths that they import to its source where the package holds examples. -/
 def testConfigurationOf (package : Design.Package) : String :=
@@ -306,12 +322,15 @@ def filesOf (header : String) (modules : List String) (published : Published)
     (versions : List (String × String)) : List (String × String) :=
   let templates := templatesOf published.package
   let typeScript := templates.filter (·.1.endsWith ".ts") |>.map fun (path, text) ↦
-    (path, s!"// {header}\n{text}")
+    (path, s!"// {header}\n{if path == "package.test.ts" then
+      exportsTestOf text published.package else text}")
   -- The test of the provenance names no file of its own, as `import.meta.glob` leaves it out.
   let written := ((typeScript.map (·.1)) ++ ["src/Entrypoint.ts"] ++ modules).map (s!"./{·}")
-  [("package.json", (manifestOf published versions).print),
-    ("jsr.json", (jsrManifestOf published).print),
-    ("src/Entrypoint.ts", (entrypointOf header published.package).print),
+  [("package.json", (manifestOf published versions).print)] ++
+    -- The manifest of JSR is written alone where JSR takes the package.
+    (if published.package.registries.contains "jsr" then
+      [("jsr.json", (jsrManifestOf published).print)] else []) ++
+    [("src/Entrypoint.ts", (entrypointOf header published.package).print),
     ("provenance.test.ts", provenanceTestOf header written published.package)] ++
     typeScript ++ templates.filter (!·.1.endsWith ".ts") ++
     [("README.md", published.readme), ("LICENSE", published.licenseText),

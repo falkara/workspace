@@ -95,6 +95,34 @@ The file is no design: the value of `factor` of the box `a` is no value: a ratio
     | .error refusal => IO.println refusal.render
 
 /--
+info: registries: npm, jsr
+registries: none
+The file is no design: the package of the design is published to no registry `cargo`.
+The file is no design: the package of the design is published twice to one registry.
+The file is no design: the registry `npm` takes a position of numbers.
+The file is no design: the package of the design ships as no kind `private`.
+-/
+#guard_msgs in
+#eval show IO Unit from do
+  let registryOf := fun (registry : String) ↦
+    s!"\{\"registry\":\"{registry}\",\"position\":\{\"x\":0,\"y\":0}}"
+  let designOf := fun (kind registries : String) ↦ s!"\{\"boxes\":[],\"wires\":[],\
+    \"package\":\{\"name\":\"p\",\"kind\":\"{kind}\",\"position\":\{\"x\":0,\"y\":0},\
+    \"registries\":[{registries}]}}"
+  [ designOf "library" s!"{registryOf "npm"},{registryOf "jsr"}",
+    designOf "library" "",
+    designOf "library" (registryOf "cargo"),
+    designOf "library" s!"{registryOf "npm"},{registryOf "npm"}",
+    designOf "library" "{\"registry\":\"npm\"}",
+    designOf "private" ""].forM fun text ↦
+    match Design.read "Published" text with
+    | .ok design =>
+      let registries := (design.package.map (·.registries)).getD []
+      let named := if registries.isEmpty then "none" else ", ".intercalate registries
+      IO.println s!"registries: {named}"
+    | .error refusal => IO.println refusal.render
+
+/--
 info: placed: box-1, box-2, box-3; on or after a cycle: none
 placed: box-1; on or after a cycle: box-2, box-3, box-4
 placed: box-2, box-1, box-3, box-4; on or after a cycle: none
