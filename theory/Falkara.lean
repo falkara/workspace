@@ -1,6 +1,13 @@
 module  -- shake: keep-all --deprecated_module: ignore
 
 public import Falkara.Cli.Filename
+public import Falkara.Copyedit.Apostrophe
+public import Falkara.Copyedit.Comment
+public import Falkara.Copyedit.Date
+public import Falkara.Copyedit.Negation
+public import Falkara.Copyedit.Number
+public import Falkara.Copyedit.Version
+public import Falkara.Copyedit.Word
 public import Falkara.Linter
 public import Falkara.Linter.Bibliography
 public import Falkara.Mathlib.Init.Data.Rat.Basic
