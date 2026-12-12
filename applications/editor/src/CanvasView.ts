@@ -5,6 +5,8 @@ import { Button, Input, Toggle } from 'effect/ui/kit';
 
 import { checkChip, checkStatusOf } from '#src/CheckView';
 import type * as Design from '#src/Design';
+import * as Distribution from '#src/Distribution';
+import { links, nodes } from '#src/DistributionView';
 import {
   Arrow,
   EditorDef,
@@ -756,7 +758,7 @@ const hints = EditorDef.fragment((h, frame: Geometry.Frame) =>
 );
 
 /**
- * The canvas: the wires, drawn under the boxes, every box with its header and its ports, and over them the guides of a drag, the marquee, what the canvas says while it holds no box, the quick search and the context menu where they were opened, the notifications in its top right corner, and the two clusters of controls along its bottom, the navigation and the actions.
+ * The canvas: what it says while it holds no box, under everything else, the wires, drawn under the boxes, every box with its header and its ports, and over them the guides of a drag, the marquee, the quick search and the context menu where they were opened, the notifications in its top right corner, and the two clusters of controls along its bottom, the navigation and the actions.
  *
  * The panel takes focus, so that the arrow keys pan the view and Tab steps through the boxes, and holds the pointer that presses it where no box lies, so that a marquee or a pan follows the pointer wherever it goes; a double click there opens the quick search, and a right click the context menu. Every cluster and every card over the canvas hears its own presses, clicks and keys, so that none of them reaches the canvas.
  */
@@ -770,6 +772,11 @@ export const stage = EditorDef.fragment((h, model: EditorModel) => {
   const placed = model.design.boxes.map(placedOf(model.design, isExpert(model)));
   // The place of every box, which every wire goes around.
   const obstacles = model.design.boxes.map(boundsOfBox);
+  // The distribution of the design beside its boxes, where it ships as a package.
+  const distribution = Distribution.layoutOf(
+    model.design,
+    new Map(model.design.boxes.map((box) => [box.id, boundsOfBox(box)])),
+  );
   const source = sourceOf(model);
   const aimed = aimedOf(model);
   const rejected = rejectedOf(model);
@@ -901,6 +908,8 @@ export const stage = EditorDef.fragment((h, model: EditorModel) => {
               ? refusalOf(model.design, isExpert(model), model.refused)
               : Option.getOrElse(checkStatusOf(model), () => ''),
         ),
+        // The hints of the blank canvas, under the canvas, so that the package and its registries, which pan with the view, pass over them rather than under.
+        blank ? [hints(h, frame)] : [],
         styled(
           h.div,
           styles.canvas(model.view.x, model.view.y, model.view.zoom),
@@ -986,6 +995,7 @@ export const stage = EditorDef.fragment((h, model: EditorModel) => {
                   .on('pointerleave', EditorMessage.LeftWire()),
               ];
             }),
+            distribution === undefined ? [] : links(h, distribution, obstacles),
             // The wire a drag draws, from its output port to the input port it snaps to, or to the pointer, in the danger over a port that does not take it.
             placed.flatMap(({ box, primitive }) =>
               end === undefined || source === null || source.box !== box.id
@@ -1015,6 +1025,7 @@ export const stage = EditorDef.fragment((h, model: EditorModel) => {
                   ],
             ),
           ),
+          distribution === undefined ? [] : nodes(h, model, distribution),
           placed.map(({ box, primitive }) => {
             // The primitive of the box, where the palette offers it; a box of a primitive it does not offer keeps the neutral colors and shows no glyph.
             const known = Palette.find(box.primitive);
@@ -1383,8 +1394,6 @@ export const stage = EditorDef.fragment((h, model: EditorModel) => {
             ],
           }),
         ),
-        // The hints of the blank canvas.
-        blank ? [hints(h, frame)] : [],
         // While Space is held, a press anywhere on the canvas pans the view.
         model.spaceHeld
           ? [

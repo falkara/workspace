@@ -136,6 +136,28 @@ info: Simulation.library.diagnostics.json, package.json, jsr.json, src/Entrypoin
         if chosen.any fun word ↦ (line.splitOn word).length > 1 then IO.println line
 
 /--
+info: npm: package.json, src/Entrypoint.ts; private: false; imports JSR: false; tests JSR: false
+none: package.json, src/Entrypoint.ts; private: true; imports JSR: false; tests JSR: false
+-/
+#guard_msgs in
+#eval show Lean.MetaM Unit from do
+  let text := include_str "../../../libraries/presentation/Presentation.library.json"
+  let jsr := "{ \"registry\": \"jsr\", \"position\": { \"x\": 416, \"y\": 96 } }"
+  let npm := "{ \"registry\": \"npm\", \"position\": { \"x\": 416, \"y\": -32 } }"
+  -- The library published to npm alone, and to no registry.
+  [ ("npm", (text.replace s!",\n      {jsr}" "")),
+    ("none", ((text.replace s!",\n      {jsr}" "").replace s!"\n      {npm}\n    " ""))].forM
+    fun (label, text) ↦ do
+      let files ← Elaborator.libraryFilesOf "Presentation" text
+      let textOf := fun (path : String) ↦ ((files.find? (·.1 == path)).map (·.2)).getD ""
+      let shown := files.map (·.1) |>.filter fun path ↦
+        path == "jsr.json" || path == "package.json" || path == "src/Entrypoint.ts"
+      IO.println s!"{label}: {", ".intercalate shown}; \
+        private: {(textOf "package.json").contains "\"private\": true"}; \
+        imports JSR: {decide (((textOf "package.json").splitOn "#jsr.json").length > 1)}; \
+        tests JSR: {decide (((textOf "package.test.ts").splitOn "jsrJson").length > 1)}"
+
+/--
 info: 1 files
 untranslatable `half`: The term of `half` has no program: No module of the library exports the value of `half`.
 1 files

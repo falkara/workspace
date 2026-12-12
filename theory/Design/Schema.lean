@@ -234,8 +234,17 @@ def design : Form where
         { name := "to", documentation := "The input port that the wire enters.",
           shape := .named "Port" }],
     .literals "packageKinds" "The ways that the package of a design ships: as a library that \
-        other packages import, as an application that npm installs as a command, or as a private \
-        package that is never published." Design.packageKinds,
+        other packages import, or as an application that npm installs as a command. A package \
+        that no registry takes is never published." Design.packageKinds,
+    .literals "registryKinds" "The registries that the package of a design is published to: \
+        npm and JSR, each of which takes the package of TypeScript that the target Effect \
+        writes." Design.registryKinds,
+    .object "Registry" "A registry that the package of a design is published to, a node on the \
+        canvas wired from the package. Lean takes its position and keeps none."
+      [{ name := "registry", documentation := "The registry that the package is published to.",
+          shape := .literal "registryKinds" },
+        { name := "position", documentation := "Where the top left corner of the node of the \
+            registry lies on the canvas.", shape := .named "Position" }],
     .object "Module" "A module of the package of a library: its path from the source of the \
         library, and the module that declares what the translator writes it from, where it writes \
         it."
@@ -288,7 +297,13 @@ def design : Form where
           shape := .string, optional := true },
         { name := "changelog", documentation := "The changes of every version of the package, in \
             Markdown, the newest first, as Changesets writes them below the title of the \
-            changelog.", shape := .string, optional := true }],
+            changelog.", shape := .string, optional := true },
+        { name := "position", documentation := "Where the top left corner of the node of the \
+            package lies on the canvas, none while the canvas has not placed it. Lean takes it \
+            and keeps none.", shape := .named "Position", optional := true },
+        { name := "registries", documentation := "The registries that the package is published \
+            to, each wired from the package on the canvas, in order, none for a package that is \
+            never published.", shape := .array (.named "Registry"), optional := true }],
     .object "Design" "A design: the boxes of an application and the wires between them, which the \
         name of its file names."
       [{ name := "boxes", documentation := "The boxes, in the order that the design places them.",
