@@ -275,13 +275,19 @@ def design : Form where
         { name := "omitted", documentation := "The roles of the functions that the target leaves \
             out, none where it leaves out none.", shape := .array (.literal "roles"),
           optional := true }],
-    .object "DeclarationExport" "The export of a declaration of the theory from a module of a \
-        library, which the translator writes in every target, as the command `export_api` states \
-        it."
-      [{ name := "name", documentation := "The name that the declaration takes in the package in \
+    .object "Declaration" "A declaration of the theory that a module of a library exports, placed \
+        in the module as a box, which the translator writes in every target, as the command \
+        `export_api` states it. Lean takes its position and keeps none."
+      [{ name := "declaration", documentation := "The name of the declaration in Lean, such as \
+            `CategoryTheory.Endofunctor.Coalgebra`.", shape := .string },
+        { name := "position", documentation := "Where the top left corner of the box lies on the \
+            canvas, none while the canvas has not placed it, which the node of the package lists \
+            under its module then.", shape := .named "Position", optional := true },
+        { name := "name", documentation := "The name that the declaration takes in the package in \
             place of its own, none where it keeps its own.", shape := .string, optional := true },
         { name := "documentation", documentation := "The documentation comment that the \
-            declaration takes in the package.", shape := .string },
+            declaration takes in the package, none while the person has written none.",
+          shape := .string, optional := true },
         { name := "clauses", documentation := "The clauses of the binders and the fields of the \
             declaration, in order, none while it states none.", shape := .array (.named "Clause"),
           optional := true },
@@ -291,19 +297,9 @@ def design : Form where
         { name := "targets", documentation := "The clauses of the declaration that hold for one \
             target alone, one for a target at most, none while it states none.",
           shape := .array (.named "TargetClause"), optional := true }],
-    .object "Declaration" "A declaration of the theory placed in a module of a library as a box, \
-        which the library exports where the box names an export and keeps internal otherwise. \
-        Lean takes its position and keeps none."
-      [{ name := "declaration", documentation := "The name of the declaration in Lean, such as \
-            `CategoryTheory.Endofunctor.Coalgebra`.", shape := .string },
-        { name := "position", documentation := "Where the top left corner of the box lies on the \
-            canvas.", shape := .named "Position" },
-        { name := "export", documentation := "The export of the declaration from its module, none \
-            for a declaration that the library keeps internal.",
-          shape := .named "DeclarationExport", optional := true }],
     .object "Module" "A module of the package of a library: its path from the source of the \
         library, the module that declares what the translator writes it from, where it writes it, \
-        and the declarations of the theory that it holds as boxes."
+        and the declarations of the theory that it exports, each a box."
       [{ name := "path", documentation := "The path of the module from the source of the library \
             without its extension, such as `Colorimetry/Chromaticity`.", shape := .string },
         { name := "theory", documentation := "The module that declares what the translator writes \
@@ -312,7 +308,7 @@ def design : Form where
             or of the binding, none for a module that the boxes of the library or a person write.",
           shape := .string, optional := true },
         { name := "declarations", documentation := "The declarations of the theory that the module \
-            holds as boxes, in order, none while it holds none.",
+            exports, each a box, in order, none while it exports none.",
           shape := .array (.named "Declaration"), optional := true }],
     .object "Package" "The package of npm that the program of a design ships as, with what a \
         library publishes beside its modules, which the program `elaborator` writes the files of the \

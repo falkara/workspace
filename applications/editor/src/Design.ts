@@ -27,6 +27,12 @@ export { Package, packageKinds } from '#src/Design.theory';
 /** A schema of a registry that the package of a design is published to, one of `registryKinds` placed on the canvas, as the theory states it, which Lean reads and keeps the position of none of. */
 export { Registry, registryKinds } from '#src/Design.theory';
 
+/** A schema of a declaration of the theory that a module of a library exports, placed in the module as a box, with the names and the comments its package takes, as the theory states it. */
+export { Declaration } from '#src/Design.theory';
+
+/** A schema of a module of the package of a library, as the theory states it: its path, the module of the theory the translator writes it from, and the declarations it exports. */
+export { Module } from '#src/Design.theory';
+
 /** A registry that a package is published to, one of `registryKinds`. */
 export type RegistryKind = (typeof Theory.registryKinds)[number];
 

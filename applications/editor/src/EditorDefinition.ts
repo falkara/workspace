@@ -854,7 +854,7 @@ export const viewportMiddleOf = (model: EditorModel): Position =>
         y: model.panel.y + middleOf(model, model.panel).y,
       };
 
-/** The rectangle of every node of the distribution of a design and of the frame of its boxes, none where it ships as no package, the node of a library as tall as the declarations it lists. */
+/** The rectangle of every node of the distribution of a design and of the frame of its boxes, none where it ships as no package, the node of a library as large as the declarations it lists or the groups of modules it holds. */
 export const distributionBoundsOf = (
   design: Design,
   exports: Distribution.Exports = {},

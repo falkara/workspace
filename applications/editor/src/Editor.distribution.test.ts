@@ -159,13 +159,77 @@ describe('layout', () => {
 
     expect(layout?.rows).toStrictEqual([
       { name: 'Color', theory: undefined, exported: undefined },
-      { name: 'Hue', theory: undefined, exported: { path: 'Color', counterpart: hueInEffect } },
+      {
+        name: 'Hue',
+        theory: undefined,
+        exported: { path: 'Color', declaration: 'Units.Hue', counterpart: hueInEffect },
+      },
       { name: 'Length', theory: undefined, exported: undefined },
     ]);
     expect(layout?.package.bounds.height).toBe(Geometry.boxHeight(3));
     expect(layout?.links[0]?.to).toStrictEqual(
       Distribution.rowAnchor(layout?.package.bounds ?? { x: 0, y: 0 }, 2),
     );
+  });
+
+  it('draws a library whose modules hold declarations as a frame of groups, each with its declarations and then its theorems as boxes, named before any check by the design and after one by their counterparts', () => {
+    const design: Design.Design = {
+      boxes: [],
+      wires: [],
+      package: {
+        name: 'units',
+        kind: 'library',
+        position: { x: 0, y: 0 },
+        modules: [
+          {
+            path: 'Color',
+            declarations: [
+              { declaration: 'Units.Hue' },
+              { declaration: 'Units.chroma', name: 'saturation' },
+              { declaration: 'Units.lightness', targets: [{ target: 'effect', name: 'tone' }] },
+              { declaration: 'Units.Hue.angle_lt' },
+            ],
+          },
+          { path: 'Length' },
+        ],
+        registries: [{ registry: 'npm', position: { x: 2000, y: 0 } }],
+      },
+    };
+    const before = Distribution.layoutOf(design, new Map());
+    const after = Distribution.layoutOf(design, new Map(), { Color: [hue] });
+    const namesOf = (layout: Distribution.Layout | undefined) =>
+      layout?.groups.map((group) =>
+        group.cards.map((card) => `${card.theorem ? 'theorem ' : ''}${card.name}`),
+      );
+
+    expect(before?.rows).toStrictEqual([]);
+    expect(before?.groups.map((group) => group.path)).toStrictEqual(['Color', 'Length']);
+    expect(namesOf(before)).toStrictEqual([['Hue', 'saturation', 'tone', 'theorem angle_lt'], []]);
+    // Once checked, the diagnostics tell the theorems apart: every declaration they give no export of.
+    expect(namesOf(after)).toStrictEqual([
+      ['Hue', 'theorem saturation', 'theorem tone', 'theorem angle_lt'],
+      [],
+    ]);
+    expect(after?.groups[0]?.cards[0]?.title).toBe(hueInEffect.signature);
+    const frame = before?.package.bounds ?? { x: 0, y: 0, width: 0, height: 0 };
+    // Every group and every box lies inside the frame, and the theorems lie under the declarations.
+    for (const group of before?.groups ?? []) {
+      expect(group.bounds.x + group.bounds.width).toBeLessThanOrEqual(frame.x + frame.width);
+      expect(group.bounds.y + group.bounds.height).toBeLessThanOrEqual(frame.y + frame.height);
+      for (const card of group.cards) {
+        expect(card.bounds.y + card.bounds.height).toBeLessThanOrEqual(
+          group.bounds.y + group.bounds.height,
+        );
+      }
+    }
+    expect(before?.groups[0]?.theorems?.y).toBeGreaterThan(
+      before?.groups[0]?.cards[2]?.bounds.y ?? 0,
+    );
+    // The package sends its package of TypeScript to the registry from the end of its header.
+    expect(before?.links[0]?.from).toStrictEqual({
+      x: frame.width,
+      y: Geometry.headerHeight / 2,
+    });
   });
 
   it('places a package the design places nowhere right of every box, level with the highest', () => {

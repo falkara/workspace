@@ -36,11 +36,54 @@ export interface Row {
   readonly name: string;
   /** The module of the theory the translator writes the module from, where it writes it, which the row says in place of a wire from a box. */
   readonly theory: string | undefined;
-  /** The declaration the row shows, with its counterpart in the target shown; none for the row of a module or of the program. */
+  /** The declaration the row shows, by the path of its module and its name in Lean, with its counterpart in the target shown; none for the row of a module or of the program. */
   readonly exported:
-    | { readonly path: string; readonly counterpart: Diagnostics.Counterpart }
+    | {
+        readonly path: string;
+        readonly declaration: string;
+        readonly counterpart: Diagnostics.Counterpart;
+      }
     | undefined;
 }
+
+/** A declaration that a module of the design holds, laid out in the frame of the package as a box. */
+export interface Card {
+  /** The name of the declaration in Lean. */
+  readonly declaration: string;
+  /** The name the box shows: the first name of its counterpart in the target shown where the diagnostics give one, else the name the design gives it there, `nameOf`. */
+  readonly name: string;
+  /** The title of the box: the signature of its counterpart in the target shown where the diagnostics give one, else its name in Lean. */
+  readonly title: string;
+  /** Whether the declaration is a theorem, `isTheorem`, which the box shows in the quieter color under the label of the theorems of its module. */
+  readonly theorem: boolean;
+  /** The rectangle of the box on the canvas. */
+  readonly bounds: Geometry.Bounds;
+}
+
+/** A module of a library laid out in the frame of its package as a group: its title, the boxes of the declarations it exports, and under them the boxes of the theorems it holds. */
+export interface Group {
+  /** The path of the module, which titles the group. */
+  readonly path: string;
+  /** The module of the theory the translator writes the module from, where it writes it. */
+  readonly theory: string | undefined;
+  /** The rectangle of the group on the canvas. */
+  readonly bounds: Geometry.Bounds;
+  /** The box of every declaration the module holds, those it exports first and its theorems after. */
+  readonly cards: ReadonlyArray<Card>;
+  /** Where the label of the theorems of the module lies, none for a module that holds no theorem. */
+  readonly theorems: Design.Position | undefined;
+}
+
+/**
+ * Gives the name a declaration of the design takes in the package of a target, as the design states it: the name of its clause of the target, else its name in the package, else the last part of its name in Lean.
+ *
+ * @param declaration The declaration a module of the design exports.
+ * @param target The target whose package is shown.
+ */
+export const nameOf = (declaration: Design.Declaration, target: Diagnostics.Target): string =>
+  declaration.targets?.find((clause) => clause.target === target)?.name ??
+  declaration.name ??
+  declaration.declaration.slice(declaration.declaration.lastIndexOf('.') + 1);
 
 /**
  * Gives the counterpart of a declaration in the package of a target, where the diagnostics give one.
@@ -76,8 +119,10 @@ export interface Placed {
 export interface Layout {
   /** The node of the package. */
   readonly package: Placed;
-  /** The rows of the node of the package, from the top, every module followed by the declarations it exports. */
+  /** The rows of the node of the package, from the top, every module followed by the declarations it exports; none for a package drawn as a frame, `isFramed`. */
   readonly rows: ReadonlyArray<Row>;
+  /** The group of every module in the frame of a package drawn as one, `isFramed`, in the order of the design; none for another package. */
+  readonly groups: ReadonlyArray<Group>;
   /** The node of every registry the package is published to, in the order of the design. */
   readonly registries: ReadonlyArray<Placed>;
   /** The frame around every box, the program of an application or of a library; none for a design without boxes. */
@@ -95,8 +140,188 @@ const gap = Geometry.largeStep;
 /** The height of the node of a registry, its header and its one row, the type it takes. */
 const registryHeight = Geometry.boxHeight(1);
 
+/** The width of the box of a declaration in the frame of the package: ten steps of the grid, which hold a name of some twenty characters in the mono. */
+const cardWidth = Geometry.gridStep * 10;
+
+/** The height of the box of a declaration: the height of a row of a port, as the box holds its name alone. */
+const cardHeight = Geometry.portHeight;
+
+/** How far two boxes of declarations lie apart: a step of the grid. */
+const cardGap = Geometry.gridStep;
+
+/** How many boxes of declarations a module lays side by side at most, before it starts the next line of them. */
+const cardColumns = 3;
+
+/** How far the boxes of a module lie inside its group, and how far the label of its theorems lies from its declarations: a step of the grid. */
+const groupPadding = Geometry.gridStep;
+
+/** How many groups of modules the frame of a package lays side by side at most, before it starts the next line of them. */
+const groupColumns = 4;
+
+/** How far two groups of modules lie apart, and how far they lie inside the frame of the package: two steps of the grid. */
+const groupGap = Geometry.gridStep * 2;
+
+/** The height of the label of the theorems of a module, over their boxes. */
+const labelHeight = Geometry.portHeight;
+
 /**
- * Gives the rows of the node of a package: every module of a library by its path, each followed by a row for every declaration it exports that has a counterpart in the target shown, or the program of an application, as one row, where it has no module.
+ * Gives the counterpart in the package of a target of a declaration that a module of the design holds, where the diagnostics give one.
+ *
+ * @param declaration The declaration, as the design states it.
+ * @param checked The declarations the module exports, as the diagnostics of the library give them.
+ * @param target The target whose package is shown.
+ */
+const counterpartIn = (
+  declaration: Design.Declaration,
+  checked: ReadonlyArray<Diagnostics.ExportedDeclaration>,
+  target: Diagnostics.Target,
+): Diagnostics.Counterpart | undefined =>
+  Option.getOrUndefined(
+    Option.flatMap(
+      Array.findFirst(checked, (exported) => exported.declaration === declaration.declaration),
+      (exported) => Option.fromNullishOr(counterpartOf(exported, target)),
+    ),
+  );
+
+/**
+ * Tells whether a declaration that a module of the design holds is a theorem, which the package checks by a test rather than exports: one that the diagnostics of the module give no export of, or, before any check of the module, one whose name in Lean ends in snake case, as the theory names its theorems.
+ *
+ * @param declaration The declaration, as the design states it.
+ * @param checked The declarations the module exports, as the diagnostics of the library give them, none before any check.
+ */
+export const isTheorem = (
+  declaration: Design.Declaration,
+  checked: ReadonlyArray<Diagnostics.ExportedDeclaration> | undefined,
+): boolean =>
+  checked === undefined
+    ? declaration.declaration.slice(declaration.declaration.lastIndexOf('.') + 1).includes('_')
+    : !checked.some((exported) => exported.declaration === declaration.declaration);
+
+/**
+ * Gives the rectangles of boxes of declarations laid in lines of columns from a place, line by line.
+ *
+ * @param from Where the first box lies.
+ * @param count How many boxes there are.
+ * @param columns How many boxes a line holds.
+ */
+const gridOf = (
+  from: Design.Position,
+  count: number,
+  columns: number,
+): ReadonlyArray<Geometry.Bounds> =>
+  globalThis.Array.from({ length: count }, (_, index) => ({
+    x: from.x + (index % columns) * (cardWidth + cardGap),
+    y: from.y + Math.floor(index / columns) * (cardHeight + cardGap),
+    width: cardWidth,
+    height: cardHeight,
+  }));
+
+/**
+ * Gives the height of boxes of declarations laid in lines of columns, none for no box.
+ *
+ * @param count How many boxes there are.
+ * @param columns How many boxes a line holds.
+ */
+const gridHeightOf = (count: number, columns: number): number => {
+  const lines = Math.ceil(count / columns);
+  return lines === 0 ? 0 : lines * cardHeight + (lines - 1) * cardGap;
+};
+
+/**
+ * Gives the group of a module in the frame of the package laid out from a place: its title, then the box of every declaration it exports, then the label and the box of every theorem it holds, each named by the first name of its counterpart in the target shown where the diagnostics give one, else by the name the design gives it there.
+ *
+ * @param module The module, as the design states it.
+ * @param checked The declarations the module exports, as the diagnostics of the library give them, none before any check.
+ * @param target The target whose package is shown.
+ * @param at Where the top left corner of the group lies.
+ */
+const groupOf = (
+  module: Design.Module,
+  checked: ReadonlyArray<Diagnostics.ExportedDeclaration> | undefined,
+  target: Diagnostics.Target,
+  at: Design.Position,
+): Group => {
+  const declarations = (module.declarations ?? []).map((declaration) => ({
+    declaration,
+    counterpart: counterpartIn(declaration, checked ?? [], target),
+    theorem: isTheorem(declaration, checked),
+  }));
+  const exported = declarations.filter((each) => !each.theorem);
+  const theorems = declarations.filter((each) => each.theorem);
+  const columns = Math.min(cardColumns, Math.max(exported.length, theorems.length, 1));
+  const top = at.y + Geometry.headerHeight;
+  const label =
+    theorems.length === 0
+      ? undefined
+      : {
+          x: at.x + groupPadding,
+          y:
+            top + gridHeightOf(exported.length, columns) + (exported.length > 0 ? groupPadding : 0),
+        };
+  const bottom =
+    label === undefined
+      ? top + gridHeightOf(exported.length, columns)
+      : label.y + labelHeight + gridHeightOf(theorems.length, columns);
+  // The boxes of declarations laid in lines from a place, in the order of the design.
+  const cardsOf = (placed: typeof declarations, from: Design.Position): ReadonlyArray<Card> =>
+    Array.zipWith(placed, gridOf(from, placed.length, columns), (each, bounds) => ({
+      declaration: each.declaration.declaration,
+      name: each.counterpart?.names[0] ?? nameOf(each.declaration, target),
+      title: each.counterpart?.signature ?? each.declaration.declaration,
+      theorem: each.theorem,
+      bounds,
+    }));
+  return {
+    path: module.path,
+    theory: module.theory,
+    bounds: {
+      ...at,
+      width: groupPadding * 2 + columns * cardWidth + (columns - 1) * cardGap,
+      height: bottom - at.y + groupPadding,
+    },
+    cards: [
+      ...cardsOf(exported, { x: at.x + groupPadding, y: top }),
+      ...(label === undefined ? [] : cardsOf(theorems, { x: label.x, y: label.y + labelHeight })),
+    ],
+    theorems: label,
+  };
+};
+
+/**
+ * Gives the groups of the modules of a package laid out in its frame from the place of the package, in lines of groups under its header, and the size of the frame that holds them.
+ *
+ * @param modules The modules of the package, as the design states them.
+ * @param exports The declarations every module exports, as the diagnostics of the library give them.
+ * @param target The target whose package is shown.
+ * @param at Where the top left corner of the frame of the package lies.
+ */
+export const groupsOf = (
+  modules: ReadonlyArray<Design.Module>,
+  exports: Exports,
+  target: Diagnostics.Target,
+  at: Design.Position,
+): { readonly groups: ReadonlyArray<Group>; readonly width: number; readonly height: number } => {
+  const lines = Array.chunksOf(modules, groupColumns);
+  const placed: Array<Group> = [];
+  let top = at.y + Geometry.headerHeight + groupGap;
+  let right = at.x;
+  for (const line of lines) {
+    let left = at.x + groupGap;
+    let bottom = top;
+    for (const module of line) {
+      const group = groupOf(module, exports[module.path], target, { x: left, y: top });
+      placed.push(group);
+      left += group.bounds.width + groupGap;
+      bottom = Math.max(bottom, group.bounds.y + group.bounds.height);
+    }
+    right = Math.max(right, left);
+    top = bottom + groupGap;
+  }
+  return { groups: placed, width: right - at.x, height: top - at.y };
+};
+
+/**
+ * Gives the rows of the node of a package: every module of a library by its path, each followed by a row for every declaration the diagnostics say it exports that has a counterpart in the target shown; or the program of an application, as one row, where it has no module.
  *
  * @param chosen The package of the design.
  * @param exports The declarations every module exports, as the diagnostics of the library give them.
@@ -110,21 +335,28 @@ export const rowsOf = (
   chosen.kind === 'library' && (chosen.modules ?? []).length > 0
     ? (chosen.modules ?? []).flatMap((module) => [
         { name: module.path, theory: module.theory, exported: undefined },
-        ...(exports[module.path] ?? []).flatMap((declaration) =>
+        ...(exports[module.path] ?? []).flatMap((exported) =>
           Option.toArray(
-            Option.flatMap(
-              Option.fromNullishOr(counterpartOf(declaration, target)),
-              (counterpart) =>
-                Option.map(Array.head(counterpart.names), (name) => ({
-                  name,
-                  theory: undefined,
-                  exported: { path: module.path, counterpart },
-                })),
+            Option.flatMap(Option.fromNullishOr(counterpartOf(exported, target)), (counterpart) =>
+              Option.map(Array.head(counterpart.names), (name) => ({
+                name,
+                theory: undefined,
+                exported: { path: module.path, declaration: exported.declaration, counterpart },
+              })),
             ),
           ),
         ),
       ])
     : [{ name: 'program', theory: undefined, exported: undefined }];
+
+/**
+ * Tells whether the package of a design is drawn as a frame that holds its modules, which it is where it is a library and a module of it holds a declaration of the theory.
+ *
+ * @param chosen The package of the design.
+ */
+export const isFramed = (chosen: Design.Package): boolean =>
+  chosen.kind === 'library' &&
+  (chosen.modules ?? []).some((module) => (module.declarations ?? []).length > 0);
 
 /**
  * Gives where the node of the package of a design lies: where the design places it, else right of every box and level with the highest, else at the first place of a box.
@@ -147,11 +379,27 @@ export const packagePositionOf = (
  *
  * @param at Where the node of the package lies.
  * @param placed How many registries the package is published to already.
+ * @param width How wide the node of the package is, wider than a box where it is drawn as a frame.
  */
-export const registryPositionOf = (at: Design.Position, placed: number): Design.Position => ({
-  x: at.x + Geometry.boxWidth + gap,
+export const registryPositionOf = (
+  at: Design.Position,
+  placed: number,
+  width: number = Geometry.boxWidth,
+): Design.Position => ({
+  x: at.x + width + gap,
   y: at.y + placed * (registryHeight + Geometry.gridStep * 2),
 });
+
+/**
+ * Gives where the package sends its package of TypeScript from: the end of its one output row, or the end of its header where it is drawn as a frame, which holds no row.
+ *
+ * @param bounds The rectangle of the node of the package.
+ * @param framed Whether the package is drawn as a frame, `isFramed`.
+ */
+export const outputOf = (bounds: Geometry.Bounds, framed: boolean): Design.Position =>
+  framed
+    ? { x: bounds.x + bounds.width, y: bounds.y + Geometry.headerHeight / 2 }
+    : Geometry.outputAnchor(bounds, 0);
 
 /**
  * Gives where a link enters the row of a node at an index, or the node of a registry: the middle of the row, on the left edge of the node.
@@ -178,12 +426,19 @@ export const layoutOf = (
 ): Layout | undefined => {
   const chosen = design.package;
   if (chosen === undefined) return undefined;
-  const rows = rowsOf(chosen, exports, target);
+  const framed = isFramed(chosen);
+  const rows = framed ? [] : rowsOf(chosen, exports, target);
   const at = packagePositionOf(design, [...bounds.values()]);
+  const held = framed ? groupsOf(chosen.modules ?? [], exports, target, at) : undefined;
   const placed: Placed = {
     node: 'package',
-    bounds: { ...at, width: Geometry.boxWidth, height: Geometry.boxHeight(rows.length) },
+    bounds: {
+      ...at,
+      width: held?.width ?? Geometry.boxWidth,
+      height: held?.height ?? Geometry.boxHeight(rows.length),
+    },
   };
+  const groups = held?.groups ?? [];
   const nodes = (chosen.registries ?? []).map((registry) => ({
     node: registry.registry,
     bounds: { ...registry.position, width: Geometry.boxWidth, height: registryHeight },
@@ -199,24 +454,28 @@ export const layoutOf = (
           height: all.height + framePadding * 2,
         }
       : undefined;
-  // Every box a module of the library exports the value of sends it from the end of its header to the row of the module.
+  // Every box a module of the library exports the value of sends it from the end of its header to the row of the module, or to the title of its group in a frame.
+  const moduleAnchorOf = (path: string): Option.Option<Design.Position> =>
+    framed
+      ? Option.map(
+          Array.findFirst(groups, (group) => group.path === path),
+          (group) => ({ x: group.bounds.x, y: group.bounds.y + Geometry.headerHeight / 2 }),
+        )
+      : Option.map(
+          Array.findFirstIndex(rows, (row) => row.exported === undefined && row.name === path),
+          (index) => rowAnchor(at, index),
+        );
   const exported = design.boxes.flatMap((box) =>
     Option.toArray(
       Option.flatMap(Option.fromNullishOr(box.export), (named) =>
-        Option.map(
-          Array.findFirstIndex(
-            rows,
-            (row) => row.exported === undefined && row.name === named.module,
-          ),
-          (index) => ({
-            key: `export:${box.id}`,
-            from: {
-              x: box.position.x + Geometry.boxWidth,
-              y: box.position.y + Geometry.headerHeight / 2,
-            },
-            to: rowAnchor(at, index),
-          }),
-        ),
+        Option.map(moduleAnchorOf(named.module), (to) => ({
+          key: `export:${box.id}`,
+          from: {
+            x: box.position.x + Geometry.boxWidth,
+            y: box.position.y + Geometry.headerHeight / 2,
+          },
+          to,
+        })),
       ),
     ),
   );
@@ -234,12 +493,13 @@ export const layoutOf = (
   // The package sends its package of TypeScript from its one output to every registry it is published to.
   const published = nodes.map((registry) => ({
     key: `registry:${registry.node}`,
-    from: Geometry.outputAnchor(at, 0),
+    from: outputOf(placed.bounds, framed),
     to: rowAnchor(registry.bounds, 0),
   }));
   return {
     package: placed,
     rows,
+    groups,
     registries: nodes,
     frame,
     links: [...exported, ...program, ...published],

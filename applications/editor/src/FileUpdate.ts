@@ -178,18 +178,23 @@ export const fileUpdate = {
   PickedExportTarget: EditorDef.update('PickedExportTarget', ($, { target }) =>
     $.evolve({ exportTarget: () => target }),
   ),
-  // A registry ticked publishes the package to it, its node placed right of the package, under the registries already placed; unticked, the package is published to it no longer.
+  // A registry ticked publishes the package to it, its node placed right of the package, as wide as its frame where it is drawn as one, under the registries already placed; unticked, the package is published to it no longer.
   ToggledRegistry: EditorDef.update('ToggledRegistry', ($, { registry, checked }) =>
     $.evolve({
       packageDraft: (draft) => {
         if (draft === null) return null;
         const kept = (draft.registries ?? []).filter((placed) => placed.registry !== registry);
-        const at = Distribution.packagePositionOf(
-          { ...$.model.design, package: draft },
-          $.model.design.boxes.map(boundsOfBox),
-        );
+        const drafted = { ...$.model.design, package: draft };
+        const at = Distribution.packagePositionOf(drafted, $.model.design.boxes.map(boundsOfBox));
+        const width = Distribution.layoutOf(
+          drafted,
+          new Map($.model.design.boxes.map((box) => [box.id, boundsOfBox(box)])),
+        )?.package.bounds.width;
         const registries = checked
-          ? [...kept, { registry, position: Distribution.registryPositionOf(at, kept.length) }]
+          ? [
+              ...kept,
+              { registry, position: Distribution.registryPositionOf(at, kept.length, width) },
+            ]
           : kept;
         return registries.length === 0
           ? Struct.omit(draft, ['registries'])

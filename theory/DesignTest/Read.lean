@@ -13,9 +13,10 @@ reason, the last three with the message of the invariant of a design that each b
 schema of a design of the editor gives as well. The values of a box read from their JSON, a
 rational number, a pair, and a stream, while a value of no such form and a denominator of zero
 refuse with the reason. The sample library {lit}`Coalgebra` gives the declarations of its modules,
-each internal or with its export, while a package that holds one declaration twice, an export that
-takes a role of another shape than a string or two clauses for one target, and a declaration
-without a position refuse with the reason. In the order of the boxes, a box follows
+each documented or just placed, while a package that holds one declaration twice, a declaration
+that takes a role of another shape than a string or two clauses for one target, and a declaration
+whose position lacks a number refuse with the reason, while a declaration without a position
+reads. In the order of the boxes, a box follows
 every box wired into it and keeps the order of the design otherwise, the boxes on a cycle of wires
 and after one take no place, and a box placed before the order cuts every cycle through it.
 
@@ -126,46 +127,46 @@ The file is no design: the package of the design ships as no kind `private`.
     | .error refusal => IO.println refusal.render
 
 /--
-info: Coalgebra: CategoryTheory.Endofunctor.Coalgebra exported, clauses F V str, derived constructor primitiveConstructor guard
-Functor: CategoryTheory.Functor exported, clauses obj map, derived constructor axioms, effect omits axioms
-Functor: CategoryTheory.coyoneda exported as exponentFunctor, clauses k, derived instance, effect as exponent
-Functor: CategoryTheory.Functor.const internal
+info: Coalgebra: CategoryTheory.Endofunctor.Coalgebra documented, clauses F V str, derived constructor primitiveConstructor guard
+Functor: CategoryTheory.Functor documented, clauses obj map, derived constructor axioms, effect omits axioms
+Functor: CategoryTheory.coyoneda documented as exponentFunctor, clauses k, derived instance, effect as exponent
+Functor: CategoryTheory.Functor.const undocumented
 The file is no design: the package of the design holds one declaration twice.
-The file is no design: the export of the declaration `D` takes every role as a string.
-The file is no design: the export of the declaration `D` takes two clauses for one target.
+The file is no design: the declaration `D` takes every role as a string.
+The file is no design: the declaration `D` takes two clauses for one target.
 The file is no design: the declaration `D` takes a position of numbers.
+a design
 -/
 #guard_msgs in
 #eval show IO Unit from do
-  let declarationOf := fun (exported : String) ↦
-    s!"\{\"declaration\":\"D\",\"position\":\{\"x\":0,\"y\":0}{exported}}"
+  let declarationOf := fun (fields : String) ↦
+    s!"\{\"declaration\":\"D\",\"position\":\{\"x\":0,\"y\":0}{fields}}"
   let designOf := fun (declarations : String) ↦ s!"\{\"boxes\":[],\"wires\":[],\
     \"package\":\{\"name\":\"p\",\"kind\":\"library\",\"modules\":[\{\"path\":\"M\",\
     \"declarations\":[{declarations}]}]}}"
-  let exportOf := fun (fields : String) ↦ s!",\"export\":\{\"documentation\":\"D.\"{fields}}"
   let effect := "{\"target\":\"effect\"}"
   match Design.read "Coalgebra" (include_str "Coalgebra.library.json") with
   | .ok design => ((design.package.map (·.modules)).getD []).forM fun (module : Design.Module) ↦
     module.declarations.forM fun (declaration : Design.Declaration) ↦ do
-      -- The name of an export or of a clause of a target after `as`, where it gives one.
+      -- The name of a declaration or of a clause of a target after `as`, where it gives one.
       let renamed := fun (name : Option String) ↦ (name.map (" as " ++ ·)).getD ""
       -- A clause of a target by its target, its name, and the roles that it omits.
       let targetOf := fun (clause : Design.TargetClause) ↦
         s!"{clause.target}{renamed clause.name}" ++
           if clause.omitted.isEmpty then "" else s!" omits {" ".intercalate clause.omitted}"
-      let described := match declaration.exported with
-        | none => "internal"
-        | some (exported : Design.DeclarationExport) => ", ".intercalate (
-          [s!"exported{renamed exported.name}",
-            s!"clauses {" ".intercalate (exported.clauses.map Design.Clause.binder)}",
-            s!"derived {" ".intercalate (exported.derived.map Prod.fst)}"] ++
-          exported.targets.map targetOf)
+      -- A list of words after its label, none where it holds no word.
+      let listOf := fun (label : String) (words : List String) ↦
+        if words.isEmpty then [] else [s!"{label} {" ".intercalate words}"]
+      let documented := if declaration.documentation.isSome then "documented" else "undocumented"
+      let described := ", ".intercalate ([s!"{documented}{renamed declaration.name}"] ++
+        listOf "clauses" (declaration.clauses.map Design.Clause.binder) ++
+        listOf "derived" (declaration.derived.map Prod.fst) ++ declaration.targets.map targetOf)
       IO.println s!"{module.path}: {declaration.declaration} {described}"
   | .error refusal => IO.println refusal.render
   [ designOf s!"{declarationOf ""},{declarationOf ""}",
-    designOf (declarationOf (exportOf
-      ",\"derived\":[{\"role\":0,\"documentation\":\"G.\"}]")),
-    designOf (declarationOf (exportOf s!",\"targets\":[{effect},{effect}]")),
+    designOf (declarationOf ",\"derived\":[{\"role\":0,\"documentation\":\"G.\"}]"),
+    designOf (declarationOf s!",\"targets\":[{effect},{effect}]"),
+    designOf "{\"declaration\":\"D\",\"position\":{\"x\":0}}",
     designOf "{\"declaration\":\"D\"}"].forM fun text ↦
     match Design.read "Declared" text with
     | .ok _ => IO.println "a design"

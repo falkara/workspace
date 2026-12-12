@@ -208,12 +208,16 @@ export const TargetClause = Schema.Struct({
 /** A clause of an exported declaration that holds for one target alone. */
 export type TargetClause = typeof TargetClause.Type;
 
-/** The export of a declaration of the theory from a module of a library, which the translator writes in every target, as the command `export_api` states it. */
-export const DeclarationExport = Schema.Struct({
+/** A declaration of the theory that a module of a library exports, placed in the module as a box, which the translator writes in every target, as the command `export_api` states it. Lean takes its position and keeps none. */
+export const Declaration = Schema.Struct({
+  /** The name of the declaration in Lean, such as `CategoryTheory.Endofunctor.Coalgebra`. */
+  declaration: Schema.String,
+  /** Where the top left corner of the box lies on the canvas, none while the canvas has not placed it, which the node of the package lists under its module then. */
+  position: Schema.optionalKey(Position),
   /** The name that the declaration takes in the package in place of its own, none where it keeps its own. */
   name: Schema.optionalKey(Schema.String),
-  /** The documentation comment that the declaration takes in the package. */
-  documentation: Schema.String,
+  /** The documentation comment that the declaration takes in the package, none while the person has written none. */
+  documentation: Schema.optionalKey(Schema.String),
   /** The clauses of the binders and the fields of the declaration, in order, none while it states none. */
   clauses: Schema.optionalKey(Schema.Array(Clause)),
   /** The functions that the translator derives from the declaration, in the order of their roles, none while it documents none. */
@@ -222,33 +226,20 @@ export const DeclarationExport = Schema.Struct({
   targets: Schema.optionalKey(Schema.Array(TargetClause)),
 });
 
-/** The export of a declaration of the theory from a module of a library, which the translator writes in every target, as the command `export_api` states it. */
-export type DeclarationExport = typeof DeclarationExport.Type;
-
-/** A declaration of the theory placed in a module of a library as a box, which the library exports where the box names an export and keeps internal otherwise. Lean takes its position and keeps none. */
-export const Declaration = Schema.Struct({
-  /** The name of the declaration in Lean, such as `CategoryTheory.Endofunctor.Coalgebra`. */
-  declaration: Schema.String,
-  /** Where the top left corner of the box lies on the canvas. */
-  position: Position,
-  /** The export of the declaration from its module, none for a declaration that the library keeps internal. */
-  export: Schema.optionalKey(DeclarationExport),
-});
-
-/** A declaration of the theory placed in a module of a library as a box, which the library exports where the box names an export and keeps internal otherwise. Lean takes its position and keeps none. */
+/** A declaration of the theory that a module of a library exports, placed in the module as a box, which the translator writes in every target, as the command `export_api` states it. Lean takes its position and keeps none. */
 export type Declaration = typeof Declaration.Type;
 
-/** A module of the package of a library: its path from the source of the library, the module that declares what the translator writes it from, where it writes it, and the declarations of the theory that it holds as boxes. */
+/** A module of the package of a library: its path from the source of the library, the module that declares what the translator writes it from, where it writes it, and the declarations of the theory that it exports, each a box. */
 export const Module = Schema.Struct({
   /** The path of the module from the source of the library without its extension, such as `Colorimetry/Chromaticity`. */
   path: Schema.String,
   /** The module that declares what the translator writes the module from: a module of the theory, of Mathlib for a declaration that the library publishes as Mathlib states it, such as `Mathlib.CategoryTheory.Endofunctor.Algebra`, or of the binding, none for a module that the boxes of the library or a person write. */
   theory: Schema.optionalKey(Schema.String),
-  /** The declarations of the theory that the module holds as boxes, in order, none while it holds none. */
+  /** The declarations of the theory that the module exports, each a box, in order, none while it exports none. */
   declarations: Schema.optionalKey(Schema.Array(Declaration)),
 });
 
-/** A module of the package of a library: its path from the source of the library, the module that declares what the translator writes it from, where it writes it, and the declarations of the theory that it holds as boxes. */
+/** A module of the package of a library: its path from the source of the library, the module that declares what the translator writes it from, where it writes it, and the declarations of the theory that it exports, each a box. */
 export type Module = typeof Module.Type;
 
 /** The package of npm that the program of a design ships as, with what a library publishes beside its modules, which the program `elaborator` writes the files of the package from. */

@@ -25,16 +25,16 @@ box and its name. The reading refuses a text that is no JSON or no design, and a
 editor never makes, one that breaks an invariant of a design: two boxes share an id, a wire joins
 a box that the design lacks, or two wires enter one input port. A diagram of signals,
 {lit}`<Name>.wiring.json`, and a library, {lit}`<Name>.library.json`, take the same form, and the
-package of a library holds in every module the declarations of the theory that the module holds as
-boxes, each with its export where the library exports it. The module defines as well the order of
-the boxes of a design where every box follows the boxes wired into it.
+package of a library holds in every module a box for every declaration of the theory that the
+module exports. The module defines as well the order of the boxes of a design where every box
+follows the boxes wired into it.
 
 ## Implementation Notes
 
 A box keeps no position, as Lean reads none, while the reading still requires one of numbers, so
 that it reads the designs that the schema {lit}`Design` of the editor reads and no other.
 
-The reading takes a role and a target of an export as any string, as the layer of the design
+The reading takes a role and a target of a declaration as any string, as the layer of the design
 imports nothing of the translator, whose lists name the roles and the targets, while the schema
 {lit}`Design` of the editor takes the lists from the translator.
 
@@ -146,14 +146,17 @@ structure Design.TargetClause where
   omitted : List String := []
   deriving Repr, BEq
 
-/-- The export of a declaration of the theory from a module of a library, which the translator
-writes in every target, as the command {lit}`export_api` states it. -/
-structure Design.DeclarationExport where
+/-- A declaration of the theory that a module of a library exports, placed in the module as a box,
+which the translator writes in every target, as the command {lit}`export_api` states it. -/
+structure Design.Declaration where
+  /-- The name of the declaration in Lean, such as {lit}`CategoryTheory.Endofunctor.Coalgebra`. -/
+  declaration : String
   /-- The name that the declaration takes in the package in place of its own, none where it keeps
   its own. -/
   name : Option String := none
-  /-- The documentation comment that the declaration takes in the package. -/
-  documentation : String
+  /-- The documentation comment that the declaration takes in the package, none while the person
+  has written none. -/
+  documentation : Option String := none
   /-- The clauses of the binders and the fields of the declaration, in order. -/
   clauses : List Design.Clause := []
   /-- The documentation comment of every function that the translator derives from the
@@ -163,19 +166,9 @@ structure Design.DeclarationExport where
   targets : List Design.TargetClause := []
   deriving Repr, BEq
 
-/-- A declaration of the theory placed in a module of a library as a box, which the library exports
-where the box names an export and keeps internal otherwise. -/
-structure Design.Declaration where
-  /-- The name of the declaration in Lean, such as {lit}`CategoryTheory.Endofunctor.Coalgebra`. -/
-  declaration : String
-  /-- The export of the declaration from its module, none for a declaration that the library keeps
-  internal. -/
-  exported : Option Design.DeclarationExport := none
-  deriving Repr, BEq
-
 /-- A module of the package of a library: its path from the source of the library, the module that
 declares what the translator writes it from, where it writes it, and the declarations of the theory
-that it holds as boxes. -/
+that it exports, each a box. -/
 structure Design.Module where
   /-- The path of the module from the source of the library without its extension, such as
   {lit}`Colorimetry/Chromaticity`. -/
@@ -185,7 +178,7 @@ structure Design.Module where
   {lit}`Mathlib.CategoryTheory.Endofunctor.Algebra`, or of the binding, none for a module that the
   boxes of the library or a person write. -/
   theory : Option String := none
-  /-- The declarations of the theory that the module holds as boxes, in order. -/
+  /-- The declarations of the theory that the module exports, each a box, in order. -/
   declarations : List Design.Declaration := []
   deriving Repr, BEq
 
@@ -401,14 +394,21 @@ def Design.roleOf (owner : String) : Lean.Json → Except String String
   | .str role => pure role
   | _ => throw s!"{owner} takes every role as a string"
 
-/-- Gives the export of a declaration that an object of JSON holds, given the name of the
-declaration, or refuses with the reason where it holds none. -/
-def Design.declarationExportOf (declaration : String) (json : Lean.Json) :
-    Except String Design.DeclarationExport := do
-  let owner := s!"the export of the declaration `{declaration}`"
-  let .ok (.str documentation) := json.getObjVal? "documentation"
-    | throw s!"{owner} takes its documentation as a string"
-  -- Every other field is optional, as the command `export_api` may leave each out.
+/-- Gives the declaration of a module of a package that an object of JSON holds, or refuses with
+the reason where it holds none. The declaration keeps no position, as Lean reads none, while the
+reading still requires one of numbers where it holds one, as for the package. -/
+def Design.declarationOf (json : Lean.Json) : Except String Design.Declaration := do
+  let .ok (.str declaration) := json.getObjVal? "declaration"
+    | throw "a declaration of the package takes its name as a string"
+  let owner := s!"the declaration `{declaration}`"
+  -- The position is optional, as a box that the canvas has not placed yet keeps none.
+  match json.getObjVal? "position" with
+    | .ok position =>
+      let .ok (.num _) := position.getObjVal? "x" | throw s!"{owner} takes a position of numbers"
+      let .ok (.num _) := position.getObjVal? "y" | throw s!"{owner} takes a position of numbers"
+    | .error _ => pure ()
+  -- Every other field is optional, as a box just placed holds none and the command `export_api`
+  -- may leave out every one but the documentation.
   let clauses ← (← Design.optionalArrayOf owner json "clauses").mapM fun clause ↦ do
     let .ok (.str binder) := clause.getObjVal? "binder"
       | throw s!"a clause of the declaration `{declaration}` takes its binder as a string"
@@ -437,24 +437,9 @@ def Design.declarationExportOf (declaration : String) (json : Lean.Json) :
   unless (targets.map (·.target)).eraseDups.length == targets.length do
     throw s!"{owner} takes two clauses for one target"
   return {
-    documentation, clauses, derived, targets
-    name := ← Design.optionalStringOf owner json "name" }
-
-/-- Gives the declaration of a module of a package that an object of JSON holds, or refuses with
-the reason where it holds none. The declaration keeps no position, as Lean reads none, while the
-reading still requires one of numbers, as for a box. -/
-def Design.declarationOf (json : Lean.Json) : Except String Design.Declaration := do
-  let .ok (.str declaration) := json.getObjVal? "declaration"
-    | throw "a declaration of the package takes its name as a string"
-  let .ok (.num _) := json.getObjVal? "position" >>= (·.getObjVal? "x")
-    | throw s!"the declaration `{declaration}` takes a position of numbers"
-  let .ok (.num _) := json.getObjVal? "position" >>= (·.getObjVal? "y")
-    | throw s!"the declaration `{declaration}` takes a position of numbers"
-  -- The export is optional, as a declaration that the library keeps internal writes none.
-  let exported ← match json.getObjVal? "export" with
-    | .ok exported => some <$> Design.declarationExportOf declaration exported
-    | .error _ => pure none
-  return { declaration, exported }
+    declaration, clauses, derived, targets
+    name := ← Design.optionalStringOf owner json "name"
+    documentation := ← Design.optionalStringOf owner json "documentation" }
 
 /-- Gives the package of a design that an object of JSON holds, a name and one of the kinds of a
 package, with the fields that a library publishes where it holds them, or refuses with the reason

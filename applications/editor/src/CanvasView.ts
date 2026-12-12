@@ -911,8 +911,8 @@ export const stage = EditorDef.fragment((h, model: EditorModel) => {
               ? refusalOf(model.design, isExpert(model), model.refused)
               : Option.getOrElse(checkStatusOf(model), () => ''),
         ),
-        // The hints of the blank canvas, under the canvas, so that the package and its registries, which pan with the view, pass over them rather than under.
-        blank ? [hints(h, frame)] : [],
+        // The hints of the blank canvas, under the canvas, so that the package and its registries, which pan with the view, pass over them rather than under; none beside the frame of a library that holds declarations, which fills the canvas the hints would lie in.
+        blank && (distribution?.groups.length ?? 0) === 0 ? [hints(h, frame)] : [],
         styled(
           h.div,
           styles.canvas(model.view.x, model.view.y, model.view.zoom),

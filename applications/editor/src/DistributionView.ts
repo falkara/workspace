@@ -114,6 +114,102 @@ const styles = stylex.create({
     [handle.fill]: stylex.env.color.text,
     [handle.ring]: stylex.env.color.text,
   },
+  // The node of a package drawn as a frame, as tall as the groups of its modules, which lie over it.
+  framed: (height: number) => ({
+    height,
+  }),
+  // The type a framed package gives, at the end of its header, in the quieter color, as it is read alone and its output lies beside it.
+  given: {
+    flexShrink: 0,
+    color: stylex.env.color.mutedText,
+    fontFamily: stylex.env.font.mono,
+    fontSize: stylex.env.fontSize.small,
+    fontWeight: 400,
+  },
+  // The output of a framed package, on its right edge level with its header, where its links to the registries leave.
+  headerOutput: (top: number, size: number) => ({
+    position: 'absolute',
+    insetBlockStart: top,
+    insetInlineEnd: size / -2,
+    marginInline: 0,
+  }),
+  // The group of a module in the frame of its package: a hairline around its title and its boxes, taking no pointer, so that a press on it reaches the frame.
+  group: (x: number, y: number, width: number, height: number) => ({
+    position: 'absolute',
+    insetBlockStart: 0,
+    insetInlineStart: 0,
+    transform: `translate(${x}px, ${y}px)`,
+    width,
+    height,
+    boxSizing: 'border-box',
+    borderRadius: stylex.env.space.one,
+    boxShadow: `inset 0 0 0 1px ${stylex.env.color.border}`,
+    pointerEvents: 'none',
+  }),
+  // The title of the group of a module, its path in the mono.
+  groupTitle: (height: number) => ({
+    display: 'flex',
+    alignItems: 'center',
+    boxSizing: 'border-box',
+    height,
+    paddingInline: stylex.env.space.oneAndHalf,
+    overflow: 'hidden',
+    color: stylex.env.color.text,
+    fontFamily: stylex.env.font.mono,
+    fontSize: stylex.env.fontSize.small,
+    textOverflow: 'ellipsis',
+    whiteSpace: 'nowrap',
+  }),
+  // The label of the theorems of a module, a small capital label of a group in the mono, widely tracked, in the quieter color.
+  theorems: (x: number, y: number, height: number) => ({
+    position: 'absolute',
+    insetBlockStart: 0,
+    insetInlineStart: 0,
+    transform: `translate(${x}px, ${y}px)`,
+    display: 'flex',
+    alignItems: 'center',
+    height,
+    color: stylex.env.color.mutedText,
+    fontFamily: stylex.env.font.mono,
+    fontSize: stylex.env.fontSize.small,
+    letterSpacing: '0.08em',
+    textTransform: 'uppercase',
+    pointerEvents: 'none',
+  }),
+  // The box of a declaration a module exports, on the raised surface within a hairline, its name in the mono.
+  card: (x: number, y: number, width: number, height: number) => ({
+    position: 'absolute',
+    insetBlockStart: 0,
+    insetInlineStart: 0,
+    transform: `translate(${x}px, ${y}px)`,
+    display: 'flex',
+    alignItems: 'center',
+    boxSizing: 'border-box',
+    width,
+    height,
+    paddingInline: stylex.env.space.one,
+    borderColor: stylex.env.color.border,
+    borderRadius: stylex.env.space.half,
+    borderStyle: 'solid',
+    borderWidth: 1,
+    backgroundColor: stylex.env.color.raised,
+    color: stylex.env.color.text,
+    fontFamily: stylex.env.font.mono,
+    fontSize: stylex.env.fontSize.small,
+    cursor: 'pointer',
+  }),
+  // The box of a theorem, dashed and in the quieter color, as the package checks it by a test rather than exports it.
+  theorem: {
+    borderStyle: 'dashed',
+    color: stylex.env.color.mutedText,
+  },
+  // The name in the box of a declaration, cut with an ellipsis where the box is too narrow for it.
+  cardName: {
+    minWidth: 0,
+    overflow: 'hidden',
+    textOverflow: 'ellipsis',
+    whiteSpace: 'nowrap',
+  },
   // The frame around the boxes of the program: a dashed hairline in the quieter color, taking no pointer, so that the boxes in it stay the boxes.
   frame: (x: number, y: number, width: number, height: number) => ({
     position: 'absolute',
@@ -180,13 +276,29 @@ export const nodes = EditorDef.fragment((h, model: EditorModel, layout: Distribu
   if (chosen === undefined) return [];
   const ends = new Set(layout.links.map((link) => `${link.to.x}:${link.to.y}`));
   const isLinked = (at: { x: number; y: number }) => ends.has(`${at.x}:${at.y}`);
-  // A node without its rows, which the node of the package and that of a registry each give it, by its header, its title and its label for assistive technology.
+  const published = layout.registries.map((registry) => registry.node);
+  // A node without its rows, which the node of the package and that of a registry each give it, by its header, its title, its label for assistive technology, and whether its header holds the output of a framed package after its title, the type it gives and the dot its links to the registries leave.
   const node = (
     placed: Distribution.Placed,
     glyph: ReadonlyArray<string>,
     title: string,
     label: string,
+    framedOutput = false,
   ) => {
+    const trailing = framedOutput
+      ? [
+          styled(h.span, styles.given).children(Distribution.target),
+          styled(
+            h.span.attr('aria-hidden', 'true'),
+            styles.dot(Geometry.handleSize),
+            published.length > 0 && styles.linked,
+            styles.headerOutput(
+              (Geometry.headerHeight - Geometry.handleSize) / 2,
+              Geometry.handleSize,
+            ),
+          ),
+        ]
+      : [];
     const header = styled(h.div, styles.header(Geometry.headerHeight))
       .on(
         'pointerdown',
@@ -196,7 +308,11 @@ export const nodes = EditorDef.fragment((h, model: EditorModel, layout: Distribu
             : undefined,
         { capturePointer: true },
       )
-      .children(icon(h, glyph), styled(h.span.attr('title', title), styles.title).children(title));
+      .children(
+        icon(h, glyph),
+        styled(h.span.attr('title', title), styles.title).children(title),
+        ...trailing,
+      );
     const shell = styled(
       h.div.key(`node:${placed.node}`).attrs({
         role: 'button',
@@ -205,6 +321,7 @@ export const nodes = EditorDef.fragment((h, model: EditorModel, layout: Distribu
         title: 'Click to edit the package',
       }),
       styles.node(placed.bounds.x, placed.bounds.y, placed.bounds.width, Geometry.headerHeight),
+      framedOutput && styles.framed(placed.bounds.height),
       model.carrying?.node === placed.node && styles.carried,
     )
       // A press on the node, where its header is not, drags no marquee and pans nothing, so that its click reaches it.
@@ -227,9 +344,29 @@ export const nodes = EditorDef.fragment((h, model: EditorModel, layout: Distribu
     };
   };
   const at = layout.package.bounds;
-  const published = layout.registries.map((registry) => registry.node);
   const titleOf = (registry: Distribution.Node) =>
     Distribution.registries.find((found) => found.kind === registry)?.title ?? registry;
+  // The node of every registry the package is published to, with its one row, the type it takes.
+  const registryNodes = layout.registries.map((registry) => {
+    const registryNode = node(
+      registry,
+      Glyph.controls.registry,
+      titleOf(registry.node),
+      `Registry ${titleOf(registry.node)}, which takes the package of ${Distribution.target}`,
+    );
+    return registryNode.shell.children(
+      registryNode.header,
+      styled(h.div, styles.rows).children(
+        styled(h.div, styles.side).children(
+          styled(h.div.key('target'), styles.row(Geometry.portHeight)).children(
+            dot(h, true),
+            styled(h.span, styles.name).children(Distribution.target),
+          ),
+        ),
+      ),
+    );
+  });
+  const framed = layout.groups.length > 0;
   const packageNode = node(
     layout.package,
     Glyph.controls.package,
@@ -239,7 +376,56 @@ export const nodes = EditorDef.fragment((h, model: EditorModel, layout: Distribu
         ? ', published to no registry'
         : `, published to ${published.map(titleOf).join(' and ')}`
     }`,
+    framed,
   );
+  // The groups of the modules of a framed package, over its frame: each a hairline with its title, the label of its theorems, and the box of every declaration it holds, whose title is its signature once a check gives it.
+  const groups = layout.groups.flatMap((group) => [
+    styled(
+      h.div.key(`group:${group.path}`).attr('aria-hidden', 'true'),
+      styles.group(group.bounds.x, group.bounds.y, group.bounds.width, group.bounds.height),
+    ).children(
+      styled(
+        h.div.attr(
+          'title',
+          group.theory === undefined ? group.path : `${group.path} from ${group.theory}`,
+        ),
+        styles.groupTitle(Geometry.headerHeight),
+      ).children(group.path),
+    ),
+    ...(group.theorems === undefined
+      ? []
+      : [
+          styled(
+            h.div.key(`theorems:${group.path}`).attr('aria-hidden', 'true'),
+            styles.theorems(group.theorems.x, group.theorems.y, Geometry.portHeight),
+          ).children('Theorems'),
+        ]),
+    ...group.cards.map((card) =>
+      styled(
+        h.div.key(`declaration:${card.declaration}`).attr('title', card.title),
+        styles.card(card.bounds.x, card.bounds.y, card.bounds.width, card.bounds.height),
+        card.theorem && styles.theorem,
+      )
+        // A press on the box drags no marquee and pans nothing, so that its click reaches it, which opens the dialog of the package as a click on the frame does.
+        .on('pointerdown', () => undefined)
+        .on('click', EditorMessage.ClickedNode())
+        .children(styled(h.span, styles.cardName).children(card.name)),
+    ),
+  ]);
+  if (framed)
+    return [
+      ...(layout.frame === undefined
+        ? []
+        : [
+            styled(
+              h.div.key('frame').attr('aria-hidden', 'true'),
+              styles.frame(layout.frame.x, layout.frame.y, layout.frame.width, layout.frame.height),
+            ),
+          ]),
+      packageNode.shell.children(packageNode.header),
+      ...groups,
+      ...registryNodes,
+    ];
   return [
     ...(layout.frame === undefined
       ? []
@@ -266,7 +452,7 @@ export const nodes = EditorDef.fragment((h, model: EditorModel, layout: Distribu
                   )
               : // A declaration a module exports, which no wire enters, so it takes no dot and lies indented under its module, in the quieter color.
                 styled(
-                  h.div.key(`export:${row.exported.path}:${row.name}`),
+                  h.div.key(`export:${row.exported.declaration}`),
                   styles.row(Geometry.portHeight),
                   styles.exported,
                 )
@@ -282,24 +468,6 @@ export const nodes = EditorDef.fragment((h, model: EditorModel, layout: Distribu
         ),
       ),
     ),
-    ...layout.registries.map((registry) => {
-      const registryNode = node(
-        registry,
-        Glyph.controls.registry,
-        titleOf(registry.node),
-        `Registry ${titleOf(registry.node)}, which takes the package of ${Distribution.target}`,
-      );
-      return registryNode.shell.children(
-        registryNode.header,
-        styled(h.div, styles.rows).children(
-          styled(h.div, styles.side).children(
-            styled(h.div.key('target'), styles.row(Geometry.portHeight)).children(
-              dot(h, true),
-              styled(h.span, styles.name).children(Distribution.target),
-            ),
-          ),
-        ),
-      );
-    }),
+    ...registryNodes,
   ];
 });
