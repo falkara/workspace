@@ -1,5 +1,6 @@
 import { Array, Option, type Rational, Schema } from 'effect';
 
+import { Declaration as Exported } from '#src/Design.theory';
 import * as Theory from '#src/Palette.theory';
 import type { ValueEncoded } from '#src/Value.theory';
 
@@ -153,10 +154,12 @@ export const Declaration = Schema.Struct({
   title: Schema.String,
   /** The comment its package gives the declaration, which a box placed from the palette takes as its documentation. */
   description: Schema.String,
-  /** Whether the declaration is a theorem, which its package checks by a test. */
-  theorem: Schema.Boolean,
+  /** What the declaration is, which the editor draws it in the color of: a type, which defines a kind of thing, a function, which does something with the things that types define, or a theorem, which its package checks by a test. */
+  kind: Schema.Literals(['type', 'function', 'theorem']),
   /** The declarations the palette offers that the declaration needs first, by their names in Lean. */
   references: Schema.Array(Schema.String),
+  /** The declaration as a module of a design exports it, with the comments of its binders and of the functions derived from it as the binding states them, which a box placed from the palette takes whole. */
+  design: Exported,
 });
 
 /** A declaration of the theory that a library may export, as the palette offers it. */
@@ -385,12 +388,15 @@ export const categories: ReadonlyArray<{ readonly category: Category; readonly t
   { category: 'signals', title: 'Signals' },
 ];
 
+/** The title of the category of a primitive, as the palette names its group. */
+export const categoryTitleOf = (primitive: Primitive): string =>
+  categories.find(({ category }) => category === categoryOf(primitive))?.title ?? '';
+
 /** Whether a primitive matches a search: whether its title or the title of its category holds the search, without the spaces around it, in any case; every primitive matches an empty search. */
 export const matches = (primitive: Primitive, search: string): boolean =>
-  [
-    primitive.title,
-    categories.find(({ category }) => category === categoryOf(primitive))?.title ?? '',
-  ].some((text) => text.toLowerCase().includes(search.trim().toLowerCase()));
+  [primitive.title, categoryTitleOf(primitive)].some((text) =>
+    text.toLowerCase().includes(search.trim().toLowerCase()),
+  );
 
 /** The category of a primitive, as the theory states it, whatever ports a diagram of signals gives a box of it, so that no file of the editor names a primitive: of the plumbing, the product of the core where it is a declaration of the product of Mathlib, `Prod`, and the signals otherwise, the structure of Mathlib an operation belongs to, as the program `palette` writes it, the derived forms where it is one, else, read from the types of its ports, a run where an output is a stream, else by how many inputs it takes, a machine where none, a transformation where one, and a composition where more. */
 export const categoryOf = (primitive: Primitive): Category => {

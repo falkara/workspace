@@ -4,10 +4,9 @@ import type * as Design from '#src/Design';
 import * as Geometry from '#src/Geometry';
 import * as Palette from '#src/Palette';
 
-/** A box of a thumbnail: where it lies and how large it is on the canvas, the category whose tint fills it, where its ports lie, and whether it is an input of the design, where the design starts, or an output, where the result comes out. */
+/** A box of a thumbnail: where it lies and how large it is on the canvas, where its ports lie, and whether it is an input of the design, where the design starts, or an output, where the result comes out; every box takes the colors of a box. */
 export interface ThumbnailBox {
   readonly bounds: Geometry.Bounds;
-  readonly category: Palette.Category;
   readonly ports: ReadonlyArray<Design.Position>;
   readonly input: boolean;
   readonly output: boolean;
@@ -52,10 +51,6 @@ export const thumbnailOf = (design: Design.Design): Thumbnail => {
         width: Geometry.boxWidth,
         height: Geometry.boxHeight(Math.max(inputs.length, outputs.length)),
       },
-      category: Option.match(primitive, {
-        onNone: (): Palette.Category => 'machines',
-        onSome: Palette.categoryOf,
-      }),
       ports: [
         ...inputs.map((_, index) => Geometry.inputAnchor(box.position, index)),
         ...outputs.map((_, index) => Geometry.outputAnchor(box.position, index)),

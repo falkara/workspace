@@ -10,7 +10,7 @@ import {
   recorded,
   refused,
   selecting,
-  withPackageDialog,
+  selectingPackage,
   withToast,
 } from '#src/Changes';
 import * as Design from '#src/Design';
@@ -147,7 +147,7 @@ export const fileUpdate = {
                 onSuccess: (json) => $.set(closed).run(CopyDesign.make({ json })),
               })
             : item === 'package'
-              ? $.set({ ...closed, ...withPackageDialog($.model) })
+              ? $.evolve({ ...closed, ...selectingPackage($.model) })
               : $.set({ ...closed, dialog: item });
   }),
   PressedSave: EditorDef.update('PressedSave', ($) =>
@@ -164,64 +164,51 @@ export const fileUpdate = {
       onSome: (file) => $.run(OpenDesign.make({ file, expert: isExpert($.model) })),
     }),
   ),
-  // A dialog closed gives up what was written in it.
-  ClosedDialog: EditorDef.update('ClosedDialog', ($) =>
-    $.evolve({ dialog: null, packageDraft: null }),
-  ),
-  UpdatedPackageName: EditorDef.update('UpdatedPackageName', ($, { name }) =>
-    $.evolve({ packageDraft: (draft) => (draft === null ? null : { ...draft, name }) }),
-  ),
-  PickedPackageKind: EditorDef.update('PickedPackageKind', ($, { kind }) =>
-    $.evolve({ packageDraft: (draft) => (draft === null ? null : { ...draft, kind }) }),
-  ),
+  ClosedDialog: EditorDef.update('ClosedDialog', ($) => $.evolve({ dialog: null })),
+  // How the package ships, which the design takes at once, in one step of the history, a library with a placeholder in every field of publishing it lacks, `Design.publishedOf`; the kind it has already changes nothing.
+  PickedPackageKind: EditorDef.update('PickedPackageKind', ($, { kind }) => {
+    const chosen = $.model.design.package;
+    if (chosen === undefined || chosen.kind === kind) return $.model;
+    return $.evolve({
+      ...recorded($.model, null),
+      design: Design.setPackage(Design.publishedOf({ ...chosen, kind })),
+    });
+  }),
   // The target picked shows the exports in its package at once, on the canvas too, as it changes no field of the design.
   PickedExportTarget: EditorDef.update('PickedExportTarget', ($, { target }) =>
     $.evolve({ exportTarget: () => target }),
   ),
-  // A registry ticked publishes the package to it, its node placed right of the package, as wide as its frame where it is drawn as one, under the registries already placed; unticked, the package is published to it no longer.
-  ToggledRegistry: EditorDef.update('ToggledRegistry', ($, { registry, checked }) =>
-    $.evolve({
-      packageDraft: (draft) => {
-        if (draft === null) return null;
-        const kept = (draft.registries ?? []).filter((placed) => placed.registry !== registry);
-        const drafted = { ...$.model.design, package: draft };
-        const at = Distribution.packagePositionOf(drafted, $.model.design.boxes.map(boundsOfBox));
-        const width = Distribution.layoutOf(
-          drafted,
-          new Map($.model.design.boxes.map((box) => [box.id, boundsOfBox(box)])),
-        )?.package.bounds.width;
-        const registries = checked
-          ? [
-              ...kept,
-              { registry, position: Distribution.registryPositionOf(at, kept.length, width) },
-            ]
-          : kept;
-        return registries.length === 0
-          ? Struct.omit(draft, ['registries'])
-          : { ...draft, position: at, registries };
-      },
-    }),
-  ),
-  // The design takes the package written, in one step of the history, and the dialog closes; a name that npm takes for no package keeps the dialog open, its field saying why.
-  SubmittedPackage: EditorDef.update('SubmittedPackage', ($) => {
-    const draft = $.model.packageDraft;
-    if (draft === null || !Design.isPackageName(draft.name.trim())) return $.model;
-    // The design keeps every field of its package the dialog does not write, as a library publishes beside its name.
-    const chosen = { ...draft, name: draft.name.trim() };
+  // A registry ticked publishes the package to it, its node placed right of the package, as wide as its frame where it is drawn as one, under the registries already placed; unticked, the package is published to it no longer; either in one step of the history.
+  ToggledRegistry: EditorDef.update('ToggledRegistry', ($, { registry, checked }) => {
+    const chosen = $.model.design.package;
+    if (chosen === undefined) return $.model;
+    const kept = (chosen.registries ?? []).filter((placed) => placed.registry !== registry);
+    const at = Distribution.packagePositionOf(
+      $.model.design,
+      $.model.design.boxes.map(boundsOfBox),
+    );
+    const width = Distribution.layoutOf(
+      $.model.design,
+      new Map($.model.design.boxes.map((box) => [box.id, boundsOfBox(box)])),
+    )?.package.bounds.width;
+    const registries = checked
+      ? [...kept, { registry, position: Distribution.registryPositionOf(at, kept.length, width) }]
+      : kept;
     return $.evolve({
       ...recorded($.model, null),
-      design: Design.setPackage(chosen),
-      dialog: null,
-      packageDraft: null,
-      ...withToast($.model, 'success', `The design ships as ${chosen.name}.`),
+      design: Design.setPackage(
+        registries.length === 0
+          ? Struct.omit(chosen, ['registries'])
+          : { ...chosen, position: at, registries },
+      ),
     });
   }),
+  // The design ships as no package, in one step of the history, and the package is selected no longer.
   RemovedPackage: EditorDef.update('RemovedPackage', ($) =>
     $.evolve({
       ...recorded($.model, null),
       design: Design.setPackage(null),
-      dialog: null,
-      packageDraft: null,
+      selectedPackage: false,
       ...withToast($.model, 'success', 'The design ships as no package.'),
     }),
   ),

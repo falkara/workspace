@@ -118,7 +118,7 @@ public def main (arguments : List String) : IO Unit := do
     -- exports in place of those of its binding where it states any.
     let stated : List (String × Design.Declaration) := match Design.read name text with
       | .ok design => ((design.package.map Design.Package.modules).getD []).flatMap
-        fun (module : Design.Module) ↦ module.declarations.map (module.path, ·)
+        fun (module : Design.Module) ↦ (module.declarations.getD []).map (module.path, ·)
       | .error _ => []
     let directory := System.FilePath.mk directory
     -- A declaration of the design that takes no export, as one with no documentation yet, and a

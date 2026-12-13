@@ -12,7 +12,7 @@ import { schemes } from '#src/Scheme';
 import { type Labels, sources } from '#src/SourceView';
 import * as Stars from '#src/Stars';
 import { styled } from '#src/Styled';
-import { cardStyles, common, groupColors, icon, ModeRadioGroup } from '#src/ViewParts';
+import { cardStyles, common, icon, kindColors, ModeRadioGroup } from '#src/ViewParts';
 
 // Relative, as StyleX finds variables by the path of the module that defines them.
 import { cardMarker, repositoryMarker, segmentMarker } from './Card.stylex';
@@ -896,7 +896,7 @@ const styles = stylex.create({
     height: '100%',
     overflow: 'visible',
   },
-  // A box of a diagram, as on the canvas: filled with the tint of its category, clearly off the ground of the window, edged thinly in its ink, a dot at each of its ports; the output box, where the result comes out, edged at full strength and the others more lightly.
+  // A box of a diagram, as on the canvas: filled with the tint of a box, clearly off the ground of the window, edged thinly in its ink, a dot at each of its ports; the output box, where the result comes out, edged at full strength and the others more lightly.
   miniFill: {
     fill: category.tint,
     stroke: category.ink,
@@ -1069,7 +1069,7 @@ const innerOf = (layout: Layout) => ({
   height: layout.window * unit - 28,
 });
 
-/** The miniature of an example, drawn from its design: every wire in the quieter ink on the route the canvas gives it, and every box filled with the tint of its category, edged thinly in its ink with a dot at each port, the output box at full strength and the others quieter; where it is marked, "in" beside its input boxes and "out" beside its output box. */
+/** The miniature of an example, drawn from its design: every wire in the quieter ink on the route the canvas gives it, and every box filled with the tint of a box, edged thinly in its ink with a dot at each port, the output box at full strength and the others quieter; where it is marked, "in" beside its input boxes and "out" beside its output box. */
 const miniature = EditorDef.fragment((h, example: Examples.Example, layout: Layout) => {
   const { viewBox } = example.thumbnail;
   const marked = !layout.narrow;
@@ -1108,8 +1108,8 @@ const miniature = EditorDef.fragment((h, example: Examples.Example, layout: Layo
             : [],
         )
       : [],
-    example.thumbnail.boxes.map(({ bounds, category: of, ports, output }, index) =>
-      styled(h.g.key(`box:${index}`), groupColors[of]).children(
+    example.thumbnail.boxes.map(({ bounds, ports, output }, index) =>
+      styled(h.g.key(`box:${index}`), kindColors.box).children(
         styled(
           h.rect.attrs({
             x: String(bounds.x),

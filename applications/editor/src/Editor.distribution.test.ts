@@ -5,7 +5,7 @@ import { HtmlLocator, HtmlScene } from 'effect/ui/html/testing';
 import { Checkbox, CheckboxEvents, RadioGroup, RadioGroupEvents } from 'effect/ui/kit';
 import { Locator, Story } from 'effect/ui/testing';
 
-import { CheckDesign } from '#src/CheckUpdate';
+import { CheckDesign, PreviewPackage } from '#src/CheckUpdate';
 import type * as Design from '#src/Design';
 import type * as Diagnostics from '#src/Diagnostics';
 import * as Distribution from '#src/Distribution';
@@ -16,11 +16,14 @@ import {
   distributionBoundsOf,
   exportsOf,
   invalidOf,
+  isDesignWide,
   selectedDeclarationOf,
   selectedModuleOf,
 } from '#src/EditorDefinition';
 import * as Geometry from '#src/Geometry';
 import * as Palette from '#src/Palette';
+import { rowsOf, treeOf } from '#src/PreviewView';
+import { PaletteTabRadioGroup } from '#src/ViewParts';
 
 /** The answer of the development server to the editor as it starts, which a Story and a Scene give in place of the Subscription that asks for it, so that the palette offers every primitive. */
 const development = EditorMessage.AnsweredCapabilities({
@@ -252,7 +255,7 @@ describe('layout', () => {
 });
 
 describe('view', () => {
-  /** The scene with a box placed and the dialog of the package opened from the menu of the file. */
+  /** The scene with a box placed and the package selected from the menu of the file, a library named after the design, its properties in the inspector. */
   const withPackageDialog = Effect.gen(function* () {
     const scene = (yield* HtmlScene.make(Editor, {}))
       .fireDocument('keydown', { key: 'Escape' })
@@ -275,14 +278,13 @@ describe('view', () => {
     ).replace(/\d+(?=[{} "\]])/g, '');
 
   it.effect(
-    'draws the package and every registry ticked in its dialog on the canvas, which the design file holds',
+    'draws the package and every registry ticked in its properties on the canvas, which the design file holds',
     () =>
       Effect.gen(function* () {
         const scene = (yield* withPackageDialog)
           .childEmit(RadioGroup, 'kind', RadioGroupEvents.Picked({ value: 'application' }))
           .childEmit(Checkbox, 'registry:npm', CheckboxEvents.Toggled({ checked: true }))
-          .childEmit(Checkbox, 'registry:jsr', CheckboxEvents.Toggled({ checked: true }))
-          .click(HtmlLocator.role('button', { name: 'Save' }));
+          .childEmit(Checkbox, 'registry:jsr', CheckboxEvents.Toggled({ checked: true }));
 
         scene
           .expect(
@@ -309,7 +311,7 @@ describe('view', () => {
       }),
   );
 
-  it.effect('publishes a package to no registry where none is ticked, as the dialog says', () =>
+  it.effect('publishes a package to no registry where none is ticked, as its properties say', () =>
     Effect.gen(function* () {
       const scene = (yield* withPackageDialog)
         .childEmit(Checkbox, 'registry:npm', CheckboxEvents.Toggled({ checked: true }))
@@ -317,7 +319,6 @@ describe('view', () => {
 
       scene.expect(Locator.text('The package is never published.')).toExist();
       scene
-        .click(HtmlLocator.role('button', { name: 'Save' }))
         .expect(
           HtmlLocator.role('button', {
             name: 'Package design, a library, published to no registry',
@@ -329,11 +330,11 @@ describe('view', () => {
   );
 
   it.effect(
-    'opens the dialog of the package by a click on its node, and moves the node by its header',
+    'selects the package by a click on its node, its properties in the inspector, and moves the node by its header',
     () =>
       Effect.gen(function* () {
         const scene = (yield* withPackageDialog).click(
-          HtmlLocator.role('button', { name: 'Save' }),
+          HtmlLocator.role('button', { name: 'Outline' }),
         );
         const node = HtmlLocator.role('button', {
           name: 'Package design, a library, published to no registry',
@@ -342,8 +343,7 @@ describe('view', () => {
         scene
           .click(node)
           .expect(HtmlLocator.role('textbox', { name: 'Name on npm' }))
-          .toHaveValue('design')
-          .click(HtmlLocator.role('button', { name: 'Cancel' }));
+          .toHaveValue('design');
 
         const header = Locator.inside(node, Locator.text('design'));
         scene
@@ -351,6 +351,181 @@ describe('view', () => {
           .fire(header, 'pointermove', { x: 100 + Geometry.gridStep * 4, y: 100 })
           .fire(header, 'pointerup');
         expect(designFileOf(scene)).toContain('"position": {      "x":');
+      }),
+  );
+
+  it('draws the files of a package as a tree, each folder before the files beside it, a folded folder without what it holds', () => {
+    const tree = treeOf([
+      'package.json',
+      'src/b/Deep.ts',
+      'src/Module.ts',
+      'README.md',
+      'src/A.ts',
+    ]);
+    const drawn = (folded: ReadonlyArray<string>) =>
+      rowsOf(tree, folded).map(({ entry, depth }) => `${'  '.repeat(depth)}${entry.name}`);
+    expect(drawn([])).toStrictEqual([
+      'src',
+      '  b',
+      '    Deep.ts',
+      '  A.ts',
+      '  Module.ts',
+      'README.md',
+      'package.json',
+    ]);
+    expect(drawn(['src/b'])).toStrictEqual([
+      'src',
+      '  b',
+      '  A.ts',
+      '  Module.ts',
+      'README.md',
+      'package.json',
+    ]);
+    expect(drawn(['src'])).toStrictEqual(['src', 'README.md', 'package.json']);
+    expect(tree[0]?.children?.[0]?.children?.[0]?.path).toBe('src/b/Deep.ts');
+  });
+
+  it.effect(
+    'previews the package of a library in the inspector, asks anew as the design rests, marks the files the answer changed, drops a stale answer and keeps the files through a refusal',
+    () =>
+      Effect.gen(function* () {
+        const story = yield* Story.make(Editor, {});
+        const design: Design.Design = {
+          boxes: [],
+          wires: [],
+          package: {
+            name: 'library',
+            kind: 'library',
+            modules: [{ path: 'Module', declarations: [] }],
+          },
+        };
+        const entrypoint = (modules: ReadonlyArray<string>) =>
+          modules.map((module) => `export * as ${module} from '#src/${module}';\n`).join('');
+        story
+          .send(
+            EditorMessage.AnsweredCapabilities({
+              offer: { check: true, run: true, expert: true, program: true, image: Palette.image },
+            }),
+          )
+          .send(EditorMessage.OpenedDesign({ name: 'Library.library.json', design }))
+          .send(EditorMessage.ToggledInspector())
+          .send(EditorMessage.ClickedViewPackage())
+          .expectExact(PreviewPackage);
+        // The preview opens in the inspector, unfolded, and awaits the package of the design as it stands.
+        expect(story.model.inspectorFolded).toBe(false);
+        expect(story.model.preview?.loading).toBe(true);
+        const first = story.model.preview?.requested ?? '';
+        story.resolve(
+          PreviewPackage,
+          EditorMessage.AnsweredPackagePreview({
+            requested: first,
+            files: [
+              { path: 'package.json', text: '{}\n' },
+              { path: 'src/Entrypoint.ts', text: entrypoint(['Module']) },
+              { path: 'src/Module.ts', text: 'export {};\n' },
+            ],
+            refusals: [],
+          }),
+        );
+        // The first module of the source is shown, and the first answer marks nothing.
+        expect(story.model.preview?.chosen).toBe('src/Entrypoint.ts');
+        expect(story.model.preview?.changed).toStrictEqual([]);
+        expect(story.model.preview?.loading).toBe(false);
+
+        // A module added: the design rests, the preview asks anew, and the answer marks what it added or changed.
+        story
+          .send(EditorMessage.OpenedMenu({ x: 0, y: 0, target: null }))
+          .resolve(HtmlCommand.Focus, { found: true })
+          .send(EditorMessage.ChoseMenuItem({ item: 'addModule' }))
+          .resolve(HtmlCommand.Focus, { found: true })
+          .send(EditorMessage.RestedDesign())
+          .expectExact(PreviewPackage);
+        const second = story.model.preview?.requested ?? '';
+        expect(second).not.toBe(first);
+        story.resolve(
+          PreviewPackage,
+          EditorMessage.AnsweredPackagePreview({
+            requested: second,
+            files: [
+              { path: 'package.json', text: '{}\n' },
+              { path: 'src/Entrypoint.ts', text: entrypoint(['Module', 'Module2']) },
+              { path: 'src/Module.ts', text: 'export {};\n' },
+              { path: 'src/Module2.ts', text: 'export {};\n' },
+            ],
+            refusals: [],
+          }),
+        );
+        expect(story.model.preview?.changed).toStrictEqual(['src/Entrypoint.ts', 'src/Module2.ts']);
+        expect(story.model.preview?.chosen).toBe('src/Entrypoint.ts');
+
+        // An answer to a text asked for before is dropped; a refusal keeps the files before in sight.
+        story
+          .send(EditorMessage.AnsweredPackagePreview({ requested: first, files: [], refusals: [] }))
+          .send(
+            EditorMessage.AnsweredPackagePreview({
+              requested: second,
+              files: null,
+              refusals: ['The package `library` publishes no library without its `version`.'],
+            }),
+          );
+        expect(story.model.preview?.files.length).toBe(4);
+        expect(story.model.preview?.refusals).toStrictEqual([
+          'The package `library` publishes no library without its `version`.',
+        ]);
+
+        story.send(EditorMessage.ChosePreviewFile({ path: 'src/Module2.ts' }));
+        expect(story.model.preview?.chosen).toBe('src/Module2.ts');
+        // A folder folds and unfolds by its path.
+        story.send(EditorMessage.ToggledPreviewFolder({ path: 'src' }));
+        expect(story.model.preview?.folded).toStrictEqual(['src']);
+        story.send(EditorMessage.ToggledPreviewFolder({ path: 'src' }));
+        expect(story.model.preview?.folded).toStrictEqual([]);
+        story.send(EditorMessage.ClosedPreview());
+        expect(story.model.preview).toBe(null);
+      }),
+  );
+
+  it.effect(
+    'says a refusal of a library, which names the library rather than a box, in a notification as the chip steps to it, and in the outline',
+    () =>
+      Effect.gen(function* () {
+        const story = yield* Story.make(Editor, {});
+        const design: Design.Design = {
+          boxes: [],
+          wires: [],
+          package: {
+            name: 'library',
+            kind: 'library',
+            modules: [{ path: 'Module', declarations: [] }],
+          },
+        };
+        const message =
+          'The term of `Editor` has no program: The package `library` publishes no library without its `version`.';
+        story
+          .send(development)
+          .send(EditorMessage.OpenedDesign({ name: 'Editor.library.json', design }))
+          .send(EditorMessage.ClickedCheck())
+          .expectExact(CheckDesign);
+        story.resolve(
+          CheckDesign,
+          EditorMessage.SucceededCheckDesign({
+            diagnostics: {
+              design: 'Editor',
+              accepted: false,
+              refusals: [{ kind: 'untranslatable', box: 'Editor', message }],
+              types: {},
+              terms: {},
+            },
+            outputs: null,
+          }),
+        );
+        expect(
+          isDesignWide(story.model.design, { kind: 'untranslatable', box: 'Editor', message }),
+        ).toBe(true);
+
+        story.send(EditorMessage.ClickedProblems());
+        expect(story.model.selected).toBe(null);
+        expect(story.model.toasts.map(({ text }) => text)).toContain(message);
       }),
   );
 
@@ -640,6 +815,8 @@ describe('view', () => {
         expect(fromStart.model.started).toBe(true);
         expect(fromStart.model.design.package?.name).toBe('library');
         expect(fromStart.model.design.package?.kind).toBe('library');
+        expect(fromStart.model.design.package?.version).toBe('0.0.0');
+        expect(fromStart.model.design.package?.readme).toBe('# library\n');
         expect(fromStart.model.design.package?.modules).toStrictEqual([
           { path: 'Module', declarations: [] },
         ]);
@@ -665,9 +842,19 @@ describe('view', () => {
           .resolve(HtmlCommand.Focus, { found: true })
           .send(EditorMessage.ChoseMenuItem({ item: 'addModule' }))
           .resolve(HtmlCommand.Focus, { found: true });
+        // The library takes a placeholder in every field Lean asks of a library it publishes, so that Check accepts it before its author writes them.
         expect(blank.model.design.package).toStrictEqual({
           name: 'design',
           kind: 'library',
+          version: '0.0.0',
+          description: '',
+          license: 'UNLICENSED',
+          author: '',
+          repository: '',
+          directory: '',
+          readme: '# design\n',
+          licenseText: '',
+          changelog: '',
           modules: [{ path: 'Module', declarations: [] }],
           position: at,
         });
@@ -835,6 +1022,65 @@ describe('view', () => {
   );
 
   it.effect(
+    'heads every group of declarations by the type of its module, its functions under it and its laws folded under their row until it is clicked or a search shows them',
+    () =>
+      Effect.gen(function* () {
+        // A library from the start screen, whose palette offers the declarations.
+        const scene = (yield* HtmlScene.make(Editor, {}))
+          .click(
+            HtmlLocator.role('button', {
+              name: 'Library: A package that other packages import, with one module to fill',
+            }),
+          )
+          .resolve(HtmlCommand.Focus, { found: true });
+        const group = HtmlLocator.role('group', { name: 'Coalgebra/MealyMachine' });
+        const declared = Palette.declarations.filter(
+          (declaration) => declaration.module === 'Coalgebra/MealyMachine',
+        );
+        const rowOf = (name: string) => {
+          const found = Option.getOrThrow(Palette.findDeclaration(name));
+          return Locator.inside(
+            group,
+            HtmlLocator.role('button', { name: `${found.declaration}: ${found.description}` }),
+          );
+        };
+        const laws = HtmlLocator.role('button', {
+          name: `Laws · ${declared.filter(({ kind }) => kind === 'theorem').length}`,
+        });
+        // The type and its functions are rows of the group, and the row of the laws holds the laws folded.
+        scene
+          .expect(rowOf('Falkara.Simulation.MealyMachine'))
+          .toHaveCount(1)
+          .expect(rowOf('Falkara.Simulation.MealyMachine.series'))
+          .toHaveCount(1)
+          .expect(Locator.inside(group, laws))
+          .toHaveCount(1)
+          .expect(rowOf('Falkara.Simulation.MealyMachine.behavior_series_assoc'))
+          .toHaveCount(0)
+          // A click on the row of the laws unfolds them, and another folds them back.
+          .click(Locator.inside(group, laws))
+          .expect(rowOf('Falkara.Simulation.MealyMachine.behavior_series_assoc'))
+          .toHaveCount(1)
+          .click(Locator.inside(group, laws))
+          .expect(rowOf('Falkara.Simulation.MealyMachine.behavior_series_assoc'))
+          .toHaveCount(0)
+          // The palette of a library opens on its declarations, without the mode, and the tab of its boxes shows the boxes and the mode in place of them.
+          .expect(HtmlLocator.role('radiogroup', { name: 'Show' }))
+          .toHaveCount(1)
+          .expect(HtmlLocator.role('radiogroup', { name: 'Mode' }))
+          .toHaveCount(0)
+          .childEmit(PaletteTabRadioGroup, 'palette-tab', {
+            _tag: 'Picked' as const,
+            value: 'boxes' as const,
+          })
+          .expect(group)
+          .toHaveCount(0)
+          .expect(HtmlLocator.role('radiogroup', { name: 'Mode' }))
+          .toHaveCount(1);
+      }),
+  );
+
+  it.effect(
     'exports a declaration chosen in the palette from the module its binding places it in, adding the module where the library holds none, once, in one step of the history',
     () =>
       Effect.gen(function* () {
@@ -875,10 +1121,15 @@ describe('view', () => {
           ['Coalgebra/MealyMachine', ['Falkara.Simulation.MealyMachine']],
           ['Coalgebra', ['CategoryTheory.Endofunctor.Coalgebra']],
         ]);
-        // The box takes the comment of the binding as its documentation.
+        // The box takes the declaration as the binding states it: its comment, and the comments of its binders and of the functions derived from it, as the primitive constructor of the coalgebra, which Lean asks for.
         expect(story.model.design.package?.modules?.[0]?.declarations?.[0]?.documentation).toBe(
           Option.getOrThrow(Palette.findDeclaration('Falkara.Simulation.MealyMachine')).description,
         );
+        expect(
+          story.model.design.package?.modules?.[1]?.declarations?.[0]?.derived?.map(
+            ({ role }) => role,
+          ),
+        ).toStrictEqual(['constructor', 'primitiveConstructor', 'guard']);
 
         story.send(EditorMessage.PressedUndo());
         expect(declarationsOf()).toStrictEqual([
@@ -929,8 +1180,7 @@ describe('view', () => {
       const story = yield* Story.make(Editor, {});
       story
         .send(EditorMessage.ClickedPrimitive({ primitive: 'MealyMachine.make', pointer: false }))
-        .send(EditorMessage.ChoseFileItem({ item: 'package' }))
-        .send(EditorMessage.SubmittedPackage());
+        .send(EditorMessage.ChoseFileItem({ item: 'package' }));
       const before = story.model.design;
 
       story
@@ -943,8 +1193,8 @@ describe('view', () => {
       );
       expect(story.model.carrying).toBe(null);
 
-      story.send(EditorMessage.ClickedNode());
-      expect(story.model.dialog).toBe('package');
+      story.send(EditorMessage.ClickedBack()).send(EditorMessage.ClickedNode());
+      expect(story.model.selectedPackage).toBe(true);
     }),
   );
 });

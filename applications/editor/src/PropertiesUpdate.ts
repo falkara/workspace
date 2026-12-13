@@ -26,6 +26,18 @@ export const propertiesUpdate = {
     const draft = $.model.draft;
     if (draft === null) return $.model;
     if (Option.isSome(invalidOf(draft.key, draft.value))) return $.model;
+    // The name of the package, which npm takes, the package staying selected under it.
+    if (draft.key === 'package:name') {
+      const chosen = $.model.design.package;
+      const named = draft.value.trim();
+      return chosen === undefined || chosen.name === named
+        ? $.evolve({ draft: null })
+        : $.evolve({
+            ...recorded($.model, null),
+            design: Design.setPackage({ ...chosen, name: named }),
+            draft: null,
+          });
+    }
     // The path of a module, which the module takes where no other module of the library has it, its group staying selected under it.
     if (draft.key.startsWith('module:')) {
       const module = draft.key.slice('module:'.length);

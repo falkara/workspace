@@ -2,7 +2,7 @@ import * as Palette from '#src/Palette';
 
 // The glyphs of the editor, each the paths of a drawing on a square of sixteen, stroked in the color of the text around it with round ends, so that a path of no length is a dot. A glyph is for the eye alone: the words beside it, or the label of its control, say the same.
 
-/** The glyphs of the controls of the editor: the pin of a primitive, filled once it is pinned; the lens of the search and the cross that clears it and dismisses a notification; the chevron of a group; the panel with the side the palette folds, the left, and its mirror for the inspector, which folds the right; the tick of the check and of a design Lean accepts, the triangle of the run and the square that stops it; the warning of a problem; the arrows of undo and redo; the bin that clears the canvas; the minus and the plus of the zoom and the corners of a fitted view; and the arrow back to the outline and the three dots of the menu of the design file; and on the start screen the document of Open a file, the box and the wire that count an example, the arrow that opens it, and the plus of Start your own. */
+/** The glyphs of the controls of the editor: the pin of a primitive, filled once it is pinned; the lens of the search and the cross that clears it and dismisses a notification; the chevron of a group; the panel with the side the palette folds, the left, and its mirror for the inspector, which folds the right; the tick of the check and of a design Lean accepts, the triangle of the run and the square that stops it; the warning of a problem; the arrows of undo and redo; the bin that clears the canvas; the minus and the plus of the zoom and the corners of a fitted view; and the arrow back to the outline and the three dots of the menu of the design file; the folder and the document of a file of the preview of a package; the seal of a verified source, a tick in a rosette, on the pill of a declaration of Mathlib; and on the start screen the document of Open a file, the box and the wire that count an example, the arrow that opens it, and the plus of Start your own. */
 export const controls = {
   pin: ['M6 2h4', 'M7 2v4l-2 3h6l-2-3V2z', 'M8 9v5'],
   sidebar: ['M2.5 2.5h11v11h-11z', 'M6.5 2.5v11'],
@@ -23,6 +23,11 @@ export const controls = {
   clearCanvas: ['M2.5 4.5h11', 'M6.5 4.5V2.5h3v2', 'M4 4.5l.5 9h7l.5-9', 'M6.75 7v4', 'M9.25 7v4'],
   fit: ['M2.5 6V2.5H6', 'M10 2.5h3.5V6', 'M13.5 10v3.5H10', 'M6 13.5H2.5V10', 'M5.5 5.5h5v5h-5z'],
   document: ['M4 2.5h5l3 3v8H4z', 'M9 2.5v3h3'],
+  folder: ['M2.5 4V12.5h11V5.5H7.5L6 4z'],
+  verified: [
+    'M8 1.5l1.6 1.2 2 .1.6 1.9 1.6 1.2-.6 1.9.6 1.9-1.6 1.2-.6 1.9-2 .1L8 14.5l-1.6-1.2-2-.1-.6-1.9-1.6-1.2.6-1.9-.6-1.9 1.6-1.2.6-1.9 2-.1z',
+    'M5.6 8.1l1.6 1.6 3.2-3.3',
+  ],
   box: ['M2.5 4.5h11v7h-11z', 'M2.5 7h11'],
   wire: ['M2 11.5h3c2 0 2-7 4-7h5'],
   open: ['M3 8h10', 'M9 4l4 4-4 4'],
@@ -30,6 +35,13 @@ export const controls = {
   package: ['M2.5 5L8 2.5 13.5 5v6L8 13.5 2.5 11z', 'M2.5 5L8 7.5 13.5 5', 'M8 7.5v6'],
   registry: ['M3 2.5h10v4H3z', 'M3 9.5h10v4H3z', 'M5.5 4.5h.01', 'M5.5 11.5h.01'],
 } satisfies Record<string, ReadonlyArray<string>>;
+
+/** The glyph of every kind of a declaration a library exports, which its badge shows in the colors of the kind: a T for a type, which defines a kind of thing; an ƒ for a function; and the tick of a proof for a theorem. */
+export const kinds = {
+  type: ['M3.5 3.5h9', 'M8 3.5v9'],
+  function: ['M11 3c-2.5 0-3 1-3 3.5v3c0 2.5-.5 3.5-3 3.5', 'M5.5 7.5h5'],
+  theorem: ['M3 8.5l3 3 7-7'],
+} as const;
 
 /** The glyph of every category, which a primitive with no glyph of its own takes: of the operations, each in the circle of an operation, the dot of a value of the field, the angle of the order, the wedge of the Boolean algebra and the fork of the conditional; a square of three boxes in one for a derived form; a square that holds its state, the arrow that maps a value to another, two squares joined, values that flow on, two wires that join into one for the product, and two wires that cross. */
 const categories: Record<Palette.Category, ReadonlyArray<string>> = {

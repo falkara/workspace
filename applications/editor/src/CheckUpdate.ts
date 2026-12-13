@@ -1,9 +1,9 @@
-import { Effect, Option, Schema } from 'effect';
+import { Duration, Effect, Exit, Option, Schema } from 'effect';
 import { HttpClient, HttpClientRequest, HttpClientResponse } from 'effect/http';
 import { Command } from 'effect/ui';
 import { HtmlFiles } from 'effect/ui/html';
 
-import { withProblem, withToast } from '#src/Changes';
+import { selecting, withProblem, withToast } from '#src/Changes';
 import * as Design from '#src/Design';
 import * as Diagnostics from '#src/Diagnostics';
 import {
@@ -181,6 +181,77 @@ export class ExportProgram extends Command.Service<ExportProgram>()('editor/Expo
     this.toLayer(() => Effect.succeed(message));
 }
 
+/** The Command that has a checker give the package of a library for its preview: it posts the design file of a text to `/design/program`, as Export package does, and says what came back, the files of the package, the refusals of Lean where it answers 422, or what failed, with the text asked for, so that an answer to a design since changed is told apart. It reaches the checker through the HTTP client of Effect, so that a test gives it answers of its own. */
+export class PreviewPackage extends Command.Service<PreviewPackage>()('editor/PreviewPackage', {
+  args: { requested: Schema.String, file: Schema.NullOr(Schema.String) },
+  success: EditorMessage,
+}) {
+  /** The Command over the HTTP client of Effect. */
+  static readonly layer = this.toLayer(
+    Effect.gen(function* () {
+      const client = yield* HttpClient.HttpClient;
+      return ({ requested, file }: { requested: string; file: string | null }) =>
+        client.execute(postOf('/design/program', requested, file)).pipe(
+          Effect.flatMap((response) =>
+            response.status === 422
+              ? HttpClientResponse.schemaBodyJson(Diagnostics.ProgramRefused)(response).pipe(
+                  Effect.map(({ diagnostics }) =>
+                    EditorMessage.AnsweredPackagePreview({
+                      requested,
+                      files: null,
+                      refusals: diagnostics.refusals.map(({ message }) => message),
+                    }),
+                  ),
+                )
+              : HttpClientResponse.filterStatusOk(response).pipe(
+                  Effect.flatMap(HttpClientResponse.schemaBodyJson(Diagnostics.PackageFiles)),
+                  Effect.map(({ files }) =>
+                    EditorMessage.AnsweredPackagePreview({ requested, files, refusals: [] }),
+                  ),
+                ),
+          ),
+          Effect.catch((error) =>
+            Effect.succeed(
+              EditorMessage.AnsweredPackagePreview({
+                requested,
+                files: null,
+                refusals: [`The preview failed: ${error.message}`],
+              }),
+            ),
+          ),
+        );
+    }),
+  );
+
+  /** The Command over a message given in place of the checker, which it answers every design with, for a test. */
+  static readonly layerTest = (message: EditorMessage) =>
+    this.toLayer(() => Effect.succeed(message));
+}
+
+/** How long the design rests unchanged before the open preview of its package asks Lean anew, so that a drag or a name being typed asks once, as it ends. */
+export const previewRest = Duration.millis(600);
+
+/** The text of the design file of a design, which the preview of its package asks Lean for and tells a design that changed by, none where it cannot be written. */
+export const requestOf = (design: Design.Design): string | null =>
+  Exit.match(Design.toJson(design), { onSuccess: (text) => text, onFailure: () => null });
+
+/**
+ * The file a preview shows of the files Lean gave: the one chosen while the package still holds it, else the first module of the source but its tests, else the first file.
+ *
+ * @param files The files of the package.
+ * @param chosen The path of the file chosen before, if one was.
+ */
+export const chosenOf = (
+  files: ReadonlyArray<{ readonly path: string }>,
+  chosen: string | null,
+): string | null =>
+  files.some((file) => file.path === chosen)
+    ? chosen
+    : (files.find((file) => file.path.startsWith('src/') && !file.path.endsWith('.test.ts'))
+        ?.path ??
+      files[0]?.path ??
+      null);
+
 /** What the notification of an export that runs says. */
 const exportingText = 'Exporting the program. Lean checks the design first.';
 
@@ -315,6 +386,82 @@ export const checkUpdate = {
       ...withToast(exported($.model), 'error', `The export failed: ${reason}`),
     }),
   ),
+  // The preview of the package opens in the inspector, unfolded, in place of the outline, nothing selected, so that it is in sight, and asks Lean for the package of the design as it stands; an open preview stays as it is, and a design that is no library, or a checker that gives no program, has none.
+  ClickedViewPackage: EditorDef.update('ClickedViewPackage', ($) => {
+    const requested = requestOf($.model.design);
+    if (
+      !isProgramOffered($.model) ||
+      $.model.design.package?.kind !== 'library' ||
+      requested === null
+    )
+      return $.evolve({ fileMenu: false });
+    if ($.model.preview !== null)
+      return $.evolve({ fileMenu: false, inspectorFolded: false, ...selecting(null) });
+    return $.evolve({
+      fileMenu: false,
+      inspectorFolded: false,
+      ...selecting(null),
+      preview: {
+        requested,
+        files: [],
+        changed: [],
+        chosen: null,
+        folded: [],
+        loading: true,
+        refusals: [],
+      },
+    }).run(PreviewPackage.make({ requested, file: $.model.file?.name ?? null }));
+  }),
+  // The design rested at a text the preview has not asked for: it asks anew, what it last gave staying in sight until the answer comes.
+  RestedDesign: EditorDef.update('RestedDesign', ($) => {
+    const preview = $.model.preview;
+    const requested = requestOf($.model.design);
+    if (preview === null || requested === null || requested === preview.requested) return $.model;
+    return $.evolve({ preview: { ...preview, requested, loading: true } }).run(
+      PreviewPackage.make({ requested, file: $.model.file?.name ?? null }),
+    );
+  }),
+  // The answer of Lean to the text the preview last asked for: its files, those it added or whose text it changed marked, the file chosen kept where the package still holds it; or why it gave none, the files before staying in sight. An answer to a text asked for before is dropped, as another is awaited.
+  AnsweredPackagePreview: EditorDef.update(
+    'AnsweredPackagePreview',
+    ($, { requested, files, refusals }) => {
+      const preview = $.model.preview;
+      if (preview === null || requested !== preview.requested) return $.model;
+      if (files === null) return $.evolve({ preview: { ...preview, loading: false, refusals } });
+      const before = new Map(preview.files.map(({ path, text }) => [path, text]));
+      return $.evolve({
+        preview: {
+          ...preview,
+          files,
+          changed:
+            preview.files.length === 0
+              ? []
+              : files.filter(({ path, text }) => before.get(path) !== text).map(({ path }) => path),
+          chosen: chosenOf(files, preview.chosen),
+          loading: false,
+          refusals: [],
+        },
+      });
+    },
+  ),
+  ChosePreviewFile: EditorDef.update('ChosePreviewFile', ($, { path }) =>
+    $.model.preview === null
+      ? $.model
+      : $.evolve({ preview: { ...$.model.preview, chosen: path } }),
+  ),
+  ToggledPreviewFolder: EditorDef.update('ToggledPreviewFolder', ($, { path }) =>
+    $.model.preview === null
+      ? $.model
+      : $.evolve({
+          preview: {
+            ...$.model.preview,
+            folded: $.model.preview.folded.includes(path)
+              ? $.model.preview.folded.filter((each) => each !== path)
+              : [...$.model.preview.folded, path],
+          },
+        }),
+  ),
+  ClosedPreview: EditorDef.update('ClosedPreview', ($) => $.evolve({ preview: null })),
   // The editor offers what the checker offers where the checker holds the image the palette was written from; a checker of another image checks against another theory, so the editor offers nothing of it and says why in a notification that stays.
   AnsweredCapabilities: EditorDef.update('AnsweredCapabilities', ($, { offer }) =>
     offer === null

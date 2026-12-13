@@ -3,7 +3,7 @@ import { Array, Option } from 'effect';
 import { makeRadioGroup } from 'effect/ui/kit';
 
 import type * as Design from '#src/Design';
-import { EditorDef, EditorMessage, boxName } from '#src/EditorDefinition';
+import { EditorDef, EditorMessage, PaletteTab, boxName } from '#src/EditorDefinition';
 import * as Glyph from '#src/Glyph';
 import * as Palette from '#src/Palette';
 import { type Style, styled } from '#src/Styled';
@@ -368,69 +368,27 @@ export const common = stylex.create({
   },
 });
 
-/** The colors of every group of the palette, set on its card, on a tile and on a box of its category for what lies in them to read: the neutral colors of the editor for the pinned group, whose tiles each take the colors of their own category, and the three colors of its hue for every category. */
-export const groupColors = stylex.create({
-  pinned: {
+/** The colors of every kind of what a design holds, set on a tile, a box and a group of the kind for what lies in them to read, as color tells what a thing is and never where it belongs: a box, any primitive wired on the canvas; a type a library exports, which defines a kind of thing; and a function a library exports; each in the three colors of its hue. A theorem takes the neutral colors of the editor, as the dashes of its box say what it is. */
+export const kindColors = stylex.create({
+  box: {
+    [category.surface]: stylex.env.color.boxSurface,
+    [category.tint]: stylex.env.color.boxTint,
+    [category.ink]: stylex.env.color.boxInk,
+  },
+  type: {
+    [category.surface]: stylex.env.color.typeSurface,
+    [category.tint]: stylex.env.color.typeTint,
+    [category.ink]: stylex.env.color.typeInk,
+  },
+  function: {
+    [category.surface]: stylex.env.color.functionSurface,
+    [category.tint]: stylex.env.color.functionTint,
+    [category.ink]: stylex.env.color.functionInk,
+  },
+  theorem: {
     [category.surface]: stylex.env.color.wash,
     [category.tint]: stylex.env.color.tint,
     [category.ink]: stylex.env.color.accent,
-  },
-  machines: {
-    [category.surface]: stylex.env.color.machinesSurface,
-    [category.tint]: stylex.env.color.machinesTint,
-    [category.ink]: stylex.env.color.machinesInk,
-  },
-  transformations: {
-    [category.surface]: stylex.env.color.transformationsSurface,
-    [category.tint]: stylex.env.color.transformationsTint,
-    [category.ink]: stylex.env.color.transformationsInk,
-  },
-  compositions: {
-    [category.surface]: stylex.env.color.compositionsSurface,
-    [category.tint]: stylex.env.color.compositionsTint,
-    [category.ink]: stylex.env.color.compositionsInk,
-  },
-  runs: {
-    [category.surface]: stylex.env.color.runsSurface,
-    [category.tint]: stylex.env.color.runsTint,
-    [category.ink]: stylex.env.color.runsInk,
-  },
-  field: {
-    [category.surface]: stylex.env.color.fieldSurface,
-    [category.tint]: stylex.env.color.fieldTint,
-    [category.ink]: stylex.env.color.fieldInk,
-  },
-  order: {
-    [category.surface]: stylex.env.color.orderSurface,
-    [category.tint]: stylex.env.color.orderTint,
-    [category.ink]: stylex.env.color.orderInk,
-  },
-  booleanAlgebra: {
-    [category.surface]: stylex.env.color.booleanAlgebraSurface,
-    [category.tint]: stylex.env.color.booleanAlgebraTint,
-    [category.ink]: stylex.env.color.booleanAlgebraInk,
-  },
-  conditional: {
-    [category.surface]: stylex.env.color.conditionalSurface,
-    [category.tint]: stylex.env.color.conditionalTint,
-    [category.ink]: stylex.env.color.conditionalInk,
-  },
-  // The product of the core takes the neutral colors of the editor, as every other box is built upon it and it belongs to no domain.
-  product: {
-    [category.surface]: stylex.env.color.wash,
-    [category.tint]: stylex.env.color.tint,
-    [category.ink]: stylex.env.color.accent,
-  },
-  // A derived form takes the neutral colors of the editor, as it is built of boxes of every other category.
-  derived: {
-    [category.surface]: stylex.env.color.wash,
-    [category.tint]: stylex.env.color.tint,
-    [category.ink]: stylex.env.color.accent,
-  },
-  signals: {
-    [category.surface]: stylex.env.color.signalsSurface,
-    [category.tint]: stylex.env.color.signalsTint,
-    [category.ink]: stylex.env.color.signalsInk,
   },
 });
 
@@ -560,6 +518,13 @@ const modeStyles = stylex.create({
   chosen: {
     color: { default: stylex.env.color.text, ':hover': stylex.env.color.text },
   },
+  // The slider as the child of a choice above it, as the mode is of the tab of the boxes of a library: lower and quieter, its track barely off the panel, so that it reads as a choice within the one above.
+  nestedModes: {
+    backgroundColor: 'transparent',
+  },
+  nestedMode: {
+    minHeight: 22,
+  },
 });
 
 /**
@@ -567,13 +532,17 @@ const modeStyles = stylex.create({
  *
  * @param mode The mode of the editor.
  */
-export const modeSwitch = EditorDef.fragment((h, mode: Palette.Mode) =>
+export const modeSwitch = EditorDef.fragment((h, mode: Palette.Mode, nested: boolean = false) =>
   ModeRadioGroup(h, {
     key: 'mode',
     props: { value: mode, items: Palette.modes.map(({ mode }) => ({ value: mode })) },
     onEmit: { Picked: ({ value }) => EditorMessage.ChoseMode({ mode: value }) },
     view: (radioGroup) =>
-      styled(radioGroup.root(h.div.attr('aria-label', 'Mode')), modeStyles.modes).children(
+      styled(
+        radioGroup.root(h.div.attr('aria-label', 'Mode')),
+        modeStyles.modes,
+        nested && modeStyles.nestedModes,
+      ).children(
         styled(
           h.span.key('thumb').attr('aria-hidden', 'true'),
           modeStyles.thumb,
@@ -583,12 +552,46 @@ export const modeSwitch = EditorDef.fragment((h, mode: Palette.Mode) =>
           styled(
             radioGroup.radio({ element: h.button, value: option }),
             modeStyles.mode,
+            nested && modeStyles.nestedMode,
             mode === option && modeStyles.chosen,
           ).children(title),
         ),
       ),
   }),
 );
+
+/** The radio group of the tabs of the palette of a library, a component of the kit over the tab of the model. */
+export const PaletteTabRadioGroup = makeRadioGroup({ value: PaletteTab });
+
+/** The tabs of the palette of a library, Boxes and Declarations, drawn as the switch of the mode is, a thumb sliding under the tab chosen, so that the two switches read as one family; a radio group named Show, as the tab chosen is what the palette lists. */
+export const tabSwitch = EditorDef.fragment((h, tab: PaletteTab) =>
+  PaletteTabRadioGroup(h, {
+    key: 'palette-tab',
+    props: { value: tab, items: paletteTabs.map(({ tab }) => ({ value: tab })) },
+    onEmit: { Picked: ({ value }) => EditorMessage.ChosePaletteTab({ tab: value }) },
+    view: (radioGroup) =>
+      styled(radioGroup.root(h.div.attr('aria-label', 'Show')), modeStyles.modes).children(
+        styled(
+          h.span.key('thumb').attr('aria-hidden', 'true'),
+          modeStyles.thumb,
+          modeStyles.thumbAt(paletteTabs.findIndex((each) => each.tab === tab)),
+        ),
+        paletteTabs.map(({ tab: option, title }) =>
+          styled(
+            radioGroup.radio({ element: h.button, value: option }),
+            modeStyles.mode,
+            tab === option && modeStyles.chosen,
+          ).children(title),
+        ),
+      ),
+  }),
+);
+
+/** The tabs of the palette of a library with their titles, in the order the switch shows them. */
+const paletteTabs: ReadonlyArray<{ readonly tab: PaletteTab; readonly title: string }> = [
+  { tab: 'boxes', title: 'Boxes' },
+  { tab: 'declarations', title: 'Declarations' },
+];
 
 /** A box of a design with the primitive it is of. */
 export type Placed = { readonly box: Design.Box; readonly primitive: Palette.Primitive };
@@ -657,11 +660,9 @@ export const chip = EditorDef.fragment((h, box: Design.Box) =>
   Option.match(Palette.find(box.primitive), {
     onNone: () => styled(h.span.attr('aria-hidden', 'true'), common.badge),
     onSome: (primitive) =>
-      styled(
-        h.span.attr('aria-hidden', 'true'),
-        groupColors[Palette.categoryOf(primitive)],
-        common.badge,
-      ).children(icon(h, Glyph.ofPrimitive(primitive))),
+      styled(h.span.attr('aria-hidden', 'true'), kindColors.box, common.badge).children(
+        icon(h, Glyph.ofPrimitive(primitive)),
+      ),
   }),
 );
 

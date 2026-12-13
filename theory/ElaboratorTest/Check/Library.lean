@@ -122,6 +122,28 @@ info: Presentation.library.diagnostics.json, package.json, jsr.json, src/Entrypo
   IO.println (", ".intercalate (files.map (·.1)))
 
 /--
+info: Library.library.diagnostics.json, src/Module.ts, package.json, src/Entrypoint.ts, provenance.test.ts, vite.config.ts, package.test.ts, tsconfig.json, tsconfig.app.json, tsconfig.node.json, tsconfig.test.json, README.md, LICENSE, CHANGELOG.md
+// Written by the elaborator from the design `Library`, so every change by hand is lost when the elaborator runs.
+export {};
+// Written by the elaborator from the design `Library`, so every change by hand is lost when the elaborator runs.
+export * as Hand from '#src/Hand';
+export * as Module from '#src/Module';
+-/
+#guard_msgs in
+#eval show Lean.MetaM Unit from do
+  -- A library as the editor starts it, every field of publishing a placeholder, with a module that
+  -- exports nothing yet, which the elaborator writes empty, and one that a person writes, which it
+  -- leaves unwritten.
+  let files ← Elaborator.libraryFilesOf [] "Library" "{\"boxes\":[],\"wires\":[],\
+    \"package\":{\"name\":\"library\",\"kind\":\"library\",\"version\":\"0.0.0\",\
+    \"description\":\"\",\"license\":\"UNLICENSED\",\"author\":\"\",\"repository\":\"\",\
+    \"directory\":\"\",\"readme\":\"# library\\n\",\"licenseText\":\"\",\"changelog\":\"\",\
+    \"modules\":[{\"path\":\"Hand\"},{\"path\":\"Module\",\"declarations\":[]}]}}"
+  IO.println (", ".intercalate (files.map (·.1)))
+  ["src/Module.ts", "src/Entrypoint.ts"].forM fun path ↦ do
+    if let some (_, text) := files.find? (·.1 == path) then IO.print text
+
+/--
 info: Simulation.library.diagnostics.json, package.json, jsr.json, src/Entrypoint.ts, provenance.test.ts, vite.config.ts, package.test.ts, tsconfig.json, tsconfig.app.json, tsconfig.node.json, tsconfig.test.json, README.md, LICENSE, CHANGELOG.md
     "./package.json": "./package.json"
     "@effect/platform-node": "4.2.0",

@@ -13,7 +13,7 @@ import {
 import * as Glyph from '#src/Glyph';
 import * as Palette from '#src/Palette';
 import { type Style, styled } from '#src/Styled';
-import { common, groupColors, icon, keysOf, marked } from '#src/ViewParts';
+import { common, icon, keysOf, kindColors, marked } from '#src/ViewParts';
 
 /** The field of the quick search on the canvas, which focus goes to as it opens. */
 export const quickAddField = Html.ref('quickAdd', 'input');
@@ -269,7 +269,7 @@ export const quickSearch = EditorDef.fragment(
                       role: 'option',
                       'aria-selected': index === quickAdd.active ? 'true' : 'false',
                     }),
-                    groupColors[Palette.categoryOf(primitive)],
+                    kindColors.box,
                     styles.option,
                     index === quickAdd.active && styles.activeOption,
                   )

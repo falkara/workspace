@@ -256,6 +256,14 @@ def libraryFilesOf (modules : List Lean.Name) (name text : String) :
             s!"The package `{package.name}` exports no module `{module}` that the boxes name."
           return refusedFor reason
         | none =>
+          -- A module that exports nothing yet, which no box names and no theory writes, is an
+          -- empty module, so that the entry point that exports it as a namespace resolves.
+          let empty := package.modules.filterMap fun module ↦
+            if module.declarations == some [] && module.theory.isNone &&
+                !modules.any (·.1 == module.path) then
+              some (s!"src/{module.path}.ts", s!"// {header}\nexport \{};\n")
+            else none
+          let sources := sources ++ empty
           return (diagnosticsName, diagnostics.render) :: sources ++
             Package.filesOf header (sources.map (·.1)) published versions
     | .error refusal =>

@@ -7,7 +7,14 @@ import { HtmlSubscription } from 'effect/ui/html';
 import { boxUpdate } from '#src/BoxUpdate';
 import { canvasUpdate } from '#src/CanvasUpdate';
 import { Capabilities } from '#src/Capabilities';
-import { CheckDesign, checkUpdate, ExportProgram } from '#src/CheckUpdate';
+import {
+  CheckDesign,
+  checkUpdate,
+  ExportProgram,
+  PreviewPackage,
+  previewRest,
+  requestOf,
+} from '#src/CheckUpdate';
 import * as Design from '#src/Design';
 import { distributionUpdate } from '#src/DistributionUpdate';
 import {
@@ -71,6 +78,8 @@ export const EditorNoDeps = EditorDef.make({
     mode: 'signals',
     search: '',
     collapsed: [],
+    lawsOpen: [],
+    paletteTab: 'declarations',
     pinned: [],
     active: null,
     paletteWidth: Geometry.paletteWidths.initial,
@@ -85,8 +94,9 @@ export const EditorNoDeps = EditorDef.make({
     file: null,
     fileMenu: false,
     exporting: false,
+    preview: null,
     dialog: null,
-    packageDraft: null,
+    selectedPackage: false,
     exportTarget: 'effect',
     expanded: [],
     outlineActive: null,
@@ -480,6 +490,23 @@ export const EditorNoDeps = EditorDef.make({
               ),
             ),
       ),
+    // The design resting at a text the open preview of its package has not asked for, keyed on the text, so that every change starts the wait anew and Lean is asked once the design rests, `previewRest`, rather than at every step of a drag.
+    ...Option.match(
+      Option.filter(
+        Option.fromNullishOr(model.preview === null ? null : requestOf(model.design)),
+        (text) => text !== model.preview?.requested,
+      ),
+      {
+        onNone: () => [],
+        onSome: (text) => [
+          Subscription.make('preview', [text], () =>
+            Stream.fromEffect(
+              Effect.sleep(previewRest).pipe(Effect.as(EditorMessage.RestedDesign())),
+            ),
+          ),
+        ],
+      },
+    ),
     // What the checker beside the editor offers, asked once as the editor starts, so that Check and Run are offered only where a checker of the image of the palette answers. A Story or a Scene runs no Subscription, so a test gives the answer itself.
     Subscription.make(
       'capabilities',
@@ -572,9 +599,13 @@ export const Editor = EditorNoDeps.pipe(
   Component.provide(
     Layer.mergeAll(
       CopyDesign.layer.pipe(Layer.provide(Clipboard.layer)),
-      Layer.mergeAll(CheckDesign.layer, ExportProgram.layer, Capabilities.layer, Stars.layer).pipe(
-        Layer.provide(FetchHttpClient.layer),
-      ),
+      Layer.mergeAll(
+        CheckDesign.layer,
+        ExportProgram.layer,
+        PreviewPackage.layer,
+        Capabilities.layer,
+        Stars.layer,
+      ).pipe(Layer.provide(FetchHttpClient.layer)),
       sourceLayer.pipe(Layer.provideMerge(repositories)),
       localStorage,
     ),

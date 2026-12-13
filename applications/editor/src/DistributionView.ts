@@ -1,4 +1,5 @@
 import * as stylex from '@stylexjs/stylex';
+import { Option } from 'effect';
 
 import * as Distribution from '#src/Distribution';
 import {
@@ -10,10 +11,13 @@ import {
 } from '#src/EditorDefinition';
 import * as Geometry from '#src/Geometry';
 import * as Glyph from '#src/Glyph';
+import * as Palette from '#src/Palette';
 import { styled } from '#src/Styled';
-import { icon } from '#src/ViewParts';
+import { icon, kindColors } from '#src/ViewParts';
 
 // Relative, as StyleX finds variables by the path of the module that defines them.
+import { category } from './Category.stylex';
+import { fabric } from './Fabric.stylex';
 import { handle } from './Port.stylex';
 
 /** The styles of the distribution on the canvas, in the family of the boxes: a node is drawn as a box is, in the neutral colors of the editor, as it belongs to no category, and its links are dashed, as they carry no signal but the program itself. */
@@ -233,6 +237,17 @@ const styles = stylex.create({
     fontSize: stylex.env.fontSize.small,
     cursor: 'pointer',
   }),
+  // The box of a type or a function, of the cloth of the editor, stuffed fabric over the tint of its kind, as the heading of its card in the palette is, its glyph in the ink of the kind before its name, as color tells what a declaration is.
+  kinded: {
+    gap: stylex.env.space.half,
+    backgroundColor: category.tint,
+    backgroundImage: `${fabric.tuck}, ${fabric.swell}, ${fabric.grain}`,
+    backgroundSize: '100% 100%, 100% 100%, 120px 120px',
+  },
+  kindGlyph: {
+    flexShrink: 0,
+    color: category.ink,
+  },
   // The box of a theorem, dashed and in the quieter color, as the package checks it by a test rather than exports it.
   theorem: {
     borderStyle: 'dashed',
@@ -520,6 +535,11 @@ export const nodes = EditorDef.fragment((h, model: EditorModel, layout: Distribu
         typeof model.carrying?.node === 'object' &&
         'declaration' in model.carrying.node &&
         model.carrying.node.declaration === card.declaration;
+      // What the declaration is, by the kind the palette gives it, which colors its box; a theorem, or a declaration the palette offers not, takes no hue.
+      const kind = card.theorem
+        ? undefined
+        : Option.getOrUndefined(Palette.findDeclaration(card.declaration))?.kind;
+      const kinded = kind === 'type' || kind === 'function' ? kind : undefined;
       // A press on the box drags it in the group of its module, as a press on the header of a box drags the box, and its click selects it, which rings it in ink.
       const box = styled(
         h.div
@@ -531,6 +551,7 @@ export const nodes = EditorDef.fragment((h, model: EditorModel, layout: Distribu
               : `${card.title}\nNeeds ${card.missing.join(', ')}, which the library exports no box of.`,
           ),
         styles.card(card.bounds.x, card.bounds.y, card.bounds.width, card.bounds.height),
+        kinded !== undefined && [kindColors[kinded], styles.kinded],
         card.theorem && styles.theorem,
         card.missing.length > 0 && styles.needs,
         selectedDeclarationOf(model) === card.declaration && styles.chosen,
@@ -549,7 +570,10 @@ export const nodes = EditorDef.fragment((h, model: EditorModel, layout: Distribu
           { capturePointer: true },
         )
         .on('click', EditorMessage.ClickedDeclaration({ declaration: card.declaration }))
-        .children(styled(h.span, styles.cardName).children(card.name));
+        .children(
+          kinded === undefined ? [] : icon(h, Glyph.kinds[kinded], styles.kindGlyph),
+          styled(h.span, styles.cardName).children(card.name),
+        );
       // The moves and the end of a press are heard only while this box is dragged, as it holds the pointer from the press on.
       return carried
         ? box

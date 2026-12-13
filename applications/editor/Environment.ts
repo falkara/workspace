@@ -12,13 +12,13 @@ const scaleOptions = {
 };
 
 /**
- * The colors of the editor, the one decision of the design language that Falkara Presentation leaves to a project, each in the light scheme and in the dark, written in oklch() as the library reads it. The language is ink, paper and proof: the interface itself is monochrome, and color is kept for the mathematics, the hues of the categories, and for what Lean says, the green of what it proved and the red of what it refused.
+ * The colors of the editor, the one decision of the design language that Falkara Presentation leaves to a project, each in the light scheme and in the dark, written in oklch() as the library reads it. The language is ink, paper and proof: the interface itself is monochrome, and color is kept for the mathematics, the hues of the kinds of what a design holds, and for what Lean says, the green of what it proved and the red of what it refused.
  *
  * The neutrals are warm and nearly without chroma, of a hue between 75 and 85 at a chroma of 0.008 at most: in the dark scheme ink, the ground a warm near-black, the panel a step lighter and the raised surface a step lighter again, and the lifted surface of a card under the pointer once more; in the light scheme paper, the ground a warm off-white, the panel lighter and the raised and lifted surfaces white, as a shadow lifts them. The text is a slightly warm near-black on paper and near-white on ink, and the quieter text keeps its role. The accent is ink, the color of text at full strength: what is selected, focused or primary is drawn in ink, Run alone filled with it, its words in the color of the ground, a black button on paper and a white one on ink. As the accent is no hue, nothing tells it from text by color alone: a wire at rest is drawn in the quieter text and one under the pointer or selected in ink and thicker, a selected box is ringed, and a wired port glows under the pointer. The tint, which a tile being dragged or a button under the pointer takes, is a film of ink about ten percent over the panel, and the wash of an item under the pointer a step off the panel toward the ground in the light scheme and toward the raised surface in the dark. The proved green is for what Lean accepted alone, No problems of the chip of the check, and the danger red for a deletion and for what the editor or Lean refuses.
  *
- * Every category of the palette has three colors of a hue of its own, a surface a step off the panel, a tint a step further and an ink as dark as text in the light scheme and as light in the dark, and they are the only hues of the editor at rest. Their hues lie about thirty degrees apart around the circle, with the danger and the proved green among them: the rose of the field, the danger, the orange of the conditional, the amber of runs, the olive of the Boolean algebra, the proved green, the green of signals, the teal of transformations, the sky of the order, the blue of machines and the violet of compositions. Each is as saturated as sRGB holds at its lightness, so that it sings against the neutral chrome, its surfaces in the light scheme held back by the gamut more than its inks.
+ * Color tells what a thing is, never where it belongs: every kind of what a design holds has three colors of a hue of its own, a surface a step off the panel, a tint a step further and an ink as dark as text in the light scheme and as light in the dark, and they are the only hues of the editor at rest. A box, any primitive wired on the canvas, is sky; a type a library exports, which defines a kind of thing, violet; and a function a library exports amber; a theorem takes no hue, dashed and quiet. Where a thing belongs, a category of the palette or a module of a library, its group and its glyph say. The three hues lie far apart around the circle and apart from the danger and the proved green, each as saturated as sRGB holds at its lightness, so that it sings against the neutral chrome, its surfaces in the light scheme held back by the gamut more than its inks.
  *
- * The start screen lies on a living background that drifts between the ground and three colors close to it, the drift colors: a warm paper and two hues of the categories the chosen mode offers, the rose of the field and the sky of the order for Signals, and the olive of the Boolean algebra and the green of signals for Circuits, each at a low chroma and a few points of lightness off the ground, so that the field stays within a narrow band around it. The text of a design file in View JSON is in ink, its keys in weight 600 and its punctuation in the quieter text. The dots of the grid are the one color drawn for the eye alone, as a box placed anywhere rests on the grid whether it shows or not: barely off the ground, so that the grid is felt rather than seen and never competes with the wires, and held to no contrast.
+ * The start screen lies on a living background that drifts between the ground and three colors close to it, the drift colors: a warm paper and two hues of the chosen mode, a rose and a sky for Signals and an olive and a green for Circuits, each at a low chroma and a few points of lightness off the ground, so that the field stays within a narrow band around it. The text of a design file in View JSON is in ink, its keys in weight 600 and its punctuation in the quieter text. The dots of the grid are the one color drawn for the eye alone, as a box placed anywhere rests on the grid whether it shows or not: barely off the ground, so that the grid is felt rather than seen and never competes with the wires, and held to no contrast.
  */
 const colors = {
   ground: { light: 'oklch(96.5% 0.007 85)', dark: 'oklch(15% 0.004 75)' },
@@ -43,49 +43,21 @@ const colors = {
   proved: { light: 'oklch(40% 0.108 150)', dark: 'oklch(81% 0.15 150)' },
   wash: { light: 'oklch(95% 0.006 80)', dark: 'oklch(26% 0.006 75)' },
   tint: { light: 'oklch(90.5% 0.007 75)', dark: 'oklch(29.5% 0.006 80)' },
-  fieldSurface: { light: 'oklch(97.5% 0.012 355)', dark: 'oklch(24% 0.028 355)' },
-  fieldTint: { light: 'oklch(92% 0.043 355)', dark: 'oklch(33% 0.065 355)' },
-  fieldInk: { light: 'oklch(45% 0.16 355)', dark: 'oklch(82% 0.1 355)' },
-  conditionalSurface: { light: 'oklch(97.5% 0.013 55)', dark: 'oklch(24% 0.026 55)' },
-  conditionalTint: { light: 'oklch(92% 0.046 55)', dark: 'oklch(33% 0.06 55)' },
-  conditionalInk: { light: 'oklch(45% 0.108 55)', dark: 'oklch(82% 0.1 55)' },
-  runsSurface: { light: 'oklch(97.5% 0.02 85)', dark: 'oklch(24% 0.026 85)' },
-  runsTint: { light: 'oklch(92% 0.06 85)', dark: 'oklch(33% 0.06 85)' },
-  runsInk: { light: 'oklch(45% 0.09 85)', dark: 'oklch(82% 0.11 85)' },
-  booleanAlgebraSurface: { light: 'oklch(97.5% 0.02 115)', dark: 'oklch(24% 0.026 115)' },
-  booleanAlgebraTint: { light: 'oklch(92% 0.06 115)', dark: 'oklch(33% 0.06 115)' },
-  booleanAlgebraInk: { light: 'oklch(45% 0.095 115)', dark: 'oklch(82% 0.11 115)' },
-  signalsSurface: { light: 'oklch(97.5% 0.02 175)', dark: 'oklch(24% 0.026 175)' },
-  signalsTint: { light: 'oklch(92% 0.06 175)', dark: 'oklch(33% 0.055 175)' },
-  signalsInk: { light: 'oklch(45% 0.082 175)', dark: 'oklch(82% 0.1 175)' },
-  transformationsSurface: { light: 'oklch(97.5% 0.018 205)', dark: 'oklch(24% 0.026 205)' },
-  transformationsTint: { light: 'oklch(92% 0.05 205)', dark: 'oklch(33% 0.05 205)' },
-  transformationsInk: { light: 'oklch(45% 0.074 205)', dark: 'oklch(82% 0.09 205)' },
-  orderSurface: { light: 'oklch(97.5% 0.012 235)', dark: 'oklch(24% 0.026 235)' },
-  orderTint: { light: 'oklch(92% 0.043 235)', dark: 'oklch(33% 0.055 235)' },
-  orderInk: { light: 'oklch(45% 0.093 235)', dark: 'oklch(82% 0.09 235)' },
-  machinesSurface: { light: 'oklch(97.5% 0.01 265)', dark: 'oklch(24% 0.028 265)' },
-  machinesTint: { light: 'oklch(92% 0.036 265)', dark: 'oklch(33% 0.065 265)' },
-  machinesInk: { light: 'oklch(45% 0.15 265)', dark: 'oklch(82% 0.087 265)' },
-  compositionsSurface: { light: 'oklch(97.5% 0.016 315)', dark: 'oklch(24% 0.028 315)' },
-  compositionsTint: { light: 'oklch(92% 0.055 315)', dark: 'oklch(33% 0.065 315)' },
-  compositionsInk: { light: 'oklch(45% 0.16 315)', dark: 'oklch(82% 0.1 315)' },
+  boxSurface: { light: 'oklch(97.5% 0.012 235)', dark: 'oklch(24% 0.026 235)' },
+  boxTint: { light: 'oklch(92% 0.043 235)', dark: 'oklch(33% 0.055 235)' },
+  boxInk: { light: 'oklch(45% 0.093 235)', dark: 'oklch(82% 0.09 235)' },
+  typeSurface: { light: 'oklch(97.5% 0.016 315)', dark: 'oklch(24% 0.028 315)' },
+  typeTint: { light: 'oklch(92% 0.055 315)', dark: 'oklch(33% 0.065 315)' },
+  typeInk: { light: 'oklch(45% 0.16 315)', dark: 'oklch(82% 0.1 315)' },
+  functionSurface: { light: 'oklch(97.5% 0.02 85)', dark: 'oklch(24% 0.026 85)' },
+  functionTint: { light: 'oklch(92% 0.06 85)', dark: 'oklch(33% 0.06 85)' },
+  functionInk: { light: 'oklch(45% 0.09 85)', dark: 'oklch(82% 0.11 85)' },
 };
 
-/** The categories of the palette, each with three colors of its own hue, so that a person tells the categories apart, in the palette and on the canvas, by more than their glyphs: the surface of its group in the palette, the tint its glyph and the header of a box of it sit on, and the ink of its glyph. */
-const categories = [
-  'field',
-  'order',
-  'booleanAlgebra',
-  'conditional',
-  'machines',
-  'transformations',
-  'compositions',
-  'runs',
-  'signals',
-] as const;
+/** The kinds of what the editor draws, each with three colors of its own hue, so that a person tells at a glance a box wired on the canvas from a type and a function a library exports: the surface of a group of the kind in the palette, the tint its glyph and the header of a box of it sit on, and the ink of its glyph. */
+const kinds = ['box', 'type', 'function'] as const;
 
-/** Every color of text against every background it is set on, by the names of the colors: text, quieter text, the faint text a step quieter still of the second line of a mode not chosen on the start screen, on the ground, the wash, every color the living background drifts through and the solid track of the slider, which the text and the quieter text are set on too, the accent of a selected item or port, and the danger of a deletion and of what the editor or Lean refuses, on the ground, a panel and a raised surface; the proved green of No problems on the raised surface of its cluster and on the wash of its chip under the pointer; the text and the quieter text of a surface of the start screen under the pointer, lifted; the text of the chosen mode on the tint; the text and the quieter text of the start screen on every color its living background drifts through, the lightest and the darkest among them, as the background blends between them and the ground; and the text and the quieter text of a tile of the palette or a button on its wash, and the text of a tile being dragged or a button under the pointer on its tint; the color of the ground as the text of Run, which is filled with the accent; the danger of a deletion on the wash of its button under the pointer; and of every category, the text and the quieter text on the surface of its group, and the text of the header of a box of it on its tint. */
+/** Every color of text against every background it is set on, by the names of the colors: text, quieter text, the faint text a step quieter still of the second line of a mode not chosen on the start screen, on the ground, the wash, every color the living background drifts through and the solid track of the slider, which the text and the quieter text are set on too, the accent of a selected item or port, and the danger of a deletion and of what the editor or Lean refuses, on the ground, a panel and a raised surface; the proved green of No problems on the raised surface of its cluster and on the wash of its chip under the pointer; the text and the quieter text of a surface of the start screen under the pointer, lifted; the text of the chosen mode on the tint; the text and the quieter text of the start screen on every color its living background drifts through, the lightest and the darkest among them, as the background blends between them and the ground; and the text and the quieter text of a tile of the palette or a button on its wash, and the text of a tile being dragged or a button under the pointer on its tint; the color of the ground as the text of Run, which is filled with the accent; the danger of a deletion on the wash of its button under the pointer; and of every kind, the text and the quieter text on the surface of its group, and the text of the header of a box of it on its tint. */
 const pairs: ReadonlyArray<{
   readonly text: keyof typeof colors;
   readonly background: keyof typeof colors;
@@ -129,17 +101,17 @@ const pairs: ReadonlyArray<{
   { text: 'text', background: 'tint' },
   { text: 'ground', background: 'accent' },
   { text: 'danger', background: 'wash' },
-  ...categories.flatMap((category) => [
-    { text: 'text', background: `${category}Surface` } as const,
-    { text: 'mutedText', background: `${category}Surface` } as const,
-    { text: 'text', background: `${category}Tint` } as const,
+  ...kinds.flatMap((kind) => [
+    { text: 'text', background: `${kind}Surface` } as const,
+    { text: 'mutedText', background: `${kind}Surface` } as const,
+    { text: 'text', background: `${kind}Tint` } as const,
   ]),
 ];
 
 /** The contrast ratio WCAG 2.2 Non-text Contrast requires of a component's boundary or state and of a graphic that tells something, against what lies next to it. */
 const nonTextContrastRatio = Rational.fromBigInt(3n);
 
-/** Every color drawn as a boundary, a state or a graphic against every background it lies on, by the names of the colors: the border of a box, a button, a field and a port on each level; the accent of a selected box on its surface, of a selected wire on the ground and of focus on a panel; a wire under the pointer, drawn in the color of text, and a wire at rest, drawn in the quieter text, on the ground; and the danger of the outline of a box Lean refuses on its surface and of a wire Lean refuses on the ground; and the accent of a glyph of the palette and of the chosen mode on the tint, of a pin on the wash of its tile, and of the edge of a surface of the start screen under the pointer, lifted; the danger of the edge of a deletion on its panel; and of every category, the ink of its glyph on its tint and on the surface of its group, and the accent of focus on that surface. */
+/** Every color drawn as a boundary, a state or a graphic against every background it lies on, by the names of the colors: the border of a box, a button, a field and a port on each level; the accent of a selected box on its surface, of a selected wire on the ground and of focus on a panel; a wire under the pointer, drawn in the color of text, and a wire at rest, drawn in the quieter text, on the ground; and the danger of the outline of a box Lean refuses on its surface and of a wire Lean refuses on the ground; and the accent of a glyph of the palette and of the chosen mode on the tint, of a pin on the wash of its tile, and of the edge of a surface of the start screen under the pointer, lifted; the danger of the edge of a deletion on its panel; and of every kind, the ink of its glyph on its tint and on the surface of its group, and the accent of focus on that surface. */
 const boundaries: ReadonlyArray<{
   readonly element: keyof typeof colors;
   readonly background: keyof typeof colors;
@@ -158,10 +130,10 @@ const boundaries: ReadonlyArray<{
   { element: 'accent', background: 'wash' },
   { element: 'accent', background: 'lifted' },
   { element: 'danger', background: 'panel' },
-  ...categories.flatMap((category) => [
-    { element: `${category}Ink`, background: `${category}Tint` } as const,
-    { element: `${category}Ink`, background: `${category}Surface` } as const,
-    { element: 'accent', background: `${category}Surface` } as const,
+  ...kinds.flatMap((kind) => [
+    { element: `${kind}Ink`, background: `${kind}Tint` } as const,
+    { element: `${kind}Ink`, background: `${kind}Surface` } as const,
+    { element: 'accent', background: `${kind}Surface` } as const,
   ]),
 ];
 

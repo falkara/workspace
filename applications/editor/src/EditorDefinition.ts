@@ -15,6 +15,7 @@ import {
   connect,
   isExported,
   isModulePath,
+  isPackageName,
   isSameElaboration,
   ownerOf,
 } from '#src/Design';
@@ -92,6 +93,12 @@ export const Group = Schema.Union([Schema.Literal('pinned'), Palette.Category]);
 /** A group of the palette. */
 export type Group = typeof Group.Type;
 
+/** A schema of the tabs of the palette of a library: its boxes, wired on the canvas, and its declarations, exported by the library. */
+export const PaletteTab = Schema.Literals(['boxes', 'declarations']);
+
+/** A tab of the palette of a library. */
+export type PaletteTab = typeof PaletteTab.Type;
+
 /** A schema of what can be selected in the design: a box, by its id, or a wire, by the input port it enters, which names it, as no input port takes two wires. */
 export const Entity = Schema.Union([
   Schema.TaggedStruct('Box', {
@@ -152,6 +159,27 @@ export const DesignFile = Schema.Struct({
   /** The repository the file was opened from, where it was; none for a file opened from the disk, an example or one saved. */
   origin: Schema.optionalKey(Origin),
 });
+
+/** A schema of the preview of the package of a library: the text of the design file it last asked Lean for, the files Lean last gave, those whose text that answer changed, the file chosen, whether an answer is awaited, and why Lean gave no files, the refusals of its last answer. */
+export const PackagePreview = Schema.Struct({
+  /** The text of the design file the preview last asked for, which a design that rests at another text asks anew. */
+  requested: Schema.String,
+  /** The files of the package as Lean last gave them, none before its first answer. */
+  files: Diagnostics.PackageFiles.fields.files,
+  /** The paths of the files that the last answer added or whose text it changed, none at the first answer. */
+  changed: Schema.Array(Schema.String),
+  /** The path of the file whose text is shown, none while the package holds none. */
+  chosen: Schema.NullOr(Schema.String),
+  /** The paths of the folders of the tree of the files that are folded, as `src`. */
+  folded: Schema.Array(Schema.String),
+  /** Whether an answer of Lean is awaited. */
+  loading: Schema.Boolean,
+  /** Why Lean gave the design last asked for no files: the message of every refusal, or what failed; none where it gave files. */
+  refusals: Schema.Array(Schema.String),
+});
+
+/** The preview of the package of a library. */
+export type PackagePreview = typeof PackagePreview.Type;
 
 /** A schema of the repositories of a provider as the picker loads them: being loaded, loaded, or failed with what failed. */
 export const RepositoriesLoad = Schema.Union([
@@ -383,6 +411,10 @@ export const EditorModel = Schema.Struct({
   search: Schema.String,
   /** The groups of the palette the person closed, which stay closed until they are opened again, unless a search shows them. */
   collapsed: Schema.Array(Group),
+  /** The modules of the declarations of the palette whose laws the person unfolded, by their paths, the laws of every other module folded under their row, unless a search shows them. */
+  lawsOpen: Schema.Array(Schema.String),
+  /** The tab of the palette of a library, its boxes, wired on the canvas, or its declarations, exported by the library, which it opens on; the palette of any other design has its boxes alone. */
+  paletteTab: PaletteTab,
   /** The primitives the person pinned, by name, in the order they were pinned, which the first group of the palette shows. */
   pinned: Schema.Array(Schema.String),
   /** The item of the palette, a group or a row of one, by its key, that takes the keyboard's focus when the list is tabbed into, as the list is one stop of the order of focus; the first item where none is, or where it is no longer shown. */
@@ -426,10 +458,12 @@ export const EditorModel = Schema.Struct({
   fileMenu: Schema.Boolean,
   /** Whether the checker is giving the program of the design, which Export program waits for. */
   exporting: Schema.Boolean,
-  /** The dialog open over the editor, if one is: the text of the design file, the sheet of every key of the editor, or the package of the design. */
-  dialog: Schema.NullOr(Schema.Literals(['json', 'shortcuts', 'package'])),
-  /** The package of the design as the person writes it in its dialog, which the design takes as the dialog is saved; none while the dialog is closed. */
-  packageDraft: Schema.NullOr(Package),
+  /** The package of a library as Lean last wrote it, which the inspector shows in place of the outline while it is open, `View package`; none while it is closed. */
+  preview: Schema.NullOr(PackagePreview),
+  /** The dialog open over the editor, if one is: the text of the design file or the sheet of every key of the editor. */
+  dialog: Schema.NullOr(Schema.Literals(['json', 'shortcuts'])),
+  /** Whether the package of the design is selected, whose properties the inspector shows, as its node on the canvas or Package… in the menu of the design file selects it. */
+  selectedPackage: Schema.Boolean,
   /** The target whose package the node of the package and its dialog show the exports of a library in, Effect alone today. */
   exportTarget: Schema.Literals(Diagnostics.targets),
   /** The boxes of the outline whose wires the person unfolded, by their ids. */
@@ -537,7 +571,11 @@ export const invalidOf = (key: string, value: string): Option.Option<string> =>
           ? Option.some(
               'Write names that start with a letter, apart by /, such as Coalgebra/Mealy.',
             )
-          : Option.none();
+          : key === 'package:name' && !isPackageName(value.trim())
+            ? Option.some(
+                'npm takes a name in lowercase, of letters, digits, -, ., _ and ~, under a scope @scope/ where it has one.',
+              )
+            : Option.none();
 
 /** Whether the checker beside the editor elaborates the texts of Lean, as the program `elaborator` does in development, so that the palette offers every primitive and a parameter may be written in Lean. */
 export const isExpert = (model: EditorModel): boolean => model.capabilities?.expert === true;
@@ -646,7 +684,11 @@ export const exportsOf = (model: EditorModel): Distribution.Exports =>
 export const offeredOf = (model: EditorModel): ReadonlyArray<Palette.Primitive> =>
   Palette.offered(isExpert(model)).filter((primitive) => Palette.isOfMode(model.mode, primitive));
 
-/** The groups of the palette, in the order it shows them, each with its title and the primitives of it that the search shows, of those the palette offers in the mode of the editor, `offeredOf`: first the primitives the person pinned, in the order they were pinned, then every category with its primitives in the order of the theory. */
+/** Whether the palette shows the declarations of a library in place of its boxes: the design is a library, the tab of its declarations is chosen, and the palette is unfolded, as its rail shows boxes alone. */
+export const isDeclarationsTab = (model: EditorModel): boolean =>
+  model.design.package?.kind === 'library' && model.paletteTab === 'declarations' && !model.rail;
+
+/** The groups of the palette, in the order it shows them, each with its title and the primitives of it that the search shows, of those the palette offers in the mode of the editor, `offeredOf`: first the primitives the person pinned, in the order they were pinned, then every category with its primitives in the order of the theory; none while the palette shows the declarations of a library. */
 export const groupsOf = (
   model: EditorModel,
 ): ReadonlyArray<{
@@ -654,28 +696,30 @@ export const groupsOf = (
   readonly title: string;
   readonly primitives: ReadonlyArray<Palette.Primitive>;
 }> =>
-  [
-    {
-      group: 'pinned' as const,
-      title: 'Pinned',
-      primitives: model.pinned
-        .flatMap((name) => Option.toArray(Palette.find(name)))
-        .filter((primitive) => offeredOf(model).includes(primitive)),
-    },
-    ...Palette.categories.map(({ category, title }) => ({
-      group: category,
-      title,
-      primitives: offeredOf(model).filter(
-        (primitive) => Palette.categoryOf(primitive) === category,
-      ),
-    })),
-  ]
-    .map(({ group, title, primitives }) => ({
-      group,
-      title,
-      primitives: primitives.filter((primitive) => Palette.matches(primitive, model.search)),
-    }))
-    .filter(({ primitives }) => primitives.length > 0);
+  isDeclarationsTab(model)
+    ? []
+    : [
+        {
+          group: 'pinned' as const,
+          title: 'Pinned',
+          primitives: model.pinned
+            .flatMap((name) => Option.toArray(Palette.find(name)))
+            .filter((primitive) => offeredOf(model).includes(primitive)),
+        },
+        ...Palette.categories.map(({ category, title }) => ({
+          group: category,
+          title,
+          primitives: offeredOf(model).filter(
+            (primitive) => Palette.categoryOf(primitive) === category,
+          ),
+        })),
+      ]
+        .map(({ group, title, primitives }) => ({
+          group,
+          title,
+          primitives: primitives.filter((primitive) => Palette.matches(primitive, model.search)),
+        }))
+        .filter(({ primitives }) => primitives.length > 0);
 
 /** Whether a group of the palette shows its rows: while a search shows it, else unless the person closed it. */
 export const isOpen = (model: EditorModel, group: Group): boolean =>
@@ -877,6 +921,10 @@ export const problemsOf = (model: EditorModel): ReadonlyArray<Diagnostics.Refusa
     onSome: (diagnostics) => diagnostics.refusals,
   });
 
+/** Whether a problem is of the design as a whole rather than of a box: one that names no box, or names one the design lacks, as the refusal of a library names the library, which the canvas says nothing of beside its boxes. */
+export const isDesignWide = (design: Design, refusal: Diagnostics.Refusal): boolean =>
+  refusal.box === undefined || !design.boxes.some((box) => box.id === refusal.box);
+
 /** The frame of the editor over its canvas as the model lays it out, `Geometry.frameOf`: the palette and the inspector at their widths or as rails, the inspector as high as the browser last laid it out. */
 export const frameOf = (model: EditorModel): Geometry.Frame =>
   Geometry.frameOf(
@@ -1056,6 +1104,10 @@ export const EditorMessage = UiSchema.TaggedEnum({
   ClickedPrimitive: { primitive: Schema.String, pointer: Schema.Boolean },
   /** A declaration of the palette was clicked or Enter pressed on it, which the library of the design exports from then on, by its name in Lean. */
   ClickedPaletteDeclaration: { declaration: Schema.String },
+  /** The row of the laws of a module of the declarations of the palette was clicked, which unfolds or folds them, by the path of the module. */
+  ToggledPaletteLaws: { path: Schema.String },
+  /** A tab of the palette of a library was chosen. */
+  ChosePaletteTab: { tab: PaletteTab },
   /** A primitive of the palette was pressed by a pointer, by its name, at a place in the viewport. */
   PressedPrimitive: { primitive: Schema.String, x: Schema.Finite, y: Schema.Finite },
   /** The canvas panel was measured after a primitive was pressed: its rectangle in the viewport, or nothing when it is not drawn. */
@@ -1159,17 +1211,13 @@ export const EditorMessage = UiSchema.TaggedEnum({
   DroppedFiles: { files: Schema.Array(Schema.instanceOf(globalThis.File)) },
   /** The open dialog was closed, by its button or by Escape. */
   ClosedDialog: {},
-  /** The name of the package was written in its dialog. */
-  UpdatedPackageName: { name: Schema.String },
-  /** How the package ships was picked in its dialog. */
+  /** How the package ships was picked in its properties. */
   PickedPackageKind: { kind: Package.fields.kind },
-  /** The target whose package the exports of a library are shown in was picked in the dialog of the package. */
+  /** The target whose package the exports of a library are shown in was picked in the properties of the package. */
   PickedExportTarget: { target: Schema.Literals(Diagnostics.targets) },
-  /** The dialog of the package was saved, which gives the design the package written in it. */
-  SubmittedPackage: {},
-  /** The package of the design was removed in its dialog. */
+  /** The package of the design was removed in its properties. */
   RemovedPackage: {},
-  /** A registry was ticked or unticked in the dialog of the package, which publishes the package to it or no longer. */
+  /** A registry was ticked or unticked in the properties of the package, which publishes the package to it or no longer. */
   ToggledRegistry: { registry: Registry.fields.registry, checked: Schema.Boolean },
   /** The header of a node of the distribution, or the box of a declaration in the frame of a library, was pressed, which starts a drag of it, by where the pointer pressed in the viewport. */
   PressedNode: { node: Carried, x: Schema.Finite, y: Schema.Finite },
@@ -1179,7 +1227,7 @@ export const EditorMessage = UiSchema.TaggedEnum({
   ReleasedNode: {},
   /** The browser took over the pointer dragging a node of the distribution. */
   CancelledNode: {},
-  /** A node of the distribution was clicked or Enter pressed on it, which opens the dialog of the package. */
+  /** A node of the distribution was clicked or Enter pressed on it, which selects the package, whose properties the inspector shows. */
   ClickedNode: {},
   /** The box of a declaration in the frame of a library was clicked, by the name of the declaration in Lean, which selects it, after a drag of it too. */
   ClickedDeclaration: { declaration: Schema.String },
@@ -1461,6 +1509,22 @@ export const EditorMessage = UiSchema.TaggedEnum({
   RefusedExportProgram: { diagnostics: Diagnostics.Diagnostics },
   /** The export of the program brought back no program and no refusal, as the request failed or its answer was neither, for a reason. */
   FailedExportProgram: { reason: Schema.String },
+  /** View package was chosen in the menu of the design file. */
+  ClickedViewPackage: {},
+  /** The design rested at a text the preview of the package has not asked for, so that it asks anew. */
+  RestedDesign: {},
+  /** Lean gave the package of the design file of a text, for the preview, its files, or the refusals that say why it gave none, the message of each, or what failed. */
+  AnsweredPackagePreview: {
+    requested: Schema.String,
+    files: Schema.NullOr(Diagnostics.PackageFiles.fields.files),
+    refusals: Schema.Array(Schema.String),
+  },
+  /** A file of the preview of the package was chosen by its path. */
+  ChosePreviewFile: { path: Schema.String },
+  /** A folder of the tree of the files of the preview of the package was folded or unfolded, by its path. */
+  ToggledPreviewFolder: { path: Schema.String },
+  /** The preview of the package was closed. */
+  ClosedPreview: {},
   /** The checker beside the editor answered `/design/capabilities` with what it offers, or nothing where no checker answered. */
   AnsweredCapabilities: { offer: Schema.NullOr(Capabilities.Offer) },
   /** The button that adds a value to the opening of the stream of a parameter of a box was clicked. */

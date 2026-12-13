@@ -147,7 +147,7 @@ a design
   let effect := "{\"target\":\"effect\"}"
   match Design.read "Coalgebra" (include_str "Coalgebra.library.json") with
   | .ok design => ((design.package.map (·.modules)).getD []).forM fun (module : Design.Module) ↦
-    module.declarations.forM fun (declaration : Design.Declaration) ↦ do
+    (module.declarations.getD []).forM fun (declaration : Design.Declaration) ↦ do
       -- The name of a declaration or of a clause of a target after `as`, where it gives one.
       let renamed := fun (name : Option String) ↦ (name.map (" as " ++ ·)).getD ""
       -- A clause of a target by its target, its name, and the roles that it omits.

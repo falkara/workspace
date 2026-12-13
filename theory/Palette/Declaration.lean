@@ -7,18 +7,20 @@ module
 
 public import Lean.Meta.Basic
 public import Translator.TypeScript.Syntax
+public import Translator.Export.Basic
 
 import Lean.Meta.InferType
-import Translator.Export.Basic
 
 /-!
 # Declaration
 
 The module defines the declarations of the theory that the palette offers a library: every
 declaration that the binding of a package exports, by its name in Lean, the path of the module of
-the package that the binding places it in, its title, its comment, whether it is a theorem, and the
-declarations among them that it names, which the editor draws a wire from to its box in the frame
-of the library; and the expression of TypeScript that each takes in the palette of the editor.
+the package that the binding places it in, its title, its comment, whether it is a type, a function
+or a theorem, which the editor draws it in the color of, the declarations among them that it names,
+which the editor draws a wire from to its box in the frame of the library, and the declaration as a
+design exports it, as the binding states it; and the expression of TypeScript that each takes in
+the palette of the editor.
 
 ## Implementation Notes
 
@@ -39,6 +41,33 @@ public section
 
 namespace Palette
 
+/-- What a declaration of the theory is, which the editor draws it in the color of: a type, which
+defines a kind of thing, as a kind of system or a functor; a function, which does something with
+the things that types define; or a theorem, which its package checks by a test. -/
+inductive Kind where
+  /-- A type, which defines a kind of thing. -/
+  | type
+  /-- A function, which does something with the things that types define. -/
+  | function
+  /-- A theorem, which its package checks by a test. -/
+  | theorem
+  deriving Repr, BEq
+
+/-- Gives the word that names a kind in the palette of the editor. -/
+def Kind.word : Kind → String
+  | .type => "type"
+  | .function => "function"
+  | .theorem => "theorem"
+
+/-- Gives the kind of a declaration of an environment: a theorem, a type where its type is a type
+former, as for a structure, an inductive type or a definition of a kind of system, and a function
+otherwise. -/
+def kindOf (name : Lean.Name) : Lean.MetaM Kind := do
+  match (← Lean.getEnv).find? name with
+  | some (.thmInfo _) => return .theorem
+  | some info => return if ← Lean.Meta.isTypeFormerType info.type then .type else .function
+  | none => return .function
+
 /-- A declaration of the theory that the palette offers a library, as its box in the frame of the
 library takes it. -/
 structure Declaration where
@@ -52,12 +81,19 @@ structure Declaration where
   title : String
   /-- The comment that the binding gives the declaration in its package, on one line. -/
   description : String
-  /-- Whether the declaration is a theorem, which its package checks by a test. -/
-  isTheorem : Bool
+  /-- What the declaration is: a type, a function or a theorem. -/
+  kind : Kind
   /-- The declarations that the palette offers which the declaration names and which no other of
   them needs already, in the order of the palette. -/
   references : List Lean.Name
-  deriving Repr, BEq
+  /-- The export that the binding states of the declaration, with the comments of its binders and
+  of the functions derived from it, which a library that exports the declaration states in its
+  design as the binding states them. -/
+  exported : Translator.Export
+
+/-- Gives a comment with every run of whitespace collapsed into one space, as a design writes it. -/
+def flatOf (text : String) : String :=
+  " ".intercalate ((text.splitToList Char.isWhitespace).filter (!·.isEmpty))
 
 /-- Gives the constants that a declaration names, as the notes of the module set out, or none for a
 name that the environment lacks. -/
@@ -80,9 +116,6 @@ order of the exports, given the namespace of the theory of the package, such as
 def declarationsOf (theory : Lean.Name) : Lean.MetaM (List Declaration) := do
   let environment ← Lean.getEnv
   let binding := theory.replacePrefix `Falkara `Binding.Effect
-  -- A comment with every run of whitespace collapsed into one space, as a design writes it.
-  let flat := fun (text : String) ↦
-    " ".intercalate ((text.splitToList Char.isWhitespace).filter (!·.isEmpty))
   let exported := (Translator.Export.exportsOf environment).filterMap fun declared ↦ do
     let module ← Translator.Export.exportingModuleOf? environment declared.declaration
     if binding.isPrefixOf module && module != binding then
@@ -102,30 +135,62 @@ def declarationsOf (theory : Lean.Name) : Lean.MetaM (List Declaration) := do
       let next := (names ++ names.flatMap fun name ↦
         ((direct.find? (·.1 == name)).map (·.2)).getD []).eraseDups
       if next.length == names.length then names else reach fuel next
-  return exported.map fun (module, declared) ↦
+  exported.mapM fun (module, declared) ↦ do
     let named := ((direct.find? (·.1 == declared.declaration)).map (·.2)).getD []
-    {
+    return {
       name := declared.declaration
       module
       title := declared.exportedName.getD
         (declared.declaration.componentsRev.headD .anonymous).toString
-      description := flat declared.comment
-      isTheorem := (environment.find? declared.declaration) matches some (.thmInfo _)
+      description := flatOf declared.comment
+      exported := declared
+      kind := ← kindOf declared.declaration
       -- A declaration that another declaration it names needs already is left out, so that a box
       -- takes a wire from what it needs first alone.
       references := named.filter fun reference ↦ !named.any fun other ↦
         other != reference && ((reach offered.length [other]).drop 1).contains reference }
 
+/-- Gives the expression of TypeScript of the declaration as a module of a design exports it, an
+object of the type {lit}`Declaration` of a design file: its name in Lean, the name that its package
+gives it where the binding gives one, its comment, the comments of its binders, a binder by the name
+that its package gives it where that differs, the comments of the functions derived from it, and
+its clauses for one target, each written as the binding states it, every comment on one line. -/
+def designExpressionOf (exported : Translator.Export) : Translator.TypeScript.Expression :=
+  let string := fun (text : String) ↦ Translator.TypeScript.Expression.literal (.string text)
+  let field := fun (name : String) (value : Translator.TypeScript.Expression) ↦
+    Translator.TypeScript.Property.mk none name value
+  -- A field of a value that the binding may give none of, left out where it gives none.
+  let optional := fun (name : String) (value : Option Translator.TypeScript.Expression) ↦
+    (value.map fun value ↦ [field name value]).toList.flatten
+  -- A field of a list, left out where it is empty, as a design writes none.
+  let listed := fun (name : String) (values : List Translator.TypeScript.Expression) ↦
+    if values.isEmpty then [] else [field name (.array values)]
+  .object ([field "declaration" (string exported.declaration.toString)] ++
+    optional "name" (exported.exportedName.map string) ++
+    [field "documentation" (string (flatOf exported.comment))] ++
+    listed "clauses" (exported.clauses.map fun clause ↦
+      .object ([field "binder" (string clause.binder.toString)] ++
+        (if clause.name == clause.binder.toString then [] else [field "name" (string clause.name)]) ++
+        optional "documentation" (clause.comment.map (string ∘ flatOf)))) ++
+    listed "derived" (exported.derived.map fun (role, text) ↦
+      .object [field "role" (string role.word), field "documentation" (string (flatOf text))]) ++
+    listed "targets" (exported.targetClauses.map fun clause ↦
+      .object ([field "target" (string clause.target.word)] ++
+        optional "name" (clause.name.map string) ++
+        listed "omitted" (clause.omitted.map (string ·.word)))))
+
 /-- Gives the expression of TypeScript that a declaration takes in the palette of the editor, an
-object of the type {lit}`Declaration` of the editor. -/
+object of the type {lit}`Declaration` of the editor, with the declaration as a module of a design
+exports it. -/
 def declarationExpressionOf (declaration : Declaration) : Translator.TypeScript.Expression :=
   .object [
     .mk none "declaration" (.literal (.string declaration.name.toString)),
     .mk none "module" (.literal (.string declaration.module)),
     .mk none "title" (.literal (.string declaration.title)),
     .mk none "description" (.literal (.string declaration.description)),
-    .mk none "theorem" (.literal (.boolean declaration.isTheorem)),
+    .mk none "kind" (.literal (.string declaration.kind.word)),
     .mk none "references"
-      (.array (declaration.references.map fun name ↦ .literal (.string name.toString)))]
+      (.array (declaration.references.map fun name ↦ .literal (.string name.toString))),
+    .mk none "design" (designExpressionOf declaration.exported)]
 
 end Palette

@@ -40,10 +40,11 @@ import { navigation } from '#src/NavigationView';
 import * as Palette from '#src/Palette';
 import { styled } from '#src/Styled';
 import * as Typing from '#src/Typing';
-import { common, groupColors, icon, keysOf, nameOf, placedOf, typeTextOf } from '#src/ViewParts';
+import { common, icon, keysOf, kindColors, nameOf, placedOf, typeTextOf } from '#src/ViewParts';
 
 // Relative, as StyleX finds variables by the path of the module that defines them.
 import { category } from './Category.stylex';
+import { fabric } from './Fabric.stylex';
 import { layout } from './Layout.stylex';
 import { handle, portMarker } from './Port.stylex';
 
@@ -533,11 +534,13 @@ const styles = stylex.create({
     fontWeight: 'inherit',
     outline: 'none',
   },
-  // The header of a box lies on the tint of its category, so that the box reads as of the category it was taken from in the palette. The tint is painted by the box itself, as high as the header, under the inset shadow that is its border, which a background of the header would cover.
+  // The header of a box is of the cloth of the editor, stuffed fabric over the tint of its kind, as the heading of its card in the palette is, its seams, its swell, its grain and the tint, each as high as the header and the grain repeated along it. It is painted by the box itself, under the inset shadow that is its border, which a background of the header would cover; the images and their repetition are static, and the height alone is given, as the cloth is resolved as the build works out the styles.
+  headerCloth: {
+    backgroundImage: `${fabric.tuck}, ${fabric.swell}, ${fabric.grain}, linear-gradient(${category.tint}, ${category.tint})`,
+    backgroundRepeat: 'no-repeat, no-repeat, repeat-x, no-repeat',
+  },
   headerTint: (height: number) => ({
-    backgroundImage: `linear-gradient(${category.tint}, ${category.tint})`,
-    backgroundRepeat: 'no-repeat',
-    backgroundSize: `100% ${height}px`,
+    backgroundSize: `100% ${height}px, 100% ${height}px, 120px ${height}px, 100% ${height}px`,
   }),
   // The header is what a box is dragged by: the glyph of its category in its ink, and its title. A touch on it drags the box rather than scrolls the canvas, and dragging selects no text. A faint line, within its height, parts it from the ports.
   header: (height: number) => ({
@@ -1129,9 +1132,10 @@ export const stage = EditorDef.fragment((h, model: EditorModel) => {
                 }),
               Option.match(known, {
                 onNone: () => null,
-                onSome: (found) => groupColors[Palette.categoryOf(found)],
+                onSome: () => kindColors.box,
               }),
               styles.box(box.position.x, box.position.y, Geometry.boxWidth),
+              styles.headerCloth,
               styles.headerTint(Geometry.headerHeight),
               stylex.defaultMarker(),
               messages.length === 0
@@ -1338,8 +1342,9 @@ export const stage = EditorDef.fragment((h, model: EditorModel) => {
               onSome: ([place, primitive]) => [
                 styled(
                   h.div.key('placing').attr('aria-hidden', 'true'),
-                  groupColors[Palette.categoryOf(primitive)],
+                  kindColors.box,
                   styles.box(place.x, place.y, Geometry.boxWidth),
+                  styles.headerCloth,
                   styles.headerTint(Geometry.headerHeight),
                   styles.ghost(
                     Geometry.boxHeight(Math.max(primitive.inputs.length, primitive.outputs.length)),

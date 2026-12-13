@@ -8,7 +8,7 @@ import { HtmlLocator, HtmlScene, ssr } from 'effect/ui/html/testing';
 import { Locator, Story, TestHost } from 'effect/ui/testing';
 
 import * as Capabilities from '#src/Capabilities';
-import { CheckDesign, ExportProgram } from '#src/CheckUpdate';
+import { CheckDesign, ExportProgram, PreviewPackage } from '#src/CheckUpdate';
 import * as Design from '#src/Design';
 import * as Diagnostics from '#src/Diagnostics';
 import { Editor, EditorNoDeps } from '#src/Editor';
@@ -1066,6 +1066,7 @@ describe('color scheme', () => {
               Layer.mergeAll(
                 CheckDesign.layerFaulted(accepted, 'It differs.'),
                 ExportProgram.layerTest(EditorMessage.ExportedProgram({ files: [] })),
+                PreviewPackage.layerTest(EditorMessage.ClosedPreview()),
                 Capabilities.Capabilities.layerTest(Option.some(production)),
                 CopyDesign.layer.pipe(Layer.provide(Clipboard.layer)),
                 localStorage,
@@ -1146,6 +1147,7 @@ describe('color scheme', () => {
               Layer.mergeAll(
                 CheckDesign.layerTest(diagnostics),
                 ExportProgram.layerTest(EditorMessage.ExportedProgram({ files: [] })),
+                PreviewPackage.layerTest(EditorMessage.ClosedPreview()),
                 Capabilities.Capabilities.layerTest(Option.some(development)),
                 CopyDesign.layer.pipe(Layer.provide(Clipboard.layer)),
                 localStorage,
@@ -1255,6 +1257,7 @@ describe('color scheme', () => {
               Layer.mergeAll(
                 CheckDesign.layerTest(accepted),
                 ExportProgram.layerTest(EditorMessage.ExportedProgram({ files: [] })),
+                PreviewPackage.layerTest(EditorMessage.ClosedPreview()),
                 Capabilities.Capabilities.layerTest(offer),
                 CopyDesign.layer.pipe(Layer.provide(Clipboard.layer)),
                 localStorage,
@@ -1307,6 +1310,7 @@ describe('color scheme', () => {
               Layer.mergeAll(
                 CheckDesign.layerTest(accepted),
                 ExportProgram.layerTest(EditorMessage.ExportedProgram({ files: [] })),
+                PreviewPackage.layerTest(EditorMessage.ClosedPreview()),
                 Capabilities.Capabilities.layerTest(Option.some(offer)),
                 CopyDesign.layer.pipe(Layer.provide(Clipboard.layer)),
                 localStorage,
@@ -1377,6 +1381,7 @@ describe('color scheme', () => {
               Layer.mergeAll(
                 CheckDesign.layerTest(accepted),
                 ExportProgram.layerTest(EditorMessage.ExportedProgram({ files: [] })),
+                PreviewPackage.layerTest(EditorMessage.ClosedPreview()),
                 Capabilities.Capabilities.layerTest(Option.some(offer)),
                 CopyDesign.layer.pipe(Layer.provide(Clipboard.layer)),
                 localStorage,

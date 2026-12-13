@@ -246,7 +246,7 @@ export const Module = Schema.Struct({
   path: Schema.String,
   /** The module that declares what the translator writes the module from: a module of the theory, of Mathlib for a declaration that the library publishes as Mathlib states it, such as `Mathlib.CategoryTheory.Endofunctor.Algebra`, or of the binding, none for a module that the boxes of the library or a person write. */
   theory: Schema.optionalKey(Schema.String),
-  /** The declarations of the theory that the module exports, each a box, in order, none while it exports none. */
+  /** The declarations of the theory that the module exports, each a box, in order, none for a module that the boxes of the library, a person or the binding write, and empty for one that exports nothing yet, which the elaborator writes as an empty module. */
   declarations: Schema.optionalKey(Schema.Array(Declaration)),
   /** Where the top left corner of the group of the module lies in the frame of the package, from the top left corner of the frame, none while the person has not placed it, which the editor lays it out in the lines of the frame then. Lean takes it and keeps none. */
   position: Schema.optionalKey(Position),

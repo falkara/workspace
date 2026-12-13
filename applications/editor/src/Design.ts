@@ -296,6 +296,34 @@ export const ownerOf = (design: Theory.Design, id: string): string | undefined =
         );
 
 /**
+ * A package with a placeholder in every field that Lean asks of a library it publishes and the package lacks, so that a library the editor starts passes the check before its author writes them: the version `0.0.0`, from which Changesets moves it, the license `UNLICENSED`, which npm reads as no license granted, and every text empty but the readme, which carries the name as its title. A field the package holds stays, and a package that is no library is as it is.
+ *
+ * @param chosen The package.
+ */
+export const publishedOf = (chosen: Theory.Package): Theory.Package =>
+  chosen.kind !== 'library'
+    ? chosen
+    : {
+        version: '0.0.0',
+        description: '',
+        license: 'UNLICENSED',
+        author: '',
+        repository: '',
+        directory: '',
+        readme: `# ${chosen.name}\n`,
+        licenseText: '',
+        changelog: '',
+        ...chosen,
+      };
+
+/**
+ * A new library of a name, with placeholders in every field of publishing, `publishedOf`.
+ *
+ * @param name The name of the package.
+ */
+export const libraryOf = (name: string): Theory.Package => publishedOf({ name, kind: 'library' });
+
+/**
  * The design with its package of npm chosen, or with none where none is given.
  *
  * @param chosen The name and the kind of the package, or none.
@@ -318,22 +346,21 @@ export const movePackage =
 /**
  * The design whose library exports a declaration from a module, its box laid out in the lines of the group of the module, the module added after the others where the package holds none of its path; a design whose package is no library, or holds the declaration already, as it is.
  *
- * @param declaration The declaration, by its name in Lean, with the comment its box takes as its documentation.
+ * @param placed The declaration as the module exports it, by its name in Lean, with its documentation, its clauses and the comments of the functions derived from it.
  * @param path The path of the module.
  */
 export const addDeclaration =
-  (declaration: { readonly name: string; readonly documentation: string }, path: string) =>
+  (placed: Theory.Declaration, path: string) =>
   (design: Theory.Design): Theory.Design => {
     const chosen = design.package;
     if (chosen?.kind !== 'library') return design;
     const modules = chosen.modules ?? [];
     if (
       modules.some((module) =>
-        (module.declarations ?? []).some((each) => each.declaration === declaration.name),
+        (module.declarations ?? []).some((each) => each.declaration === placed.declaration),
       )
     )
       return design;
-    const placed = { declaration: declaration.name, documentation: declaration.documentation };
     return {
       ...design,
       package: {
@@ -359,10 +386,7 @@ export const addModule =
   (position: Theory.Position | undefined, packageName: string) =>
   (design: Theory.Design): Theory.Design => {
     // A design with no package becomes a library of the name, so that a module is added to any design that ships as no application.
-    const chosen: Theory.Package | undefined = design.package ?? {
-      name: packageName,
-      kind: 'library',
-    };
+    const chosen: Theory.Package = design.package ?? libraryOf(packageName);
     if (chosen.kind !== 'library') return design;
     const modules = chosen.modules ?? [];
     const taken = new Set(modules.map((module) => module.path));

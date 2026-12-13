@@ -1,6 +1,6 @@
 import { Schema } from 'effect';
 
-import { recorded, selecting, withPackageDialog } from '#src/Changes';
+import { recorded, selecting, selectingPackage } from '#src/Changes';
 import * as Design from '#src/Design';
 import * as Distribution from '#src/Distribution';
 import {
@@ -130,13 +130,13 @@ export const distributionUpdate = {
           dragged: false,
         }),
   ),
-  // A click that ends a drag opens nothing, and the next one opens the dialog again.
+  // A click that ends a drag selects nothing, and the next one selects the package again, whose properties the inspector shows.
   ClickedNode: EditorDef.update('ClickedNode', ($) =>
     $.model.dragged
       ? $.evolve({ dragged: false })
       : $.model.design.package === undefined
         ? $.model
-        : $.evolve(withPackageDialog($.model)),
+        : $.evolve(selectingPackage($.model)),
   ),
   // A click on the box of a declaration selects it alone, as a click on a box does, and ends the drag it may have closed, which leaves the box selected too; the inspector shows the declaration.
   ClickedDeclaration: EditorDef.update('ClickedDeclaration', ($, { declaration }) =>

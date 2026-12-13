@@ -6,6 +6,7 @@ import {
   EditorDef,
   EditorMessage,
   type EditorModel,
+  isDesignWide,
   isExpert,
   outlineActiveOf,
   outlineRowsOf,
@@ -103,12 +104,11 @@ export const outline = EditorDef.fragment((h, model: EditorModel) => {
   const wires = model.design.wires.length;
   return [
     styled(h.p.key('summary'), styles.tally).children(
-      boxes === 0
-        ? 'Nothing placed yet'
-        : `${tallyOf(boxes, wires)}${refusals.length === 0 ? '' : ` · ${refusals.length} ${refusals.length === 1 ? 'problem' : 'problems'}`}`,
+      `${boxes === 0 && refusals.length === 0 ? 'Nothing placed yet' : boxes === 0 ? '' : tallyOf(boxes, wires)}${refusals.length === 0 ? '' : `${boxes === 0 ? '' : ' · '}${refusals.length} ${refusals.length === 1 ? 'problem' : 'problems'}`}`,
     ),
+    // The problems of the design as a whole, which no box of the canvas shows, such as the refusal of a library, said here in full.
     refusals
-      .filter((refusal) => refusal.box === undefined)
+      .filter((refusal) => isDesignWide(model.design, refusal))
       .map((refusal, index) =>
         styled(h.p.key(`design-refusal:${index}`), common.problem).children(refusal.message),
       ),

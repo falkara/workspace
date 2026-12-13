@@ -12,10 +12,11 @@ import {
   selectedDeclarationOf,
   selectedModuleOf,
 } from '#src/EditorDefinition';
-import { fileMenuButton } from '#src/FileView';
+import { fileMenuButton, packageProperties } from '#src/FileView';
 import * as Geometry from '#src/Geometry';
 import * as Glyph from '#src/Glyph';
 import { outline } from '#src/OutlineView';
+import { preview } from '#src/PreviewView';
 import {
   back,
   boxActions,
@@ -260,6 +261,16 @@ export const inspector = EditorDef.fragment((h, model: EditorModel) => {
           ),
         ),
       ).pipe(
+        // The package of the design while it is selected, as its node on the canvas or Package… in the menu of the file selects it.
+        Option.orElse(() =>
+          model.selectedPackage && model.design.package !== undefined
+            ? Option.some(
+                styled(h.div.key('package'), styles.view, common.shownView).children(
+                  content(true).children(...packageProperties(h, model, model.design.package)),
+                ),
+              )
+            : Option.none(),
+        ),
         // The module whose group is selected in the frame of a library, keyed by its path, so that a rename keeps its view.
         Option.orElse(() =>
           Option.flatMap(Option.fromNullishOr(selectedModuleOf(model)), (chosen) =>
@@ -291,7 +302,12 @@ export const inspector = EditorDef.fragment((h, model: EditorModel) => {
           .attrs({ 'aria-hidden': Option.isSome(selection) ? 'true' : undefined }),
         styles.view,
         Option.isSome(selection) ? styles.hiddenView : common.shownView,
-      ).children(content(Option.isNone(selection)).children(...outline(h, model))),
+      ).children(
+        content(Option.isNone(selection)).children(
+          // The preview of the package, while it is open, in place of the outline, which a selection slides over as over the outline, so that a module is renamed and the package is seen anew.
+          ...(model.preview === null ? outline(h, model) : preview(h, model.preview)),
+        ),
+      ),
       Option.toArray(selection),
     ),
     // The edge of the inspector, on its left side, which a pointer drags and the arrow keys move.

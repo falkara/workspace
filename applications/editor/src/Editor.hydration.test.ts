@@ -8,7 +8,7 @@ import { ssr } from 'effect/ui/html/testing';
 import { TestHost } from 'effect/ui/testing';
 
 import { Capabilities } from '#src/Capabilities';
-import { CheckDesign, ExportProgram } from '#src/CheckUpdate';
+import { CheckDesign, ExportProgram, PreviewPackage } from '#src/CheckUpdate';
 import { Editor, EditorNoDeps } from '#src/Editor';
 import { CopyDesign } from '#src/FileUpdate';
 import * as Palette from '#src/Palette';
@@ -33,11 +33,12 @@ describe('prerendering', () => {
   );
 
   it.effect(
-    'hydrates what it rendered without a mismatch, the editor, its switch of the mode and of the color scheme, and the fields and the registries of the dialog of the package adopting their elements',
+    'hydrates what it rendered without a mismatch, the editor, its switch of the mode and of the color scheme adopting their elements',
     () =>
       Effect.gen(function* () {
         const rendered = yield* ssr(Editor, {}, { static: true });
 
+        // The properties of the package are drawn in the inspector only while the package is selected, which no first paint has.
         expect(rendered.adopted).toStrictEqual([
           '/Editor',
           '/Editor/Field[search]',
@@ -46,10 +47,6 @@ describe('prerendering', () => {
           '/Editor/Backdrop[backdrop]',
           '/Editor/RadioGroup[startMode]',
           '/Editor/Scheme[scheme]',
-          '/Editor/Field[name]',
-          '/Editor/RadioGroup[kind]',
-          '/Editor/Checkbox[registry:npm]',
-          '/Editor/Checkbox[registry:jsr]',
         ]);
       }).pipe(Effect.provide(TestHost.layer())),
   );
@@ -112,6 +109,7 @@ describe('color scheme', () => {
               Layer.mergeAll(
                 CheckDesign.layer.pipe(Layer.provide(FetchHttpClient.layer)),
                 ExportProgram.layer.pipe(Layer.provide(FetchHttpClient.layer)),
+                PreviewPackage.layer.pipe(Layer.provide(FetchHttpClient.layer)),
                 Capabilities.layerTest(
                   Option.some({ check: true, run: true, expert: true, image: Palette.image }),
                 ),

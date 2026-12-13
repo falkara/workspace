@@ -75,19 +75,26 @@ export const paletteUpdate = {
             }),
         }),
   ),
-  // A declaration chosen in the palette is exported by the library of the design from the module its binding places it in, its box laid out in the group of the module and documented by the comment of the binding, in one step of the history; a design that is no library, or exports it already, stays as it is.
+  // A declaration chosen in the palette is exported by the library of the design from the module its binding places it in, its box laid out in the group of the module, as the binding states it, its comment, the comments of its binders and of the functions derived from it, so that Lean takes it as the binding does, in one step of the history; a design that is no library, or exports it already, stays as it is.
   ClickedPaletteDeclaration: EditorDef.update('ClickedPaletteDeclaration', ($, { declaration }) =>
     Option.match(Palette.findDeclaration(declaration), {
       onNone: () => $.model,
       onSome: (found) => {
-        const design = Design.addDeclaration(
-          { name: found.declaration, documentation: found.description },
-          found.module,
-        )($.model.design);
+        const design = Design.addDeclaration(found.design, found.module)($.model.design);
         return design === $.model.design
           ? $.model
           : $.evolve({ design: () => design, ...recorded($.model, null) });
       },
+    }),
+  ),
+  ChosePaletteTab: EditorDef.update('ChosePaletteTab', ($, { tab }) =>
+    $.evolve({ paletteTab: tab }),
+  ),
+  // The laws of a module unfold under their row, or fold back into it.
+  ToggledPaletteLaws: EditorDef.update('ToggledPaletteLaws', ($, { path }) =>
+    $.evolve({
+      lawsOpen: (open) =>
+        open.includes(path) ? open.filter((each) => each !== path) : [...open, path],
     }),
   ),
   // The press may become a drag that places a box.

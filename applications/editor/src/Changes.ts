@@ -16,6 +16,7 @@ import {
   fitOf,
   roomOf,
   isExpert,
+  isDesignWide,
   problemsOf,
   selectedBoxesOf,
 } from '#src/EditorDefinition';
@@ -83,6 +84,7 @@ export const selecting = (entity: Entity | null) =>
     also: [],
     selectedDeclaration: null,
     selectedModule: null,
+    selectedPackage: false,
   }) satisfies UiStruct.EvolveFields<EditorModel>;
 
 /** What a step to a view the person asked for changes: the view, which the canvas glides to. */
@@ -272,9 +274,11 @@ export const withProblem = (model: EditorModel) => {
   const index = ((model.problem ?? -1) + 1) % problems.length;
   const problem = problems[index];
   if (problem === undefined) return model;
-  if (problem.box === undefined)
+  // A problem of the design as a whole, which no box of the canvas shows, is said in a notification, and the outline, which lists it, comes in sight as nothing stays selected.
+  if (problem.box === undefined || isDesignWide(model.design, problem))
     return UiStruct.evolve(model, {
       problem: index,
+      ...selecting(null),
       ...withToast(model, 'error', problem.message),
     });
   const entity: Entity = model.design.wires.some(
@@ -326,12 +330,18 @@ export const withoutBox = (id: string, design: Design.Design) =>
       refused?.wire.from.box === id || refused?.wire.to.box === id ? null : refused,
   }) satisfies UiStruct.EvolveFields<EditorModel>;
 
-/** What opening the dialog of the package changes: the dialog starts from the package of the design, or from a library named after the file where the design has none, published to no registry. */
-export const withPackageDialog = (model: EditorModel) =>
+/** What selecting the package changes: the package is selected alone and the inspector, unfolded, shows its properties; a design with no package takes a library named after its file first, with a placeholder in every field of publishing, `Design.libraryOf`, published to no registry, in one step of the history. */
+export const selectingPackage = (model: EditorModel) =>
   ({
-    dialog: 'package',
-    packageDraft: model.design.package ?? {
-      name: Design.packageNameOf(model.file?.name ?? null),
-      kind: 'library',
-    },
+    ...selecting(null),
+    selectedPackage: true,
+    inspectorFolded: false,
+    ...(model.design.package === undefined
+      ? {
+          ...recorded(model, null),
+          design: Design.setPackage(
+            Design.libraryOf(Design.packageNameOf(model.file?.name ?? null)),
+          ),
+        }
+      : {}),
   }) satisfies UiStruct.EvolveFields<EditorModel>;

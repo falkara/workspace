@@ -313,7 +313,9 @@ def design : Form where
             or of the binding, none for a module that the boxes of the library or a person write.",
           shape := .string, optional := true },
         { name := "declarations", documentation := "The declarations of the theory that the module \
-            exports, each a box, in order, none while it exports none.",
+            exports, each a box, in order, none for a module that the boxes of the library, a \
+            person or the binding write, and empty for one that exports nothing yet, which the \
+            elaborator writes as an empty module.",
           shape := .array (.named "Declaration"), optional := true },
         { name := "position", documentation := "Where the top left corner of the group of the \
             module lies in the frame of the package, from the top left corner of the frame, none \

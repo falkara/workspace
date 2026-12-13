@@ -11,6 +11,7 @@ import {
   activeOf,
   groupKey,
   groupsOf,
+  isDeclarationsTab,
   isOpen,
   rowKey,
 } from '#src/EditorDefinition';
@@ -19,10 +20,11 @@ import * as Glyph from '#src/Glyph';
 import * as Palette from '#src/Palette';
 import { Session } from '#src/Session';
 import { styled } from '#src/Styled';
-import { common, groupColors, icon, listKeys, marked, modeSwitch } from '#src/ViewParts';
+import { common, icon, kindColors, listKeys, marked, modeSwitch, tabSwitch } from '#src/ViewParts';
 
 // Relative, as StyleX finds variables by the path of the module that defines them.
 import { category } from './Category.stylex';
+import { fabric } from './Fabric.stylex';
 
 /** The field of the search of the palette. Named so that the keys that go to the search move focus to it. */
 export const searchField = Html.ref('search', 'input');
@@ -193,6 +195,34 @@ const styles = stylex.create({
     },
   },
   // The title of a group, cut short by an ellipsis where the panel is too narrow for it, rather than pushed past its edge.
+  // The tabs of the palette of a library and the mode within the tab of the boxes, one choice over the other.
+  choice: {
+    display: 'grid',
+    gap: stylex.env.space.half,
+    flexShrink: 0,
+  },
+  // The row of the mode under the tab of the boxes, set in from the start under the middle of that tab, so that it hangs from it.
+  within: {
+    display: 'flex',
+    alignItems: 'flex-start',
+    paddingInlineStart: stylex.env.space.two,
+  },
+  // The elbow that hangs the mode from the tab of the boxes: a line down from under the tab, turning toward the mode at its middle, in the quieter color.
+  elbow: {
+    flexShrink: 0,
+    width: stylex.env.space.oneAndHalf,
+    height: 16,
+    marginBlockStart: `calc(-1 * ${stylex.env.space.half})`,
+    borderColor: stylex.env.color.mutedText,
+    borderEndStartRadius: 6,
+    borderStyle: 'solid',
+    borderWidth: '0 0 1px 1px',
+    opacity: 0.6,
+  },
+  withinSwitch: {
+    flexGrow: 1,
+    minWidth: 0,
+  },
   groupTitle: {
     minWidth: 0,
     overflow: 'hidden',
@@ -260,12 +290,25 @@ const styles = stylex.create({
     textOverflow: 'ellipsis',
     whiteSpace: 'nowrap',
   },
-  // The mark of a theorem on the row of its declaration, a small capital label in the quieter color.
-  theoremMark: {
-    flexShrink: 0,
-    marginInlineStart: 'auto',
-    paddingInlineEnd: stylex.env.space.one,
+  // The title of the heading of a group of declarations, the type of its module, in full ink and the weight of a heading, as it names what the rows under it are done with.
+  headingTitle: {
+    fontWeight: 700,
+  },
+  // A row under the heading of its group, set in a step, so that the rows read as belonging to the type above them.
+  nested: {
+    paddingInlineStart: `calc(${stylex.env.space.half} + ${stylex.env.space.two})`,
+  },
+  // A law unfolded under the row of the laws, set in a step further.
+  law: {
+    paddingInlineStart: `calc(${stylex.env.space.half} + ${stylex.env.space.two} + ${stylex.env.space.two})`,
+  },
+  // The row of the laws of a module, which folds and unfolds them: its chevron and the count of the laws, in small capitals of the mono in the quieter color, as the label of a group is, as it holds rows rather than exports one.
+  lawsRow: {
+    gap: stylex.env.space.one,
     color: stylex.env.color.mutedText,
+    cursor: 'pointer',
+  },
+  lawsTitle: {
     fontFamily: stylex.env.font.mono,
     fontSize: stylex.env.fontSize.small,
     letterSpacing: '0.08em',
@@ -374,13 +417,17 @@ const styles = stylex.create({
     insetInlineStart: `calc(anchor(right) + ${stylex.env.space.two})`,
     zIndex: 2,
     display: 'grid',
-    gap: stylex.env.space.half,
+    // One column as wide as the card, never wider than it whatever it holds, so that a long line wraps or is cut rather than pushes the card past its edge.
+    gridTemplateColumns: 'minmax(0, 1fr)',
+    boxSizing: 'border-box',
     width: '18rem',
-    paddingBlock: stylex.env.space.one,
-    paddingInline: stylex.env.space.oneAndHalf,
-    borderRadius: stylex.env.space.one,
+    overflow: 'hidden',
+    // The rim of the card, a band of clear glass around the cloth and the raised surface, the same all the way around, as bright as a polished edge of glass catching light, solid with no blur behind it and no shadow under the card.
+    borderColor: `color-mix(in oklch, white 70%, ${stylex.env.color.border})`,
+    borderRadius: stylex.env.space.oneAndHalf,
+    borderStyle: 'solid',
+    borderWidth: 2,
     backgroundColor: stylex.env.color.raised,
-    boxShadow: `inset 0 0 0 1px color-mix(in oklch, ${stylex.env.color.border} 40%, transparent), 0 8px 24px color-mix(in oklch, black 22%, transparent)`,
     color: stylex.env.color.text,
     fontSize: stylex.env.fontSize.small,
     pointerEvents: 'none',
@@ -407,23 +454,139 @@ const styles = stylex.create({
     },
     transitionProperty: 'opacity',
   },
+  // The heading of a card: the name of what the row places on the left and its category on the right, on one plain color, the tint of its kind, a stuffed fabric, its swell and its grain over the tint, so that its text stays on the tint the build verifies; it is tucked in by soft shades along its edges, deepest along its bottom, and lit along its top, as padding pressed into its seams is.
+  cardHead: {
+    display: 'flex',
+    alignItems: 'baseline',
+    justifyContent: 'space-between',
+    gap: stylex.env.space.one,
+    paddingBlock: stylex.env.space.one,
+    paddingInline: stylex.env.space.oneAndHalf,
+    backgroundColor: category.tint,
+    backgroundImage: `${fabric.swell}, ${fabric.grain}`,
+    backgroundSize: '100% 100%, 120px 120px',
+    boxShadow: `inset 0 1px 0 color-mix(in oklch, white 24%, transparent), inset 0 -4px 6px -2px color-mix(in oklch, black 22%, transparent), inset 6px 0 8px -6px color-mix(in oklch, black 14%, transparent), inset -6px 0 8px -6px color-mix(in oklch, black 14%, transparent), 0 1px 0 color-mix(in oklch, black 12%, transparent)`,
+  },
   cardTitle: {
+    minWidth: 0,
+    overflow: 'hidden',
     fontWeight: 700,
+    textOverflow: 'ellipsis',
+    whiteSpace: 'nowrap',
+  },
+  // The kind of what the row places, at the end of its heading, in small capitals of the mono, as the label of a group is.
+  cardKind: {
+    flexShrink: 0,
+    fontFamily: stylex.env.font.mono,
+    fontSize: stylex.env.fontSize.small,
+    letterSpacing: '0.08em',
+    textTransform: 'uppercase',
+  },
+  // What the card says under its heading.
+  cardBody: {
+    display: 'grid',
+    gridTemplateColumns: 'minmax(0, 1fr)',
+    gap: stylex.env.space.half,
+    paddingBlock: stylex.env.space.one,
+    paddingInline: stylex.env.space.oneAndHalf,
   },
   // What the primitive makes, cut to two lines, as the card says it in passing.
+  // What it is, in full, as the card is where a person reads it.
   cardText: {
-    display: '-webkit-box',
-    overflow: 'hidden',
     color: stylex.env.color.mutedText,
-    WebkitBoxOrient: 'vertical',
-    WebkitLineClamp: 2,
   },
-  // The ports of the primitive, its inputs before the arrow and its outputs after it, in the type of code.
+  // The source of what the row places, apart from what it is by a hairline across the card: its pill over what it holds.
+  cardSource: {
+    display: 'grid',
+    justifyItems: 'start',
+    gap: stylex.env.space.half,
+    gridTemplateColumns: 'minmax(0, 1fr)',
+    paddingBlock: stylex.env.space.one,
+    paddingInline: stylex.env.space.oneAndHalf,
+    borderBlockStartColor: `color-mix(in oklch, ${stylex.env.color.border} 40%, transparent)`,
+    borderBlockStartStyle: 'solid',
+    borderBlockStartWidth: 1,
+  },
+  // The seal of a verified source beside its name, in ink, as a mark of verification stands beside a name.
+  seal: {
+    display: 'inline-flex',
+    color: stylex.env.color.text,
+  },
+  // The byline of the source, its name in the sans at the small step and weight 600, in ink, with the seal of a verified source after it where it has one, no surface behind it.
+  sourceName: {
+    display: 'inline-flex',
+    alignItems: 'center',
+    gap: stylex.env.space.half,
+    color: stylex.env.color.text,
+    fontSize: stylex.env.fontSize.small,
+    fontWeight: 600,
+  },
+  // What the source holds under its name, the name in Lean or the ports, in the mono in the quieter color.
   cardPorts: {
+    color: stylex.env.color.mutedText,
     fontFamily: stylex.env.font.mono,
     fontVariantNumeric: 'tabular-nums',
+    // A name in Lean longer than the card wraps, at a dot where it can, as it holds no space.
+    overflowWrap: 'anywhere',
   },
 });
+
+/** The name of every kind, as the heading of a card says it. */
+const kindTitles = { box: 'Box', type: 'Type', function: 'Function', theorem: 'Theorem' } as const;
+
+/** The card of a row of the palette, beside the palette and anchored to its row, which describes it: a heading of stuffed cloth in the colors of its kind, its name on the left and its kind on the right, Box, Type, Function or Theorem, as the group of the row says where it belongs; what it is, cut to two lines; and a line in the mono, the ports of a box or the name in Lean of a declaration. It is hidden while a box is dragged. */
+const paletteCard = EditorDef.fragment(
+  (
+    h,
+    card: {
+      readonly id: string;
+      readonly kind: 'box' | 'type' | 'function' | 'theorem';
+      readonly title: string;
+      readonly text: string;
+      readonly source: string;
+      readonly detail: string;
+      readonly hidden: boolean;
+    },
+  ) =>
+    styled(
+      h.span.key('card').attrs({ id: card.id, role: 'tooltip' }),
+      kindColors[card.kind],
+      styles.card,
+      card.hidden && common.unseen,
+    )
+      .style({ positionAnchor: `--${card.id}` })
+      .children(
+        styled(h.span, styles.cardHead).children(
+          styled(h.strong, styles.cardTitle).children(card.title),
+          styled(h.span, styles.cardKind).children(kindTitles[card.kind]),
+        ),
+        styled(h.span, styles.cardBody).children(
+          styled(h.span, styles.cardText).children(card.text),
+        ),
+        // Where it comes from, apart under a hairline: a byline that names the source, Mathlib or Falkara for a declaration and Ports for a box, and under it what the source holds, the name in Lean or the ports.
+        styled(h.span, styles.cardSource).children(
+          styled(h.span, styles.sourceName).children(
+            card.source,
+            // Mathlib carries the seal of a verified source after its name, as a mark of verification follows the name it confirms, so that a person reads who it is and then trusts it at a glance.
+            card.source === 'Mathlib'
+              ? styled(
+                  h.span.attrs({ role: 'img', 'aria-label': 'Verified' }),
+                  styles.seal,
+                ).children(icon(h, Glyph.controls.verified))
+              : [],
+          ),
+          // A name in Lean may break after any of its dots, as a long one wraps there rather than inside a part.
+          styled(h.span, styles.cardPorts).children(
+            card.detail
+              .split('.')
+              .flatMap((part, index) => (index === 0 ? [part] : [h.wbr.key(`${index}`), part]))
+              .map((part, index, parts) =>
+                typeof part === 'string' && index < parts.length - 1 ? `${part}.` : part,
+              ),
+          ),
+        ),
+      ),
+);
 
 /**
  * The palette, named by its label alone, as its search and its list show what it is: a search, and one list of the primitives in groups, first those the person pinned, while there are any, and then every category, in the order a design flows, each group opened and closed by its label.
@@ -436,15 +599,72 @@ export const palette = EditorDef.fragment((h, model: EditorModel) => {
   const query = model.search.trim();
   const groups = groupsOf(model);
   const active = activeOf(model);
-  // The declarations of the theory that a library may export, while the design is one and the palette is unfolded, as the search finds them, grouped by the modules their binding places them in, in the order of their paths.
-  const offered =
-    model.design.package?.kind === 'library' && !model.rail
-      ? Palette.declarations.filter((declaration) => Palette.declarationMatches(declaration, query))
-      : [];
+  // The declarations of the theory that a library may export, while the palette of a library shows their tab, as the search finds them, grouped by the modules their binding places them in, in the order of their paths.
+  const offered = isDeclarationsTab(model)
+    ? Palette.declarations.filter((declaration) => Palette.declarationMatches(declaration, query))
+    : [];
   const modules = Array.sort(
     Array.dedupe(offered.map((declaration) => declaration.module)),
     Order.String,
   );
+  // The row of a declaration, a button that exports it from its module, ticked and quiet once the library exports it, with the badge of its kind, its title, and its card: the heading of its group, a row under the heading, or a law unfolded under the row of the laws.
+  const declarationRow = (declaration: Palette.Declaration, place: 'heading' | 'row' | 'law') => {
+    const exported = Design.isExported(model.design, declaration.declaration);
+    // The id of the card of the row and the name of the row as its anchor, as a row of a primitive has.
+    const card = `palette-declaration-${declaration.declaration}`.replaceAll(
+      /[^A-Za-z0-9_-]/g,
+      '-',
+    );
+    return styled(
+      h.li.key(declaration.declaration),
+      styles.item,
+      styles.fitted,
+      stylex.defaultMarker(),
+    )
+      .style({ anchorName: `--${card}` })
+      .children(
+        styled(
+          h.button
+            .attrs({
+              type: 'button',
+              'aria-label': `${declaration.declaration}: ${declaration.description}`,
+              'aria-describedby': card,
+              'aria-pressed': exported ? 'true' : 'false',
+            })
+            .on('keydown', () => undefined)
+            .on(
+              'click',
+              EditorMessage.ClickedPaletteDeclaration({ declaration: declaration.declaration }),
+            ),
+          styles.tile,
+          place !== 'heading' && styles.nested,
+          place === 'law' && styles.law,
+          exported && styles.exported,
+        ).children(
+          // The badge of its kind, as a primitive's row shows the badge of a box: the glyph of a type, a function or a theorem in the ink of the kind on its tint.
+          styled(
+            h.span.attr('aria-hidden', 'true'),
+            kindColors[declaration.kind],
+            common.badge,
+          ).children(icon(h, Glyph.kinds[declaration.kind])),
+          styled(
+            h.span,
+            styles.declarationTitle,
+            place === 'heading' && styles.headingTitle,
+          ).children(marked(h, declaration.title, model.search)),
+        ),
+        paletteCard(h, {
+          id: card,
+          kind: declaration.kind,
+          title: declaration.title,
+          text: declaration.description,
+          // A declaration of the theory of Falkara, under its namespace, or one the library publishes as Mathlib states it.
+          source: declaration.declaration.startsWith('Falkara.') ? 'Falkara' : 'Mathlib',
+          detail: declaration.declaration,
+          hidden: model.placing !== null,
+        }),
+      );
+  };
   return styled(
     h.aside.attr('aria-label', 'Palette'),
     common.panel,
@@ -499,7 +719,9 @@ export const palette = EditorDef.fragment((h, model: EditorModel) => {
                           .ref(searchField)
                           .attrs({
                             type: 'search',
-                            placeholder: 'Search primitives',
+                            placeholder: isDeclarationsTab(model)
+                              ? 'Search declarations'
+                              : 'Search primitives',
                             'aria-keyshortcuts': '/',
                           })
                           .on(
@@ -538,10 +760,30 @@ export const palette = EditorDef.fragment((h, model: EditorModel) => {
             }),
           ),
         ],
-    // The switch of the mode, the same switch the start screen shows as tiles, over the same mode.
-    model.rail ? [] : [modeSwitch(h, model.mode)],
+    // The switch of the mode, the same switch the start screen shows as tiles, over the same mode. In a library it is the child of the tabs of the palette, its boxes and its declarations, as the two are different things to place and the mode chooses among the boxes alone: the tabs first, and under the tab of the boxes, while it is chosen, the mode, lower and quieter, hung from it by an elbow, so that it reads as a choice within the boxes.
+    model.rail
+      ? []
+      : model.design.package?.kind === 'library'
+        ? [
+            styled(h.div.key('choice'), styles.choice).children(
+              tabSwitch(h, model.paletteTab),
+              isDeclarationsTab(model)
+                ? []
+                : [
+                    styled(h.div.key('within'), styles.within).children(
+                      styled(h.span.attr('aria-hidden', 'true'), styles.elbow),
+                      styled(h.div, styles.withinSwitch).children(modeSwitch(h, model.mode, true)),
+                    ),
+                  ],
+            ),
+          ]
+        : [modeSwitch(h, model.mode)],
     query !== '' && groups.length === 0 && offered.length === 0
-      ? [styled(h.p.key('no-match'), common.empty).children(`No primitive matches “${query}”.`)]
+      ? [
+          styled(h.p.key('no-match'), common.empty).children(
+            `No ${isDeclarationsTab(model) ? 'declaration' : 'primitive'} matches “${query}”.`,
+          ),
+        ]
       : [],
     // The list of the groups and their rows, which hears the keys that move within it.
     styled(h.div.attrs({ role: 'group', 'aria-label': 'Primitives' }), styles.list)
@@ -613,7 +855,7 @@ export const palette = EditorDef.fragment((h, model: EditorModel) => {
                   // The row names itself as the anchor of its card, which StyleX writes no property for, so the style of the element carries it.
                   return styled(
                     h.li.key(primitive.name),
-                    groupColors[Palette.categoryOf(primitive)],
+                    kindColors.box,
                     styles.item,
                     stylex.defaultMarker(),
                   )
@@ -664,74 +906,66 @@ export const palette = EditorDef.fragment((h, model: EditorModel) => {
                             ).children(icon(h, Glyph.controls.pin, isPinned && styles.filled)),
                           ],
                       // The card of the row, beside the palette, over the canvas, and taking no pointer, so that it covers no row and stops no click or drag; gone while a box is dragged.
-                      styled(
-                        h.span.key('card').attrs({ id: card, role: 'tooltip' }),
-                        styles.card,
-                        model.placing !== null && common.unseen,
-                      )
-                        .style({ positionAnchor: `--${card}` })
-                        .children(
-                          styled(h.strong, styles.cardTitle).children(primitive.title),
-                          styled(h.span, styles.cardText).children(primitive.description),
-                          styled(h.span, styles.cardPorts).children(
-                            `${primitive.inputs.map(({ name }) => name).join(', ')} → ${primitive.outputs.map(({ name }) => name).join(', ')}`,
-                          ),
-                        ),
+                      paletteCard(h, {
+                        id: card,
+                        kind: 'box',
+                        title: primitive.title,
+                        text: primitive.description,
+                        source: 'Ports',
+                        detail: `${primitive.inputs.map(({ name }) => name).join(', ')} → ${primitive.outputs.map(({ name }) => name).join(', ')}`,
+                        hidden: model.placing !== null,
+                      }),
                     );
                 }),
               ),
             );
         }),
-        // The declarations a library may export, a group for every module, each row a button that exports its declaration from its module, ticked and quiet once the library exports it, and marked where it is a theorem; the rows keep their keys from the list of the primitives, as Tab and Enter reach them.
-        modules.map((path) =>
-          styled(
-            h.details.key(`declarations:${path}`).open(true),
+        // The declarations a library may export, a group for every module, as a module is one thing and what is done with it: the type of the module as the heading of its group, or the first declaration of a module that holds no type; under it every function of the module; and last the row of its laws, the theorems of the module, folded under it until it is clicked, unfolded while a search shows them, so that the laws never bury the functions. The rows keep their keys from the list of the primitives, as Tab and Enter reach them.
+        modules.map((path) => {
+          const declared = offered.filter((declaration) => declaration.module === path);
+          const heading = declared.find(({ kind }) => kind === 'type') ?? declared[0];
+          const functions = declared.filter(
+            (declaration) => declaration !== heading && declaration.kind !== 'theorem',
+          );
+          const laws = declared.filter(
+            (declaration) => declaration !== heading && declaration.kind === 'theorem',
+          );
+          const lawsOpen = query !== '' || model.lawsOpen.includes(path);
+          return styled(
+            h.div.key(`declarations:${path}`).attrs({ role: 'group', 'aria-label': path }),
             styles.group,
             styles.fitted,
           ).children(
-            styled(h.summary, styles.summary).children(
-              styled(h.span, styles.groupTitle).children(path),
-              icon(h, Glyph.controls.chevron, [styles.chevron, common.chevronOpen]),
-            ),
             styled(h.ul, styles.tiles).children(
-              offered
-                .filter((declaration) => declaration.module === path)
-                .map((declaration) => {
-                  const exported = Design.isExported(model.design, declaration.declaration);
-                  return styled(
-                    h.li.key(declaration.declaration),
-                    styles.item,
-                    styles.fitted,
-                  ).children(
-                    styled(
-                      h.button
-                        .attrs({
-                          type: 'button',
-                          title: `${declaration.declaration}: ${declaration.description}`,
-                          'aria-pressed': exported ? 'true' : 'false',
-                        })
-                        .on('keydown', () => undefined)
-                        .on(
-                          'click',
-                          EditorMessage.ClickedPaletteDeclaration({
-                            declaration: declaration.declaration,
-                          }),
-                        ),
-                      styles.tile,
-                      exported && styles.exported,
-                    ).children(
-                      styled(h.span, styles.declarationTitle).children(
-                        marked(h, declaration.title, model.search),
+              heading === undefined ? [] : [declarationRow(heading, 'heading')],
+              functions.map((declaration) => declarationRow(declaration, 'row')),
+              laws.length === 0
+                ? []
+                : [
+                    styled(h.li.key('laws'), styles.item, styles.fitted).children(
+                      styled(
+                        h.button
+                          .attrs({
+                            type: 'button',
+                            'aria-expanded': lawsOpen ? 'true' : 'false',
+                          })
+                          .on('click', EditorMessage.ToggledPaletteLaws({ path })),
+                        styles.tile,
+                        styles.nested,
+                        styles.lawsRow,
+                      ).children(
+                        icon(h, Glyph.controls.chevron, [
+                          styles.chevron,
+                          lawsOpen && common.chevronOpen,
+                        ]),
+                        styled(h.span, styles.lawsTitle).children(`Laws · ${laws.length}`),
                       ),
-                      declaration.theorem
-                        ? [styled(h.span, styles.theoremMark).children('Theorem')]
-                        : [],
                     ),
-                  );
-                }),
+                  ],
+              lawsOpen ? laws.map((declaration) => declarationRow(declaration, 'law')) : [],
             ),
-          ),
-        ),
+          );
+        }),
       ),
     // The edge of the palette, which a pointer drags and the arrow keys move, to make the palette wider or narrower; the rail has none.
     model.rail

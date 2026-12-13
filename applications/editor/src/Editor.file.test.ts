@@ -3,8 +3,7 @@ import { describe, expect, it } from '@effect/vitest';
 import { Effect, Layer } from 'effect';
 import { HtmlCommand } from 'effect/ui/html';
 import { HtmlLocator, HtmlScene } from 'effect/ui/html/testing';
-import { RadioGroup, RadioGroupEvents } from 'effect/ui/kit';
-import { Locator } from 'effect/ui/testing';
+import { Locator, Story } from 'effect/ui/testing';
 
 import { Editor } from '#src/Editor';
 import { EditorMessage } from '#src/EditorDefinition';
@@ -125,7 +124,7 @@ describe('export', () => {
 });
 
 describe('package', () => {
-  /** The scene with the dialog of the package opened from the menu of the file. */
+  /** The scene with the package selected from the menu of the file, its properties in the inspector. */
   const withPackageDialog = Effect.gen(function* () {
     const scene = (yield* HtmlScene.make(Editor, {}))
       .fireDocument('keydown', { key: 'Escape' })
@@ -147,66 +146,66 @@ describe('package', () => {
     ).replace(/\d+(?=[{} "\]])/g, '');
 
   it.effect(
-    'starts the dialog from a library named after the design, which an untitled design is not',
+    'selects the package from the menu of the file, a library named after the design first, with a placeholder in every field of publishing, whose properties the inspector shows',
     () =>
       Effect.gen(function* () {
         const scene = yield* withPackageDialog;
 
-        scene.expect(HtmlLocator.role('textbox', { name: 'Name on npm' })).toHaveValue('design');
-        scene
-          .expect(HtmlLocator.role('radio', { name: 'Library' }))
-          .toHaveAttribute('aria-checked', 'true');
-      }),
-  );
-
-  it.effect(
-    'gives the design the package written and picked in its dialog, which the design file holds',
-    () =>
-      Effect.gen(function* () {
-        const scene = (yield* withPackageDialog)
-          .type(HtmlLocator.role('textbox', { name: 'Name on npm' }), '@acme/accumulator')
-          // The group of the ways a package ships is a component of its own, which says what was picked.
-          .childEmit(RadioGroup, 'kind', RadioGroupEvents.Picked({ value: 'application' }))
-          .click(HtmlLocator.role('button', { name: 'Save' }));
-
         scene
           .expect(
             Locator.inside(
-              HtmlLocator.role('region', { name: 'Notifications' }),
-              Locator.text('The design ships as @acme/accumulator.'),
+              HtmlLocator.role('complementary', { name: 'Inspector' }),
+              HtmlLocator.role('textbox', { name: 'Name on npm' }),
             ),
           )
-          .toExist();
+          .toHaveValue('design')
+          .expect(HtmlLocator.role('radio', { name: 'Library' }))
+          .toHaveAttribute('aria-checked', 'true');
         expect(designFileOf(scene)).toContain(
-          '"package": {    "name": "@acme/accumulator",    "kind": "application"  }',
+          // The view numbers its lines, and the reading drops every number before a space, so the version reads `0.0.`.
+          '"package": {    "name": "design",    "kind": "library",    "version": "0.0.",    "description": "",    "license": "UNLICENSED",    "author": "",    "repository": "",    "directory": "",    "readme": "# design\\n",    "licenseText": "",    "changelog": ""  }',
         );
       }),
   );
 
-  it.effect('keeps the dialog open and says why where npm takes no package of the name', () =>
-    Effect.gen(function* () {
-      const scene = (yield* withPackageDialog)
-        .type(HtmlLocator.role('textbox', { name: 'Name on npm' }), 'Not A Name')
-        .click(HtmlLocator.role('button', { name: 'Save' }));
+  it.effect(
+    'takes the name written in the properties of the package and the way it ships picked there, each one step of the history',
+    () =>
+      Effect.gen(function* () {
+        const story = yield* Story.make(Editor, {});
+        story
+          .send(EditorMessage.ChoseFileItem({ item: 'package' }))
+          .send(EditorMessage.UpdatedDraft({ key: 'package:name', value: '@acme/accumulator' }))
+          .send(EditorMessage.SubmittedDraft())
+          .send(EditorMessage.PickedPackageKind({ kind: 'application' }));
 
-      scene
-        .expect(HtmlLocator.role('textbox', { name: 'Name on npm' }))
-        .toHaveAttribute('aria-invalid', 'true');
-      expect(
-        designFileOf(scene.click(HtmlLocator.role('button', { name: 'Cancel' }))),
-      ).not.toContain('"package"');
+        expect(story.model.selectedPackage).toBe(true);
+        expect(story.model.design.package?.name).toBe('@acme/accumulator');
+        expect(story.model.design.package?.kind).toBe('application');
+        story.send(EditorMessage.PressedUndo());
+        expect(story.model.design.package?.kind).toBe('library');
+        expect(story.model.design.package?.name).toBe('@acme/accumulator');
+      }),
+  );
+
+  it.effect('keeps the name of the package where npm takes no package of the name written', () =>
+    Effect.gen(function* () {
+      const story = yield* Story.make(Editor, {});
+      story
+        .send(EditorMessage.ChoseFileItem({ item: 'package' }))
+        .send(EditorMessage.UpdatedDraft({ key: 'package:name', value: 'Not A Name' }))
+        .send(EditorMessage.SubmittedDraft());
+
+      expect(story.model.design.package?.name).toBe('design');
+      expect(story.model.draft).toStrictEqual({ key: 'package:name', value: 'Not A Name' });
     }),
   );
 
-  it.effect('removes the package of the design, which only a design with one offers', () =>
+  it.effect('removes the package of the design in its properties, one step of the history', () =>
     Effect.gen(function* () {
-      const scene = (yield* withPackageDialog).click(HtmlLocator.role('button', { name: 'Save' }));
-
-      scene
-        .click(HtmlLocator.role('button', { name: 'File' }))
-        .resolve(HtmlCommand.Focus, { found: true })
-        .click(HtmlLocator.role('menuitem', { name: 'Package…' }))
-        .click(HtmlLocator.role('button', { name: 'Remove package' }));
+      const scene = (yield* withPackageDialog).click(
+        HtmlLocator.role('button', { name: 'Remove package' }),
+      );
 
       expect(designFileOf(scene)).not.toContain('"package"');
     }),

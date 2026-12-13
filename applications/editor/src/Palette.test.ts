@@ -1,7 +1,10 @@
 import { describe, expect, it } from '@effect/vitest';
-import { Option, Schema } from 'effect';
+import { Option, Schema, Struct } from 'effect';
 
+import * as Design from '#src/Design';
 import * as Palette from '#src/Palette';
+
+import simulationText from '../../../libraries/simulation/Simulation.library.json?raw';
 
 describe('declarations', () => {
   it('is a list of declarations as their schema describes them, each named once, each needing only declarations the palette offers, never itself', () => {
@@ -25,6 +28,24 @@ describe('declarations', () => {
     expect(referencesOf('Falkara.Simulation.MealyMachine.behavior')).toStrictEqual([
       'Falkara.Simulation.MealyMachine',
     ]);
+  });
+
+  it('gives every declaration as the design of Falkara Simulation exports it, from the same module, so that a box placed from the palette is one Lean takes as the binding states it', () => {
+    const simulation = Schema.decodeSync(Design.DesignJson)(simulationText);
+    // Each declaration with its module, in the order of its name, as the design orders its modules by its own hand; the position of a box is the design's alone.
+    const byName = (
+      declarations: ReadonlyArray<{ readonly module: string; readonly design: Design.Declaration }>,
+    ) =>
+      declarations
+        .map(({ module, design }) => ({ module, design: Struct.omit(design, ['position']) }))
+        .sort((one, other) => one.design.declaration.localeCompare(other.design.declaration));
+    expect(byName(Palette.declarations)).toStrictEqual(
+      byName(
+        (simulation.package?.modules ?? []).flatMap((module) =>
+          (module.declarations ?? []).map((design) => ({ module: module.path, design })),
+        ),
+      ),
+    );
   });
 
   it('finds a declaration by its title alone, in any case', () => {

@@ -332,7 +332,7 @@ const sourcePanel = EditorDef.fragment(
 );
 
 /** A field of the inspector, which writes a draft of a key that the design takes as Enter is pressed or focus leaves it, and that Escape gives up: its label above it, which a click on focuses the field, and beside it why its text is no value the design takes, or what Lean refuses of it. A field of a number steps by a step of the grid on the arrow keys up and down, and by four with Shift. */
-const draftField = EditorDef.fragment(
+export const draftField = EditorDef.fragment(
   (
     h,
     model: EditorModel,
@@ -410,14 +410,16 @@ const draftField = EditorDef.fragment(
 export const declarationProperties = EditorDef.fragment(
   (h, model: EditorModel, module: string, declaration: Design.Declaration) => {
     const offered = Option.getOrUndefined(Palette.findDeclaration(declaration.declaration));
-    const theorem = offered?.theorem ?? false;
     const title = Distribution.nameOf(declaration, model.exportTarget);
+    // What the declaration is, by the kind the palette gives it, a declaration the palette offers not said as one.
+    const kind =
+      offered === undefined
+        ? 'Declaration'
+        : { type: 'Type', function: 'Function', theorem: 'Theorem' }[offered.kind];
     return [
       back(h),
       styled(h.h2.key('title'), common.title).children(title),
-      styled(h.p.key('kind'), common.kind).children(
-        `${theorem ? 'Theorem' : 'Declaration'} of ${module}`,
-      ),
+      styled(h.p.key('kind'), common.kind).children(`${kind} of ${module}`),
       styled(h.p.key('lean'), common.clamped)
         .attr('title', declaration.declaration)
         .children(styled(h.code, styles.typedInput).children(declaration.declaration)),

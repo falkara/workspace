@@ -178,8 +178,10 @@ structure Design.Module where
   {lit}`Mathlib.CategoryTheory.Endofunctor.Algebra`, or of the binding, none for a module that the
   boxes of the library or a person write. -/
   theory : Option String := none
-  /-- The declarations of the theory that the module exports, each a box, in order. -/
-  declarations : List Design.Declaration := []
+  /-- The declarations of the theory that the module exports, each a box, in order, none for a
+  module that the boxes of the library, a person or the binding write, and empty for one that
+  exports nothing yet, which the program {lit}`elaborator` writes as an empty module. -/
+  declarations : Option (List Design.Declaration) := none
   deriving Repr, BEq
 
 /-- The package of npm that a design ships as, with what a library publishes beside its modules,
@@ -475,8 +477,12 @@ def Design.packageOf (json : Lean.Json) : Except String Design.Package := do
       | .ok (.str theory) => pure (some theory)
       | .ok _ => throw s!"the module `{path}` of the package takes its theory as a string"
       | .error _ => pure none
-    let declarations ← (← Design.optionalArrayOf s!"the module `{path}` of the package" module
-      "declarations").mapM Design.declarationOf
+    -- The declarations are none where the module states none, as an empty list states a module
+    -- that exports nothing yet.
+    let declarations ← match module.getObjVal? "declarations" with
+      | .error _ => pure none
+      | .ok _ => some <$> ((← Design.optionalArrayOf s!"the module `{path}` of the package"
+          module "declarations").mapM Design.declarationOf)
     -- The position is optional, as a group that the person has not placed keeps none, and Lean
     -- keeps none of it, while the reading still requires one of numbers where it holds one.
     match module.getObjVal? "position" with
@@ -495,7 +501,8 @@ def Design.packageOf (json : Lean.Json) : Except String Design.Package := do
           | throw s!"the module `{path}` of the package takes a size of numbers"
       | .error _ => pure ()
     return { path, theory, declarations }
-  let declared := modules.flatMap fun module ↦ module.declarations.map (·.declaration)
+  let declared := modules.flatMap fun module ↦
+    (module.declarations.getD []).map (·.declaration)
   unless declared.eraseDups.length == declared.length do
     throw "the package of the design holds one declaration twice"
   -- The position is optional, as a package that the canvas has not placed yet keeps none.
