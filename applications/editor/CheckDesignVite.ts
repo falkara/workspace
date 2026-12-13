@@ -53,7 +53,7 @@ const isStream = (value: unknown): value is Stream.Stream<unknown> => Stream.isS
 type Mode = 'check' | 'run' | 'program';
 
 /**
- * Answers a request of the editor at a root, the directory of the editor, to check a design, to run it, or to give its program: writes the design file the request posts into a directory of its own, `<Name>.library.json` for a design whose package ships as a library, `<Name>.wiring.json` for a diagram of signals and `<Name>.design.json` for a design of machines, under the name `?name=` gives or `Editor`, has the program `elaborator` check it from the `theory` directory of the repository, two levels above the root, `lake exe elaborator <design file> <directory>` for a library, which reads the theory of the library by its name, as `Simulation` for `Simulation.library.json`, and `lake exe elaborator Simulation <design file> <directory>` otherwise, and answers with the diagnostics the program writes there, `<Name>.library.diagnostics.json`, `<Name>.wiring.diagnostics.json` or `<Name>.design.diagnostics.json`, as JSON, those of a library with the declarations every module of it exports. A run of a library loads no program, as a library has none, and a request of the program of a library is answered with the status 400. The directory is removed once the answer is made.
+ * Answers a request of the editor at a root, the directory of the editor, to check a design, to run it, or to give its program: writes the design file the request posts into a directory of its own, `<Name>.library.json` for a design whose package ships as a library, `<Name>.wiring.json` for a diagram of signals and `<Name>.design.json` for a design of machines, under the name `?name=` gives or `Editor`, has the program `elaborator` check it from the `theory` directory of the repository, two levels above the root, `lake exe elaborator <design file> <directory>` for a library, which reads the theory of the library by its name, as `Simulation` for `Simulation.library.json`, and `lake exe elaborator Simulation <design file> <directory>` otherwise, and answers with the diagnostics the program writes there, `<Name>.library.diagnostics.json`, `<Name>.wiring.diagnostics.json` or `<Name>.design.diagnostics.json`, as JSON, those of a library with the declarations every module of it exports. A run of a library loads no program, as a library has none, and a request of the program of a library that Lean accepts is answered with the files of its package as `Diagnostics.PackageFiles`: those the program `elaborator` wrote, and the modules that `lake exe translator <Name> <directory>/src` writes from the theory of the library where the theory has a directory, `theory/Falkara/<Name>`. The directory is removed once the answer is made.
  *
  * A request of the program answers as the checker of production does: where Lean accepts the design, with the program and its test that the program `elaborator` wrote, `<Name>.wiring.ts` and `<Name>.wiring.test.ts`, or `<Name>.design.ts` and `<Name>.design.test.ts`, the test none where the design has no stream, and the path `<Name>.wiring` or `<Name>.design` that the test imports the program by; where Lean refuses it, with the status 422 and the diagnostics.
  *
@@ -101,11 +101,6 @@ const answer = (root: string, mode: Mode) =>
             ? 'wiring'
             : 'design',
     });
-    if (mode === 'program' && kind === 'library')
-      return HttpServerResponse.text(
-        'Expected a design with a program, and a library ships as a package instead.',
-        { status: 400 },
-      );
     // The design file, named as the program `elaborator` reads a design.
     const design = path.join(directory, `${name}.${kind}.json`);
     yield* fileSystem.writeFileString(design, text);
@@ -137,6 +132,48 @@ const answer = (root: string, mode: Mode) =>
           JSON.stringify({ _tag: 'ProgramRefused', diagnostics: JSON.parse(diagnostics) }),
           { status: 422, contentType: 'application/json' },
         );
+      if (kind === 'library') {
+        // The modules of the package, which the translator writes from the theory of the library where the theory has a directory, beside the files the program `elaborator` wrote.
+        const theory = path.resolve(root, '..', '..', 'theory');
+        if (yield* fileSystem.exists(path.join(theory, 'Falkara', name))) {
+          const translator = yield* ChildProcess.make(
+            'lake',
+            ['exe', 'translator', name, path.join(directory, 'src')],
+            { cwd: theory },
+          );
+          const [written, translated] = yield* Effect.all(
+            [translator.all.pipe(Stream.decodeText(), Stream.mkString), translator.exitCode],
+            { concurrency: 'unbounded' },
+          );
+          if (translated !== 0)
+            return HttpServerResponse.text(
+              `Expected the translator to exit with 0, and it exited with ${translated}:\n${written}`,
+              { status: 500 },
+            );
+        }
+        // Every file of the package, by its path in the folder of the package, in the order of the paths.
+        const paths = (yield* fileSystem.readDirectory(directory, { recursive: true })).toSorted();
+        const files = (yield* Effect.forEach(paths, (each) =>
+          fileSystem
+            .stat(path.join(directory, each))
+            .pipe(
+              Effect.flatMap((info) =>
+                info.type === 'File'
+                  ? Effect.map(fileSystem.readFileString(path.join(directory, each)), (text) => [
+                      { path: each.split(path.sep).join('/'), text },
+                    ])
+                  : Effect.succeed([]),
+              ),
+            ),
+        )).flat();
+        return HttpServerResponse.text(
+          yield* Schema.encodeEffect(Schema.fromJsonString(Diagnostics.PackageFiles))({
+            name,
+            files,
+          }),
+          { contentType: 'application/json' },
+        );
+      }
       const test = path.join(directory, `${module}.test.ts`);
       return HttpServerResponse.text(
         JSON.stringify({

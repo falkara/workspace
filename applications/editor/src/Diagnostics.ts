@@ -94,6 +94,24 @@ export const Program = Schema.Struct({
 /** The program of a design and its test, as a checker gives them. */
 export type Program = typeof Program.Type;
 
+/** A schema of what a checker answers, at `/design/program`, where Lean accepts a library: the files of its package as the program `elaborator` and the translator write them, each by its path in the folder of the package, with the name of the folder, the name of the design, which the editor archives them under. */
+export const PackageFiles = Schema.Struct({
+  /** The name of the folder of the package, such as `Simulation`. */
+  name: Schema.String,
+  /** The files of the package, in the order of their paths. */
+  files: Schema.Array(
+    Schema.Struct({
+      /** The path of the file in the folder of the package, such as `src/Coalgebra.ts`. */
+      path: Schema.String,
+      /** The text of the file. */
+      text: Schema.String,
+    }),
+  ),
+});
+
+/** The files of the package of a library, as a checker gives them. */
+export type PackageFiles = typeof PackageFiles.Type;
+
 /** A schema of what a checker answers, at `/design/program` with the status 422, where it gives a design no program: the diagnostics that say why. */
 export const ProgramRefused = Schema.TaggedStruct('ProgramRefused', {
   /** The diagnostics of the design. */

@@ -549,6 +549,10 @@ export const isRunOffered = (model: EditorModel): boolean => model.capabilities?
 export const isProgramOffered = (model: EditorModel): boolean =>
   model.capabilities?.program === true;
 
+/** Whether a design has something to export: a library, whose package the checker gives, or any other design that holds a box, whose program it gives. */
+export const isExportable = (design: Design): boolean =>
+  design.package?.kind === 'library' || design.boxes.length > 0;
+
 /** Whether the canvas shows the start screen: the person has not left it, the design holds no box, and none is being placed from the palette. */
 export const isStarting = (model: EditorModel): boolean =>
   !model.started && model.design.boxes.length === 0 && model.placing === null;

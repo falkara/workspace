@@ -10,10 +10,12 @@ import {
   EditorDef,
   EditorMessage,
   type EditorModel,
+  isExportable,
   isProgramOffered,
 } from '#src/EditorDefinition';
 import * as Palette from '#src/Palette';
 import * as Run from '#src/Run';
+import * as Zip from '#src/Zip';
 
 /** The post of the JSON text of a design file to a path of the checker, under `?name=` the name of the file without its extensions where that is a name the checker takes, a letter and then letters, digits and underscores, 64 at most, so that the checker names the design as its file does. */
 const postOf = (path: string, json: string, file: string | null) =>
@@ -100,7 +102,7 @@ export class CheckDesign extends Command.Service<CheckDesign>()('editor/CheckDes
     );
 }
 
-/** The Command that has a checker give the program of a design and the test of the program: it posts the design file to `/design/program`, named as a check names it, and gives the browser the program and its test to keep as `<module>.ts` and `<module>.test.ts`, which the browser saves where the person keeps downloads; or says why the checker gave none, the diagnostics where it answers 422, as Lean refuses the design. It reaches the checker through the HTTP client of Effect, so that a test gives it answers of its own. */
+/** The Command that has a checker give the program of a design and the test of the program, or the package of a library: it posts the design file to `/design/program`, named as a check names it, and gives the browser the program and its test to keep as `<module>.ts` and `<module>.test.ts`, or the files of the package archived under its folder as `<Name>.zip`, which the browser saves where the person keeps downloads; or says why the checker gave none, the diagnostics where it answers 422, as Lean refuses the design. It reaches the checker through the HTTP client of Effect, so that a test gives it answers of its own. */
 export class ExportProgram extends Command.Service<ExportProgram>()('editor/ExportProgram', {
   args: { design: Design.Design, file: Schema.NullOr(Schema.String) },
   success: EditorMessage,
@@ -120,14 +122,41 @@ export class ExportProgram extends Command.Service<ExportProgram>()('editor/Expo
                   ),
                 )
               : HttpClientResponse.filterStatusOk(response).pipe(
-                  Effect.flatMap(HttpClientResponse.schemaBodyJson(Diagnostics.Program)),
-                  Effect.flatMap(({ module, program, test }) => {
-                    const files = [
-                      new File([program], `${module}.ts`, { type: 'text/typescript' }),
-                      ...(test === null
-                        ? []
-                        : [new File([test], `${module}.test.ts`, { type: 'text/typescript' })]),
-                    ];
+                  Effect.flatMap(
+                    HttpClientResponse.schemaBodyJson(
+                      Schema.Union([Diagnostics.Program, Diagnostics.PackageFiles]),
+                    ),
+                  ),
+                  Effect.flatMap((answer) => {
+                    // The program of a design and its test, or the package of a library, archived under the folder of the package as one ZIP file, as a download is one file.
+                    const files =
+                      'files' in answer
+                        ? [
+                            new File(
+                              [
+                                Zip.zipOf(
+                                  answer.files.map(({ path, text }) => ({
+                                    path: `${answer.name}/${path}`,
+                                    text,
+                                  })),
+                                ),
+                              ],
+                              `${answer.name}.zip`,
+                              { type: 'application/zip' },
+                            ),
+                          ]
+                        : [
+                            new File([answer.program], `${answer.module}.ts`, {
+                              type: 'text/typescript',
+                            }),
+                            ...(answer.test === null
+                              ? []
+                              : [
+                                  new File([answer.test], `${answer.module}.test.ts`, {
+                                    type: 'text/typescript',
+                                  }),
+                                ]),
+                          ];
                     return Effect.forEach(files, (exported) => HtmlFiles.download(exported), {
                       discard: true,
                     }).pipe(
@@ -241,9 +270,9 @@ export const checkUpdate = {
           ),
         }),
   ),
-  // The design as it stands goes to the checker for its program, the menu closes, and a notification says at once that the export runs, as Lean checks the design first, which takes seconds; a design with no box has no program, a checker that gives none is not asked, and an export still running is left to finish.
+  // The design as it stands goes to the checker for its program, or a library for its package, the menu closes, and a notification says at once that the export runs, as Lean checks the design first, which takes seconds; a design with no box that is no library has nothing to export, a checker that gives none is not asked, and an export still running is left to finish.
   ClickedExport: EditorDef.update('ClickedExport', ($) =>
-    !isProgramOffered($.model) || $.model.design.boxes.length === 0 || $.model.exporting
+    !isProgramOffered($.model) || !isExportable($.model.design) || $.model.exporting
       ? $.evolve({ fileMenu: false })
       : $.evolve({
           fileMenu: false,

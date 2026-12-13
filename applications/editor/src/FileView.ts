@@ -9,6 +9,7 @@ import {
   EditorMessage,
   type EditorModel,
   exportsOf,
+  isExportable,
   isProgramOffered,
   isRunOffered,
   isStarting,
@@ -351,11 +352,18 @@ export const fileMenu = EditorDef.fragment((h, model: EditorModel) => {
               ...(isProgramOffered(model)
                 ? [
                     {
-                      label: model.exporting ? 'Exporting…' : 'Export program',
+                      label: model.exporting
+                        ? 'Exporting…'
+                        : model.design.package?.kind === 'library'
+                          ? 'Export package'
+                          : 'Export program',
                       keys: '',
                       message: EditorMessage.ClickedExport(),
-                      disabled: model.design.boxes.length === 0 || model.exporting,
-                      description: 'The program of Effect and its test, checked by Lean',
+                      disabled: !isExportable(model.design) || model.exporting,
+                      description:
+                        model.design.package?.kind === 'library'
+                          ? 'The package of the library as a ZIP file, checked by Lean'
+                          : 'The program of Effect and its test, checked by Lean',
                     },
                   ]
                 : []),

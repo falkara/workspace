@@ -740,6 +740,32 @@ describe('export of the program', () => {
     }),
   );
 
+  it.effect('has the checker give the package of a library, which holds no box', () =>
+    Effect.gen(function* () {
+      const story = yield* Story.make(Editor, {});
+      story
+        .send(EditorMessage.AnsweredCapabilities({ offer: { ...production, program: true } }))
+        .send(
+          EditorMessage.OpenedDesign({
+            name: 'Units.library.json',
+            design: {
+              boxes: [],
+              wires: [],
+              package: {
+                name: 'units',
+                kind: 'library',
+                modules: [{ path: 'Color', declarations: [{ declaration: 'Units.Hue' }] }],
+              },
+            },
+          }),
+        )
+        .send(EditorMessage.ClickedExport())
+        .expectExact(ExportProgram);
+      story.resolve(ExportProgram, EditorMessage.ExportedProgram({ files: ['Units.zip'] }));
+      expect(story.model.toasts.map(({ text }) => text)).toContain('Exported Units.zip.');
+    }),
+  );
+
   it.effect(
     'shows the problems of a design that Lean gives no program, as a check would show them',
     () =>
