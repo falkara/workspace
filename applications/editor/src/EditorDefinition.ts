@@ -1050,6 +1050,8 @@ export const ZoomDirection = Schema.Literals(['in', 'out', 'reset']);
 
 /** A schema of what happens in the editor, each a fact named for its cause. */
 export const EditorMessage = UiSchema.TaggedEnum({
+  /** The card Library of the start screen was chosen, which leaves it for a library of one empty module. */
+  ClickedStartLibrary: {},
   /** A primitive of the palette was clicked, by its name, by a pointer or, as by Enter, by none. */
   ClickedPrimitive: { primitive: Schema.String, pointer: Schema.Boolean },
   /** A declaration of the palette was clicked or Enter pressed on it, which the library of the design exports from then on, by its name in Lean. */

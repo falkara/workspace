@@ -418,7 +418,7 @@ describe('examples', () => {
   });
 
   it.effect(
-    'offers one row of the mode, Blank and then its examples, each with its size, what it computes and its run, and opens the one chosen',
+    'offers one row of the mode, Blank, Library and then its examples, each with its size, what it computes and its run, and opens the one chosen',
     () =>
       Effect.gen(function* () {
         const scene = yield* HtmlScene.make(Editor, {});
@@ -427,7 +427,7 @@ describe('examples', () => {
 
         scene
           .expect(Locator.inside(examples, HtmlLocator.role('button')))
-          .toHaveCount(1 + Examples.ofMode('signals').length)
+          .toHaveCount(2 + Examples.ofMode('signals').length)
           .expect(Locator.inside(examples, blank('Signals')))
           .toExist()
           // Blank invites rather than instructs, with no keys under its words.
@@ -757,7 +757,7 @@ describe('examples', () => {
     { stored: 'light', scheme: 'light' },
     { stored: 'dark', scheme: 'dark' },
   ])(
-    'draws the start screen in the $scheme scheme, its stops of the order of focus the mode, Blank, the examples of the mode and the sources',
+    'draws the start screen in the $scheme scheme, its stops of the order of focus the mode, Blank, Library, the examples of the mode and the sources',
     ({ stored, scheme }) =>
       Effect.gen(function* () {
         globalThis.localStorage.setItem(schemeKey, stored);
@@ -766,7 +766,7 @@ describe('examples', () => {
         yield* TestHost.settle;
 
         expect(rendered.document.documentElement.getAttribute('data-scheme')).toBe(scheme);
-        // The stops of the order of focus within the column of the start screen, in the order of the document: the one radio of the mode that takes focus, Blank, every example, and the sources.
+        // The stops of the order of focus within the column of the start screen, in the order of the document: the one radio of the mode that takes focus, Blank, Library, every example, and the sources.
         const column =
           rendered.container.querySelector('[data-start-screen] h2')?.parentElement?.parentElement;
         expect(
@@ -776,6 +776,7 @@ describe('examples', () => {
         ).toStrictEqual([
           'Signals',
           'Blank: An empty canvas in Signals',
+          'Library: A package that other packages import, with one module to fill',
           ...Examples.ofMode('signals').map(Examples.labelOf),
           'Open file',
           'Connect GitHub',

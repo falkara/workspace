@@ -630,6 +630,51 @@ describe('view', () => {
   );
 
   it.effect(
+    'starts a library of one empty module from the card Library of the start screen, and makes a blank design a library by Add module',
+    () =>
+      Effect.gen(function* () {
+        const fromStart = yield* Story.make(Editor, {});
+        fromStart
+          .send(EditorMessage.ClickedStartLibrary())
+          .resolve(HtmlCommand.Focus, { found: true });
+        expect(fromStart.model.started).toBe(true);
+        expect(fromStart.model.design.package?.name).toBe('library');
+        expect(fromStart.model.design.package?.kind).toBe('library');
+        expect(fromStart.model.design.package?.modules).toStrictEqual([
+          { path: 'Module', declarations: [] },
+        ]);
+        // The frame lies in the middle of the free canvas, so that no panel covers it.
+        expect(fromStart.model.design.package?.position).not.toBe(undefined);
+        expect(Distribution.layoutOf(fromStart.model.design, new Map())?.groups[0]?.path).toBe(
+          'Module',
+        );
+
+        // A blank design takes a library with a module from the menu of the canvas, its frame where the menu was opened.
+        const blank = yield* Story.make(Editor, {});
+        blank.send(EditorMessage.ClickedStartOwn()).resolve(HtmlCommand.Focus, { found: true });
+        const { view } = blank.model;
+        const at = { x: 10 * Geometry.gridStep, y: 6 * Geometry.gridStep };
+        blank
+          .send(
+            EditorMessage.OpenedMenu({
+              x: (blank.model.panel?.x ?? 0) + view.x + at.x * view.zoom,
+              y: (blank.model.panel?.y ?? 0) + view.y + at.y * view.zoom,
+              target: null,
+            }),
+          )
+          .resolve(HtmlCommand.Focus, { found: true })
+          .send(EditorMessage.ChoseMenuItem({ item: 'addModule' }))
+          .resolve(HtmlCommand.Focus, { found: true });
+        expect(blank.model.design.package).toStrictEqual({
+          name: 'design',
+          kind: 'library',
+          modules: [{ path: 'Module', declarations: [] }],
+          position: at,
+        });
+      }),
+  );
+
+  it.effect(
     'selects a module by the title of its group and renames it in the inspector to a path no other module has, in one step of the history',
     () =>
       Effect.gen(function* () {

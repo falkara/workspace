@@ -5,6 +5,7 @@ import { HtmlCommand } from 'effect/ui/html';
 import { canvas } from '#src/CanvasView';
 import { recorded, selecting, withoutSelection } from '#src/Changes';
 import * as Design from '#src/Design';
+import * as Distribution from '#src/Distribution';
 import {
   EditorDef,
   EditorMessage,
@@ -19,6 +20,7 @@ import {
   marqueedOf,
   selectedBoxesOf,
   toCanvas,
+  viewportMiddleOf,
 } from '#src/EditorDefinition';
 import * as Geometry from '#src/Geometry';
 
@@ -353,6 +355,26 @@ export const canvasUpdate = {
   ClickedStartOwn: EditorDef.update('ClickedStartOwn', ($) =>
     $.evolve({ started: true }).run(HtmlCommand.Focus.make({ ref: canvas }).pipe(Command.asNoop)),
   ),
+  // Library leaves the start screen for a library of the name its file suggests, or `library` where it has none, with one empty module ready to rename, its frame in the middle of the free canvas, in one step of the history; focus goes to the canvas.
+  ClickedStartLibrary: EditorDef.update('ClickedStartLibrary', ($) => {
+    const design = Design.addModule(
+      undefined,
+      $.model.file === null ? 'library' : Design.packageNameOf($.model.file.name),
+    )($.model.design);
+    const size = Distribution.layoutOf(design, new Map())?.package.bounds;
+    const middle = toCanvas($.model, viewportMiddleOf($.model));
+    return $.evolve({
+      ...recorded($.model, null),
+      design: () =>
+        Design.movePackage(
+          Geometry.snap({
+            x: middle.x - (size?.width ?? 0) / 2,
+            y: middle.y - (size?.height ?? 0) / 2,
+          }),
+        )(design),
+      ...selecting(null),
+    }).run(HtmlCommand.Focus.make({ ref: canvas }).pipe(Command.asNoop));
+  }),
   // The selected boxes or the selected wire are deleted, in one step of the history. Focus may have been on what is gone, a box or the item of the inspector that named it, so it goes to the canvas rather than be lost to the document.
   PressedDelete: EditorDef.update('PressedDelete', ($) =>
     $.model.selected === null

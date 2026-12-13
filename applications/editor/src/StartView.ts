@@ -737,7 +737,7 @@ const styles = stylex.create({
     flexShrink: 0,
     marginBlockStart: space.row * unit,
   },
-  // The cards of the row side by side, Blank first, 2 units apart, centred where the mode has fewer examples.
+  // The cards of the row side by side, Blank and Library first, 2 units apart, centred where the mode has fewer examples.
   examples: {
     display: 'flex',
     justifyContent: 'center',
@@ -1258,6 +1258,52 @@ const blankCard = EditorDef.fragment((h, mode: string, shown: Layout, arriving: 
   ),
 );
 
+/** The card Library, second in the row: in its window the ghost of the frame of a package, its header and one module in it, drawn as the ghost of Blank is; under its title what a library is in plain words; it leaves the start screen for a library of one empty module, ready to rename and fill. */
+const libraryCard = EditorDef.fragment((h, shown: Layout, arriving: boolean) =>
+  rowCard(
+    h,
+    {
+      key: 'library',
+      label: 'Library: A package that other packages import, with one module to fill',
+      title: undefined,
+      press: EditorMessage.ClickedStartLibrary(),
+      window: styled(
+        h.svg.attrs({
+          viewBox: `0 0 ${ghost.width} ${ghost.height}`,
+          width: String(ghost.width),
+          height: String(ghost.height),
+          'aria-hidden': 'true',
+        }),
+        styles.ghost,
+      ).children(
+        // The frame of the package and the line under its header.
+        styled(
+          h.rect.attrs({
+            x: '0.75',
+            y: '0.75',
+            width: String(ghost.width - 1.5),
+            height: String(ghost.height - 1.5),
+            rx: '8',
+          }),
+          styles.ghostEdge,
+        ),
+        h.path.attr('d', `M1 11h${ghost.width - 2}`),
+        // The group of its one module.
+        styled(
+          h.rect.attrs({ x: '8', y: '17', width: String(ghost.width - 16), height: '16', rx: '4' }),
+          styles.ghostEdge,
+        ),
+      ),
+      titled: 'Library',
+      words: 'A package to publish: its modules and what each exports.',
+      under: [],
+    },
+    1,
+    shown,
+    arriving,
+  ),
+);
+
 /** A card of an example: its miniature, marked where it starts and ends, which shows the size of its design; its title; what it computes in plain words; and its run line. Its name is its title, what it computes and its description, which is its title for the pointer too, and a press opens it as its file would open. */
 const exampleCard = EditorDef.fragment(
   (h, example: Examples.Example, number: number, shown: Layout, arriving: boolean) =>
@@ -1276,7 +1322,7 @@ const exampleCard = EditorDef.fragment(
           onSome: (line) => [runLine(h, line)],
         }),
       },
-      number + 1,
+      number + 2,
       shown,
       arriving,
     ),
@@ -1289,9 +1335,9 @@ const kept =
     key === 'ArrowLeft' || key === 'ArrowRight' ? EditorMessage.ChoseMode({ mode }) : undefined;
 
 /**
- * The start screen, while the editor starts with no design and after New design: the whole window over the editor, whose panels and clusters wait under it, with the living background and the grid, a quiet top row, the name of the editor and its buttons, and one column centred across the window, 66 units wide at most whatever the window, starting a fifth of the way down where the height allows, laid out on the grid. The question, What are you building?, the largest thing on the screen, its baseline on a row of dots; its answer, the slider of the mode, whose segments explain themselves. Then one row of cards, Blank first and the examples of the mode after it; and last the sources to open a design from. Nothing on it scrolls: a window short of height shrinks the windows of the cards and then sheds the lines of the examples, `layoutOf`; a narrow one shows the cards as rows. As it appears its parts arrive one after another, the question first, and a mode chosen brings its cards in anew. As it is left, its grid glides to where the grid of the canvas lies.
+ * The start screen, while the editor starts with no design and after New design: the whole window over the editor, whose panels and clusters wait under it, with the living background and the grid, a quiet top row, the name of the editor and its buttons, and one column centred across the window, 66 units wide at most whatever the window, starting a fifth of the way down where the height allows, laid out on the grid. The question, What are you building?, the largest thing on the screen, its baseline on a row of dots; its answer, the slider of the mode, whose segments explain themselves. Then one row of cards, Blank first, Library beside it, and the examples of the mode after them; and last the sources to open a design from. Nothing on it scrolls: a window short of height shrinks the windows of the cards and then sheds the lines of the examples, `layoutOf`; a narrow one shows the cards as rows. As it appears its parts arrive one after another, the question first, and a mode chosen brings its cards in anew. As it is left, its grid glides to where the grid of the canvas lies.
  *
- * The buttons of the top row, the mode, Blank, every example and the sources are the stops of the order of focus, in that order. The column hears its own presses, double clicks and keys, and so does the top row, so that Left and Right change the mode only on the slider or where nothing has focus, as `src/Editor.ts` hears them on the document. Left, it fades out, inert and hidden from assistive technology, and comes back as New design brings it back.
+ * The buttons of the top row, the mode, Blank, Library, every example and the sources are the stops of the order of focus, in that order. The column hears its own presses, double clicks and keys, and so does the top row, so that Left and Right change the mode only on the slider or where nothing has focus, as `src/Editor.ts` hears them on the document. Left, it fades out, inert and hidden from assistive technology, and comes back as New design brings it back.
  *
  * @param away Whether the start screen is left: the person started, or a box is being placed from the palette.
  */
@@ -1303,7 +1349,9 @@ export const start = EditorDef.fragment((h, model: EditorModel, away: boolean) =
     width: Number.POSITIVE_INFINITY,
     height: Number.POSITIVE_INFINITY,
   };
-  const shown = layoutOf(room.width, room.height, examples.length + 1);
+  // The cards of the row: Blank, Library, and the examples of the mode.
+  const cards = examples.length + 2;
+  const shown = layoutOf(room.width, room.height, cards);
   // The groups arrive while the start screen shows; left, they wait, so that they arrive anew as it shows again.
   const arriving = !away;
   // Where the grid of the canvas lies in the window, which the grid of the start screen glides to as it is left: from the corner of the window, where the canvas starts under the floating panels, at the pan and the spacing of the view.
@@ -1320,7 +1368,7 @@ export const start = EditorDef.fragment((h, model: EditorModel, away: boolean) =
     styled(
       h.div.attr('aria-hidden', 'true'),
       styles.grid,
-      !away && gridMaskOf(shown, examples.length + 1),
+      !away && gridMaskOf(shown, cards),
       away &&
         styles.gridAt(
           `${model.view.x - spacing / 2}px`,
@@ -1366,6 +1414,7 @@ export const start = EditorDef.fragment((h, model: EditorModel, away: boolean) =
             shown.narrow && styles.examplesNarrow,
           ).children(
             blankCard(h, mode?.title ?? '', shown, arriving),
+            libraryCard(h, shown, arriving),
             examples.map((example, number) => exampleCard(h, example, number, shown, arriving)),
           ),
         ),

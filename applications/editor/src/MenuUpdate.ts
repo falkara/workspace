@@ -238,6 +238,18 @@ export const menuUpdate = {
         ...closed,
         quickAdd: { at: menu.at, query: '', active: 0, from: null },
       }).run(HtmlCommand.Focus.make({ ref: quickAddField }).pipe(Command.asNoop));
+    // A design with no package becomes a library of the name its file suggests, its frame where the menu was opened, with a module of its own, in one step of the history, so that a module is added to a blank canvas as to a library.
+    if (item === 'addModule' && $.model.design.package === undefined)
+      return done(
+        UiStruct.evolve(closed, {
+          ...recorded($.model, null),
+          design: (design) =>
+            Design.movePackage(Geometry.snap(menu.at))(
+              Design.addModule(undefined, Design.packageNameOf($.model.file?.name ?? null))(design),
+            ),
+          ...selecting(null),
+        }),
+      );
     // A library takes a module of a name no module of it has, its group placed in the frame where the menu was opened, else in the lines of the frame, in one step of the history.
     if (item === 'addModule' && $.model.design.package?.kind === 'library') {
       const frame = Distribution.layoutOf(
@@ -260,6 +272,7 @@ export const menuUpdate = {
                   Geometry.snap({ x: menu.at.x - frame.x, y: menu.at.y - frame.y }),
                 )
               : undefined,
+            $.model.design.package.name,
           ),
           ...selecting(null),
         }),

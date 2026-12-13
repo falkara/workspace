@@ -350,15 +350,20 @@ export const addDeclaration =
   };
 
 /**
- * The design whose library takes a module of its own, which exports nothing yet, named `Module`, or `Module` and the first number from 2 that no module of the library is named by, after its other modules; a design whose package is no library as it is.
+ * The design whose library takes a module of its own, which exports nothing yet, named `Module`, or `Module` and the first number from 2 that no module of the library is named by, after its other modules; a design with no package becomes a library of a name first, and a design that ships as an application stays as it is.
  *
  * @param position Where the top left corner of the group of the module lies in the frame of the package, from the top left corner of the frame, if the person placed it.
+ * @param packageName The name on npm that a design with no package takes as a library, `packageNameOf` its file.
  */
 export const addModule =
-  (position: Theory.Position | undefined) =>
+  (position: Theory.Position | undefined, packageName: string) =>
   (design: Theory.Design): Theory.Design => {
-    const chosen = design.package;
-    if (chosen?.kind !== 'library') return design;
+    // A design with no package becomes a library of the name, so that a module is added to any design that ships as no application.
+    const chosen: Theory.Package | undefined = design.package ?? {
+      name: packageName,
+      kind: 'library',
+    };
+    if (chosen.kind !== 'library') return design;
     const modules = chosen.modules ?? [];
     const taken = new Set(modules.map((module) => module.path));
     let count = 1;
