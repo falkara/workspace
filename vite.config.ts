@@ -126,9 +126,9 @@ export default defineConfig(
           cache: { input: theory, output: [] },
         },
         'theory:translate': {
+          // The modules of `libraries/simulation`, whose design states its exports, written by the program `elaborator` from the design in `theory:designs` instead.
           command: [
             'lake exe translator Presentation ../libraries/presentation/src',
-            'lake exe translator Simulation ../libraries/simulation/src',
             'lake exe translator Cli ../libraries/cli/src',
             'lake exe translator conformance ../libraries/conformance',
           ],

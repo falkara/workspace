@@ -14,8 +14,10 @@ The module defines the export of a declaration that the translator writes in eve
 documentation comment and the clauses that it takes there, the documentation comments of the
 functions that the translator derives from it, each by its role, the targets and the clauses that
 hold for one target alone, and the record of every export, which the command {lit}`export_api` of
-{lit}`Translator.Export.Command` fills while a module compiles and the reading of the translator
-reads when it runs.
+{lit}`Translator.Export.Command` fills while a module compiles, or the program {lit}`elaborator`
+fills from the design of a library before it translates the library, and the reading of the
+translator reads when it runs. An export of a design names the module of the binding that would
+export it, as no module of the binding does.
 
 ## Implementation Notes
 
@@ -129,6 +131,10 @@ structure _root_.Translator.Export where
   derived : List (Derived × String)
   /-- The clauses of the declaration that hold for one target alone, one for a target at most. -/
   targetClauses : List TargetClause := []
+  /-- The module of the binding that exports the declaration where a design of a library states
+  the export rather than a module of the binding, by the name it would have, such as
+  {lit}`Binding.Effect.Simulation.Coalgebra` for the module {lit}`Coalgebra` of the design. -/
+  module? : Option Lean.Name := none
 
 /-- The record of the declarations that the translator writes as TypeScript. -/
 initialize exportExtension : Lean.SimplePersistentEnvExtension Export Unit ←
@@ -157,13 +163,18 @@ def exportsOf (environment : Lean.Environment) : List Export :=
 def isExported (environment : Lean.Environment) (declaration : Lean.Name) : Bool :=
   (exportsOf environment).any (·.declaration == declaration)
 
-/-- Gives the imported module that exports a declaration as TypeScript, where one exports it. -/
+/-- Gives the module that exports a declaration as TypeScript, where one exports it: the module
+that a design states for it, among the entries of the current module, where the program that reads
+the design adds them, and else the imported module whose command exports it. -/
 def exportingModuleOf? (environment : Lean.Environment) (declaration : Lean.Name) :
     Option Lean.Name :=
-  (List.range environment.header.moduleNames.size).findSome? fun index ↦
-    if (exportExtension.getModuleEntries environment index).any (·.declaration == declaration) then
-      environment.header.moduleNames[index]?
-    else none
+  ((exportExtension.getEntries environment).findSome? fun declared ↦
+      if declared.declaration == declaration then declared.module? else none).orElse fun _ ↦
+    (List.range environment.header.moduleNames.size).findSome? fun index ↦
+      if (exportExtension.getModuleEntries environment index).any
+          (·.declaration == declaration) then
+        environment.header.moduleNames[index]?
+      else none
 
 /-- Gives the name that a declaration takes in the package of a target in place of its own, where
 the binding gives one: the name of the clause of the target, and else the name that the declaration
