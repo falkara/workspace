@@ -1,6 +1,6 @@
 import { Schema } from 'effect';
 
-import { recorded, withPackageDialog } from '#src/Changes';
+import { recorded, selecting, withPackageDialog } from '#src/Changes';
 import * as Design from '#src/Design';
 import * as Distribution from '#src/Distribution';
 import {
@@ -108,8 +108,20 @@ export const distributionUpdate = {
         ? $.model
         : $.evolve(withPackageDialog($.model)),
   ),
-  // A click on the box of a declaration ends the drag it may have closed and opens nothing, as the box is moved rather than edited in the dialog of the package.
-  ClickedDeclaration: EditorDef.update('ClickedDeclaration', ($) =>
-    $.model.dragged ? $.evolve({ dragged: false }) : $.model,
+  // A click on the box of a declaration selects it alone, as a click on a box does, and ends the drag it may have closed, which leaves the box selected too; the inspector shows the declaration.
+  ClickedDeclaration: EditorDef.update('ClickedDeclaration', ($, { declaration }) =>
+    $.evolve({ dragged: false, ...selecting(null), selectedDeclaration: declaration }),
+  ),
+  // A click on the frame where no box lies selects nothing, as a click on the canvas does, so that the frame is a canvas within the canvas; its header opens the dialog of the package.
+  ClickedFrame: EditorDef.update('ClickedFrame', ($) =>
+    $.model.dragged ? $.evolve({ dragged: false }) : $.evolve(selecting(null)),
+  ),
+  // The library exports the declaration no longer, its box taken off the frame, in one step of the history; nothing stays selected.
+  ClickedRemoveDeclaration: EditorDef.update('ClickedRemoveDeclaration', ($, { declaration }) =>
+    $.evolve({
+      ...recorded($.model, null),
+      design: Design.removeDeclaration(declaration),
+      ...selecting(null),
+    }),
   ),
 };

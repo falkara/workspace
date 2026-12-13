@@ -10,7 +10,13 @@ import type * as Design from '#src/Design';
 import type * as Diagnostics from '#src/Diagnostics';
 import * as Distribution from '#src/Distribution';
 import { Editor } from '#src/Editor';
-import { EditorMessage, boundsOfBox, distributionBoundsOf, exportsOf } from '#src/EditorDefinition';
+import {
+  EditorMessage,
+  boundsOfBox,
+  distributionBoundsOf,
+  exportsOf,
+  selectedDeclarationOf,
+} from '#src/EditorDefinition';
 import * as Geometry from '#src/Geometry';
 import * as Palette from '#src/Palette';
 
@@ -423,7 +429,7 @@ describe('view', () => {
             }),
           )
           .send(EditorMessage.ReleasedNode())
-          .send(EditorMessage.ClickedDeclaration());
+          .send(EditorMessage.ClickedDeclaration({ declaration: 'Units.Hue' }));
 
         // The box lay a step of the grid in from the left of its group and under its title.
         expect(placedOf()).toStrictEqual({
@@ -451,6 +457,44 @@ describe('view', () => {
           x: 11 * Geometry.gridStep,
           y: Geometry.headerHeight + 4 * Geometry.gridStep,
         });
+      }),
+  );
+
+  it.effect(
+    'selects the box of a declaration by its click, puts it aside for a box or a click on the frame, and removes it from the library',
+    () =>
+      Effect.gen(function* () {
+        const story = yield* Story.make(Editor, {});
+        const design: Design.Design = {
+          boxes: [],
+          wires: [],
+          package: {
+            name: 'units',
+            kind: 'library',
+            modules: [{ path: 'Color', declarations: [{ declaration: 'Units.Hue' }] }],
+          },
+        };
+        story
+          .send(EditorMessage.OpenedDesign({ name: 'Units.library.json', design }))
+          .send(EditorMessage.ClickedDeclaration({ declaration: 'Units.Hue' }));
+        expect(selectedDeclarationOf(story.model)).toBe('Units.Hue');
+        expect(story.model.dialog).not.toBe('package');
+
+        // A click on the frame where no box lies selects nothing, and opens no dialog.
+        story.send(EditorMessage.ClickedFrame());
+        expect(selectedDeclarationOf(story.model)).toBe(null);
+        expect(story.model.dialog).not.toBe('package');
+
+        story
+          .send(EditorMessage.ClickedDeclaration({ declaration: 'Units.Hue' }))
+          .send(EditorMessage.ClickedRemoveDeclaration({ declaration: 'Units.Hue' }));
+        expect(story.model.design.package?.modules?.[0]?.declarations).toStrictEqual([]);
+        expect(selectedDeclarationOf(story.model)).toBe(null);
+
+        story.send(EditorMessage.PressedUndo());
+        expect(story.model.design.package?.modules?.[0]?.declarations).toStrictEqual([
+          { declaration: 'Units.Hue' },
+        ]);
       }),
   );
 

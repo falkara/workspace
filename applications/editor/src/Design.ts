@@ -350,6 +350,31 @@ export const addDeclaration =
   };
 
 /**
+ * The design whose library exports a declaration no longer, its module kept; a design whose library exports no such declaration as it is.
+ *
+ * @param name The name of the declaration in Lean.
+ */
+export const removeDeclaration =
+  (name: string) =>
+  (design: Theory.Design): Theory.Design =>
+    design.package?.modules === undefined || !isExported(design, name)
+      ? design
+      : {
+          ...design,
+          package: {
+            ...design.package,
+            modules: design.package.modules.map((module) =>
+              module.declarations === undefined
+                ? module
+                : {
+                    ...module,
+                    declarations: module.declarations.filter((each) => each.declaration !== name),
+                  },
+            ),
+          },
+        };
+
+/**
  * Tells whether the library of a design exports a declaration, by its name in Lean.
  *
  * @param design The design.

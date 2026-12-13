@@ -45,6 +45,7 @@ export const EditorNoDeps = EditorDef.make({
     design: Design.empty,
     placed: 0,
     selected: null,
+    selectedDeclaration: null,
     also: [],
     connecting: null,
     dragging: null,
@@ -299,8 +300,8 @@ export const EditorNoDeps = EditorDef.make({
           ),
         ]
       : []),
-    // The rectangle of the canvas panel, as the browser lays it out and as it changes, which places a box chosen in the palette in the middle of the view; and the wheel over it, which the editor takes from the browser, so that the page neither scrolls nor zooms (`EFFECT-UI.md` entry 46). The panel is found in the document as the Subscription starts, after it is drawn.
-    Subscription.direct<null, EditorMessage>('canvas', undefined, null, (_, controls) => {
+    // The rectangle of the canvas panel, as the browser lays it out and as it changes, which places a box chosen in the palette in the middle of the view; and the wheel over it, which the editor takes from the browser, so that the page neither scrolls nor zooms (`EFFECT-UI.md` entry 46). The panel is found in the document as the Subscription starts, after it is drawn, and found anew as the start screen is left, which draws the panel anew, so that the wheel pans and the rectangle follows the panel in sight.
+    Subscription.direct<null, EditorMessage>('canvas', [isStarting(model)], null, (_, controls) => {
       const panel = globalThis.document.querySelector('section[aria-label="Canvas"]');
       if (panel === null) return () => undefined;
       const observer = new ResizeObserver(() => {

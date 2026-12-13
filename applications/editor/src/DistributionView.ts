@@ -1,7 +1,12 @@
 import * as stylex from '@stylexjs/stylex';
 
 import * as Distribution from '#src/Distribution';
-import { EditorDef, EditorMessage, type EditorModel } from '#src/EditorDefinition';
+import {
+  EditorDef,
+  EditorMessage,
+  type EditorModel,
+  selectedDeclarationOf,
+} from '#src/EditorDefinition';
 import * as Geometry from '#src/Geometry';
 import * as Glyph from '#src/Glyph';
 import { styled } from '#src/Styled';
@@ -204,6 +209,10 @@ const styles = stylex.create({
     color: stylex.env.color.mutedText,
   },
   // The box of a declaration that needs another the library exports no box of, edged in the danger, as a refused box is.
+  // The box of the selected declaration, ringed in ink, as a selected box is, so that selection rests on more than a color.
+  chosen: {
+    boxShadow: `0 0 0 2px ${stylex.env.color.accent}`,
+  },
   needs: {
     borderColor: stylex.env.color.danger,
   },
@@ -331,12 +340,16 @@ export const nodes = EditorDef.fragment((h, model: EditorModel, layout: Distribu
         styled(h.span.attr('title', title), styles.title).children(title),
         ...trailing,
       );
+    // The frame of a library opens the dialog of the package by its header alone, as a click elsewhere in it selects nothing, as one on the canvas does; every other node opens it by a click anywhere.
+    const opening = framedOutput
+      ? header.attr('title', 'Click to edit the package').on('click', EditorMessage.ClickedNode())
+      : header;
     const shell = styled(
       h.div.key(`node:${placed.node}`).attrs({
         role: 'button',
         tabindex: '0',
         'aria-label': label,
-        title: 'Click to edit the package',
+        title: framedOutput ? undefined : 'Click to edit the package',
       }),
       styles.node(placed.bounds.x, placed.bounds.y, placed.bounds.width, Geometry.headerHeight),
       framedOutput && styles.framed(placed.bounds.height),
@@ -344,7 +357,7 @@ export const nodes = EditorDef.fragment((h, model: EditorModel, layout: Distribu
     )
       // A press on the node, where its header is not, drags no marquee and pans nothing, so that its click reaches it.
       .on('pointerdown', () => undefined)
-      .on('click', EditorMessage.ClickedNode())
+      .on('click', framedOutput ? EditorMessage.ClickedFrame() : EditorMessage.ClickedNode())
       .on('dblclick', () => undefined)
       .on('keydown', ({ key }) => (key === 'Enter' ? EditorMessage.ClickedNode() : undefined), {
         preventDefault: true,
@@ -354,11 +367,11 @@ export const nodes = EditorDef.fragment((h, model: EditorModel, layout: Distribu
       // The moves and the end of a press are heard only while this node is dragged, as the header holds the pointer from the press on.
       header:
         model.carrying?.node === placed.node
-          ? header
+          ? opening
               .on('pointermove', ({ x, y }) => EditorMessage.MovedNode({ x, y }))
               .on('pointerup', EditorMessage.ReleasedNode())
               .on('pointercancel', EditorMessage.CancelledNode())
-          : header,
+          : opening,
     };
   };
   const at = layout.package.bounds;
@@ -422,7 +435,7 @@ export const nodes = EditorDef.fragment((h, model: EditorModel, layout: Distribu
       const carried =
         typeof model.carrying?.node === 'object' &&
         model.carrying.node.declaration === card.declaration;
-      // A press on the box drags it in the group of its module, as a press on the header of a box drags the box, and its click opens nothing.
+      // A press on the box drags it in the group of its module, as a press on the header of a box drags the box, and its click selects it, which rings it in ink.
       const box = styled(
         h.div
           .key(`declaration:${card.declaration}`)
@@ -435,6 +448,7 @@ export const nodes = EditorDef.fragment((h, model: EditorModel, layout: Distribu
         styles.card(card.bounds.x, card.bounds.y, card.bounds.width, card.bounds.height),
         card.theorem && styles.theorem,
         card.missing.length > 0 && styles.needs,
+        selectedDeclarationOf(model) === card.declaration && styles.chosen,
         carried && styles.carried,
       )
         .on(
@@ -449,7 +463,7 @@ export const nodes = EditorDef.fragment((h, model: EditorModel, layout: Distribu
               : undefined,
           { capturePointer: true },
         )
-        .on('click', EditorMessage.ClickedDeclaration())
+        .on('click', EditorMessage.ClickedDeclaration({ declaration: card.declaration }))
         .children(styled(h.span, styles.cardName).children(card.name));
       // The moves and the end of a press are heard only while this box is dragged, as it holds the pointer from the press on.
       return carried

@@ -13,6 +13,7 @@ import {
   Wire,
   add,
   connect,
+  isExported,
   isSameElaboration,
   ownerOf,
 } from '#src/Design';
@@ -258,6 +259,8 @@ export const EditorModel = Schema.Struct({
   placed: Schema.Int,
   /** The box or the wire the inspector shows and the canvas highlights, if one is selected. */
   selected: Schema.NullOr(Entity),
+  /** The declaration whose box in the frame of a library the inspector shows and the canvas highlights, by its name in Lean, while no box or wire is selected, `selectedDeclarationOf`. */
+  selectedDeclaration: Schema.NullOr(Schema.String),
   /** The boxes selected with the selected box, by their ids, as by Shift and a click or by a marquee, which move, are copied and are deleted with it; none while one box or a wire or nothing is selected. */
   also: Schema.Array(Schema.String),
   /** The output port a wire is being drawn from, until an input port is chosen or the drawing is given up. */
@@ -533,6 +536,14 @@ export const isProgramOffered = (model: EditorModel): boolean =>
 /** Whether the canvas shows the start screen: the person has not left it, the design holds no box, and none is being placed from the palette. */
 export const isStarting = (model: EditorModel): boolean =>
   !model.started && model.design.boxes.length === 0 && model.placing === null;
+
+/** The declaration whose box in the frame of a library is selected, by its name in Lean, where the library exports it and no box or wire is selected, so that selecting a box or a wire puts it aside. */
+export const selectedDeclarationOf = (model: EditorModel): string | null =>
+  model.selected === null &&
+  model.selectedDeclaration !== null &&
+  isExported(model.design, model.selectedDeclaration)
+    ? model.selectedDeclaration
+    : null;
 
 /** Whether the canvas is blank: an empty design the person chose to draw on, with no box being placed from the palette. */
 export const isBlank = (model: EditorModel): boolean =>
@@ -1130,8 +1141,12 @@ export const EditorMessage = UiSchema.TaggedEnum({
   CancelledNode: {},
   /** A node of the distribution was clicked or Enter pressed on it, which opens the dialog of the package. */
   ClickedNode: {},
-  /** The box of a declaration in the frame of a library was clicked, which ends the drag it may have closed and opens nothing. */
-  ClickedDeclaration: {},
+  /** The box of a declaration in the frame of a library was clicked, by the name of the declaration in Lean, which selects it, after a drag of it too. */
+  ClickedDeclaration: { declaration: Schema.String },
+  /** The frame of a library was clicked where no box of a declaration lies, which selects nothing. */
+  ClickedFrame: {},
+  /** Removal was chosen for a declaration the library exports, by its name in Lean, which the library exports no longer. */
+  ClickedRemoveDeclaration: { declaration: Schema.String },
   /** The key of the sheet of every key was pressed, anywhere but in a field. */
   PressedShortcutsKey: {},
   /** The pointer came to rest on a row of the outline, or left it, which names what the row shows. */

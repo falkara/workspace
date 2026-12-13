@@ -2,8 +2,9 @@ import * as stylex from '@stylexjs/stylex';
 import { Array, Function, HashMap, Option, Predicate, Rational, Record, Result } from 'effect';
 import { Button, Checkbox, Field, Input } from 'effect/ui/kit';
 
-import type * as Design from '#src/Design';
+import * as Design from '#src/Design';
 import type * as Diagnostics from '#src/Diagnostics';
+import * as Distribution from '#src/Distribution';
 import {
   EditorDef,
   EditorMessage,
@@ -396,6 +397,66 @@ const draftField = EditorDef.fragment(
           }),
         ),
     });
+  },
+);
+
+/**
+ * The properties of the declaration whose box is selected in the frame of a library: its name in the package of the target shown as the title, whether it is exported or a theorem and from which module, its name in Lean, the comment its package takes, what it needs first, each that the library exports no box of said as a problem, and its removal from the library.
+ *
+ * @param model What the editor holds.
+ * @param module The path of the module that exports the declaration.
+ * @param declaration The declaration, as the design states it.
+ */
+export const declarationProperties = EditorDef.fragment(
+  (h, model: EditorModel, module: string, declaration: Design.Declaration) => {
+    const offered = Option.getOrUndefined(Palette.findDeclaration(declaration.declaration));
+    const theorem = offered?.theorem ?? false;
+    const title = Distribution.nameOf(declaration, model.exportTarget);
+    return [
+      back(h),
+      styled(h.h2.key('title'), common.title).children(title),
+      styled(h.p.key('kind'), common.kind).children(
+        `${theorem ? 'Theorem' : 'Declaration'} of ${module}`,
+      ),
+      styled(h.p.key('lean'), common.clamped)
+        .attr('title', declaration.declaration)
+        .children(styled(h.code, styles.typedInput).children(declaration.declaration)),
+      styled(
+        h.p.key('documentation'),
+        declaration.documentation === undefined && common.quiet,
+      ).children(declaration.documentation ?? 'No documentation yet.'),
+      (offered?.references ?? []).length === 0
+        ? []
+        : [
+            styled(h.h3.key('needs'), common.subheading).children('Needs'),
+            ...(offered?.references ?? []).map((reference) => {
+              const needed = Option.getOrUndefined(Palette.findDeclaration(reference));
+              const name = needed?.title ?? reference;
+              return Design.isExported(model.design, reference)
+                ? styled(h.p.key(`needs:${reference}`), common.clamped)
+                    .attr('title', reference)
+                    .children(styled(h.code, styles.typedInput).children(name))
+                : styled(h.p.key(`needs:${reference}`), common.problem).children(
+                    `${name}, which the library exports no box of.`,
+                  );
+            }),
+          ],
+      styled(h.div.key('actions'), styles.actions).children(
+        styled(
+          Button(h, {
+            element: h.button.key('remove'),
+            onPress: EditorMessage.ClickedRemoveDeclaration({
+              declaration: declaration.declaration,
+            }),
+          }).attrs({
+            'aria-label': `Remove ${title} from the library`,
+            title: 'Remove from the library',
+          }),
+          common.button,
+          styles.danger,
+        ).children('Remove'),
+      ),
+    ];
   },
 );
 

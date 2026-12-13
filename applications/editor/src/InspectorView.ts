@@ -9,12 +9,19 @@ import {
   isDirty,
   isExpert,
   selectedBoxesOf,
+  selectedDeclarationOf,
 } from '#src/EditorDefinition';
 import { fileMenuButton } from '#src/FileView';
 import * as Geometry from '#src/Geometry';
 import * as Glyph from '#src/Glyph';
 import { outline } from '#src/OutlineView';
-import { back, boxActions, boxProperties, wireProperties } from '#src/PropertiesView';
+import {
+  back,
+  boxActions,
+  boxProperties,
+  declarationProperties,
+  wireProperties,
+} from '#src/PropertiesView';
 import { origin } from '#src/SourceView';
 import { styled } from '#src/Styled';
 import { common, icon, nameOf, placedOf } from '#src/ViewParts';
@@ -193,46 +200,63 @@ export const inspector = EditorDef.fragment((h, model: EditorModel) => {
     styled(h.div.attr('data-inspector-content', shown ? 'shown' : 'hidden'), styles.content);
   // The view of the selection, if something is selected: the properties of a box, of a wire, or the actions of several boxes, keyed by what it shows, so that it slides in anew for every selection.
   const selection = Option.orElse(
-    boxes.length > 1
-      ? Option.some(
-          styled(h.div.key('boxes'), styles.view, common.shownView).children(
-            content(true).children(
-              back(h),
-              styled(h.h2.key('title'), common.title).children(`${boxes.length} boxes selected`),
-              styled(h.p.key('names'), common.clamped).children(
-                boxes.map((id) => nameOf(placed, id)).join(', '),
+    Option.orElse(
+      boxes.length > 1
+        ? Option.some(
+            styled(h.div.key('boxes'), styles.view, common.shownView).children(
+              content(true).children(
+                back(h),
+                styled(h.h2.key('title'), common.title).children(`${boxes.length} boxes selected`),
+                styled(h.p.key('names'), common.clamped).children(
+                  boxes.map((id) => nameOf(placed, id)).join(', '),
+                ),
+                boxActions(h, boxes.length),
               ),
-              boxActions(h, boxes.length),
             ),
+          )
+        : Option.flatMap(
+            Option.fromNullishOr(selected?._tag === 'Box' ? selected : undefined),
+            (chosen) =>
+              Option.map(
+                Array.findFirst(placed, ({ box }) => box.id === chosen.id),
+                (found) =>
+                  styled(h.div.key(`box:${found.box.id}`), styles.view, common.shownView).children(
+                    content(true).children(...boxProperties(h, model, found)),
+                  ),
+              ),
           ),
-        )
-      : Option.flatMap(
-          Option.fromNullishOr(selected?._tag === 'Box' ? selected : undefined),
+      () =>
+        Option.flatMap(
+          Option.fromNullishOr(selected?._tag === 'Wire' ? selected : undefined),
           (chosen) =>
             Option.map(
-              Array.findFirst(placed, ({ box }) => box.id === chosen.id),
-              (found) =>
-                styled(h.div.key(`box:${found.box.id}`), styles.view, common.shownView).children(
-                  content(true).children(...boxProperties(h, model, found)),
-                ),
+              Array.findFirst(
+                model.design.wires,
+                (wire) => wire.to.box === chosen.to.box && wire.to.port === chosen.to.port,
+              ),
+              (wire) =>
+                styled(
+                  h.div.key(`wire:${wire.to.box}:${wire.to.port}`),
+                  styles.view,
+                  common.shownView,
+                ).children(content(true).children(...wireProperties(h, model, wire))),
             ),
         ),
+    ),
+    // The declaration whose box is selected in the frame of a library, with the module that exports it.
     () =>
-      Option.flatMap(
-        Option.fromNullishOr(selected?._tag === 'Wire' ? selected : undefined),
-        (chosen) =>
+      Option.flatMap(Option.fromNullishOr(selectedDeclarationOf(model)), (chosen) =>
+        Array.findFirst(model.design.package?.modules ?? [], (module) =>
           Option.map(
-            Array.findFirst(
-              model.design.wires,
-              (wire) => wire.to.box === chosen.to.box && wire.to.port === chosen.to.port,
-            ),
-            (wire) =>
-              styled(
-                h.div.key(`wire:${wire.to.box}:${wire.to.port}`),
-                styles.view,
-                common.shownView,
-              ).children(content(true).children(...wireProperties(h, model, wire))),
+            Array.findFirst(module.declarations ?? [], (each) => each.declaration === chosen),
+            (declaration) =>
+              styled(h.div.key(`declaration:${chosen}`), styles.view, common.shownView).children(
+                content(true).children(
+                  ...declarationProperties(h, model, module.path, declaration),
+                ),
+              ),
           ),
+        ),
       ),
   );
   return styled(
