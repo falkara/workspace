@@ -13,10 +13,12 @@ import {
   withoutSelection,
 } from '#src/Changes';
 import * as Design from '#src/Design';
+import * as Distribution from '#src/Distribution';
 import {
   EditorDef,
   type EditorModel,
   boundsOf,
+  boundsOfBox,
   isExpert,
   quickOptionsOf,
   selectedBoxesOf,
@@ -236,6 +238,33 @@ export const menuUpdate = {
         ...closed,
         quickAdd: { at: menu.at, query: '', active: 0, from: null },
       }).run(HtmlCommand.Focus.make({ ref: quickAddField }).pipe(Command.asNoop));
+    // A library takes a module of a name no module of it has, its group placed in the frame where the menu was opened, else in the lines of the frame, in one step of the history.
+    if (item === 'addModule' && $.model.design.package?.kind === 'library') {
+      const frame = Distribution.layoutOf(
+        $.model.design,
+        new Map($.model.design.boxes.map((box) => [box.id, boundsOfBox(box)])),
+      )?.package.bounds;
+      const inside =
+        frame !== undefined &&
+        Distribution.isFramed($.model.design.package) &&
+        menu.at.x >= frame.x &&
+        menu.at.x <= frame.x + frame.width &&
+        menu.at.y >= frame.y &&
+        menu.at.y <= frame.y + frame.height;
+      return done(
+        UiStruct.evolve(closed, {
+          ...recorded($.model, null),
+          design: Design.addModule(
+            inside
+              ? Distribution.withinFrame(
+                  Geometry.snap({ x: menu.at.x - frame.x, y: menu.at.y - frame.y }),
+                )
+              : undefined,
+          ),
+          ...selecting(null),
+        }),
+      );
+    }
     if (item === 'paste' && $.model.clipboard !== null)
       return done(withCopy(closed, $.model.clipboard, menu.at));
     if (item === 'fit') return done(closed).run(fitting($.model.design.boxes.map((box) => box.id)));

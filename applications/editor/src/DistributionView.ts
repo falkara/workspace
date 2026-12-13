@@ -6,6 +6,7 @@ import {
   EditorMessage,
   type EditorModel,
   selectedDeclarationOf,
+  selectedModuleOf,
 } from '#src/EditorDefinition';
 import * as Geometry from '#src/Geometry';
 import * as Glyph from '#src/Glyph';
@@ -170,6 +171,30 @@ const styles = stylex.create({
     touchAction: 'none',
     userSelect: 'none',
   }),
+  // The corner of a group, a target at its bottom right that takes the pointer its group lets through, drawn as two short strokes of the quieter color along its edges, faint until the pointer comes to it.
+  corner: (size: number) => ({
+    position: 'absolute',
+    insetBlockEnd: 0,
+    insetInlineEnd: 0,
+    width: size,
+    height: size,
+    boxSizing: 'border-box',
+    borderBlockEndColor: stylex.env.color.mutedText,
+    borderBlockEndStyle: 'solid',
+    borderBlockEndWidth: 2,
+    borderInlineEndColor: stylex.env.color.mutedText,
+    borderInlineEndStyle: 'solid',
+    borderInlineEndWidth: 2,
+    borderEndEndRadius: stylex.env.space.one,
+    opacity: { default: 0.35, ':hover': 1 },
+    cursor: 'nwse-resize',
+    pointerEvents: 'auto',
+    touchAction: 'none',
+  }),
+  // The corner of a group being sized or selected, at full strength.
+  cornerShown: {
+    opacity: 1,
+  },
   // The label of the theorems of a module, a small capital label of a group in the mono, widely tracked, in the quieter color.
   theorems: (x: number, y: number, height: number) => ({
     position: 'absolute',
@@ -419,7 +444,7 @@ export const nodes = EditorDef.fragment((h, model: EditorModel, layout: Distribu
     typeof model.carrying?.node === 'object' &&
     'module' in model.carrying.node &&
     model.carrying.node.module === path;
-  // The title of the group of a module, its path, which a press drags the group by in the frame, as the header of a box drags the box; its click selects nothing, as one on the frame does.
+  // The title of the group of a module, its path, which a press drags the group by in the frame, as the header of a box drags the box; its click selects the module, which rings the group in ink.
   const groupTitle = (group: Distribution.Group) => {
     const title = styled(
       h.div
@@ -435,7 +460,7 @@ export const nodes = EditorDef.fragment((h, model: EditorModel, layout: Distribu
               : undefined,
           { capturePointer: true },
         )
-        .on('click', EditorMessage.ClickedFrame()),
+        .on('click', EditorMessage.ClickedModule({ module: group.path })),
       styles.groupTitle(Geometry.headerHeight),
     ).children(group.path);
     // The moves and the end of a press are heard only while this group is dragged, as its title holds the pointer from the press on.
@@ -446,13 +471,42 @@ export const nodes = EditorDef.fragment((h, model: EditorModel, layout: Distribu
           .on('pointercancel', EditorMessage.CancelledNode())
       : title;
   };
+  // The corner of the group of a module, at its bottom right, which a press sizes the group by, its boxes laid in as many columns as its width holds; seen under the pointer and while the group is selected.
+  const groupCorner = (group: Distribution.Group) => {
+    const sizing =
+      typeof model.carrying?.node === 'object' &&
+      'sized' in model.carrying.node &&
+      model.carrying.node.sized === group.path;
+    const corner = styled(
+      h.div
+        .attrs({ title: 'Drag to size the module' })
+        .on(
+          'pointerdown',
+          (press) =>
+            press.button === 0
+              ? EditorMessage.PressedNode({ node: { sized: group.path }, x: press.x, y: press.y })
+              : undefined,
+          { capturePointer: true },
+        )
+        .on('click', EditorMessage.ClickedFrame()),
+      styles.corner(Geometry.handleSize),
+      (sizing || selectedModuleOf(model) === group.path) && styles.cornerShown,
+    );
+    return sizing
+      ? corner
+          .on('pointermove', ({ x, y }) => EditorMessage.MovedNode({ x, y }))
+          .on('pointerup', EditorMessage.ReleasedNode())
+          .on('pointercancel', EditorMessage.CancelledNode())
+      : corner;
+  };
   // The groups of the modules of a framed package, over its frame: each a hairline with its title, the label of its theorems, and the box of every declaration it holds, whose title is its signature once a check gives it.
   const groups = layout.groups.flatMap((group) => [
     styled(
       h.div.key(`group:${group.path}`).attr('aria-hidden', 'true'),
       styles.group(group.bounds.x, group.bounds.y, group.bounds.width, group.bounds.height),
+      selectedModuleOf(model) === group.path && styles.chosen,
       moduleCarried(group.path) && styles.carried,
-    ).children(groupTitle(group)),
+    ).children(groupTitle(group), groupCorner(group)),
     ...(group.theorems === undefined
       ? []
       : [

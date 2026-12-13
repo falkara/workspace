@@ -18,6 +18,7 @@ import {
   isDirty,
   isExpert,
   frameOf,
+  leadingOf,
   isBlank,
   isFlowing,
   isRunOffered,
@@ -773,12 +774,13 @@ export const stage = EditorDef.fragment((h, model: EditorModel) => {
   const placed = model.design.boxes.map(placedOf(model.design, isExpert(model)));
   // The place of every box, which every wire goes around.
   const obstacles = model.design.boxes.map(boundsOfBox);
-  // The distribution of the design beside its boxes, where it ships as a package.
+  // The distribution of the design beside its boxes, where it ships as a package, the group of a module being dragged pushing the groups in its way.
   const distribution = Distribution.layoutOf(
     model.design,
     new Map(model.design.boxes.map((box) => [box.id, boundsOfBox(box)])),
     exportsOf(model),
     model.exportTarget,
+    model.carrying === null ? undefined : leadingOf(model.carrying.node),
   );
   const source = sourceOf(model);
   const aimed = aimedOf(model);

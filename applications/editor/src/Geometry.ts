@@ -245,8 +245,11 @@ export const zoomAbout = (
   zoom,
 });
 
-/** How much a wheel zooms the view by for every CSS pixel it scrolls with Command or Control held, or a pinch of a trackpad, which the browser sends so: the factor of the zoom is e raised to the scroll times this, so that a notch of a wheel of a mouse, a hundred pixels, zooms by a little over a quarter, and the fine steps of a trackpad zoom smoothly. */
-export const wheelZoomRate = 0.0025;
+/** How much a wheel zooms the view by for every CSS pixel it scrolls with Command or Control held, or a pinch of a trackpad, which the browser sends so: the factor of the zoom is e raised to the scroll times this, so that a notch of a wheel of a mouse, a hundred pixels, zooms by about a half, and the fine steps of a trackpad zoom smoothly and briskly. */
+export const wheelZoomRate = 0.004;
+
+/** How far a pinch that Safari gives as gestures zooms the view beyond the spread of the fingers: the factor of the zoom is the factor of the spread raised to this, so that a pinch in Safari zooms as briskly as one in a browser that gives it as a wheel. */
+export const gestureZoomGain = 1.5;
 
 /** How far a dragged box is drawn to line up with an edge or the middle of a box beside it, in CSS pixels of the screen, at every zoom: as far as the hand of a person lets a box rest near a line without meaning it to stay off it. */
 export const alignThreshold = 6;

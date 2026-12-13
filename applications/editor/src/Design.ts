@@ -350,6 +350,109 @@ export const addDeclaration =
   };
 
 /**
+ * The design whose library takes a module of its own, which exports nothing yet, named `Module`, or `Module` and the first number from 2 that no module of the library is named by, after its other modules; a design whose package is no library as it is.
+ *
+ * @param position Where the top left corner of the group of the module lies in the frame of the package, from the top left corner of the frame, if the person placed it.
+ */
+export const addModule =
+  (position: Theory.Position | undefined) =>
+  (design: Theory.Design): Theory.Design => {
+    const chosen = design.package;
+    if (chosen?.kind !== 'library') return design;
+    const modules = chosen.modules ?? [];
+    const taken = new Set(modules.map((module) => module.path));
+    let count = 1;
+    while (taken.has(count === 1 ? 'Module' : `Module${count}`)) count += 1;
+    const path = count === 1 ? 'Module' : `Module${count}`;
+    return {
+      ...design,
+      package: {
+        ...chosen,
+        modules: [
+          ...modules,
+          { path, declarations: [], ...(position === undefined ? {} : { position }) },
+        ],
+      },
+    };
+  };
+
+/**
+ * Tells whether a text is the path of a module of a library: names that start with a letter and hold letters and digits alone, apart by `/`, as the package exports its modules by these paths and writes each into a file of its source.
+ *
+ * @param text The text to tell of.
+ */
+export const isModulePath = (text: string): boolean =>
+  /^[A-Za-z][A-Za-z0-9]*(\/[A-Za-z][A-Za-z0-9]*)*$/.test(text);
+
+/**
+ * The design whose library holds a module under another path, every declaration and the place of its group kept; a design whose library holds no module of the path, or one of the new path already, or whose new path is no path of a module, as it is.
+ *
+ * @param path The path of the module.
+ * @param renamed The path the module takes.
+ */
+export const renameModule =
+  (path: string, renamed: string) =>
+  (design: Theory.Design): Theory.Design => {
+    const modules = design.package?.modules;
+    if (
+      design.package === undefined ||
+      modules === undefined ||
+      !isModulePath(renamed) ||
+      !modules.some((module) => module.path === path) ||
+      modules.some((module) => module.path === renamed)
+    )
+      return design;
+    return {
+      ...design,
+      package: {
+        ...design.package,
+        modules: modules.map((module) =>
+          module.path === path ? { ...module, path: renamed } : module,
+        ),
+      },
+    };
+  };
+
+/**
+ * The design whose library holds a module no longer, nor any declaration it exports; a design whose library holds no module of the path as it is.
+ *
+ * @param path The path of the module.
+ */
+export const removeModule =
+  (path: string) =>
+  (design: Theory.Design): Theory.Design =>
+    design.package?.modules?.some((module) => module.path === path) === true
+      ? {
+          ...design,
+          package: {
+            ...design.package,
+            modules: design.package.modules.filter((module) => module.path !== path),
+          },
+        }
+      : design;
+
+/**
+ * The design with the group of a module of its library sized in the frame of the package; a design whose package holds no such module as it is.
+ *
+ * @param path The path of the module.
+ * @param size How large the group is.
+ */
+export const resizeModule =
+  (path: string, size: { readonly width: number; readonly height: number }) =>
+  (design: Theory.Design): Theory.Design =>
+    design.package?.modules?.some((module) => module.path === path) === true
+      ? {
+          ...design,
+          package: {
+            ...design.package,
+            modules: design.package.modules.map((module) =>
+              module.path === path ? { ...module, size } : module,
+            ),
+          },
+        }
+      : design;
+
+/**
  * The design with the group of a module of its library placed in the frame of the package, from the top left corner of the frame; a design whose package holds no such module as it is.
  *
  * @param path The path of the module.

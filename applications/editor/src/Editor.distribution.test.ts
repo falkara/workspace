@@ -15,7 +15,9 @@ import {
   boundsOfBox,
   distributionBoundsOf,
   exportsOf,
+  invalidOf,
   selectedDeclarationOf,
+  selectedModuleOf,
 } from '#src/EditorDefinition';
 import * as Geometry from '#src/Geometry';
 import * as Palette from '#src/Palette';
@@ -526,6 +528,207 @@ describe('view', () => {
           x: 6 * Geometry.gridStep,
           y: Geometry.headerHeight + 22 * Geometry.gridStep,
         });
+      }),
+  );
+
+  it.effect(
+    'pushes every group a dragged group would collide with down out of its way, live, and keeps them pushed as the drag ends',
+    () =>
+      Effect.gen(function* () {
+        const story = yield* Story.make(Editor, {});
+        const design: Design.Design = {
+          boxes: [],
+          wires: [],
+          package: {
+            name: 'units',
+            kind: 'library',
+            position: { x: 0, y: 0 },
+            modules: [
+              { path: 'Color', declarations: [{ declaration: 'Units.Hue' }] },
+              { path: 'Length', declarations: [{ declaration: 'Units.inch' }] },
+            ],
+          },
+        };
+        const groupsOf = () =>
+          Distribution.layoutOf(story.model.design, new Map(), {}, 'effect', 'Color')?.groups ?? [];
+        story.send(EditorMessage.OpenedDesign({ name: 'Units.library.json', design }));
+        const zoom = story.model.view.zoom;
+        const [color, length] = groupsOf();
+        const over = (length?.bounds.x ?? 0) - (color?.bounds.x ?? 0);
+
+        // Color is dragged onto the place of Length.
+        story
+          .send(EditorMessage.PressedNode({ node: { module: 'Color' }, x: 0, y: 0 }))
+          .send(EditorMessage.MovedNode({ x: over * zoom, y: 0 }));
+        const [dragged, pushed] = groupsOf();
+        expect(dragged?.bounds.x).toBe(length?.bounds.x);
+        // Length lies under Color, a gap of two steps apart, while the drag lasts.
+        expect(pushed?.bounds.y).toBe(
+          (dragged?.bounds.y ?? 0) + (dragged?.bounds.height ?? 0) + 2 * Geometry.gridStep,
+        );
+
+        story.send(EditorMessage.ReleasedNode());
+        // The design keeps Length where it was pushed, so that it stays there after the drag.
+        expect(story.model.design.package?.modules?.[1]?.position).toStrictEqual({
+          x: (pushed?.bounds.x ?? 0) - 0,
+          y: pushed?.bounds.y ?? 0,
+        });
+        const [, kept] = Distribution.layoutOf(story.model.design, new Map())?.groups ?? [];
+        expect(kept?.bounds).toStrictEqual(pushed?.bounds);
+
+        // One undo takes back the drag and the push together: Color lies where it lay, and Length is in its slot again.
+        story.send(EditorMessage.PressedUndo());
+        const [back, slot] = Distribution.layoutOf(story.model.design, new Map())?.groups ?? [];
+        expect(back?.bounds).toStrictEqual(color?.bounds);
+        expect(slot?.bounds).toStrictEqual(length?.bounds);
+        expect(story.model.design.package?.modules?.[1]?.position).toBe(undefined);
+      }),
+  );
+
+  it.effect(
+    'adds a module of a free name to a library from the menu of the canvas, its group where the menu was opened in the frame, in one step of the history',
+    () =>
+      Effect.gen(function* () {
+        const story = yield* Story.make(Editor, {});
+        const design: Design.Design = {
+          boxes: [],
+          wires: [],
+          package: {
+            name: 'units',
+            kind: 'library',
+            position: { x: 0, y: 0 },
+            modules: [{ path: 'Module', declarations: [{ declaration: 'Units.Hue' }] }],
+          },
+        };
+        story.send(EditorMessage.OpenedDesign({ name: 'Units.library.json', design }));
+        const { view } = story.model;
+        // The menu opens at a point of the canvas in the frame, written as the pointer gives it in the viewport.
+        const at = { x: 4 * Geometry.gridStep, y: 5 * Geometry.gridStep };
+        story
+          .send(
+            EditorMessage.OpenedMenu({
+              x: (story.model.panel?.x ?? 0) + view.x + at.x * view.zoom,
+              y: (story.model.panel?.y ?? 0) + view.y + at.y * view.zoom,
+              target: null,
+            }),
+          )
+          .resolve(HtmlCommand.Focus, { found: true })
+          .send(EditorMessage.ChoseMenuItem({ item: 'addModule' }))
+          .resolve(HtmlCommand.Focus, { found: true });
+
+        const added = story.model.design.package?.modules?.[1];
+        expect(added).toStrictEqual({ path: 'Module2', declarations: [], position: at });
+        const group = Distribution.layoutOf(story.model.design, new Map())?.groups[1];
+        expect(group?.path).toBe('Module2');
+        expect(group?.cards).toStrictEqual([]);
+
+        story.send(EditorMessage.PressedUndo());
+        expect(story.model.design.package?.modules?.map((module) => module.path)).toStrictEqual([
+          'Module',
+        ]);
+      }),
+  );
+
+  it.effect(
+    'selects a module by the title of its group and renames it in the inspector to a path no other module has, in one step of the history',
+    () =>
+      Effect.gen(function* () {
+        const story = yield* Story.make(Editor, {});
+        const design: Design.Design = {
+          boxes: [],
+          wires: [],
+          package: {
+            name: 'units',
+            kind: 'library',
+            modules: [
+              { path: 'Module', declarations: [] },
+              { path: 'Length', declarations: [{ declaration: 'Units.inch' }] },
+            ],
+          },
+        };
+        const pathsOf = () => (story.model.design.package?.modules ?? []).map((each) => each.path);
+        const rename = (value: string) =>
+          story
+            .send(EditorMessage.UpdatedDraft({ key: 'module:Module', value }))
+            .send(EditorMessage.SubmittedDraft());
+        story
+          .send(EditorMessage.OpenedDesign({ name: 'Units.library.json', design }))
+          .send(EditorMessage.ClickedModule({ module: 'Module' }));
+        expect(selectedModuleOf(story.model)).toBe('Module');
+
+        // A path another module has, or no path of a module, leaves the module as it was.
+        rename('Length');
+        expect(pathsOf()).toStrictEqual(['Module', 'Length']);
+        expect(invalidOf('module:Module', 'Color space')).not.toStrictEqual(Option.none());
+        rename('Color space');
+        expect(pathsOf()).toStrictEqual(['Module', 'Length']);
+
+        story.send(EditorMessage.RevertedDraft());
+        rename('Color/Space');
+        expect(pathsOf()).toStrictEqual(['Color/Space', 'Length']);
+        // The module stays selected under its new path.
+        expect(selectedModuleOf(story.model)).toBe('Color/Space');
+
+        story.send(EditorMessage.PressedUndo());
+        expect(pathsOf()).toStrictEqual(['Module', 'Length']);
+      }),
+  );
+
+  it.effect(
+    'sizes the group of a module by its corner, never smaller than its title and one box, its boxes in as many columns as its width holds',
+    () =>
+      Effect.gen(function* () {
+        const story = yield* Story.make(Editor, {});
+        const declarations = ['Units.a', 'Units.b', 'Units.c', 'Units.d', 'Units.e'].map(
+          (declaration) => ({ declaration }),
+        );
+        const design: Design.Design = {
+          boxes: [],
+          wires: [],
+          package: {
+            name: 'units',
+            kind: 'library',
+            position: { x: 0, y: 0 },
+            modules: [{ path: 'Color', declarations }],
+          },
+        };
+        const groupOf = () => Distribution.layoutOf(story.model.design, new Map())?.groups[0];
+        story.send(EditorMessage.OpenedDesign({ name: 'Units.library.json', design }));
+        const zoom = story.model.view.zoom;
+        const before = groupOf();
+        const linesOf = () => new Set(groupOf()?.cards.map((card) => card.bounds.y)).size;
+        expect(linesOf()).toBe(2);
+
+        // The corner is dragged right by the width of two more boxes.
+        story
+          .send(EditorMessage.PressedNode({ node: { sized: 'Color' }, x: 0, y: 0 }))
+          .send(EditorMessage.MovedNode({ x: 22 * Geometry.gridStep * zoom, y: 0 }))
+          .send(EditorMessage.ReleasedNode());
+        expect(story.model.design.package?.modules?.[0]?.size).toStrictEqual({
+          width: (before?.bounds.width ?? 0) + 22 * Geometry.gridStep,
+          height: before?.bounds.height,
+        });
+        expect(linesOf()).toBe(1);
+
+        // A drag far up and left stops at the title and one box.
+        story
+          .send(EditorMessage.PressedNode({ node: { sized: 'Color' }, x: 0, y: 0 }))
+          .send(EditorMessage.MovedNode({ x: -5000, y: -5000 }))
+          .send(EditorMessage.ReleasedNode());
+        expect(story.model.design.package?.modules?.[0]?.size).toStrictEqual({
+          width: 12 * Geometry.gridStep,
+          height: Geometry.headerHeight + Geometry.portHeight + Geometry.gridStep,
+        });
+        // The group stays as large as its boxes need, in one column.
+        expect(linesOf()).toBe(5);
+
+        // Every sizing is one step of the history.
+        story.send(EditorMessage.PressedUndo());
+        expect(story.model.design.package?.modules?.[0]?.size?.width).toBe(
+          (before?.bounds.width ?? 0) + 22 * Geometry.gridStep,
+        );
+        story.send(EditorMessage.PressedUndo());
+        expect(groupOf()?.bounds).toStrictEqual(before?.bounds);
       }),
   );
 

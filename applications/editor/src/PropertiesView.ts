@@ -460,6 +460,59 @@ export const declarationProperties = EditorDef.fragment(
   },
 );
 
+/**
+ * The properties of the module whose group is selected in the frame of a library: its path as the title, the path a package imports it by, its path to write, which another module of the library may not have, how many declarations it exports, and its removal from the library with them.
+ *
+ * @param model What the editor holds.
+ * @param module The module, as the design states it.
+ */
+export const moduleProperties = EditorDef.fragment(
+  (h, model: EditorModel, module: Design.Module) => {
+    const others = (model.design.package?.modules ?? []).filter(
+      (other) => other.path !== module.path,
+    );
+    const key = `module:${module.path}`;
+    const written = model.draft?.key === key ? model.draft.value.trim() : module.path;
+    const count = (module.declarations ?? []).length;
+    return [
+      back(h),
+      styled(h.h2.key('title'), common.title).children(module.path),
+      styled(h.p.key('kind'), common.kind).children(
+        `Module of ${model.design.package?.name ?? 'the library'}`,
+      ),
+      styled(h.p.key('import'), common.clamped).children(
+        styled(h.code, styles.typedInput).children(
+          `${model.design.package?.name ?? ''}/${module.path}`,
+        ),
+      ),
+      draftField(h, model, key, 'Path', module.path, {
+        name: true,
+        refused: others.some((other) => other.path === written)
+          ? [`The library has a module ${written} already.`]
+          : [],
+      }),
+      styled(h.p.key('count'), common.quiet).children(
+        count === 0
+          ? 'Exports nothing yet.'
+          : `Exports ${count} ${count === 1 ? 'declaration' : 'declarations'}.`,
+      ),
+      styled(h.div.key('actions'), styles.actions).children(
+        styled(
+          Button(h, {
+            element: h.button.key('remove'),
+            onPress: EditorMessage.ClickedRemoveModule({ module: module.path }),
+          }).attrs({
+            'aria-label': `Remove the module ${module.path} from the library`,
+            title: 'Remove from the library, with its declarations',
+          }),
+          common.button,
+          styles.danger,
+        ).children('Remove'),
+      ),
+    ];
+  },
+);
+
 /** The back control of a view of the selection, which goes back to the outline, as Escape does. */
 export const back = EditorDef.fragment((h) =>
   styled(

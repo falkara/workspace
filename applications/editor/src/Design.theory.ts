@@ -14,6 +14,17 @@ export const Position = Schema.Struct({
 /** A place on the canvas, from its origin, which has no edge, so that a place left of or above the origin is negative, measured in CSS pixels. Lean takes a position of every box and keeps none. */
 export type Position = typeof Position.Type;
 
+/** A size on the canvas, measured in CSS pixels. Lean takes the size of every group of a module and keeps none. */
+export const Size = Schema.Struct({
+  /** The width, from the left edge. */
+  width: Schema.Finite,
+  /** The height, from the top edge. */
+  height: Schema.Finite,
+});
+
+/** A size on the canvas, measured in CSS pixels. Lean takes the size of every group of a module and keeps none. */
+export type Size = typeof Size.Type;
+
 /** A port of a box: the box by its id, and the port by the name that the primitive of the box gives it. */
 export const Port = Schema.Struct({
   /** The id of the box that the port is on. */
@@ -239,6 +250,8 @@ export const Module = Schema.Struct({
   declarations: Schema.optionalKey(Schema.Array(Declaration)),
   /** Where the top left corner of the group of the module lies in the frame of the package, from the top left corner of the frame, none while the person has not placed it, which the editor lays it out in the lines of the frame then. Lean takes it and keeps none. */
   position: Schema.optionalKey(Position),
+  /** How large the person made the group of the module, which the group is at least as large as its boxes need beside, none while the person has not sized it. Lean takes it and keeps none. */
+  size: Schema.optionalKey(Size),
 });
 
 /** A module of the package of a library: its path from the source of the library, the module that declares what the translator writes it from, where it writes it, and the declarations of the theory that it exports, each a box. */

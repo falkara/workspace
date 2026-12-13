@@ -46,6 +46,7 @@ export const EditorNoDeps = EditorDef.make({
     placed: 0,
     selected: null,
     selectedDeclaration: null,
+    selectedModule: null,
     also: [],
     connecting: null,
     dragging: null,
@@ -335,11 +336,43 @@ export const EditorNoDeps = EditorDef.make({
           }),
         );
       };
+      // Safari gives a pinch of a trackpad as gestures of their own rather than as a wheel with Control, and zooms the page by them unless they are taken: every step of a gesture zooms the view about the point between the fingers by the factor of the spread of the fingers raised to `Geometry.gestureZoomGain`, as the wheel that zooms by that factor does.
+      let scale = 1;
+      const gesture = (event: Event) => {
+        event.preventDefault();
+        if (
+          !('scale' in event) ||
+          typeof event.scale !== 'number' ||
+          !('clientX' in event) ||
+          typeof event.clientX !== 'number' ||
+          !('clientY' in event) ||
+          typeof event.clientY !== 'number'
+        )
+          return;
+        if (event.type === 'gesturestart') scale = 1;
+        else if (event.scale > 0 && scale > 0) {
+          controls.emit(
+            EditorMessage.WheeledCanvas({
+              x: event.clientX,
+              y: event.clientY,
+              dx: 0,
+              dy:
+                (-Math.log(event.scale / scale) * Geometry.gestureZoomGain) /
+                Geometry.wheelZoomRate,
+              zoom: true,
+            }),
+          );
+          scale = event.scale;
+        }
+      };
+      const gestures = ['gesturestart', 'gesturechange', 'gestureend'];
       observer.observe(panel);
       panel.addEventListener('wheel', wheel, { passive: false });
+      gestures.forEach((type) => panel.addEventListener(type, gesture, { passive: false }));
       return () => {
         observer.disconnect();
         panel.removeEventListener('wheel', wheel);
+        gestures.forEach((type) => panel.removeEventListener(type, gesture));
       };
     }),
     // The height of the inspector as the view in sight would have it, which it takes, moving to it, and which the row of the clusters and the notifications keep clear of: the header of the file and what the view in sight holds, `inspectorHeightOf`, or the rail as it is drawn while the inspector is folded. Every part is measured as it is when anything of it changes, a view drawn anew for a selection, a view hidden or shown, or what a view holds growing or shrinking, as a section opens, so that the height goes straight from the view before to the view after. The inspector is found in the document as the Subscription starts, after it is drawn, and found anew as it folds or unfolds.

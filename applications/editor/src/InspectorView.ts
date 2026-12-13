@@ -10,6 +10,7 @@ import {
   isExpert,
   selectedBoxesOf,
   selectedDeclarationOf,
+  selectedModuleOf,
 } from '#src/EditorDefinition';
 import { fileMenuButton } from '#src/FileView';
 import * as Geometry from '#src/Geometry';
@@ -20,6 +21,7 @@ import {
   boxActions,
   boxProperties,
   declarationProperties,
+  moduleProperties,
   wireProperties,
 } from '#src/PropertiesView';
 import { origin } from '#src/SourceView';
@@ -255,6 +257,22 @@ export const inspector = EditorDef.fragment((h, model: EditorModel) => {
                   ...declarationProperties(h, model, module.path, declaration),
                 ),
               ),
+          ),
+        ),
+      ).pipe(
+        // The module whose group is selected in the frame of a library, keyed by its path, so that a rename keeps its view.
+        Option.orElse(() =>
+          Option.flatMap(Option.fromNullishOr(selectedModuleOf(model)), (chosen) =>
+            Option.map(
+              Array.findFirst(
+                model.design.package?.modules ?? [],
+                (module) => module.path === chosen,
+              ),
+              (module) =>
+                styled(h.div.key('module'), styles.view, common.shownView).children(
+                  content(true).children(...moduleProperties(h, model, module)),
+                ),
+            ),
           ),
         ),
       ),

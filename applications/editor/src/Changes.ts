@@ -76,12 +76,13 @@ export const withToast = (
     toastCount: model.toastCount + 1,
   }) satisfies UiStruct.EvolveFields<EditorModel>;
 
-/** What selecting a box or a wire alone changes, or nothing: no other box stays selected with it, nor the box of a declaration. */
+/** What selecting a box or a wire alone changes, or nothing: no other box stays selected with it, nor the box of a declaration, nor the group of a module. */
 export const selecting = (entity: Entity | null) =>
   ({
     selected: entity,
     also: [],
     selectedDeclaration: null,
+    selectedModule: null,
   }) satisfies UiStruct.EvolveFields<EditorModel>;
 
 /** What a step to a view the person asked for changes: the view, which the canvas glides to. */

@@ -486,6 +486,14 @@ def Design.packageOf (json : Lean.Json) : Except String Design.Package := do
         let .ok (.num _) := position.getObjVal? "y"
           | throw s!"the module `{path}` of the package takes a position of numbers"
       | .error _ => pure ()
+    -- The size is optional as the position is, and kept by the editor alone.
+    match module.getObjVal? "size" with
+      | .ok size =>
+        let .ok (.num _) := size.getObjVal? "width"
+          | throw s!"the module `{path}` of the package takes a size of numbers"
+        let .ok (.num _) := size.getObjVal? "height"
+          | throw s!"the module `{path}` of the package takes a size of numbers"
+      | .error _ => pure ()
     return { path, theory, declarations }
   let declared := modules.flatMap fun module ↦ module.declarations.map (·.declaration)
   unless declared.eraseDups.length == declared.length do

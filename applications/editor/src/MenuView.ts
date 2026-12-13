@@ -321,6 +321,16 @@ export const contextMenu = EditorDef.fragment(
               keys: 'Tab',
               message: EditorMessage.ChoseMenuItem({ item: 'add' }),
             },
+            // A library takes a module of its own, where the menu was opened in its frame.
+            ...(model.design.package?.kind === 'library'
+              ? [
+                  {
+                    label: 'Add module',
+                    keys: '',
+                    message: EditorMessage.ChoseMenuItem({ item: 'addModule' }),
+                  },
+                ]
+              : []),
             {
               label: 'Paste',
               keys: keysOf.paste,

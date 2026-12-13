@@ -44,6 +44,7 @@
         "path": "Functor",
         "theory": "Mathlib.CategoryTheory.Functor.Basic",
         "position": { "x": 32, "y": 320 },
+        "size": { "width": 640, "height": 320 },
         "declarations": [
           {
             "declaration": "CategoryTheory.Functor",

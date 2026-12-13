@@ -26,6 +26,20 @@ export const propertiesUpdate = {
     const draft = $.model.draft;
     if (draft === null) return $.model;
     if (Option.isSome(invalidOf(draft.key, draft.value))) return $.model;
+    // The path of a module, which the module takes where no other module of the library has it, its group staying selected under it.
+    if (draft.key.startsWith('module:')) {
+      const module = draft.key.slice('module:'.length);
+      const renamed = draft.value.trim();
+      const design = Design.renameModule(module, renamed)($.model.design);
+      return design === $.model.design
+        ? $.evolve({ draft: null })
+        : $.evolve({
+            ...recorded($.model, null),
+            design: () => design,
+            selectedModule: renamed,
+            draft: null,
+          });
+    }
     const [kind, id = '', name = '', path = ''] = draft.key.split(':');
     const box = $.model.design.boxes.find((each) => each.id === id);
     if (box === undefined) return $.evolve({ draft: null });

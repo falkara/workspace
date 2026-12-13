@@ -166,6 +166,10 @@ def design : Form where
           shape := .number },
         { name := "y", documentation := "The distance below the origin, negative above it.",
           shape := .number }],
+    .object "Size" "A size on the canvas, measured in CSS pixels. Lean takes the size of every \
+        group of a module and keeps none."
+      [{ name := "width", documentation := "The width, from the left edge.", shape := .number },
+        { name := "height", documentation := "The height, from the top edge.", shape := .number }],
     .object "Port" "A port of a box: the box by its id, and the port by the name that the \
         primitive of the box gives it."
       [{ name := "box", documentation := "The id of the box that the port is on.",
@@ -315,6 +319,10 @@ def design : Form where
             module lies in the frame of the package, from the top left corner of the frame, none \
             while the person has not placed it, which the editor lays it out in the lines of the \
             frame then. Lean takes it and keeps none.", shape := .named "Position",
+          optional := true },
+        { name := "size", documentation := "How large the person made the group of the module, \
+            which the group is at least as large as its boxes need beside, none while the person \
+            has not sized it. Lean takes it and keeps none.", shape := .named "Size",
           optional := true }],
     .object "Package" "The package of npm that the program of a design ships as, with what a \
         library publishes beside its modules, which the program `elaborator` writes the files of the \

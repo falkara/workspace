@@ -14,6 +14,7 @@ import {
   add,
   connect,
   isExported,
+  isModulePath,
   isSameElaboration,
   ownerOf,
 } from '#src/Design';
@@ -27,7 +28,7 @@ import * as Typing from '#src/Typing';
 /** A schema of a node of the distribution of a design on the canvas, `Distribution.Node`: the package, or a registry it is published to. */
 export const DistributionNode = Schema.Union([Schema.Literal('package'), Registry.fields.registry]);
 
-/** A schema of what a press on the distribution drags: a node of it, the box of a declaration in the frame of a library, by its name in Lean, or the group of a module there, by its path. */
+/** A schema of what a press on the distribution drags: a node of it, the box of a declaration in the frame of a library, by its name in Lean, the group of a module there, by its path, or the corner of that group, which sizes it. */
 export const Carried = Schema.Union([
   DistributionNode,
   Schema.Struct({
@@ -37,6 +38,10 @@ export const Carried = Schema.Union([
   Schema.Struct({
     /** The path of the module whose group is dragged. */
     module: Schema.String,
+  }),
+  Schema.Struct({
+    /** The path of the module whose group is sized by its corner. */
+    sized: Schema.String,
   }),
 ]);
 
@@ -248,6 +253,7 @@ export const MenuItem = Schema.Literals([
   'disconnect',
   'delete',
   'add',
+  'addModule',
   'paste',
   'fit',
 ]);
@@ -265,6 +271,8 @@ export const EditorModel = Schema.Struct({
   selected: Schema.NullOr(Entity),
   /** The declaration whose box in the frame of a library the inspector shows and the canvas highlights, by its name in Lean, while no box or wire is selected, `selectedDeclarationOf`. */
   selectedDeclaration: Schema.NullOr(Schema.String),
+  /** The module whose group in the frame of a library the inspector shows and the canvas highlights, by its path, while no box or wire is selected, `selectedModuleOf`. */
+  selectedModule: Schema.NullOr(Schema.String),
   /** The boxes selected with the selected box, by their ids, as by Shift and a click or by a marquee, which move, are copied and are deleted with it; none while one box or a wire or nothing is selected. */
   also: Schema.Array(Schema.String),
   /** The output port a wire is being drawn from, until an input port is chosen or the drawing is given up. */
@@ -525,7 +533,11 @@ export const invalidOf = (key: string, value: string): Option.Option<string> =>
       ? Option.some('Write an integer, such as -3.')
       : key.startsWith('value:') && key.endsWith('denominator') && !/^\s*0*[1-9]\d*\s*$/.test(value)
         ? Option.some('Write a positive integer, such as 2.')
-        : Option.none();
+        : key.startsWith('module:') && !isModulePath(value.trim())
+          ? Option.some(
+              'Write names that start with a letter, apart by /, such as Coalgebra/Mealy.',
+            )
+          : Option.none();
 
 /** Whether the checker beside the editor elaborates the texts of Lean, as the program `elaborator` does in development, so that the palette offers every primitive and a parameter may be written in Lean. */
 export const isExpert = (model: EditorModel): boolean => model.capabilities?.expert === true;
@@ -547,6 +559,24 @@ export const selectedDeclarationOf = (model: EditorModel): string | null =>
   model.selectedDeclaration !== null &&
   isExported(model.design, model.selectedDeclaration)
     ? model.selectedDeclaration
+    : null;
+
+/** The path of the module whose group a press drags or sizes, which keeps its place and pushes the groups in its way, `Distribution.layoutOf`; none for any other press. */
+export const leadingOf = (node: typeof Carried.Type): string | undefined =>
+  typeof node !== 'object'
+    ? undefined
+    : 'module' in node
+      ? node.module
+      : 'sized' in node
+        ? node.sized
+        : undefined;
+
+/** The module whose group in the frame of a library is selected, by its path, where the library holds it and no box or wire is selected. */
+export const selectedModuleOf = (model: EditorModel): string | null =>
+  model.selected === null &&
+  model.selectedModule !== null &&
+  (model.design.package?.modules ?? []).some((module) => module.path === model.selectedModule)
+    ? model.selectedModule
     : null;
 
 /** Whether the canvas is blank: an empty design the person chose to draw on, with no box being placed from the palette. */
@@ -1149,6 +1179,10 @@ export const EditorMessage = UiSchema.TaggedEnum({
   ClickedDeclaration: { declaration: Schema.String },
   /** The frame of a library was clicked where no box of a declaration lies, which selects nothing. */
   ClickedFrame: {},
+  /** The title of the group of a module in the frame of a library was clicked, by the path of the module, which selects it. */
+  ClickedModule: { module: Schema.String },
+  /** Removal was chosen for a module of the library, by its path, which the library holds no longer, with every declaration it exports. */
+  ClickedRemoveModule: { module: Schema.String },
   /** Removal was chosen for a declaration the library exports, by its name in Lean, which the library exports no longer. */
   ClickedRemoveDeclaration: { declaration: Schema.String },
   /** The key of the sheet of every key was pressed, anywhere but in a field. */

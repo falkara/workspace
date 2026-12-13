@@ -142,6 +142,8 @@ export interface Layout {
   readonly links: ReadonlyArray<Link>;
   /** The wire from the box of every declaration in the frame of a library to the box of every declaration that needs it first; none for another package. */
   readonly references: ReadonlyArray<Reference>;
+  /** The group of every module that another pushed down out of its way, by the path of the module, with where it lies then from the top left corner of the frame, which a drag that ends keeps; none where no group collides with another. */
+  readonly pushed: ReadonlyArray<{ readonly path: string; readonly position: Design.Position }>;
 }
 
 /** How far the frame lies outside the boxes, in CSS pixels of the canvas: a step of the grid. */
@@ -241,7 +243,7 @@ const gridHeightOf = (count: number, columns: number): number => {
 };
 
 /**
- * Gives the group of a module in the frame of the package laid out from a place: its title, then the box of every declaration it exports, then the label and the box of every theorem it holds, each named by the first name of its counterpart in the target shown where the diagnostics give one, else by the name the design gives it there.
+ * Gives the group of a module in the frame of the package laid out from a place: its title, then the box of every declaration it exports, then the label and the box of every theorem it holds, each named by the first name of its counterpart in the target shown where the diagnostics give one, else by the name the design gives it there; at least as large as the person sized it, in as many columns as its width holds.
  *
  * @param module The module, as the design states it.
  * @param checked The declarations the module exports, as the diagnostics of the library give them, none before any check.
@@ -263,7 +265,14 @@ const groupOf = (
   }));
   const exported = declarations.filter((each) => !each.theorem);
   const theorems = declarations.filter((each) => each.theorem);
-  const columns = Math.min(cardColumns, Math.max(exported.length, theorems.length, 1));
+  // A group the person sized lays as many boxes in a line as its width holds, and any other as many as it has, three at most.
+  const columns =
+    module.size === undefined
+      ? Math.min(cardColumns, Math.max(exported.length, theorems.length, 1))
+      : Math.max(
+          1,
+          Math.floor((module.size.width - groupPadding * 2 + cardGap) / (cardWidth + cardGap)),
+        );
   const top = at.y + Geometry.headerHeight;
   const label =
     theorems.length === 0
@@ -320,10 +329,12 @@ const groupOf = (
       width: Math.max(
         groupPadding * 2 + columns * cardWidth + (columns - 1) * cardGap,
         ...cards.map((card) => card.bounds.x + card.bounds.width + groupPadding - at.x),
+        module.size?.width ?? 0,
       ),
       height: Math.max(
         bottom - at.y + groupPadding,
         ...cards.map((card) => card.bounds.y + card.bounds.height + groupPadding - at.y),
+        module.size?.height ?? 0,
       ),
     },
     cards,
@@ -342,46 +353,78 @@ export const withinGroup = (position: Design.Position): Design.Position => ({
 });
 
 /**
- * Gives the groups of the modules of a package laid out in its frame from the place of the package, in lines of groups under its header, every group the person placed where the design places it in the frame, its place in the lines left free, and the size of the frame that holds them all.
+ * Gives the groups of the modules of a package laid out in its frame from the place of the package, in lines of groups under its header, every group the person placed where the design places it in the frame, its place in the lines left free, every group that would collide with another pushed down out of its way, the groups pushed with where they lie then, and the size of the frame that holds them all.
  *
  * @param modules The modules of the package, as the design states them.
  * @param exports The declarations every module exports, as the diagnostics of the library give them.
  * @param target The target whose package is shown.
  * @param at Where the top left corner of the frame of the package lies.
+ * @param leading The path of the module whose group is being dragged, which keeps its place and pushes the groups it would collide with, if one is.
  */
 export const groupsOf = (
   modules: ReadonlyArray<Design.Module>,
   exports: Exports,
   target: Diagnostics.Target,
   at: Design.Position,
-): { readonly groups: ReadonlyArray<Group>; readonly width: number; readonly height: number } => {
+  leading?: string,
+): {
+  readonly groups: ReadonlyArray<Group>;
+  readonly pushed: ReadonlyArray<{ readonly path: string; readonly position: Design.Position }>;
+  readonly width: number;
+  readonly height: number;
+} => {
   const lines = Array.chunksOf(modules, groupColumns);
   const present = new Set(
     modules.flatMap((module) => (module.declarations ?? []).map((each) => each.declaration)),
   );
-  const placed: Array<Group> = [];
+  const groupAt = (module: Design.Module, place: Design.Position) =>
+    groupOf(module, exports[module.path], target, place, present);
+  // Every group where it would lie alone: where the design places it, else in its slot in the lines.
+  const wanted: Array<{ readonly module: Design.Module; readonly group: Group }> = [];
   let top = at.y + Geometry.headerHeight + groupGap;
   for (const line of lines) {
     let left = at.x + groupGap;
     let bottom = top;
     for (const module of line) {
-      const slot = groupOf(module, exports[module.path], target, { x: left, y: top }, present);
-      placed.push(
-        module.position === undefined
-          ? slot
-          : groupOf(
-              module,
-              exports[module.path],
-              target,
-              { x: at.x + module.position.x, y: at.y + module.position.y },
-              present,
-            ),
-      );
+      const slot = groupAt(module, { x: left, y: top });
+      wanted.push({
+        module,
+        group:
+          module.position === undefined
+            ? slot
+            : groupAt(module, { x: at.x + module.position.x, y: at.y + module.position.y }),
+      });
       left += slot.bounds.width + groupGap;
       bottom = Math.max(bottom, slot.bounds.y + slot.bounds.height);
     }
     top = bottom + groupGap;
   }
+  // Whether two groups lie closer than the gap between groups.
+  const collide = (one: Geometry.Bounds, other: Geometry.Bounds) =>
+    one.x < other.x + other.width + groupGap &&
+    other.x < one.x + one.width + groupGap &&
+    one.y < other.y + other.height + groupGap &&
+    other.y < one.y + one.height + groupGap;
+  // The groups settle one after another, the group being dragged first, then every group the person placed, then the rest, each pushed down under every settled group it would collide with, so that no two groups overlap and the one dragged pushes the others.
+  const rank = (entry: (typeof wanted)[number]) =>
+    entry.module.path === leading ? 0 : entry.module.position === undefined ? 2 : 1;
+  const order = [...wanted].sort((one, other) => rank(one) - rank(other));
+  const settled = new Map<string, Group>();
+  for (const { module, group } of order) {
+    let y = group.bounds.y;
+    for (let step = 0; step <= settled.size; step += 1) {
+      const blocking = [...settled.values()].find((other) =>
+        collide({ ...group.bounds, y }, other.bounds),
+      );
+      if (blocking === undefined) break;
+      y = blocking.bounds.y + blocking.bounds.height + groupGap;
+    }
+    settled.set(
+      module.path,
+      y === group.bounds.y ? group : groupAt(module, { x: group.bounds.x, y }),
+    );
+  }
+  const placed = wanted.map(({ module, group }) => settled.get(module.path) ?? group);
   // The frame holds every group, those placed beyond the lines too.
   const right = Math.max(
     at.x,
@@ -391,7 +434,17 @@ export const groupsOf = (
     top,
     ...placed.map((group) => group.bounds.y + group.bounds.height + groupGap),
   );
-  return { groups: placed, width: right - at.x, height: bottom - at.y };
+  return {
+    groups: placed,
+    pushed: wanted.flatMap(({ module, group }) => {
+      const moved = settled.get(module.path);
+      return moved === undefined || moved.bounds.y === group.bounds.y
+        ? []
+        : [{ path: module.path, position: { x: moved.bounds.x - at.x, y: moved.bounds.y - at.y } }];
+    }),
+    width: right - at.x,
+    height: bottom - at.y,
+  };
 };
 
 /**
@@ -402,6 +455,16 @@ export const groupsOf = (
 export const withinFrame = (position: Design.Position): Design.Position => ({
   x: Math.max(position.x, groupGap),
   y: Math.max(position.y, Geometry.headerHeight + groupGap),
+});
+
+/**
+ * Gives the size a group of a module may take, at least as wide as one box of a declaration and as high as its title and one line of boxes, so that a group sized never hides its title or its first box.
+ *
+ * @param size The size the group would take, its width as `x` and its height as `y`, as a drag gives it.
+ */
+export const groupSizeOf = (size: Design.Position): { width: number; height: number } => ({
+  width: Math.max(size.x, groupPadding * 2 + cardWidth),
+  height: Math.max(size.y, Geometry.headerHeight + cardHeight + groupPadding),
 });
 
 /**
@@ -494,13 +557,13 @@ export const rowsOf = (
     : [{ name: 'program', theory: undefined, exported: undefined }];
 
 /**
- * Tells whether the package of a design is drawn as a frame that holds its modules, which it is where it is a library and a module of it holds a declaration of the theory.
+ * Tells whether the package of a design is drawn as a frame that holds its modules, which it is where it is a library and a module of it states its declarations, none as for a module just added: a library whose modules state none, as one whose binding alone states its API, keeps the node of rows.
  *
  * @param chosen The package of the design.
  */
 export const isFramed = (chosen: Design.Package): boolean =>
   chosen.kind === 'library' &&
-  (chosen.modules ?? []).some((module) => (module.declarations ?? []).length > 0);
+  (chosen.modules ?? []).some((module) => module.declarations !== undefined);
 
 /**
  * Gives where the node of the package of a design lies: where the design places it, else right of every box and level with the highest, else at the first place of a box.
@@ -561,19 +624,21 @@ export const rowAnchor = (position: Design.Position, index: number): Design.Posi
  * @param bounds The rectangle of every box of the design, by its id, which `boundsOfBox` gives.
  * @param exports The declarations every module of a library exports, as its diagnostics give them, which the node of the package lists under their modules.
  * @param target The target whose package the declarations are shown in.
+ * @param leading The path of the module whose group is being dragged, which keeps its place and pushes the groups it would collide with, if one is.
  */
 export const layoutOf = (
   design: Design.Design,
   bounds: ReadonlyMap<string, Geometry.Bounds>,
   exports: Exports = {},
   target: Diagnostics.Target = 'effect',
+  leading?: string,
 ): Layout | undefined => {
   const chosen = design.package;
   if (chosen === undefined) return undefined;
   const framed = isFramed(chosen);
   const rows = framed ? [] : rowsOf(chosen, exports, target);
   const at = packagePositionOf(design, [...bounds.values()]);
-  const held = framed ? groupsOf(chosen.modules ?? [], exports, target, at) : undefined;
+  const held = framed ? groupsOf(chosen.modules ?? [], exports, target, at, leading) : undefined;
   const placed: Placed = {
     node: 'package',
     bounds: {
@@ -648,5 +713,6 @@ export const layoutOf = (
     frame,
     links: [...exported, ...program, ...published],
     references: referencesOf(groups),
+    pushed: held?.pushed ?? [],
   };
 };
