@@ -13,10 +13,10 @@ import {
 import * as Geometry from '#src/Geometry';
 
 /**
- * Gives where a node of the distribution of the design lies on the canvas, or where the box of a declaration lies from the top left corner of the group of its module, as the editor lays it out; none where the design has no such node or declaration.
+ * Gives where a node of the distribution of the design lies on the canvas, where the box of a declaration lies from the top left corner of the group of its module, or where the group of a module lies from the top left corner of the frame, as the editor lays them out; none where the design has no such node, declaration or module.
  *
  * @param model What the editor holds.
- * @param node The node, or the declaration.
+ * @param node The node, the declaration, or the module.
  */
 const positionOf = (model: EditorModel, node: typeof Carried.Type): Design.Position | undefined => {
   if (model.design.package === undefined) return undefined;
@@ -24,34 +24,42 @@ const positionOf = (model: EditorModel, node: typeof Carried.Type): Design.Posit
     return Distribution.packagePositionOf(model.design, model.design.boxes.map(boundsOfBox));
   if (typeof node === 'string')
     return model.design.package.registries?.find((placed) => placed.registry === node)?.position;
-  const groups =
-    Distribution.layoutOf(
-      model.design,
-      new Map(model.design.boxes.map((box) => [box.id, boundsOfBox(box)])),
-      exportsOf(model),
-      model.exportTarget,
-    )?.groups ?? [];
-  for (const group of groups)
+  const layout = Distribution.layoutOf(
+    model.design,
+    new Map(model.design.boxes.map((box) => [box.id, boundsOfBox(box)])),
+    exportsOf(model),
+    model.exportTarget,
+  );
+  if (layout === undefined) return undefined;
+  for (const group of layout.groups) {
+    if ('module' in node && group.path === node.module)
+      return {
+        x: group.bounds.x - layout.package.bounds.x,
+        y: group.bounds.y - layout.package.bounds.y,
+      };
     for (const card of group.cards)
-      if (card.declaration === node.declaration)
+      if ('declaration' in node && card.declaration === node.declaration)
         return { x: card.bounds.x - group.bounds.x, y: card.bounds.y - group.bounds.y };
+  }
   return undefined;
 };
 
 /**
- * Gives the design with a node of its distribution placed on the canvas, or the box of a declaration placed in the group of its module, never over its title.
+ * Gives the design with a node of its distribution placed on the canvas, the box of a declaration placed in the group of its module, never over its title, or the group of a module placed in the frame, never over its header.
  *
- * @param node The node, or the declaration.
- * @param position Where the top left corner of the node lies on the canvas, or of the box from the top left corner of its group.
+ * @param node The node, the declaration, or the module.
+ * @param position Where the top left corner of the node lies on the canvas, of the box from the top left corner of its group, or of the group from the top left corner of the frame.
  */
 const placing = (node: typeof Carried.Type, position: Design.Position) =>
   node === 'package'
     ? Design.movePackage(position)
     : typeof node === 'string'
       ? Design.moveRegistry(node, position)
-      : Design.moveDeclaration(node.declaration, Distribution.withinGroup(position));
+      : 'declaration' in node
+        ? Design.moveDeclaration(node.declaration, Distribution.withinGroup(position))
+        : Design.moveModule(node.module, Distribution.withinFrame(position));
 
-/** The update of the distribution of the design on the canvas: the node of the package or of a registry dragged by its header, the box of a declaration dragged in the group of its module, and the dialog of the package opened by a click on a node. */
+/** The update of the distribution of the design on the canvas: the node of the package or of a registry dragged by its header, the box of a declaration dragged in the group of its module, the group of a module dragged by its title in the frame, and the dialog of the package opened by a click on a node. */
 export const distributionUpdate = {
   PressedNode: EditorDef.update('PressedNode', ($, { node, x, y }) => {
     const origin = positionOf($.model, node);

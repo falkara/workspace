@@ -342,7 +342,7 @@ export const withinGroup = (position: Design.Position): Design.Position => ({
 });
 
 /**
- * Gives the groups of the modules of a package laid out in its frame from the place of the package, in lines of groups under its header, and the size of the frame that holds them.
+ * Gives the groups of the modules of a package laid out in its frame from the place of the package, in lines of groups under its header, every group the person placed where the design places it in the frame, its place in the lines left free, and the size of the frame that holds them all.
  *
  * @param modules The modules of the package, as the design states them.
  * @param exports The declarations every module exports, as the diagnostics of the library give them.
@@ -361,21 +361,48 @@ export const groupsOf = (
   );
   const placed: Array<Group> = [];
   let top = at.y + Geometry.headerHeight + groupGap;
-  let right = at.x;
   for (const line of lines) {
     let left = at.x + groupGap;
     let bottom = top;
     for (const module of line) {
-      const group = groupOf(module, exports[module.path], target, { x: left, y: top }, present);
-      placed.push(group);
-      left += group.bounds.width + groupGap;
-      bottom = Math.max(bottom, group.bounds.y + group.bounds.height);
+      const slot = groupOf(module, exports[module.path], target, { x: left, y: top }, present);
+      placed.push(
+        module.position === undefined
+          ? slot
+          : groupOf(
+              module,
+              exports[module.path],
+              target,
+              { x: at.x + module.position.x, y: at.y + module.position.y },
+              present,
+            ),
+      );
+      left += slot.bounds.width + groupGap;
+      bottom = Math.max(bottom, slot.bounds.y + slot.bounds.height);
     }
-    right = Math.max(right, left);
     top = bottom + groupGap;
   }
-  return { groups: placed, width: right - at.x, height: top - at.y };
+  // The frame holds every group, those placed beyond the lines too.
+  const right = Math.max(
+    at.x,
+    ...placed.map((group) => group.bounds.x + group.bounds.width + groupGap),
+  );
+  const bottom = Math.max(
+    top,
+    ...placed.map((group) => group.bounds.y + group.bounds.height + groupGap),
+  );
+  return { groups: placed, width: right - at.x, height: bottom - at.y };
 };
+
+/**
+ * Gives where the group of a module may lie in the frame of its package, from the top left corner of the frame: anywhere under the header of the frame and inside its margin, so that a group dragged never covers the header or leaves the frame to the left or above.
+ *
+ * @param position Where the group would lie, from the top left corner of the frame.
+ */
+export const withinFrame = (position: Design.Position): Design.Position => ({
+  x: Math.max(position.x, groupGap),
+  y: Math.max(position.y, Geometry.headerHeight + groupGap),
+});
 
 /**
  * Gives the points of a wire from the right edge of a box to the left edge of another: out of the first by half the gap between two boxes and into the second by as much, so that its runs across lie in the gaps between the columns of boxes, through the middle of the two ends where the second lies far enough to the right, else around through the middle of their heights.

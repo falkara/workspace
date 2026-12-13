@@ -237,6 +237,8 @@ export const Module = Schema.Struct({
   theory: Schema.optionalKey(Schema.String),
   /** The declarations of the theory that the module exports, each a box, in order, none while it exports none. */
   declarations: Schema.optionalKey(Schema.Array(Declaration)),
+  /** Where the top left corner of the group of the module lies in the frame of the package, from the top left corner of the frame, none while the person has not placed it, which the editor lays it out in the lines of the frame then. Lean takes it and keeps none. */
+  position: Schema.optionalKey(Position),
 });
 
 /** A module of the package of a library: its path from the source of the library, the module that declares what the translator writes it from, where it writes it, and the declarations of the theory that it exports, each a box. */

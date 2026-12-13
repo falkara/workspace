@@ -461,6 +461,75 @@ describe('view', () => {
   );
 
   it.effect(
+    'drags the group of a module by its title in the frame, never over its header, its boxes with it, as one step of the history',
+    () =>
+      Effect.gen(function* () {
+        const story = yield* Story.make(Editor, {});
+        const design: Design.Design = {
+          boxes: [],
+          wires: [],
+          package: {
+            name: 'units',
+            kind: 'library',
+            position: { x: 0, y: 0 },
+            modules: [
+              { path: 'Color', declarations: [{ declaration: 'Units.Hue' }] },
+              { path: 'Length', declarations: [{ declaration: 'Units.inch' }] },
+            ],
+          },
+        };
+        const positionOf = () => story.model.design.package?.modules?.[0]?.position;
+        const layoutOf = () => Distribution.layoutOf(story.model.design, new Map());
+        story.send(EditorMessage.OpenedDesign({ name: 'Units.library.json', design }));
+        const zoom = story.model.view.zoom;
+        const slot = layoutOf()?.groups[1]?.bounds;
+
+        story
+          .send(EditorMessage.PressedNode({ node: { module: 'Color' }, x: 0, y: 0 }))
+          .send(
+            EditorMessage.MovedNode({
+              x: 4 * Geometry.gridStep * zoom,
+              y: 20 * Geometry.gridStep * zoom,
+            }),
+          )
+          .send(EditorMessage.ReleasedNode())
+          .send(EditorMessage.ClickedFrame());
+
+        // The group lay two steps in from the frame and two under its header before the drag.
+        expect(positionOf()).toStrictEqual({
+          x: 6 * Geometry.gridStep,
+          y: Geometry.headerHeight + 22 * Geometry.gridStep,
+        });
+        const layout = layoutOf();
+        const [color, length] = layout?.groups ?? [];
+        // Its box goes with it, the other group keeps its place, and the frame grows to hold it.
+        expect((color?.cards[0]?.bounds.x ?? 0) - (color?.bounds.x ?? 0)).toBe(Geometry.gridStep);
+        expect(length?.bounds).toStrictEqual(slot);
+        expect(
+          (layout?.package.bounds.height ?? 0) >=
+            (color?.bounds.y ?? 0) + (color?.bounds.height ?? 0),
+        ).toBe(true);
+        expect(story.model.dialog).not.toBe('package');
+
+        // A drag above and left of the frame stops under its header and inside its margin.
+        story
+          .send(EditorMessage.PressedNode({ node: { module: 'Color' }, x: 0, y: 0 }))
+          .send(EditorMessage.MovedNode({ x: -5000, y: -5000 }))
+          .send(EditorMessage.ReleasedNode());
+        expect(positionOf()).toStrictEqual({
+          x: 2 * Geometry.gridStep,
+          y: Geometry.headerHeight + 2 * Geometry.gridStep,
+        });
+
+        story.send(EditorMessage.PressedUndo());
+        expect(positionOf()).toStrictEqual({
+          x: 6 * Geometry.gridStep,
+          y: Geometry.headerHeight + 22 * Geometry.gridStep,
+        });
+      }),
+  );
+
+  it.effect(
     'selects the box of a declaration by its click, puts it aside for a box or a click on the frame, and removes it from the library',
     () =>
       Effect.gen(function* () {
@@ -471,9 +540,20 @@ describe('view', () => {
           package: {
             name: 'units',
             kind: 'library',
-            modules: [{ path: 'Color', declarations: [{ declaration: 'Units.Hue' }] }],
+            modules: [
+              {
+                path: 'Color',
+                declarations: [{ declaration: 'Units.Hue' }, { declaration: 'Units.chroma' }],
+              },
+              { path: 'Length', declarations: [{ declaration: 'Units.inch' }] },
+            ],
           },
         };
+        const modulesOf = () =>
+          (story.model.design.package?.modules ?? []).map((module) => [
+            module.path,
+            (module.declarations ?? []).map((each) => each.declaration),
+          ]);
         story
           .send(EditorMessage.OpenedDesign({ name: 'Units.library.json', design }))
           .send(EditorMessage.ClickedDeclaration({ declaration: 'Units.Hue' }));
@@ -488,12 +568,20 @@ describe('view', () => {
         story
           .send(EditorMessage.ClickedDeclaration({ declaration: 'Units.Hue' }))
           .send(EditorMessage.ClickedRemoveDeclaration({ declaration: 'Units.Hue' }));
-        expect(story.model.design.package?.modules?.[0]?.declarations).toStrictEqual([]);
+        expect(modulesOf()).toStrictEqual([
+          ['Color', ['Units.chroma']],
+          ['Length', ['Units.inch']],
+        ]);
         expect(selectedDeclarationOf(story.model)).toBe(null);
 
-        story.send(EditorMessage.PressedUndo());
-        expect(story.model.design.package?.modules?.[0]?.declarations).toStrictEqual([
-          { declaration: 'Units.Hue' },
+        // The last declaration of a module takes the module with it, as a module exports what its boxes are.
+        story.send(EditorMessage.ClickedRemoveDeclaration({ declaration: 'Units.inch' }));
+        expect(modulesOf()).toStrictEqual([['Color', ['Units.chroma']]]);
+
+        story.send(EditorMessage.PressedUndo()).send(EditorMessage.PressedUndo());
+        expect(modulesOf()).toStrictEqual([
+          ['Color', ['Units.Hue', 'Units.chroma']],
+          ['Length', ['Units.inch']],
         ]);
       }),
   );

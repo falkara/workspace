@@ -310,7 +310,12 @@ def design : Form where
           shape := .string, optional := true },
         { name := "declarations", documentation := "The declarations of the theory that the module \
             exports, each a box, in order, none while it exports none.",
-          shape := .array (.named "Declaration"), optional := true }],
+          shape := .array (.named "Declaration"), optional := true },
+        { name := "position", documentation := "Where the top left corner of the group of the \
+            module lies in the frame of the package, from the top left corner of the frame, none \
+            while the person has not placed it, which the editor lays it out in the lines of the \
+            frame then. Lean takes it and keeps none.", shape := .named "Position",
+          optional := true }],
     .object "Package" "The package of npm that the program of a design ships as, with what a \
         library publishes beside its modules, which the program `elaborator` writes the files of the \
         package from."

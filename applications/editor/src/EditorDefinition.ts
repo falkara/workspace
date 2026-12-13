@@ -27,12 +27,16 @@ import * as Typing from '#src/Typing';
 /** A schema of a node of the distribution of a design on the canvas, `Distribution.Node`: the package, or a registry it is published to. */
 export const DistributionNode = Schema.Union([Schema.Literal('package'), Registry.fields.registry]);
 
-/** A schema of what a press on the distribution drags: a node of it, or the box of a declaration in the frame of a library, by its name in Lean. */
+/** A schema of what a press on the distribution drags: a node of it, the box of a declaration in the frame of a library, by its name in Lean, or the group of a module there, by its path. */
 export const Carried = Schema.Union([
   DistributionNode,
   Schema.Struct({
     /** The name in Lean of the declaration whose box is dragged. */
     declaration: Schema.String,
+  }),
+  Schema.Struct({
+    /** The path of the module whose group is dragged. */
+    module: Schema.String,
   }),
 ]);
 

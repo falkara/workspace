@@ -164,6 +164,11 @@ const styles = stylex.create({
     fontSize: stylex.env.fontSize.small,
     textOverflow: 'ellipsis',
     whiteSpace: 'nowrap',
+    // The title takes the pointer that its group lets through, as the handle the group is dragged by.
+    pointerEvents: 'auto',
+    cursor: 'grab',
+    touchAction: 'none',
+    userSelect: 'none',
   }),
   // The label of the theorems of a module, a small capital label of a group in the mono, widely tracked, in the quieter color.
   theorems: (x: number, y: number, height: number) => ({
@@ -409,20 +414,45 @@ export const nodes = EditorDef.fragment((h, model: EditorModel, layout: Distribu
     }`,
     framed,
   );
+  // Whether the group of a module is being dragged by its title.
+  const moduleCarried = (path: string) =>
+    typeof model.carrying?.node === 'object' &&
+    'module' in model.carrying.node &&
+    model.carrying.node.module === path;
+  // The title of the group of a module, its path, which a press drags the group by in the frame, as the header of a box drags the box; its click selects nothing, as one on the frame does.
+  const groupTitle = (group: Distribution.Group) => {
+    const title = styled(
+      h.div
+        .attr(
+          'title',
+          group.theory === undefined ? group.path : `${group.path} from ${group.theory}`,
+        )
+        .on(
+          'pointerdown',
+          (press) =>
+            press.button === 0
+              ? EditorMessage.PressedNode({ node: { module: group.path }, x: press.x, y: press.y })
+              : undefined,
+          { capturePointer: true },
+        )
+        .on('click', EditorMessage.ClickedFrame()),
+      styles.groupTitle(Geometry.headerHeight),
+    ).children(group.path);
+    // The moves and the end of a press are heard only while this group is dragged, as its title holds the pointer from the press on.
+    return moduleCarried(group.path)
+      ? title
+          .on('pointermove', ({ x, y }) => EditorMessage.MovedNode({ x, y }))
+          .on('pointerup', EditorMessage.ReleasedNode())
+          .on('pointercancel', EditorMessage.CancelledNode())
+      : title;
+  };
   // The groups of the modules of a framed package, over its frame: each a hairline with its title, the label of its theorems, and the box of every declaration it holds, whose title is its signature once a check gives it.
   const groups = layout.groups.flatMap((group) => [
     styled(
       h.div.key(`group:${group.path}`).attr('aria-hidden', 'true'),
       styles.group(group.bounds.x, group.bounds.y, group.bounds.width, group.bounds.height),
-    ).children(
-      styled(
-        h.div.attr(
-          'title',
-          group.theory === undefined ? group.path : `${group.path} from ${group.theory}`,
-        ),
-        styles.groupTitle(Geometry.headerHeight),
-      ).children(group.path),
-    ),
+      moduleCarried(group.path) && styles.carried,
+    ).children(groupTitle(group)),
     ...(group.theorems === undefined
       ? []
       : [
@@ -434,6 +464,7 @@ export const nodes = EditorDef.fragment((h, model: EditorModel, layout: Distribu
     ...group.cards.map((card) => {
       const carried =
         typeof model.carrying?.node === 'object' &&
+        'declaration' in model.carrying.node &&
         model.carrying.node.declaration === card.declaration;
       // A press on the box drags it in the group of its module, as a press on the header of a box drags the box, and its click selects it, which rings it in ink.
       const box = styled(

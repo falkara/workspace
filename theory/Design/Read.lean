@@ -477,6 +477,15 @@ def Design.packageOf (json : Lean.Json) : Except String Design.Package := do
       | .error _ => pure none
     let declarations ← (← Design.optionalArrayOf s!"the module `{path}` of the package" module
       "declarations").mapM Design.declarationOf
+    -- The position is optional, as a group that the person has not placed keeps none, and Lean
+    -- keeps none of it, while the reading still requires one of numbers where it holds one.
+    match module.getObjVal? "position" with
+      | .ok position =>
+        let .ok (.num _) := position.getObjVal? "x"
+          | throw s!"the module `{path}` of the package takes a position of numbers"
+        let .ok (.num _) := position.getObjVal? "y"
+          | throw s!"the module `{path}` of the package takes a position of numbers"
+      | .error _ => pure ()
     return { path, theory, declarations }
   let declared := modules.flatMap fun module ↦ module.declarations.map (·.declaration)
   unless declared.eraseDups.length == declared.length do

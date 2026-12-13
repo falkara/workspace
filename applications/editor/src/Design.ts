@@ -350,7 +350,28 @@ export const addDeclaration =
   };
 
 /**
- * The design whose library exports a declaration no longer, its module kept; a design whose library exports no such declaration as it is.
+ * The design with the group of a module of its library placed in the frame of the package, from the top left corner of the frame; a design whose package holds no such module as it is.
+ *
+ * @param path The path of the module.
+ * @param position Where the top left corner of the group lies, from the top left corner of the frame.
+ */
+export const moveModule =
+  (path: string, position: Theory.Position) =>
+  (design: Theory.Design): Theory.Design =>
+    design.package?.modules?.some((module) => module.path === path) === true
+      ? {
+          ...design,
+          package: {
+            ...design.package,
+            modules: design.package.modules.map((module) =>
+              module.path === path ? { ...module, position } : module,
+            ),
+          },
+        }
+      : design;
+
+/**
+ * The design whose library exports a declaration no longer, and no longer the module that exported it where the declaration was the last of the module, as a module exports what its boxes are; a design whose library exports no such declaration as it is.
  *
  * @param name The name of the declaration in Lean.
  */
@@ -363,14 +384,12 @@ export const removeDeclaration =
           ...design,
           package: {
             ...design.package,
-            modules: design.package.modules.map((module) =>
-              module.declarations === undefined
-                ? module
-                : {
-                    ...module,
-                    declarations: module.declarations.filter((each) => each.declaration !== name),
-                  },
-            ),
+            modules: design.package.modules.flatMap((module) => {
+              if (!(module.declarations ?? []).some((each) => each.declaration === name))
+                return [module];
+              const kept = (module.declarations ?? []).filter((each) => each.declaration !== name);
+              return kept.length === 0 ? [] : [{ ...module, declarations: kept }];
+            }),
           },
         };
 
