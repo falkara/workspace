@@ -6,7 +6,7 @@ import { Checkbox, CheckboxEvents, RadioGroup, RadioGroupEvents } from 'effect/u
 import { Locator, Story } from 'effect/ui/testing';
 
 import { CheckDesign, PreviewPackage } from '#src/CheckUpdate';
-import type * as Design from '#src/Design';
+import * as Design from '#src/Design';
 import type * as Diagnostics from '#src/Diagnostics';
 import * as Distribution from '#src/Distribution';
 import { Editor } from '#src/Editor';
@@ -1081,7 +1081,7 @@ describe('view', () => {
   );
 
   it.effect(
-    'exports a declaration chosen in the palette from the module its binding places it in, adding the module where the library holds none, once, in one step of the history',
+    'exports a declaration chosen in the palette from the module selected, else the first, once, never making a module for it, in one step of the history',
     () =>
       Effect.gen(function* () {
         const story = yield* Story.make(Editor, {});
@@ -1091,7 +1091,10 @@ describe('view', () => {
           package: {
             name: 'systems',
             kind: 'library',
-            modules: [{ path: 'Coalgebra/MealyMachine', declarations: [] }],
+            modules: [
+              { path: 'Machines', declarations: [] },
+              { path: 'Systems', declarations: [] },
+            ],
           },
         };
         const declarationsOf = () =>
@@ -1099,27 +1102,20 @@ describe('view', () => {
             module.path,
             (module.declarations ?? []).map((each) => each.declaration),
           ]);
+        const chose = (declaration: string) =>
+          EditorMessage.ClickedPaletteDeclaration({ declaration, pointer: false });
         story
           .send(EditorMessage.OpenedDesign({ name: 'Systems.library.json', design }))
-          .send(
-            EditorMessage.ClickedPaletteDeclaration({
-              declaration: 'Falkara.Simulation.MealyMachine',
-            }),
-          )
-          .send(
-            EditorMessage.ClickedPaletteDeclaration({
-              declaration: 'CategoryTheory.Endofunctor.Coalgebra',
-            }),
-          )
-          .send(
-            EditorMessage.ClickedPaletteDeclaration({
-              declaration: 'Falkara.Simulation.MealyMachine',
-            }),
-          );
+          // With nothing selected, the first module takes it, and a second click adds nothing.
+          .send(chose('Falkara.Simulation.MealyMachine'))
+          .send(chose('Falkara.Simulation.MealyMachine'))
+          // With a module selected, that module takes it.
+          .send(EditorMessage.ClickedModule({ module: 'Systems' }))
+          .send(chose('CategoryTheory.Endofunctor.Coalgebra'));
 
         expect(declarationsOf()).toStrictEqual([
-          ['Coalgebra/MealyMachine', ['Falkara.Simulation.MealyMachine']],
-          ['Coalgebra', ['CategoryTheory.Endofunctor.Coalgebra']],
+          ['Machines', ['Falkara.Simulation.MealyMachine']],
+          ['Systems', ['CategoryTheory.Endofunctor.Coalgebra']],
         ]);
         // The box takes the declaration as the binding states it: its comment, and the comments of its binders and of the functions derived from it, as the primitive constructor of the coalgebra, which Lean asks for.
         expect(story.model.design.package?.modules?.[0]?.declarations?.[0]?.documentation).toBe(
@@ -1133,8 +1129,126 @@ describe('view', () => {
 
         story.send(EditorMessage.PressedUndo());
         expect(declarationsOf()).toStrictEqual([
-          ['Coalgebra/MealyMachine', ['Falkara.Simulation.MealyMachine']],
+          ['Machines', ['Falkara.Simulation.MealyMachine']],
+          ['Systems', []],
         ]);
+
+        // A library that holds no module takes nothing and says to add one first.
+        const empty = yield* Story.make(Editor, {});
+        empty
+          .send(
+            EditorMessage.OpenedDesign({
+              name: 'Empty.library.json',
+              design: { ...design, package: { name: 'empty', kind: 'library', modules: [] } },
+            }),
+          )
+          .send(chose('Falkara.Simulation.MealyMachine'));
+        expect(empty.model.design.package?.modules).toStrictEqual([]);
+        expect(empty.model.toasts.map(({ text }) => text)).toContain(
+          'Add a module to the library first, by Add module in the menu of the canvas, then choose the declaration or drop it on the module.',
+        );
+      }),
+  );
+
+  it.effect(
+    'drops a declaration dragged from the palette on the group of a module, and moves the box of a declaration into the group of another module as it is dragged over it, back where it was pressed where the browser takes the drag over',
+    () =>
+      Effect.gen(function* () {
+        const story = yield* Story.make(Editor, {});
+        const design: Design.Design = {
+          boxes: [],
+          wires: [],
+          package: {
+            name: 'systems',
+            kind: 'library',
+            position: { x: 0, y: 0 },
+            modules: [
+              { path: 'Machines', declarations: [], position: { x: 32, y: 64 } },
+              { path: 'Systems', declarations: [], position: { x: 32, y: 320 } },
+            ],
+          },
+        };
+        story.send(EditorMessage.OpenedDesign({ name: 'Systems.library.json', design }));
+        const groupOf = (path: string) => {
+          const layout = Distribution.layoutOf(story.model.design, new Map());
+          return Option.getOrThrow(
+            Option.fromNullishOr(layout?.groups.find((group) => group.path === path)),
+          );
+        };
+        // The viewport point of a point of the canvas, through the view.
+        const onScreen = (point: Design.Position) => ({
+          x: (story.model.panel?.x ?? 0) + story.model.view.x + point.x * story.model.view.zoom,
+          y: (story.model.panel?.y ?? 0) + story.model.view.y + point.y * story.model.view.zoom,
+        });
+        const systems = groupOf('Systems').bounds;
+        // The middle of a group, which an empty group holds however small it is.
+        const middleOf = (bounds: Geometry.Bounds) => ({
+          x: bounds.x + bounds.width / 2,
+          y: bounds.y + bounds.height / 2,
+        });
+        const drop = onScreen(middleOf(systems));
+        story
+          .send(
+            EditorMessage.PressedPaletteDeclaration({
+              declaration: 'Falkara.Simulation.MealyMachine',
+              x: 0,
+              y: 0,
+            }),
+          )
+          .send(EditorMessage.MovedPaletteDeclaration(drop))
+          .send(EditorMessage.ReleasedPaletteDeclaration(drop))
+          // The click that ends the drag adds nothing more.
+          .send(
+            EditorMessage.ClickedPaletteDeclaration({
+              declaration: 'Falkara.Simulation.MealyMachine',
+              pointer: true,
+            }),
+          );
+        expect(
+          Design.moduleOfDeclaration(story.model.design, 'Falkara.Simulation.MealyMachine'),
+        ).toBe('Systems');
+        expect(
+          story.model.design.package?.modules?.flatMap((module) => module.declarations ?? []),
+        ).toHaveLength(1);
+
+        // The box dragged over the group of Machines moves into Machines, and a cancelled drag puts it back in Systems.
+        const card = Option.getOrThrow(Option.fromNullishOr(groupOf('Systems').cards[0])).bounds;
+        const press = onScreen({ x: card.x + 8, y: card.y + 8 });
+        const machines = groupOf('Machines').bounds;
+        const over = onScreen(middleOf(machines));
+        story
+          .send(
+            EditorMessage.PressedNode({
+              node: { declaration: 'Falkara.Simulation.MealyMachine' },
+              ...press,
+            }),
+          )
+          .send(EditorMessage.MovedNode(over));
+        expect(
+          Design.moduleOfDeclaration(story.model.design, 'Falkara.Simulation.MealyMachine'),
+        ).toBe('Machines');
+        story.send(EditorMessage.CancelledNode());
+        expect(
+          Design.moduleOfDeclaration(story.model.design, 'Falkara.Simulation.MealyMachine'),
+        ).toBe('Systems');
+
+        // A drag released over it keeps it there, one step of the history.
+        story
+          .send(
+            EditorMessage.PressedNode({
+              node: { declaration: 'Falkara.Simulation.MealyMachine' },
+              ...press,
+            }),
+          )
+          .send(EditorMessage.MovedNode(over))
+          .send(EditorMessage.ReleasedNode());
+        expect(
+          Design.moduleOfDeclaration(story.model.design, 'Falkara.Simulation.MealyMachine'),
+        ).toBe('Machines');
+        story.send(EditorMessage.PressedUndo());
+        expect(
+          Design.moduleOfDeclaration(story.model.design, 'Falkara.Simulation.MealyMachine'),
+        ).toBe('Systems');
       }),
   );
 

@@ -3,19 +3,23 @@ import { Command } from 'effect/ui';
 import { HtmlCommand } from 'effect/ui/html';
 
 import { canvas } from '#src/CanvasView';
-import { recorded, withBox } from '#src/Changes';
+import { recorded, withBox, withToast } from '#src/Changes';
 import * as Design from '#src/Design';
+import * as Distribution from '#src/Distribution';
 import {
   EditorDef,
   EditorMessage,
   type EditorModel,
   activeOf,
+  groupAt,
   groupKey,
   groupsOf,
   isOpen,
   itemsOf,
   middleOf,
   placementOf,
+  targetModuleOf,
+  toCanvas,
 } from '#src/EditorDefinition';
 import * as Geometry from '#src/Geometry';
 import * as Palette from '#src/Palette';
@@ -75,17 +79,83 @@ export const paletteUpdate = {
             }),
         }),
   ),
-  // A declaration chosen in the palette is exported by the library of the design from the module its binding places it in, its box laid out in the group of the module, as the binding states it, its comment, the comments of its binders and of the functions derived from it, so that Lean takes it as the binding does, in one step of the history; a design that is no library, or exports it already, stays as it is.
-  ClickedPaletteDeclaration: EditorDef.update('ClickedPaletteDeclaration', ($, { declaration }) =>
-    Option.match(Palette.findDeclaration(declaration), {
-      onNone: () => $.model,
-      onSome: (found) => {
-        const design = Design.addDeclaration(found.design, found.module)($.model.design);
-        return design === $.model.design
-          ? $.model
-          : $.evolve({ design: () => design, ...recorded($.model, null) });
+  // A declaration chosen in the palette is exported by the library of the design from the module chosen, `targetModuleOf`, the module selected, or that of the declaration selected, else the first, as no module is made for it, its box laid out in the group of the module, as the binding states it, its comment, the comments of its binders and of the functions derived from it, so that Lean takes it as the binding does, in one step of the history; a library that holds no module says to add one first, and a design that is no library, or exports it already, stays as it is. The click that ends a drag of it adds nothing more, as the drop placed it.
+  ClickedPaletteDeclaration: EditorDef.update(
+    'ClickedPaletteDeclaration',
+    ($, { declaration, pointer }) => {
+      if (pointer && $.model.dragged) return $.evolve({ dragged: false });
+      const path = targetModuleOf($.model);
+      if (path === undefined)
+        return $.model.design.package?.kind === 'library'
+          ? $.evolve(
+              withToast(
+                $.model,
+                'error',
+                'Add a module to the library first, by Add module in the menu of the canvas, then choose the declaration or drop it on the module.',
+              ),
+            )
+          : $.model;
+      return Option.match(Palette.findDeclaration(declaration), {
+        onNone: () => $.model,
+        onSome: (found) => {
+          const design = Design.addDeclaration(found.design, path)($.model.design);
+          return design === $.model.design
+            ? $.model
+            : $.evolve({ design: () => design, ...recorded($.model, null) });
+        },
+      });
+    },
+  ),
+  PressedPaletteDeclaration: EditorDef.update(
+    'PressedPaletteDeclaration',
+    ($, { declaration, x, y }) =>
+      $.evolve({
+        placingDeclaration: { declaration, press: { x, y }, pointer: { x, y } },
+        dragged: false,
+      }),
+  ),
+  // The press is a drag once the pointer goes farther than the drag threshold from where it pressed, and the group of the module under the pointer is highlighted as the one the declaration would be dropped on.
+  MovedPaletteDeclaration: EditorDef.update('MovedPaletteDeclaration', ($, { x, y }) => {
+    const placing = $.model.placingDeclaration;
+    if (placing === null) return $.model;
+    return $.evolve({
+      placingDeclaration: { ...placing, pointer: { x, y } },
+      dragged:
+        $.model.dragged ||
+        Math.hypot(x - placing.press.x, y - placing.press.y) > Geometry.dragThreshold,
+    });
+  }),
+  // A drag dropped on the group of a module exports the declaration from that module, its box where it was dropped, drawn to the grid, in one step of the history; dropped where no group lies, it exports nothing, as no module is made for it. A press that stays a click leaves it to the click.
+  ReleasedPaletteDeclaration: EditorDef.update('ReleasedPaletteDeclaration', ($, { x, y }) => {
+    const placing = $.model.placingDeclaration;
+    if (placing === null || !$.model.dragged) return $.evolve({ placingDeclaration: null });
+    const point = toCanvas($.model, { x, y });
+    const group = groupAt($.model, point);
+    return Option.match(
+      Option.all([Palette.findDeclaration(placing.declaration), Option.fromNullishOr(group)]),
+      {
+        onNone: () => $.evolve({ placingDeclaration: null }),
+        onSome: ([found, onto]) => {
+          const design = Design.addDeclaration(
+            found.design,
+            onto.path,
+            Distribution.withinGroup(
+              Geometry.attract({ x: point.x - onto.bounds.x, y: point.y - onto.bounds.y }),
+            ),
+          )($.model.design);
+          return design === $.model.design
+            ? $.evolve({ placingDeclaration: null })
+            : $.evolve({
+                design: () => design,
+                ...recorded($.model, null),
+                placingDeclaration: null,
+              });
+        },
       },
-    }),
+    );
+  }),
+  CancelledPaletteDeclaration: EditorDef.update('CancelledPaletteDeclaration', ($) =>
+    $.evolve({ placingDeclaration: null, dragged: false }),
   ),
   ChosePaletteTab: EditorDef.update('ChosePaletteTab', ($, { tab }) =>
     $.evolve({ paletteTab: tab }),

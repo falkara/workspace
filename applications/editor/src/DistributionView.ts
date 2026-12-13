@@ -6,8 +6,10 @@ import {
   EditorDef,
   EditorMessage,
   type EditorModel,
+  groupAt,
   selectedDeclarationOf,
   selectedModuleOf,
+  toCanvas,
 } from '#src/EditorDefinition';
 import * as Geometry from '#src/Geometry';
 import * as Glyph from '#src/Glyph';
@@ -45,6 +47,14 @@ const styles = stylex.create({
     outlineWidth: 2,
   }),
   // A node being dragged by its header, lifted off the canvas by a deeper shadow, as a box dragged is.
+  // The group that would take the declaration dragged from the palette, washed and edged in ink by a dashed line, as the canvas shows a ring while it takes a drop.
+  receiving: {
+    backgroundColor: stylex.env.color.wash,
+    outlineColor: stylex.env.color.accent,
+    outlineOffset: -2,
+    outlineStyle: 'dashed',
+    outlineWidth: 2,
+  },
   carried: {
     boxShadow: `inset 0 0 0 2px ${stylex.env.color.accent}, 0 16px 32px color-mix(in oklch, black 30%, transparent)`,
     cursor: 'grabbing',
@@ -236,6 +246,8 @@ const styles = stylex.create({
     fontFamily: stylex.env.font.mono,
     fontSize: stylex.env.fontSize.small,
     cursor: 'pointer',
+    // A drag of the box selects no text of it.
+    userSelect: 'none',
   }),
   // The box of a type or a function, of the cloth of the editor, stuffed fabric over the tint of its kind, as the heading of its card in the palette is, its glyph in the ink of the kind before its name, as color tells what a declaration is.
   kinded: {
@@ -454,6 +466,11 @@ export const nodes = EditorDef.fragment((h, model: EditorModel, layout: Distribu
     }`,
     framed,
   );
+  // The module whose group would take the declaration dragged from the palette, the one under the pointer, if one is.
+  const receiving =
+    model.placingDeclaration !== null && model.dragged
+      ? groupAt(model, toCanvas(model, model.placingDeclaration.pointer))?.path
+      : undefined;
   // Whether the group of a module is being dragged by its title.
   const moduleCarried = (path: string) =>
     typeof model.carrying?.node === 'object' &&
@@ -521,6 +538,7 @@ export const nodes = EditorDef.fragment((h, model: EditorModel, layout: Distribu
       styles.group(group.bounds.x, group.bounds.y, group.bounds.width, group.bounds.height),
       selectedModuleOf(model) === group.path && styles.chosen,
       moduleCarried(group.path) && styles.carried,
+      receiving === group.path && styles.receiving,
     ).children(groupTitle(group), groupCorner(group)),
     ...(group.theorems === undefined
       ? []

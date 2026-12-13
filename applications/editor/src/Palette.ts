@@ -154,6 +154,10 @@ export const Declaration = Schema.Struct({
   title: Schema.String,
   /** The comment its package gives the declaration, which a box placed from the palette takes as its documentation. */
   description: Schema.String,
+  /** The docstring Mathlib gives the declaration, as Mathlib writes it, its paragraphs apart by blank lines and its notation in backticks, for a declaration of Mathlib that has one. */
+  mathlib: Schema.optionalKey(Schema.String),
+  /** Where the declaration comes from, by the module that declares it: Mathlib, which states and proves it, or the theory of Falkara, whatever namespace its name lies in. */
+  source: Schema.Literals(['Mathlib', 'Falkara']),
   /** What the declaration is, which the editor draws it in the color of: a type, which defines a kind of thing, a function, which does something with the things that types define, or a theorem, which its package checks by a test. */
   kind: Schema.Literals(['type', 'function', 'theorem']),
   /** The declarations the palette offers that the declaration needs first, by their names in Lean. */

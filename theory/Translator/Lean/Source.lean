@@ -43,8 +43,8 @@ addresses before it reads the theory, as Lean renders Markdown in a computation 
 A declaration lies in the module of the theory that declares it, and a declaration that another
 module declares, such as a functor of Mathlib or the model of Effect of the binding, in the module
 of the binding that exports it, as the binding places it in a package by the module that exports
-it, such as {lit}`Binding.Effect.Simulation.Functor` for {lit}`CategoryTheory.Functor` and
-{lit}`Binding.Effect.Simulation.Functor.EffectFunctor` for the effect functor.
+it, such as {lit}`Binding.Simulation.Functor` for {lit}`CategoryTheory.Functor` and
+{lit}`Binding.Simulation.Functor.EffectFunctor` for the effect functor.
 
 The initializers are enabled by the one {lit}`unsafe` declaration of the theory, which
 {lit}`opaque` implements, as Lean runs the initializers of the modules that a program imports only
@@ -74,7 +74,7 @@ def foreignExportingModuleOf? (environment : Lean.Environment) (name : Lean.Name
   let index ← environment.getModuleIdxFor? name
   let module ← environment.header.moduleNames[index.toNat]?
   let exporting ← Export.exportingModuleOf? environment name
-  if exporting.replacePrefix `Binding.Effect `Falkara == module then none else some exporting
+  if exporting.replacePrefix `Binding `Falkara == module then none else some exporting
 
 /-- Gives the module whose file writes a declaration in a target: the imported module that exports
 it where another module than the module of the theory at the path of the exporting module declares
@@ -273,11 +273,11 @@ def definitionOf (ranges : Lean.DeclarationRanges) (text : String) : String :=
 /-- Gives every module of the theory of a package, of its binding, and of the vectors of its
 functions, the files of Lean under the directory of the theory, such as
 {lit}`Falkara/Presentation`, then under the directory of the theory in the binding, such as
-{lit}`Binding/Effect/Presentation`, and then under the directory of the theory in the
+{lit}`Binding/Presentation`, and then under the directory of the theory in the
 vectors, such as {lit}`Translation/Vectors/Presentation`. -/
 def modulesOf (directoryOfTheory : String) : IO (List Lean.Name) := do
   let paths ← [System.FilePath.mk "Falkara" / directoryOfTheory,
-    System.FilePath.mk "Binding" / "Effect" / directoryOfTheory,
+    System.FilePath.mk "Binding" / directoryOfTheory,
     System.FilePath.mk "Translation" / "Vectors" / directoryOfTheory].flatMapM
       fun root ↦ do return (← root.walkDir).toList
   return paths.filterMap fun path ↦

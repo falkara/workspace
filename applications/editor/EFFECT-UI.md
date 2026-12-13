@@ -404,3 +404,10 @@ Nothing here was run in a browser: the editor is verified by `vp check`, `vp tes
 - **Happened:** `HtmlFiles` picks files and downloads one, and a file picked gives its text and its name, never a handle to write it back through; the browser saves a download where the person keeps downloads.
 - **Workaround:** the Command `SaveDesign` downloads the design under the name of its file, and the editor takes the design as kept by that file from then on, so that the dot of unsaved changes goes.
 - **Source:** `packages/ui/src/html/HtmlFiles.ts:348-349`.
+
+### 51. An element of MathML is made in the namespace of HTML
+
+- **Tried:** the notation of the docstring of a declaration of Mathlib on the card of its row in the palette, written as MathML Core, `h.math` holding `h.mi`, `h.mo` and `h.msup`, which the browser typesets itself.
+- **Happened:** the host makes an element in the namespace of SVG where its tag or its parent is of SVG, and every other element by `document.createElement`, so `math` and its children are elements of HTML that the browser draws as text; and the host takes no markup as text, which the parser of HTML would place in the namespace of MathML.
+- **Workaround:** none taken; the notation is set in the mono as code until the host makes the elements of MathML in its namespace, as it does those of SVG.
+- **Source:** `packages/effect/src/ui/html/internal/dom.ts:804` (`createElement`).

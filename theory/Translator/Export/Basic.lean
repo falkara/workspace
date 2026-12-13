@@ -133,7 +133,7 @@ structure _root_.Translator.Export where
   targetClauses : List TargetClause := []
   /-- The module of the binding that exports the declaration where a design of a library states
   the export rather than a module of the binding, by the name it would have, such as
-  {lit}`Binding.Effect.Simulation.Coalgebra` for the module {lit}`Coalgebra` of the design. -/
+  {lit}`Binding.Simulation.Coalgebra` for the module {lit}`Coalgebra` of the design. -/
   module? : Option Lean.Name := none
 
 /-- The record of the declarations that the translator writes as TypeScript. -/

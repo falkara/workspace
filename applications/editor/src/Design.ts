@@ -344,34 +344,88 @@ export const movePackage =
     design.package === undefined ? design : { ...design, package: { ...design.package, position } };
 
 /**
- * The design whose library exports a declaration from a module, its box laid out in the lines of the group of the module, the module added after the others where the package holds none of its path; a design whose package is no library, or holds the declaration already, as it is.
+ * The design whose library exports a declaration from a module it holds, its box where it is placed in the group of the module, or laid out in the lines of the group where it is placed nowhere; a design whose package is no library, holds no module of the path, as no module is made for a declaration, or holds the declaration already, as it is.
  *
  * @param placed The declaration as the module exports it, by its name in Lean, with its documentation, its clauses and the comments of the functions derived from it.
  * @param path The path of the module.
+ * @param position Where its box lies, from the top left corner of the group of the module, if it was dropped there.
  */
 export const addDeclaration =
-  (placed: Theory.Declaration, path: string) =>
+  (placed: Theory.Declaration, path: string, position?: Theory.Position) =>
   (design: Theory.Design): Theory.Design => {
     const chosen = design.package;
     if (chosen?.kind !== 'library') return design;
     const modules = chosen.modules ?? [];
     if (
+      !modules.some((module) => module.path === path) ||
       modules.some((module) =>
         (module.declarations ?? []).some((each) => each.declaration === placed.declaration),
       )
     )
       return design;
+    const declared = position === undefined ? placed : { ...placed, position };
     return {
       ...design,
       package: {
         ...chosen,
-        modules: modules.some((module) => module.path === path)
-          ? modules.map((module) =>
-              module.path === path
-                ? { ...module, declarations: [...(module.declarations ?? []), placed] }
-                : module,
-            )
-          : [...modules, { path, declarations: [placed] }],
+        modules: modules.map((module) =>
+          module.path === path
+            ? { ...module, declarations: [...(module.declarations ?? []), declared] }
+            : module,
+        ),
+      },
+    };
+  };
+
+/**
+ * Gives the path of the module of the library of a design that exports a declaration, none where no module exports it.
+ *
+ * @param design The design.
+ * @param declaration The declaration, by its name in Lean.
+ */
+export const moduleOfDeclaration = (
+  design: Theory.Design,
+  declaration: string,
+): string | undefined =>
+  design.package?.modules?.find((module) =>
+    (module.declarations ?? []).some((each) => each.declaration === declaration),
+  )?.path;
+
+/**
+ * The design whose library exports a declaration from another module, its box placed in the group of that module, after the declarations the module exports; the module it left keeps exporting the rest, none too, as a module the person made stays until they remove it; a design whose library exports no such declaration, or holds no module of the path, as it is.
+ *
+ * @param declaration The declaration, by its name in Lean.
+ * @param path The path of the module it moves to.
+ * @param position Where its box lies, from the top left corner of the group of the module.
+ */
+export const moveDeclarationTo =
+  (declaration: string, path: string, position: Theory.Position) =>
+  (design: Theory.Design): Theory.Design => {
+    const modules = design.package?.modules;
+    const found = modules
+      ?.flatMap((module) => module.declarations ?? [])
+      .find((each) => each.declaration === declaration);
+    if (
+      design.package === undefined ||
+      modules === undefined ||
+      found === undefined ||
+      !modules.some((module) => module.path === path)
+    )
+      return design;
+    return {
+      ...design,
+      package: {
+        ...design.package,
+        modules: modules.map((module) => {
+          const kept = (module.declarations ?? []).filter(
+            (each) => each.declaration !== declaration,
+          );
+          return module.path === path
+            ? { ...module, declarations: [...kept, { ...found, position }] }
+            : module.declarations?.some((each) => each.declaration === declaration) === true
+              ? { ...module, declarations: kept }
+              : module;
+        }),
       },
     };
   };

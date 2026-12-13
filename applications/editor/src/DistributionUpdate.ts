@@ -9,7 +9,10 @@ import {
   type EditorModel,
   boundsOfBox,
   exportsOf,
+  groupAt,
+  layoutOf,
   leadingOf,
+  toCanvas,
 } from '#src/EditorDefinition';
 import * as Geometry from '#src/Geometry';
 
@@ -65,18 +68,57 @@ const placing = (node: typeof Carried.Type, position: Design.Position) =>
           ? Design.moveModule(node.module, Distribution.withinFrame(position))
           : Design.resizeModule(node.sized, Distribution.groupSizeOf(position));
 
+/**
+ * Gives the design with what is being dragged back where it was pressed: the box of a declaration back in the module it was pressed in, where it lay there, as it may have moved into another module, and any other node where it lay.
+ *
+ * @param carrying What is being dragged.
+ */
+const backOf = (carrying: NonNullable<EditorModel['carrying']>) =>
+  typeof carrying.node === 'object' && 'declaration' in carrying.node && carrying.home !== undefined
+    ? Design.moveDeclarationTo(
+        carrying.node.declaration,
+        carrying.home.module,
+        Distribution.withinGroup(carrying.home.position),
+      )
+    : placing(carrying.node, carrying.origin);
+
 /** The update of the distribution of the design on the canvas: the node of the package or of a registry dragged by its header, the box of a declaration dragged in the group of its module, the group of a module dragged by its title in the frame, and the dialog of the package opened by a click on a node. */
 export const distributionUpdate = {
   PressedNode: EditorDef.update('PressedNode', ($, { node, x, y }) => {
     const origin = positionOf($.model, node);
-    return origin === undefined
-      ? $.model
-      : $.evolve({
-          carrying: { node, pointer: { x, y }, origin },
-          dragged: false,
-          menu: null,
-          quickAdd: null,
-        });
+    if (origin === undefined) return $.model;
+    // The box of a declaration keeps the module it was pressed in, where it lay there, and where the pointer pressed it from its corner, as it may move into another module as it is dragged.
+    const module =
+      typeof node === 'object' && 'declaration' in node
+        ? Design.moduleOfDeclaration($.model.design, node.declaration)
+        : undefined;
+    const group =
+      module === undefined
+        ? undefined
+        : layoutOf($.model)?.groups.find(({ path }) => path === module);
+    const pressed = toCanvas($.model, { x, y });
+    return $.evolve({
+      carrying: {
+        node,
+        pointer: { x, y },
+        origin,
+        ...(module === undefined || group === undefined
+          ? {}
+          : {
+              home: {
+                module,
+                position: origin,
+                grab: {
+                  x: pressed.x - group.bounds.x - origin.x,
+                  y: pressed.y - group.bounds.y - origin.y,
+                },
+              },
+            }),
+      },
+      dragged: false,
+      menu: null,
+      quickAdd: null,
+    });
   }),
   // The node goes as far from where it lay as the pointer went from where it pressed, over the zoom, drawn to the grid, as a box is; the press is a drag once the pointer goes past the threshold.
   MovedNode: EditorDef.update('MovedNode', ($, { x, y }) => {
@@ -86,6 +128,29 @@ export const distributionUpdate = {
       $.model.dragged ||
       Math.hypot(x - carrying.pointer.x, y - carrying.pointer.y) > Geometry.dragThreshold;
     if (!dragged) return $.model;
+    // The box of a declaration over the group of another module moves into that module, held where it was pressed, so that it is seen where it would be dropped, and goes on from there.
+    const node = carrying.node;
+    if (typeof node === 'object' && 'declaration' in node && carrying.home !== undefined) {
+      const point = toCanvas($.model, { x, y });
+      const onto = groupAt(
+        $.model,
+        point,
+        Design.moduleOfDeclaration($.model.design, node.declaration),
+      );
+      if (onto !== undefined) {
+        const entered = Distribution.withinGroup(
+          Geometry.attract({
+            x: point.x - onto.bounds.x - carrying.home.grab.x,
+            y: point.y - onto.bounds.y - carrying.home.grab.y,
+          }),
+        );
+        return $.evolve({
+          dragged: true,
+          design: Design.moveDeclarationTo(node.declaration, onto.path, entered),
+          carrying: { ...carrying, pointer: { x, y }, origin: entered },
+        });
+      }
+    }
     const position = Geometry.attract({
       x: carrying.origin.x + (x - carrying.pointer.x) / $.model.view.zoom,
       y: carrying.origin.y + (y - carrying.pointer.y) / $.model.view.zoom,
@@ -96,7 +161,7 @@ export const distributionUpdate = {
   ReleasedNode: EditorDef.update('ReleasedNode', ($) => {
     const carrying = $.model.carrying;
     if (carrying === null) return $.model;
-    const before = placing(carrying.node, carrying.origin)($.model.design);
+    const before = backOf(carrying)($.model.design);
     // A group of a module dragged or sized leaves every group it pushed where it pushed it, so that nothing goes back as the drag ends.
     const pushed =
       leadingOf(carrying.node) === undefined
@@ -125,7 +190,7 @@ export const distributionUpdate = {
     $.model.carrying === null
       ? $.model
       : $.evolve({
-          design: placing($.model.carrying.node, $.model.carrying.origin),
+          design: backOf($.model.carrying),
           carrying: null,
           dragged: false,
         }),

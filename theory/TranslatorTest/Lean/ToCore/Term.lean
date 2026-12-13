@@ -4,13 +4,13 @@ public meta import Translator.Rule.Basic
 public meta import Translator.Lean.ToCore.Term
 public meta import Translator.Lean.Reify
 public meta import Translator.Lean.Reify.Term
-import Binding.Effect.Simulation.Coalgebra
-import Binding.Effect.Simulation.Coalgebra.MealyMachine
-import Binding.Effect.Simulation.Coalgebra.StreamCoalgebra
-import Binding.Effect.Simulation.Functor
-import Binding.Effect.Simulation.Functor.BinaryProductFunctor
-import Binding.Effect.Simulation.Functor.EffectFunctor
-import Binding.Effect.Simulation.Functor.ExponentFunctor
+import Binding.Simulation.Coalgebra
+import Binding.Simulation.Coalgebra.MealyMachine
+import Binding.Simulation.Coalgebra.StreamCoalgebra
+import Binding.Simulation.Functor
+import Binding.Simulation.Functor.BinaryProductFunctor
+import Binding.Simulation.Functor.EffectFunctor
+import Binding.Simulation.Functor.ExponentFunctor
 import Translation.Rules
 import all Falkara.Simulation.Coalgebra.StreamCoalgebra
 

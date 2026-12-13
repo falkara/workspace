@@ -58,6 +58,7 @@ export const EditorNoDeps = EditorDef.make({
     connecting: null,
     dragging: null,
     carrying: null,
+    placingDeclaration: null,
     guides: [],
     marquee: null,
     cursor: null,

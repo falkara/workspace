@@ -35,9 +35,9 @@ export_api Falkara.Presentation.Chromaticity
 
 with the declaration, the name that it takes in its package after {lit}`as`, where it is another
 than its own, as {lit}`export_api CategoryTheory.coyoneda as "exponentFunctor"`, the
-documentation comment that it takes in TypeScript as a raw string literal, a clause for every binder
-or field with the name that it takes there, as {lit}`(V → "State")`, where it is another than its
-own, and its documentation comment, then, for every function that the
+documentation comment that it takes in the package of every target as a raw string literal, a
+clause for every binder or field with the name that it takes there, as {lit}`(V → "State")`, where
+it is another than its own, and its documentation comment, then, for every function that the
 translator derives from the declaration, the word of its role, {lit}`schema`, {lit}`constructor`,
 {lit}`primitiveConstructor`, {lit}`guard`, {lit}`effectConstructor`, {lit}`axioms`,
 {lit}`instance`, or {lit}`effect`, in that order, and the documentation comment that the function
@@ -66,10 +66,14 @@ order after the clauses, and {lit}`<target>` the word of a target, {lit}`effect`
 
 ## Implementation Notes
 
-The command gives a declaration its counterpart in TypeScript by hand rather than every declaration
-of a library, so a declaration that the theory alone needs, such as a data table licensed otherwise
-than the packages, stays out of the packages. It lies in a module of the binding apart from the
-module of the theory that declares the declaration, so the theory names no target, and it resolves
+The command gives a declaration its counterpart in the packages by hand rather than every
+declaration of a library, so a declaration that the theory alone needs, such as a data table
+licensed otherwise than the packages, stays out of the packages. It lies in a module of the binding
+under {lit}`Binding` and the directory of the package, such as
+{lit}`Binding/Simulation/Coalgebra.lean`, apart from the module of the theory that declares the
+declaration, so the theory names no target, and under no directory of a target, as it states the
+export once for every target; what one target alone takes, such as the model of Effect, lies under
+the directory of that target, as {lit}`Binding/Effect/Model.lean` does. It resolves
 the declaration and checks every clause against the binders and the fields of the declaration as
 the module compiles, so a renamed binder or a declaration that no module declares fails to
 elaborate.
@@ -90,10 +94,12 @@ the words of its name from the word that names the module of the binding, such a
 {lit}`exponentFunctor` for {lit}`CategoryTheory.coyoneda`, the functor of Mathlib that maps every
 type to the functions from a type.
 
-Every declaration and every field that TypeScript writes takes its comment from the command, which
+Every declaration and every field that a package writes takes its comment from the command, which
 requires the comment of the declaration, and never from the documentation comment of the theory, as
-the theory speaks of mathematics and TypeScript to the developers who use Effect, even where the two
-comments say the same. A comment in TypeScript is a raw string literal rather than a documentation
+the theory speaks of mathematics and a package to the developers who use it, even where the two
+comments say the same. The comment is one for every target, written in the terms of a developer of
+any language, TypeScript the first that the translator writes, and the editor shows it as what the
+declaration is. A comment in TypeScript is a raw string literal rather than a documentation
 comment of Lean, so it reads as the text that the translator writes into another language rather
 than as the documentation of Lean code, and keeps every backslash of a formula unescaped; the syntax
 refuses an ordinary string literal there, which would escape them. A comment in TypeScript cites no

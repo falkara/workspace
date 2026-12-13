@@ -29,9 +29,9 @@ private meta def fixtureModuleOf : Lean.Name → Lean.Name
   | `Simulation.streamCoalgebra => `Simulation.StreamCoalgebra
   | `Simulation.Functor.id => `Simulation.Coalgebra
   | `Prod.map => `Init.Prelude
-  | `CategoryTheory.Functor.comp => `Binding.Effect.Simulation.Functor
-  | `CategoryTheory.Endofunctor.Coalgebra => `Binding.Effect.Simulation.Coalgebra
-  | `CategoryTheory.coyoneda => `Binding.Effect.Simulation.Functor.ExponentFunctor
+  | `CategoryTheory.Functor.comp => `Binding.Simulation.Functor
+  | `CategoryTheory.Endofunctor.Coalgebra => `Binding.Simulation.Coalgebra
+  | `CategoryTheory.coyoneda => `Binding.Simulation.Functor.ExponentFunctor
   | _ => .anonymous
 
 /-- Gives the name that the export of a declaration that the checks name gives in place of its own,
@@ -53,9 +53,9 @@ Simulation.StreamCoalgebra [streamCoalgebra] true
 Simulation.Coalgebra [Functor, id] false
 Init.Prelude [Prod, map] false
 [anonymous] [Unplaced] false
-Binding.Effect.Simulation.Functor [comp] false
-Binding.Effect.Simulation.Coalgebra [Coalgebra] true
-Binding.Effect.Simulation.Functor.ExponentFunctor [exponentFunctor] true
+Binding.Simulation.Functor [comp] false
+Binding.Simulation.Coalgebra [Coalgebra] true
+Binding.Simulation.Functor.ExponentFunctor [exponentFunctor] true
 -/
 #guard_msgs in
 #eval

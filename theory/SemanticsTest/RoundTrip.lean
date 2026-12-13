@@ -13,20 +13,20 @@ meta import Translator.Lean.Reify.Declaration
 meta import Translator.Lean.Source
 meta import Translator.Translate
 meta import Translator.Target.Lean.Print
-import Binding.Effect.Cli.Filename
-import Binding.Effect.Presentation.Colorimetry.Chromaticity
-import Binding.Effect.Presentation.Colorimetry.Tristimulus
-import Binding.Effect.Simulation.Coalgebra
-import Binding.Effect.Simulation.Coalgebra.DeterministicAutomaton
-import Binding.Effect.Simulation.Coalgebra.MealyMachine
-import Binding.Effect.Simulation.Coalgebra.ResumptionCoalgebra
-import Binding.Effect.Simulation.Coalgebra.SequenceCoalgebra
-import Binding.Effect.Simulation.Coalgebra.StreamCoalgebra
-import Binding.Effect.Simulation.Functor
-import Binding.Effect.Simulation.Functor.BinaryCoproductFunctor
-import Binding.Effect.Simulation.Functor.BinaryProductFunctor
-import Binding.Effect.Simulation.Functor.EffectFunctor
-import Binding.Effect.Simulation.Functor.ExponentFunctor
+import Binding.Cli.Filename
+import Binding.Presentation.Colorimetry.Chromaticity
+import Binding.Presentation.Colorimetry.Tristimulus
+import Binding.Simulation.Coalgebra
+import Binding.Simulation.Coalgebra.DeterministicAutomaton
+import Binding.Simulation.Coalgebra.MealyMachine
+import Binding.Simulation.Coalgebra.ResumptionCoalgebra
+import Binding.Simulation.Coalgebra.SequenceCoalgebra
+import Binding.Simulation.Coalgebra.StreamCoalgebra
+import Binding.Simulation.Functor
+import Binding.Simulation.Functor.BinaryCoproductFunctor
+import Binding.Simulation.Functor.BinaryProductFunctor
+import Binding.Simulation.Functor.EffectFunctor
+import Binding.Simulation.Functor.ExponentFunctor
 import Translation.Instances
 import Translation.Rules
 import all Binding.Effect.Model
@@ -710,7 +710,7 @@ info: [("CategoryTheory.Endofunctor.Coalgebra", "a bundled structure is a declar
   let environment ← Lean.getEnv
   let modules := environment.header.moduleNames.toList.filter fun module ↦
     (`Falkara.Simulation).isPrefixOf module ||
-      (`Binding.Effect.Simulation).isPrefixOf module
+      (`Binding.Simulation).isPrefixOf module
   let names := modules.flatMap fun module ↦ (Source.moduleOf environment module).declarations
   names.mapM fun name ↦ do
     -- The printed object closes against the object of the reading by `rfl`.
@@ -922,7 +922,7 @@ info: [("CategoryTheory.Functor.id", "rfl by the denotation"),
   let environment ← Lean.getEnv
   let modules := environment.header.moduleNames.toList.filter fun module ↦
     (`Falkara.Simulation).isPrefixOf module ||
-      (`Binding.Effect.Simulation).isPrefixOf module
+      (`Binding.Simulation).isPrefixOf module
   let names := (modules.flatMap fun module ↦ (Source.moduleOf environment module).declarations)
     |>.filter (Translator.Rule.instanceEquationOf? environment · |>.isSome)
   let context : ToCore.TermContext :=

@@ -1,7 +1,7 @@
 module
 
 meta import Translator.Package
-import Binding.Effect.Cli.Filename
+import Binding.Cli.Filename
 import Falkara.Linter.Bibliography -- shake: keep
 import Translation.Rules
 

@@ -8,21 +8,21 @@ meta import Lean.Elab.Tactic
 meta import Translator.Lean.Body
 meta import Translator.Lean.Reify.Declaration
 meta import Translator.Translate
-import Binding.Effect.Cli.Filename
+import Binding.Cli.Filename
 import Binding.Effect.Model
-import Binding.Effect.Presentation.Colorimetry.Chromaticity
-import Binding.Effect.Presentation.Colorimetry.Tristimulus
-import Binding.Effect.Simulation.Coalgebra
-import Binding.Effect.Simulation.Coalgebra.DeterministicAutomaton
-import Binding.Effect.Simulation.Coalgebra.MealyMachine
-import Binding.Effect.Simulation.Coalgebra.ResumptionCoalgebra
-import Binding.Effect.Simulation.Coalgebra.SequenceCoalgebra
-import Binding.Effect.Simulation.Coalgebra.StreamCoalgebra
-import Binding.Effect.Simulation.Functor
-import Binding.Effect.Simulation.Functor.BinaryCoproductFunctor
-import Binding.Effect.Simulation.Functor.BinaryProductFunctor
-import Binding.Effect.Simulation.Functor.EffectFunctor
-import Binding.Effect.Simulation.Functor.ExponentFunctor
+import Binding.Presentation.Colorimetry.Chromaticity
+import Binding.Presentation.Colorimetry.Tristimulus
+import Binding.Simulation.Coalgebra
+import Binding.Simulation.Coalgebra.DeterministicAutomaton
+import Binding.Simulation.Coalgebra.MealyMachine
+import Binding.Simulation.Coalgebra.ResumptionCoalgebra
+import Binding.Simulation.Coalgebra.SequenceCoalgebra
+import Binding.Simulation.Coalgebra.StreamCoalgebra
+import Binding.Simulation.Functor
+import Binding.Simulation.Functor.BinaryCoproductFunctor
+import Binding.Simulation.Functor.BinaryProductFunctor
+import Binding.Simulation.Functor.EffectFunctor
+import Binding.Simulation.Functor.ExponentFunctor
 import Correctness.Implementation
 import Correctness.Status
 import Translation.Instances

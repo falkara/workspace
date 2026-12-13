@@ -108,7 +108,7 @@ public def main (arguments : List String) : IO Unit := do
     Translator.Lean.Source.enableInitializers
     let text ← IO.FS.readFile file
     let theory := Lean.Name.mkStr `Falkara name
-    let binding := theory.replacePrefix `Falkara `Binding.Effect
+    let binding := theory.replacePrefix `Falkara `Binding
     -- The modules of the theory of the library and of its binding, where the theory has a
     -- directory, whose exports the diagnostics give.
     let modules ← if ← (System.FilePath.mk "Falkara" / name).pathExists then

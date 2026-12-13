@@ -9,6 +9,7 @@ public import Lean.Meta.Basic
 public import Translator.TypeScript.Syntax
 public import Translator.Export.Basic
 
+import Lean.DocString
 import Lean.Meta.InferType
 
 /-!
@@ -59,6 +60,35 @@ def Kind.word : Kind → String
   | .function => "function"
   | .theorem => "theorem"
 
+/-- Where a declaration of the theory comes from, which the editor names on its card: Mathlib, which
+states and proves it, or the theory of Falkara. -/
+inductive Origin where
+  /-- A declaration that a module of Mathlib declares. -/
+  | mathlib
+  /-- A declaration that a module of the theory of Falkara declares. -/
+  | falkara
+  deriving Repr, BEq
+
+/-- Gives the word that names a source in the palette of the editor. -/
+def Origin.word : Origin → String
+  | .mathlib => "Mathlib"
+  | .falkara => "Falkara"
+
+/-- Gives where a declaration of an environment comes from, by the module that declares it: Mathlib
+where its module is one of Mathlib, and the theory of Falkara otherwise. -/
+def sourceOf (name : Lean.Name) : Lean.MetaM Origin := do
+  let environment ← Lean.getEnv
+  let module := (environment.getModuleIdxFor? name).bind fun index ↦
+    environment.header.moduleNames[index.toNat]?
+  return if (module.map (·.getRoot)) == some `Mathlib then .mathlib else .falkara
+
+/-- Gives the docstring that Mathlib gives a declaration, as Mathlib writes it, its paragraphs apart
+by blank lines and its notation in backticks, none for a declaration that a module of Mathlib
+declares without one, or that no module of Mathlib declares, by {name}`sourceOf`. -/
+def mathlibDocOf (name : Lean.Name) : Lean.MetaM (Option String) := do
+  if (← sourceOf name) != .mathlib then return none
+  Lean.findDocString? (← Lean.getEnv) name
+
 /-- Gives the kind of a declaration of an environment: a theorem, a type where its type is a type
 former, as for a structure, an inductive type or a definition of a kind of system, and a function
 otherwise. -/
@@ -81,6 +111,13 @@ structure Declaration where
   title : String
   /-- The comment that the binding gives the declaration in its package, on one line. -/
   description : String
+  /-- The docstring that Mathlib gives the declaration, as Mathlib writes it, its notation in
+  backticks, for a declaration of Mathlib that has one, which the editor shows beside the comment
+  of the binding. -/
+  mathlib : Option String
+  /-- Where the declaration comes from, Mathlib or the theory of Falkara, by the module that
+  declares it. -/
+  source : Origin
   /-- What the declaration is: a type, a function or a theorem. -/
   kind : Kind
   /-- The declarations that the palette offers which the declaration names and which no other of
@@ -112,10 +149,10 @@ def namedOf (name : Lean.Name) : Lean.MetaM (List Lean.Name) := do
 
 /-- Gives every declaration that the binding of a package exports, as the palette offers it, in the
 order of the exports, given the namespace of the theory of the package, such as
-{lit}`Falkara.Simulation`, whose binding lies under {lit}`Binding.Effect.Simulation`. -/
+{lit}`Falkara.Simulation`, whose binding lies under {lit}`Binding.Simulation`. -/
 def declarationsOf (theory : Lean.Name) : Lean.MetaM (List Declaration) := do
   let environment ← Lean.getEnv
-  let binding := theory.replacePrefix `Falkara `Binding.Effect
+  let binding := theory.replacePrefix `Falkara `Binding
   let exported := (Translator.Export.exportsOf environment).filterMap fun declared ↦ do
     let module ← Translator.Export.exportingModuleOf? environment declared.declaration
     if binding.isPrefixOf module && module != binding then
@@ -143,6 +180,8 @@ def declarationsOf (theory : Lean.Name) : Lean.MetaM (List Declaration) := do
       title := declared.exportedName.getD
         (declared.declaration.componentsRev.headD .anonymous).toString
       description := flatOf declared.comment
+      mathlib := ← mathlibDocOf declared.declaration
+      source := ← sourceOf declared.declaration
       exported := declared
       kind := ← kindOf declared.declaration
       -- A declaration that another declaration it names needs already is left out, so that a box
@@ -183,14 +222,17 @@ def designExpressionOf (exported : Translator.Export) : Translator.TypeScript.Ex
 object of the type {lit}`Declaration` of the editor, with the declaration as a module of a design
 exports it. -/
 def declarationExpressionOf (declaration : Declaration) : Translator.TypeScript.Expression :=
-  .object [
+  .object ([
     .mk none "declaration" (.literal (.string declaration.name.toString)),
     .mk none "module" (.literal (.string declaration.module)),
     .mk none "title" (.literal (.string declaration.title)),
-    .mk none "description" (.literal (.string declaration.description)),
+    .mk none "description" (.literal (.string declaration.description))] ++
+    -- The docstring of Mathlib, where the declaration is one of Mathlib that has one.
+    (declaration.mathlib.map fun text ↦ [.mk none "mathlib" (.literal (.string text))]).getD [] ++ [
+    .mk none "source" (.literal (.string declaration.source.word)),
     .mk none "kind" (.literal (.string declaration.kind.word)),
     .mk none "references"
       (.array (declaration.references.map fun name ↦ .literal (.string name.toString))),
-    .mk none "design" (designExpressionOf declaration.exported)]
+    .mk none "design" (designExpressionOf declaration.exported)])
 
 end Palette

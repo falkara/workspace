@@ -495,36 +495,62 @@ const styles = stylex.create({
   cardText: {
     color: stylex.env.color.mutedText,
   },
-  // The source of what the row places, apart from what it is by a hairline across the card: its pill over what it holds.
-  cardSource: {
+  // What Mathlib says of it, a quotation set in a step behind a hairline of the quieter color, in the serif of the mathematics, as it is the words of its source.
+  quote: {
     display: 'grid',
-    justifyItems: 'start',
     gap: stylex.env.space.half,
-    gridTemplateColumns: 'minmax(0, 1fr)',
+    marginBlockStart: stylex.env.space.half,
+    paddingInlineStart: stylex.env.space.one,
+    boxShadow: `inset 1px 0 0 color-mix(in oklch, ${stylex.env.color.border} 60%, transparent)`,
+    color: stylex.env.color.mutedText,
+    fontFamily: stylex.env.font.serif,
+    fontStyle: 'italic',
+  },
+  quoteParagraph: {
+    display: 'block',
+  },
+  // The notation of Mathlib in its docstring, upright in the mono and in ink, as the code it is written as, until the host makes the elements of MathML that would typeset it.
+  notation: {
+    color: stylex.env.color.text,
+    fontFamily: stylex.env.font.mono,
+    fontStyle: 'normal',
+    fontSize: '0.92em',
+  },
+  // The source of what the row places, apart from what it is by a hairline across the card: its pill over what it holds.
+  // The fine print along the foot of the card, on the wash, a quiet band set apart from what the card says by its surface alone: what the row places in Lean on the left, taking what room there is, and its source kept whole on the right, on the line of the first line of the name.
+  cardSource: {
+    display: 'flex',
+    alignItems: 'baseline',
+    gap: stylex.env.space.oneAndHalf,
     paddingBlock: stylex.env.space.one,
     paddingInline: stylex.env.space.oneAndHalf,
-    borderBlockStartColor: `color-mix(in oklch, ${stylex.env.color.border} 40%, transparent)`,
-    borderBlockStartStyle: 'solid',
-    borderBlockStartWidth: 1,
+    backgroundColor: stylex.env.color.wash,
   },
-  // The seal of a verified source beside its name, in ink, as a mark of verification stands beside a name.
+  // The seal of a verified source after its name, in ink, the one mark of the band that is not quiet, as a mark of verification follows the name it confirms.
   seal: {
     display: 'inline-flex',
+    alignSelf: 'center',
     color: stylex.env.color.text,
   },
-  // The byline of the source, its name in the sans at the small step and weight 600, in ink, with the seal of a verified source after it where it has one, no surface behind it.
+  // The source of a declaration, its name in the sans at the small step, quiet as the rest of the band, kept whole at its end.
   sourceName: {
     display: 'inline-flex',
-    alignItems: 'center',
-    gap: stylex.env.space.half,
-    color: stylex.env.color.text,
+    alignItems: 'baseline',
+    flexShrink: 0,
+    gap: 3,
+    marginInlineStart: 'auto',
+    color: stylex.env.color.mutedText,
     fontSize: stylex.env.fontSize.small,
-    fontWeight: 600,
+    fontWeight: 500,
+    whiteSpace: 'nowrap',
   },
-  // What the source holds under its name, the name in Lean or the ports, in the mono in the quieter color.
+  // The name in Lean of a declaration, or the ports of a box, in the mono in the quieter color, taking the room the source leaves.
   cardPorts: {
+    flexGrow: 1,
+    minWidth: 0,
     color: stylex.env.color.mutedText,
     fontFamily: stylex.env.font.mono,
+    fontSize: stylex.env.fontSize.small,
     fontVariantNumeric: 'tabular-nums',
     // A name in Lean longer than the card wraps, at a dot where it can, as it holds no space.
     overflowWrap: 'anywhere',
@@ -534,7 +560,7 @@ const styles = stylex.create({
 /** The name of every kind, as the heading of a card says it. */
 const kindTitles = { box: 'Box', type: 'Type', function: 'Function', theorem: 'Theorem' } as const;
 
-/** The card of a row of the palette, beside the palette and anchored to its row, which describes it: a heading of stuffed cloth in the colors of its kind, its name on the left and its kind on the right, Box, Type, Function or Theorem, as the group of the row says where it belongs; what it is, cut to two lines; and a line in the mono, the ports of a box or the name in Lean of a declaration. It is hidden while a box is dragged. */
+/** The card of a row of the palette, beside the palette and anchored to its row, which describes it: a heading of stuffed cloth in the colors of its kind, its name on the left and its kind on the right, Box, Type, Function or Theorem, as the group of the row says where it belongs; what it is, in full; and its fine print, a quiet band along its foot, the name in Lean of a declaration or the ports of a box in the mono, and the source of a declaration at its end, Mathlib with the seal of a verified source or Falkara. It is hidden while a box is dragged. */
 const paletteCard = EditorDef.fragment(
   (
     h,
@@ -543,7 +569,8 @@ const paletteCard = EditorDef.fragment(
       readonly kind: 'box' | 'type' | 'function' | 'theorem';
       readonly title: string;
       readonly text: string;
-      readonly source: string;
+      readonly source: 'Mathlib' | 'Falkara' | null;
+      readonly quote: string | undefined;
       readonly detail: string;
       readonly hidden: boolean;
     },
@@ -562,19 +589,31 @@ const paletteCard = EditorDef.fragment(
         ),
         styled(h.span, styles.cardBody).children(
           styled(h.span, styles.cardText).children(card.text),
+          // What Mathlib says of it, in its own words, under what the binding says, each paragraph of its docstring a block and its notation, in backticks, set apart in the mono, as the host makes no element of MathML yet (`EFFECT-UI.md` entry 51).
+          card.quote === undefined
+            ? []
+            : [
+                styled(h.span.key('quote'), styles.quote).children(
+                  card.quote
+                    .trim()
+                    .split(/\n\s*\n/)
+                    .map((paragraph, index) =>
+                      styled(h.span.key(`${index}`), styles.quoteParagraph).children(
+                        paragraph
+                          .replace(/\s+/g, ' ')
+                          .split('`')
+                          .map((part, at) =>
+                            at % 2 === 1
+                              ? styled(h.code.key(`${at}`), styles.notation).children(part)
+                              : part,
+                          ),
+                      ),
+                    ),
+                ),
+              ],
         ),
-        // Where it comes from, apart under a hairline: a byline that names the source, Mathlib or Falkara for a declaration and Ports for a box, and under it what the source holds, the name in Lean or the ports.
+        // The fine print of the card, one quiet band along its foot: the name in Lean of a declaration, or the ports of a box, on the left, and the source of a declaration on the right, Mathlib or Falkara.
         styled(h.span, styles.cardSource).children(
-          styled(h.span, styles.sourceName).children(
-            card.source,
-            // Mathlib carries the seal of a verified source after its name, as a mark of verification follows the name it confirms, so that a person reads who it is and then trusts it at a glance.
-            card.source === 'Mathlib'
-              ? styled(
-                  h.span.attrs({ role: 'img', 'aria-label': 'Verified' }),
-                  styles.seal,
-                ).children(icon(h, Glyph.controls.verified))
-              : [],
-          ),
           // A name in Lean may break after any of its dots, as a long one wraps there rather than inside a part.
           styled(h.span, styles.cardPorts).children(
             card.detail
@@ -584,6 +623,20 @@ const paletteCard = EditorDef.fragment(
                 typeof part === 'string' && index < parts.length - 1 ? `${part}.` : part,
               ),
           ),
+          card.source === null
+            ? []
+            : [
+                styled(h.span, styles.sourceName).children(
+                  card.source,
+                  // Mathlib carries the seal of a verified source after its name, as a mark of verification follows the name it confirms, so that a person reads who it is and then trusts it at a glance.
+                  card.source === 'Mathlib'
+                    ? styled(
+                        h.span.attrs({ role: 'img', 'aria-label': 'Verified' }),
+                        styles.seal,
+                      ).children(icon(h, Glyph.controls.verified))
+                    : [],
+                ),
+              ],
         ),
       ),
 );
@@ -632,14 +685,47 @@ export const palette = EditorDef.fragment((h, model: EditorModel) => {
               'aria-pressed': exported ? 'true' : 'false',
             })
             .on('keydown', () => undefined)
+            // A press may become a drag that drops the declaration on the group of a module, and holds the pointer from then on; its moves and its end are heard while it lasts. The click that ends a press, or that Enter makes, comes with the kind of pointer that made it, none for the keyboard.
             .on(
-              'click',
-              EditorMessage.ClickedPaletteDeclaration({ declaration: declaration.declaration }),
+              'pointerdown',
+              ({ button, x, y }) =>
+                button === 0
+                  ? EditorMessage.PressedPaletteDeclaration({
+                      declaration: declaration.declaration,
+                      x,
+                      y,
+                    })
+                  : undefined,
+              { capturePointer: true },
+            )
+            .on('pointermove', ({ x, y }) =>
+              model.placingDeclaration?.declaration === declaration.declaration
+                ? EditorMessage.MovedPaletteDeclaration({ x, y })
+                : undefined,
+            )
+            .on('pointerup', ({ x, y }) =>
+              model.placingDeclaration?.declaration === declaration.declaration
+                ? EditorMessage.ReleasedPaletteDeclaration({ x, y })
+                : undefined,
+            )
+            .on('pointercancel', () =>
+              model.placingDeclaration?.declaration === declaration.declaration
+                ? EditorMessage.CancelledPaletteDeclaration()
+                : undefined,
+            )
+            .on('click', ({ pointerType }) =>
+              EditorMessage.ClickedPaletteDeclaration({
+                declaration: declaration.declaration,
+                pointer: pointerType !== '',
+              }),
             ),
           styles.tile,
           place !== 'heading' && styles.nested,
           place === 'law' && styles.law,
           exported && styles.exported,
+          model.placingDeclaration?.declaration === declaration.declaration &&
+            model.dragged &&
+            styles.lifted,
         ).children(
           // The badge of its kind, as a primitive's row shows the badge of a box: the glyph of a type, a function or a theorem in the ink of the kind on its tint.
           styled(
@@ -658,8 +744,9 @@ export const palette = EditorDef.fragment((h, model: EditorModel) => {
           kind: declaration.kind,
           title: declaration.title,
           text: declaration.description,
-          // A declaration of the theory of Falkara, under its namespace, or one the library publishes as Mathlib states it.
-          source: declaration.declaration.startsWith('Falkara.') ? 'Falkara' : 'Mathlib',
+          // Where it comes from, as the theory gives it by the module that declares it, as a declaration of the theory may lie in a namespace of Mathlib.
+          source: declaration.source,
+          quote: declaration.mathlib,
           detail: declaration.declaration,
           hidden: model.placing !== null,
         }),
@@ -911,7 +998,8 @@ export const palette = EditorDef.fragment((h, model: EditorModel) => {
                         kind: 'box',
                         title: primitive.title,
                         text: primitive.description,
-                        source: 'Ports',
+                        source: null,
+                        quote: undefined,
                         detail: `${primitive.inputs.map(({ name }) => name).join(', ')} → ${primitive.outputs.map(({ name }) => name).join(', ')}`,
                         hidden: model.placing !== null,
                       }),

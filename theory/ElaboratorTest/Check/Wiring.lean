@@ -2,12 +2,12 @@ module
 
 meta import Checker.Image
 meta import Elaborator.Check
-import Binding.Effect.Simulation.Coalgebra
-import Binding.Effect.Simulation.Coalgebra.MealyMachine
-import Binding.Effect.Simulation.Functor
-import Binding.Effect.Simulation.Functor.BinaryProductFunctor
-import Binding.Effect.Simulation.Functor.EffectFunctor
-import Binding.Effect.Simulation.Functor.ExponentFunctor
+import Binding.Simulation.Coalgebra
+import Binding.Simulation.Coalgebra.MealyMachine
+import Binding.Simulation.Functor
+import Binding.Simulation.Functor.BinaryProductFunctor
+import Binding.Simulation.Functor.EffectFunctor
+import Binding.Simulation.Functor.ExponentFunctor
 import Translation.Rules
 import all Binding.Effect.Model
 import all Falkara.Simulation.Coalgebra.MealyMachine

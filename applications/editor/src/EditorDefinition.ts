@@ -17,6 +17,7 @@ import {
   isModulePath,
   isPackageName,
   isSameElaboration,
+  moduleOfDeclaration,
   ownerOf,
 } from '#src/Design';
 import * as Diagnostics from '#src/Diagnostics';
@@ -323,9 +324,17 @@ export const EditorModel = Schema.Struct({
       node: Carried,
       /** Where the pointer pressed, in the viewport. */
       pointer: Position,
-      /** Where the node lay when it was pressed, on the canvas, or the box of the declaration, from the top left corner of the group of its module. */
+      /** Where the node lay when it was pressed, on the canvas, or the box of the declaration, from the top left corner of the group of its module, as it lies since it entered the group it is in. */
       origin: Position,
+      /** For the box of a declaration, the module it was pressed in and where it lay there, which a cancelled drag puts it back to and the history goes back to, as it may move into another module as it is dragged; and where the pointer pressed it from its top left corner, on the canvas, so that it enters another module held where it was pressed. */
+      home: Schema.optionalKey(
+        Schema.Struct({ module: Schema.String, position: Position, grab: Position }),
+      ),
     }),
+  ),
+  /** The declaration of the palette being dragged toward the frame of a library: what, where the pointer pressed it and where it is, in the viewport, so that it is exported from the module it is dropped on; none while none is dragged. */
+  placingDeclaration: Schema.NullOr(
+    Schema.Struct({ declaration: Schema.String, press: Position, pointer: Position }),
   ),
   /** The lines the box being dragged is drawn to, along the edges and the middles of the boxes beside it. */
   guides: Schema.Array(Guide),
@@ -883,6 +892,47 @@ export const toCanvas = (model: EditorModel, point: Position): Position => ({
   y: (point.y - (model.panel?.y ?? 0) - model.view.y) / model.view.zoom,
 });
 
+/** The distribution of the design laid out on the canvas, as the canvas draws it, with the declarations the diagnostics of the design as it stands give its modules, none where it ships as no package. */
+export const layoutOf = (model: EditorModel): Distribution.Layout | undefined =>
+  Distribution.layoutOf(
+    model.design,
+    new Map(model.design.boxes.map((box) => [box.id, boundsOfBox(box)])),
+    exportsOf(model),
+    model.exportTarget,
+  );
+
+/**
+ * Gives the group of the module of the library whose rectangle holds a point of the canvas, none where no group does.
+ *
+ * @param model What the editor holds.
+ * @param point The point, on the canvas.
+ * @param except The path of a module whose group is passed over, as the group of a box being dragged.
+ */
+export const groupAt = (
+  model: EditorModel,
+  point: Position,
+  except?: string,
+): Distribution.Group | undefined =>
+  layoutOf(model)?.groups.find(
+    ({ path, bounds }) =>
+      path !== except &&
+      point.x >= bounds.x &&
+      point.x <= bounds.x + bounds.width &&
+      point.y >= bounds.y &&
+      point.y <= bounds.y + bounds.height,
+  );
+
+/** The module a declaration chosen in the palette is exported from, as no module is made for it: the module selected, or that of the declaration selected, else the first module of the library; none where the library holds no module. */
+export const targetModuleOf = (model: EditorModel): string | undefined => {
+  const modules = model.design.package?.modules ?? [];
+  const selected =
+    model.selectedModule ??
+    (model.selectedDeclaration === null
+      ? undefined
+      : moduleOfDeclaration(model.design, model.selectedDeclaration));
+  return modules.some((module) => module.path === selected) ? selected : modules[0]?.path;
+};
+
 /** The rectangle of the canvas the marquee covers, if one is being dragged. */
 export const marqueeOf = (model: EditorModel): Option.Option<Geometry.Bounds> =>
   Option.map(Option.fromNullishOr(model.marquee), (marquee) => {
@@ -1103,7 +1153,15 @@ export const EditorMessage = UiSchema.TaggedEnum({
   /** A primitive of the palette was clicked, by its name, by a pointer or, as by Enter, by none. */
   ClickedPrimitive: { primitive: Schema.String, pointer: Schema.Boolean },
   /** A declaration of the palette was clicked or Enter pressed on it, which the library of the design exports from then on, by its name in Lean. */
-  ClickedPaletteDeclaration: { declaration: Schema.String },
+  ClickedPaletteDeclaration: { declaration: Schema.String, pointer: Schema.Boolean },
+  /** A declaration of the palette was pressed by a pointer, by its name in Lean, at a place in the viewport. */
+  PressedPaletteDeclaration: { declaration: Schema.String, x: Schema.Finite, y: Schema.Finite },
+  /** The pointer moved while a declaration of the palette was pressed, to a place in the viewport. */
+  MovedPaletteDeclaration: { x: Schema.Finite, y: Schema.Finite },
+  /** The pointer let a declaration of the palette go, at a place in the viewport. */
+  ReleasedPaletteDeclaration: { x: Schema.Finite, y: Schema.Finite },
+  /** The browser took over the press of a declaration of the palette. */
+  CancelledPaletteDeclaration: {},
   /** The row of the laws of a module of the declarations of the palette was clicked, which unfolds or folds them, by the path of the module. */
   ToggledPaletteLaws: { path: Schema.String },
   /** A tab of the palette of a library was chosen. */

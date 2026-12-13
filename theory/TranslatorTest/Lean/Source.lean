@@ -3,8 +3,8 @@ module
 meta import Translator.Lean.Source
 import Translator.Export.Command
 import Falkara.Linter.Bibliography -- shake: keep
-import Binding.Effect.Simulation.Functor
-import Binding.Effect.Simulation.Functor.ExponentFunctor
+import Binding.Simulation.Functor
+import Binding.Simulation.Functor.ExponentFunctor
 import Mathlib.CategoryTheory.Functor.Const
 import Mathlib.CategoryTheory.Yoneda
 
@@ -98,7 +98,7 @@ error: `unmarkedDeclaration` has no documentation comment in TypeScript, as the 
   | .error refusal => Lean.throwError refusal.render
 
 /--
-info: { module := `Binding.Effect.Simulation.Functor,
+info: { module := `Binding.Simulation.Functor,
   declarations := [`CategoryTheory.Functor,
                    `CategoryTheory.Functor.id,
                    `CategoryTheory.Functor.comp,
@@ -107,10 +107,10 @@ info: { module := `Binding.Effect.Simulation.Functor,
 -/
 #guard_msgs in
 #eval show Lean.MetaM Translator.Lean.Source.Module from do
-  return Translator.Lean.Source.moduleOf (← Lean.getEnv) `Binding.Effect.Simulation.Functor
+  return Translator.Lean.Source.moduleOf (← Lean.getEnv) `Binding.Simulation.Functor
 
 /--
-info: [(`Binding.Effect.Simulation.Functor.ExponentFunctor, true), (`Fixture.Point, false)]
+info: [(`Binding.Simulation.Functor.ExponentFunctor, true), (`Fixture.Point, false)]
 -/
 #guard_msgs in
 #eval show Lean.MetaM (List (Lean.Name × Bool)) from do

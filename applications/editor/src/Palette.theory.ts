@@ -1320,6 +1320,8 @@ export const declarations: ReadonlyArray<Palette.Declaration> = [
     title: 'exponentFunctor',
     description:
       'An exponent functor, which maps every type to the functions from the exponent into the type.',
+    mathlib: 'The co-Yoneda embedding, as a functor from `Cᵒᵖ` into co-presheaves on `C`.',
+    source: 'Mathlib',
     kind: 'function',
     references: ['CategoryTheory.Functor'],
     design: {
@@ -1343,6 +1345,7 @@ export const declarations: ReadonlyArray<Palette.Declaration> = [
     title: 'EffectFunctor',
     description:
       'An effect functor, which maps every type to the effects that need the requirements and either fail with the failure or succeed with a value of the type.',
+    source: 'Falkara',
     kind: 'type',
     references: [],
     design: {
@@ -1364,6 +1367,7 @@ export const declarations: ReadonlyArray<Palette.Declaration> = [
     title: 'binaryCoproductFunctor',
     description:
       'A functor of binary coproducts, which maps every type to its binary coproduct with the summand.',
+    source: 'Falkara',
     kind: 'function',
     references: ['CategoryTheory.Functor'],
     design: {
@@ -1385,6 +1389,8 @@ export const declarations: ReadonlyArray<Palette.Declaration> = [
     title: 'binaryProductFunctor',
     description:
       'A functor of binary products, which maps every type to its binary product with the factor.',
+    mathlib: 'The functor which sends `X, Y` to the product type `X × Y`.',
+    source: 'Mathlib',
     kind: 'function',
     references: ['CategoryTheory.Functor'],
     design: {
@@ -1421,6 +1427,8 @@ export const declarations: ReadonlyArray<Palette.Declaration> = [
     title: 'Coalgebra',
     description:
       'A system that gives from every state its next step, in the shape that its endofunctor sets.',
+    mathlib: 'A coalgebra of an endofunctor; `str` stands for "structure morphism"',
+    source: 'Mathlib',
     kind: 'type',
     references: ['CategoryTheory.Functor'],
     design: {
@@ -1457,6 +1465,7 @@ export const declarations: ReadonlyArray<Palette.Declaration> = [
     title: 'ResumptionCoalgebra',
     description:
       'A resumption coalgebra, which gives from every state either a result or an output and the next state in a monad.',
+    source: 'Falkara',
     kind: 'type',
     references: [
       'CategoryTheory.binaryCoproductFunctor',
@@ -1489,6 +1498,7 @@ export const declarations: ReadonlyArray<Palette.Declaration> = [
     title: 'toSequenceCoalgebra',
     description:
       'The sequence coalgebra that a resumption coalgebra runs as without its result, which gives nothing where the resumption coalgebra gives a result, upon the state space of the coalgebra.',
+    source: 'Falkara',
     kind: 'function',
     references: ['Falkara.Simulation.ResumptionCoalgebra', 'Falkara.Simulation.SequenceCoalgebra'],
     design: {
@@ -1510,6 +1520,7 @@ export const declarations: ReadonlyArray<Palette.Declaration> = [
     title: 'behavior',
     description:
       'The behavior of a resumption coalgebra, which gives from every state the sequence of the outputs that the coalgebra gives from the state on until it gives a result.',
+    source: 'Falkara',
     kind: 'function',
     references: ['Falkara.Simulation.ResumptionCoalgebra'],
     design: {
@@ -1524,6 +1535,7 @@ export const declarations: ReadonlyArray<Palette.Declaration> = [
     title: 'steps',
     description:
       'The steps of a resumption coalgebra, which gives from every state the sequence of the steps that the coalgebra takes from the state on until it gives a result, each an output with the next state.',
+    source: 'Falkara',
     kind: 'function',
     references: ['Falkara.Simulation.ResumptionCoalgebra'],
     design: {
@@ -1538,6 +1550,7 @@ export const declarations: ReadonlyArray<Palette.Declaration> = [
     title: 'behaviorM',
     description:
       'The behavior of a resumption coalgebra in a monad, which gives from every state the stream in the monad of the outputs that the coalgebra gives from the state on until it gives a result.',
+    source: 'Falkara',
     kind: 'function',
     references: ['Falkara.Simulation.ResumptionCoalgebra'],
     design: {
@@ -1559,6 +1572,7 @@ export const declarations: ReadonlyArray<Palette.Declaration> = [
     title: 'stepsM',
     description:
       'The steps of a resumption coalgebra in a monad, which gives from every state the stream in the monad of the steps that the coalgebra takes from the state on until it gives a result, each an output with the next state.',
+    source: 'Falkara',
     kind: 'function',
     references: ['Falkara.Simulation.ResumptionCoalgebra'],
     design: {
@@ -1580,6 +1594,7 @@ export const declarations: ReadonlyArray<Palette.Declaration> = [
     title: 'channel',
     description:
       'The channel of a resumption coalgebra, which emits from every state the outputs that the coalgebra gives from the state on and ends with the result that the coalgebra gives at last.',
+    source: 'Falkara',
     kind: 'function',
     references: ['Falkara.Simulation.ResumptionCoalgebra'],
     design: {
@@ -1594,6 +1609,7 @@ export const declarations: ReadonlyArray<Palette.Declaration> = [
     title: 'channelM',
     description:
       'The channel of a resumption coalgebra in a monad, which emits from every state the outputs that the coalgebra gives from the state on and ends with the result that the coalgebra gives at last.',
+    source: 'Falkara',
     kind: 'function',
     references: ['Falkara.Simulation.ResumptionCoalgebra'],
     design: {
@@ -1615,6 +1631,7 @@ export const declarations: ReadonlyArray<Palette.Declaration> = [
     title: 'channelM_outputs',
     description:
       'The outputs of the channel of a resumption coalgebra whose every step is an effect are what running it gives, and the same failure.',
+    source: 'Falkara',
     kind: 'theorem',
     references: [
       'Falkara.Simulation.ResumptionCoalgebra.behaviorM',
@@ -1631,6 +1648,7 @@ export const declarations: ReadonlyArray<Palette.Declaration> = [
     module: 'Coalgebra/ResumptionCoalgebra',
     title: 'channel_outputs',
     description: 'The outputs of the channel of a resumption coalgebra are what running it gives.',
+    source: 'Falkara',
     kind: 'theorem',
     references: [
       'Falkara.Simulation.ResumptionCoalgebra.behavior',
@@ -1647,6 +1665,7 @@ export const declarations: ReadonlyArray<Palette.Declaration> = [
     module: 'Coalgebra/ResumptionCoalgebra',
     title: 'behavior_eq_map_steps',
     description: 'Running a resumption coalgebra gives the outputs of its steps.',
+    source: 'Falkara',
     kind: 'theorem',
     references: [
       'Falkara.Simulation.ResumptionCoalgebra.behavior',
@@ -1663,6 +1682,7 @@ export const declarations: ReadonlyArray<Palette.Declaration> = [
     title: 'DeterministicAutomaton',
     description:
       'A deterministic automaton, which gives from every state an output and the next state upon every input in a monad.',
+    source: 'Falkara',
     kind: 'type',
     references: [
       'CategoryTheory.coyoneda',
@@ -1695,6 +1715,7 @@ export const declarations: ReadonlyArray<Palette.Declaration> = [
     title: 'behavior',
     description:
       'The behavior of a deterministic automaton, which gives from every state upon a stream of inputs the stream of the outputs of the state and of every state that the inputs lead to one after another.',
+    source: 'Falkara',
     kind: 'function',
     references: ['Falkara.Simulation.DeterministicAutomaton'],
     design: {
@@ -1709,6 +1730,7 @@ export const declarations: ReadonlyArray<Palette.Declaration> = [
     title: 'mapOutput',
     description:
       'The automaton that maps every output of a deterministic automaton by a function, upon the state space of the automaton.',
+    source: 'Falkara',
     kind: 'function',
     references: ['Falkara.Simulation.DeterministicAutomaton'],
     design: {
@@ -1724,6 +1746,7 @@ export const declarations: ReadonlyArray<Palette.Declaration> = [
     title: 'mapInput',
     description:
       'The automaton that maps every input by a function before a deterministic automaton takes it, upon the state space of the automaton.',
+    source: 'Falkara',
     kind: 'function',
     references: ['Falkara.Simulation.DeterministicAutomaton'],
     design: {
@@ -1739,6 +1762,7 @@ export const declarations: ReadonlyArray<Palette.Declaration> = [
     title: 'toMealyMachine',
     description:
       'The Mealy machine that a deterministic automaton runs as, which gives upon every input the output of the state and the state that the input leads to, upon the state space of the automaton.',
+    source: 'Falkara',
     kind: 'function',
     references: ['Falkara.Simulation.DeterministicAutomaton', 'Falkara.Simulation.MealyMachine'],
     design: {
@@ -1760,6 +1784,7 @@ export const declarations: ReadonlyArray<Palette.Declaration> = [
     title: 'behaviorM',
     description:
       'The behavior of a deterministic automaton in a monad, which gives from every state upon a stream of inputs the stream in the monad of the outputs of the state and of every state that the inputs lead to one after another.',
+    source: 'Falkara',
     kind: 'function',
     references: ['Falkara.Simulation.DeterministicAutomaton'],
     design: {
@@ -1781,6 +1806,7 @@ export const declarations: ReadonlyArray<Palette.Declaration> = [
     title: 'behaviorM_mapOutput',
     description:
       'Running a deterministic automaton whose every transition is an effect with mapped outputs gives the outputs of running it, mapped, and the same failure.',
+    source: 'Falkara',
     kind: 'theorem',
     references: [
       'Falkara.Simulation.DeterministicAutomaton.mapOutput',
@@ -1798,6 +1824,7 @@ export const declarations: ReadonlyArray<Palette.Declaration> = [
     title: 'behaviorM_mapInput',
     description:
       'Running a deterministic automaton whose every transition is an effect with mapped inputs gives what running it upon the mapped inputs gives, and the same failure.',
+    source: 'Falkara',
     kind: 'theorem',
     references: [
       'Falkara.Simulation.DeterministicAutomaton.mapInput',
@@ -1815,6 +1842,7 @@ export const declarations: ReadonlyArray<Palette.Declaration> = [
     title: 'behavior_eq',
     description:
       'Running a deterministic automaton upon inputs gives first the output of its state and then what running it from the state that the first input leads to gives upon the rest of the inputs.',
+    source: 'Falkara',
     kind: 'theorem',
     references: ['Falkara.Simulation.DeterministicAutomaton.behavior'],
     design: {
@@ -1829,6 +1857,7 @@ export const declarations: ReadonlyArray<Palette.Declaration> = [
     title: 'behavior_mapOutput',
     description:
       'Running a deterministic automaton with mapped outputs gives the outputs of running it, mapped.',
+    source: 'Falkara',
     kind: 'theorem',
     references: [
       'Falkara.Simulation.DeterministicAutomaton.behavior',
@@ -1846,6 +1875,7 @@ export const declarations: ReadonlyArray<Palette.Declaration> = [
     title: 'behavior_mapInput',
     description:
       'Running a deterministic automaton with mapped inputs gives what running it upon the mapped inputs gives.',
+    source: 'Falkara',
     kind: 'theorem',
     references: [
       'Falkara.Simulation.DeterministicAutomaton.behavior',
@@ -1863,6 +1893,7 @@ export const declarations: ReadonlyArray<Palette.Declaration> = [
     title: 'behavior_toMealyMachine',
     description:
       'Running the Mealy machine of a deterministic automaton gives what running the automaton gives.',
+    source: 'Falkara',
     kind: 'theorem',
     references: [
       'Falkara.Simulation.DeterministicAutomaton.behavior',
@@ -1881,6 +1912,7 @@ export const declarations: ReadonlyArray<Palette.Declaration> = [
     title: 'SequenceCoalgebra',
     description:
       'A sequence coalgebra, which gives from every state either nothing or an output and the next state in a monad.',
+    source: 'Falkara',
     kind: 'type',
     references: [
       'CategoryTheory.Limits.Types.binaryProductFunctor',
@@ -1912,6 +1944,7 @@ export const declarations: ReadonlyArray<Palette.Declaration> = [
     title: 'behavior',
     description:
       'The behavior of a sequence coalgebra, which gives from every state the sequence of the outputs that the coalgebra gives from the state on until it gives nothing.',
+    source: 'Falkara',
     kind: 'function',
     references: ['Falkara.Simulation.SequenceCoalgebra'],
     design: {
@@ -1926,6 +1959,7 @@ export const declarations: ReadonlyArray<Palette.Declaration> = [
     title: 'steps',
     description:
       'The steps of a sequence coalgebra, which gives from every state the sequence of the steps that the coalgebra takes from the state on until it gives nothing, each an output with the next state, the behavior of the coalgebra whose output is the whole step.',
+    source: 'Falkara',
     kind: 'function',
     references: ['Falkara.Simulation.SequenceCoalgebra'],
     design: {
@@ -1940,6 +1974,7 @@ export const declarations: ReadonlyArray<Palette.Declaration> = [
     title: 'mapOutput',
     description:
       'The coalgebra that maps every output of a sequence coalgebra by a function, upon the state space of the coalgebra.',
+    source: 'Falkara',
     kind: 'function',
     references: ['Falkara.Simulation.SequenceCoalgebra'],
     design: {
@@ -1961,6 +1996,7 @@ export const declarations: ReadonlyArray<Palette.Declaration> = [
     title: 'behaviorM',
     description:
       'The behavior of a sequence coalgebra in a monad, which gives from every state the stream in the monad of the outputs that the coalgebra gives from the state on until it gives nothing.',
+    source: 'Falkara',
     kind: 'function',
     references: ['Falkara.Simulation.SequenceCoalgebra'],
     design: {
@@ -1982,6 +2018,7 @@ export const declarations: ReadonlyArray<Palette.Declaration> = [
     title: 'stepsM',
     description:
       'The steps of a sequence coalgebra in a monad, which gives from every state the stream in the monad of the steps that the coalgebra takes from the state on until it gives nothing, each an output with the next state.',
+    source: 'Falkara',
     kind: 'function',
     references: ['Falkara.Simulation.SequenceCoalgebra'],
     design: {
@@ -2003,6 +2040,7 @@ export const declarations: ReadonlyArray<Palette.Declaration> = [
     title: 'behaviorM_eq_map_stepsM',
     description:
       'Running a sequence coalgebra whose every step is an effect gives the outputs of its steps, and the same failure.',
+    source: 'Falkara',
     kind: 'theorem',
     references: [
       'Falkara.Simulation.SequenceCoalgebra.behaviorM',
@@ -2020,6 +2058,7 @@ export const declarations: ReadonlyArray<Palette.Declaration> = [
     title: 'behaviorM_mapOutput',
     description:
       'Running a sequence coalgebra whose every step is an effect with mapped outputs gives the outputs of running it, mapped, and the same failure.',
+    source: 'Falkara',
     kind: 'theorem',
     references: [
       'Falkara.Simulation.SequenceCoalgebra.mapOutput',
@@ -2037,6 +2076,7 @@ export const declarations: ReadonlyArray<Palette.Declaration> = [
     title: 'behavior_eq',
     description:
       'Running a sequence coalgebra gives nothing where its structure gives nothing, and otherwise the output of its structure and then what running it from the next state gives.',
+    source: 'Falkara',
     kind: 'theorem',
     references: ['Falkara.Simulation.SequenceCoalgebra.behavior'],
     design: {
@@ -2051,6 +2091,7 @@ export const declarations: ReadonlyArray<Palette.Declaration> = [
     title: 'steps_eq',
     description:
       'Running the steps of a sequence coalgebra gives nothing where its structure gives nothing, and otherwise the step of its structure and then what running them from the next state gives.',
+    source: 'Falkara',
     kind: 'theorem',
     references: ['Falkara.Simulation.SequenceCoalgebra.steps'],
     design: {
@@ -2064,6 +2105,7 @@ export const declarations: ReadonlyArray<Palette.Declaration> = [
     module: 'Coalgebra/SequenceCoalgebra',
     title: 'behavior_eq_map_steps',
     description: 'Running a sequence coalgebra gives the outputs of its steps.',
+    source: 'Falkara',
     kind: 'theorem',
     references: [
       'Falkara.Simulation.SequenceCoalgebra.behavior',
@@ -2080,6 +2122,7 @@ export const declarations: ReadonlyArray<Palette.Declaration> = [
     title: 'behavior_mapOutput',
     description:
       'Running a sequence coalgebra with mapped outputs gives the outputs of running it, mapped.',
+    source: 'Falkara',
     kind: 'theorem',
     references: [
       'Falkara.Simulation.SequenceCoalgebra.behavior',
@@ -2097,6 +2140,7 @@ export const declarations: ReadonlyArray<Palette.Declaration> = [
     title: 'StreamCoalgebra',
     description:
       'A stream coalgebra, which gives from every state an output and the next state in a monad.',
+    source: 'Falkara',
     kind: 'type',
     references: [
       'CategoryTheory.Limits.Types.binaryProductFunctor',
@@ -2128,6 +2172,7 @@ export const declarations: ReadonlyArray<Palette.Declaration> = [
     title: 'behavior',
     description:
       'The behavior of a stream coalgebra, which gives from every state the stream of the outputs that the coalgebra gives from the state on.',
+    source: 'Falkara',
     kind: 'function',
     references: ['Falkara.Simulation.StreamCoalgebra'],
     design: {
@@ -2142,6 +2187,7 @@ export const declarations: ReadonlyArray<Palette.Declaration> = [
     title: 'steps',
     description:
       'The steps of a stream coalgebra, which gives from every state the stream of the steps that the coalgebra takes from the state on, each an output with the next state, the behavior of the coalgebra whose output is the whole step.',
+    source: 'Falkara',
     kind: 'function',
     references: ['Falkara.Simulation.StreamCoalgebra'],
     design: {
@@ -2156,6 +2202,7 @@ export const declarations: ReadonlyArray<Palette.Declaration> = [
     title: 'mapOutput',
     description:
       'The coalgebra that maps every output of a stream coalgebra by a function, upon the state space of the coalgebra.',
+    source: 'Falkara',
     kind: 'function',
     references: ['Falkara.Simulation.StreamCoalgebra'],
     design: {
@@ -2177,6 +2224,7 @@ export const declarations: ReadonlyArray<Palette.Declaration> = [
     title: 'toMealyMachine',
     description:
       'The Mealy machine that a stream coalgebra runs as, which takes inputs that carry nothing and gives upon every one of them the step of the coalgebra, upon the state space of the coalgebra.',
+    source: 'Falkara',
     kind: 'function',
     references: ['Falkara.Simulation.StreamCoalgebra', 'Falkara.Simulation.MealyMachine'],
     design: {
@@ -2192,6 +2240,7 @@ export const declarations: ReadonlyArray<Palette.Declaration> = [
     title: 'behaviorM',
     description:
       'The behavior of a stream coalgebra in a monad, which gives from every state the stream in the monad of the outputs that the coalgebra gives from the state on.',
+    source: 'Falkara',
     kind: 'function',
     references: ['Falkara.Simulation.StreamCoalgebra'],
     design: {
@@ -2213,6 +2262,7 @@ export const declarations: ReadonlyArray<Palette.Declaration> = [
     title: 'stepsM',
     description:
       'The steps of a stream coalgebra in a monad, which gives from every state the stream in the monad of the steps that the coalgebra takes from the state on, each an output with the next state.',
+    source: 'Falkara',
     kind: 'function',
     references: ['Falkara.Simulation.StreamCoalgebra'],
     design: {
@@ -2234,6 +2284,7 @@ export const declarations: ReadonlyArray<Palette.Declaration> = [
     title: 'behaviorM_eq_map_stepsM',
     description:
       'Running a stream coalgebra whose every step is an effect gives the outputs of its steps, and the same failure.',
+    source: 'Falkara',
     kind: 'theorem',
     references: [
       'Falkara.Simulation.StreamCoalgebra.behaviorM',
@@ -2251,6 +2302,7 @@ export const declarations: ReadonlyArray<Palette.Declaration> = [
     title: 'behaviorM_mapOutput',
     description:
       'Running a stream coalgebra whose every step is an effect with mapped outputs gives the outputs of running it, mapped, and the same failure.',
+    source: 'Falkara',
     kind: 'theorem',
     references: [
       'Falkara.Simulation.StreamCoalgebra.mapOutput',
@@ -2268,6 +2320,7 @@ export const declarations: ReadonlyArray<Palette.Declaration> = [
     title: 'behaviorM_toMealyMachine',
     description:
       'Running the Mealy machine of a stream coalgebra whose every step is an effect upon any inputs gives what running the coalgebra gives, and the same failure.',
+    source: 'Falkara',
     kind: 'theorem',
     references: [
       'Falkara.Simulation.StreamCoalgebra.toMealyMachine',
@@ -2286,6 +2339,7 @@ export const declarations: ReadonlyArray<Palette.Declaration> = [
     title: 'behavior_eq',
     description:
       'Running a stream coalgebra from a state gives first the output of the state and then what running it from the next state gives.',
+    source: 'Falkara',
     kind: 'theorem',
     references: ['Falkara.Simulation.StreamCoalgebra.behavior'],
     design: {
@@ -2300,6 +2354,7 @@ export const declarations: ReadonlyArray<Palette.Declaration> = [
     title: 'steps_eq',
     description:
       'Running the steps of a stream coalgebra from a state gives first the step from the state and then what running them from the next state gives.',
+    source: 'Falkara',
     kind: 'theorem',
     references: ['Falkara.Simulation.StreamCoalgebra.steps'],
     design: {
@@ -2313,6 +2368,7 @@ export const declarations: ReadonlyArray<Palette.Declaration> = [
     module: 'Coalgebra/StreamCoalgebra',
     title: 'behavior_eq_map_steps',
     description: 'Running a stream coalgebra gives the outputs of its steps.',
+    source: 'Falkara',
     kind: 'theorem',
     references: [
       'Falkara.Simulation.StreamCoalgebra.behavior',
@@ -2329,6 +2385,7 @@ export const declarations: ReadonlyArray<Palette.Declaration> = [
     title: 'behavior_mapOutput',
     description:
       'Running a stream coalgebra with mapped outputs gives the outputs of running it, mapped.',
+    source: 'Falkara',
     kind: 'theorem',
     references: [
       'Falkara.Simulation.StreamCoalgebra.behavior',
@@ -2346,6 +2403,7 @@ export const declarations: ReadonlyArray<Palette.Declaration> = [
     title: 'behavior_toMealyMachine',
     description:
       'Running the Mealy machine of a stream coalgebra upon any inputs gives what running the coalgebra gives.',
+    source: 'Falkara',
     kind: 'theorem',
     references: [
       'Falkara.Simulation.StreamCoalgebra.behavior',
@@ -2364,6 +2422,7 @@ export const declarations: ReadonlyArray<Palette.Declaration> = [
     title: 'MealyMachine',
     description:
       'A Mealy machine, which gives from every state upon every input an output and the next state in a monad.',
+    source: 'Falkara',
     kind: 'type',
     references: [
       'CategoryTheory.coyoneda',
@@ -2396,6 +2455,7 @@ export const declarations: ReadonlyArray<Palette.Declaration> = [
     title: 'behavior',
     description:
       'The behavior of a Mealy machine, which gives from every state upon a stream of inputs the stream of the outputs that the machine gives upon the inputs one after another.',
+    source: 'Falkara',
     kind: 'function',
     references: ['Falkara.Simulation.MealyMachine'],
     design: {
@@ -2410,6 +2470,7 @@ export const declarations: ReadonlyArray<Palette.Declaration> = [
     title: 'steps',
     description:
       'The steps of a Mealy machine, which gives from every state upon a stream of inputs the stream of the steps that the machine takes upon the inputs one after another, each an output with the next state, the behavior of the machine whose output is the whole step.',
+    source: 'Falkara',
     kind: 'function',
     references: ['Falkara.Simulation.MealyMachine'],
     design: {
@@ -2424,6 +2485,7 @@ export const declarations: ReadonlyArray<Palette.Declaration> = [
     title: 'mapOutput',
     description:
       'The machine that maps every output of a Mealy machine by a function, upon the state space of the machine.',
+    source: 'Falkara',
     kind: 'function',
     references: ['Falkara.Simulation.MealyMachine'],
     design: {
@@ -2445,6 +2507,7 @@ export const declarations: ReadonlyArray<Palette.Declaration> = [
     title: 'mapInput',
     description:
       'The machine that maps every input by a function before a Mealy machine takes it, upon the state space of the machine.',
+    source: 'Falkara',
     kind: 'function',
     references: ['Falkara.Simulation.MealyMachine'],
     design: {
@@ -2460,6 +2523,7 @@ export const declarations: ReadonlyArray<Palette.Declaration> = [
     title: 'series',
     description:
       'The machine that feeds every output of a Mealy machine into another as its input, upon the pairs of the states of the two machines.',
+    source: 'Falkara',
     kind: 'function',
     references: ['Falkara.Simulation.MealyMachine'],
     design: {
@@ -2481,6 +2545,7 @@ export const declarations: ReadonlyArray<Palette.Declaration> = [
     title: 'parallel',
     description:
       'The machine that runs two Mealy machines side by side, each upon its part of every input, upon the pairs of the states of the two machines.',
+    source: 'Falkara',
     kind: 'function',
     references: ['Falkara.Simulation.MealyMachine'],
     design: {
@@ -2502,6 +2567,7 @@ export const declarations: ReadonlyArray<Palette.Declaration> = [
     title: 'ofFunction',
     description:
       'The machine that gives upon every input the value of a function at the input, upon a state that holds nothing.',
+    source: 'Falkara',
     kind: 'function',
     references: ['Falkara.Simulation.MealyMachine'],
     design: {
@@ -2523,6 +2589,7 @@ export const declarations: ReadonlyArray<Palette.Declaration> = [
     title: 'identity',
     description:
       'The machine that gives every input as its output, upon a state that holds nothing.',
+    source: 'Falkara',
     kind: 'function',
     references: ['Falkara.Simulation.MealyMachine'],
     design: {
@@ -2544,6 +2611,7 @@ export const declarations: ReadonlyArray<Palette.Declaration> = [
     title: 'feedback',
     description:
       'The machine that feeds the second part of every output of a Mealy machine back as the second part of its next input, upon the pairs of a state of the machine and the value fed back, so the first value fed back is a part of the state that it starts from.',
+    source: 'Falkara',
     kind: 'function',
     references: ['Falkara.Simulation.MealyMachine'],
     design: {
@@ -2565,6 +2633,7 @@ export const declarations: ReadonlyArray<Palette.Declaration> = [
     title: 'behaviorM',
     description:
       'The behavior of a Mealy machine in a monad, which gives from every state upon a stream of inputs the stream in the monad of the outputs that the machine gives upon the inputs one after another.',
+    source: 'Falkara',
     kind: 'function',
     references: ['Falkara.Simulation.MealyMachine'],
     design: {
@@ -2586,6 +2655,7 @@ export const declarations: ReadonlyArray<Palette.Declaration> = [
     title: 'stepsM',
     description:
       'The steps of a Mealy machine in a monad, which gives from every state upon a stream of inputs the stream in the monad of the steps that the machine takes upon the inputs one after another, each an output with the next state.',
+    source: 'Falkara',
     kind: 'function',
     references: ['Falkara.Simulation.MealyMachine'],
     design: {
@@ -2607,6 +2677,7 @@ export const declarations: ReadonlyArray<Palette.Declaration> = [
     title: 'behaviorM_eq_map_stepsM',
     description:
       'Running a Mealy machine whose every step is an effect gives the outputs of its steps, and the same failure.',
+    source: 'Falkara',
     kind: 'theorem',
     references: [
       'Falkara.Simulation.MealyMachine.behaviorM',
@@ -2624,6 +2695,7 @@ export const declarations: ReadonlyArray<Palette.Declaration> = [
     title: 'behaviorM_mapOutput',
     description:
       'Running a Mealy machine whose every step is an effect with mapped outputs gives the outputs of running it, mapped, and the same failure.',
+    source: 'Falkara',
     kind: 'theorem',
     references: [
       'Falkara.Simulation.MealyMachine.mapOutput',
@@ -2641,6 +2713,7 @@ export const declarations: ReadonlyArray<Palette.Declaration> = [
     title: 'behaviorM_mapInput',
     description:
       'Running a Mealy machine whose every step is an effect with mapped inputs gives what running it upon the mapped inputs gives, and the same failure.',
+    source: 'Falkara',
     kind: 'theorem',
     references: [
       'Falkara.Simulation.MealyMachine.mapInput',
@@ -2658,6 +2731,7 @@ export const declarations: ReadonlyArray<Palette.Declaration> = [
     title: 'behaviorM_ofFunction_series',
     description:
       'Running the machine of a function in series with a Mealy machine whose every step is an effect gives what running the machine with inputs mapped by the function gives, and the same failure.',
+    source: 'Falkara',
     kind: 'theorem',
     references: [
       'Falkara.Simulation.MealyMachine.mapInput',
@@ -2677,6 +2751,7 @@ export const declarations: ReadonlyArray<Palette.Declaration> = [
     title: 'behaviorM_series_ofFunction',
     description:
       'Running a Mealy machine whose every step is an effect in series with the machine of a function gives what running the machine with outputs mapped by the function gives, and the same failure.',
+    source: 'Falkara',
     kind: 'theorem',
     references: [
       'Falkara.Simulation.MealyMachine.mapOutput',
@@ -2696,6 +2771,7 @@ export const declarations: ReadonlyArray<Palette.Declaration> = [
     title: 'behaviorM_identity_series',
     description:
       'Running the identity machine in series with a Mealy machine whose every step is an effect gives what running the machine gives, and the same failure.',
+    source: 'Falkara',
     kind: 'theorem',
     references: [
       'Falkara.Simulation.MealyMachine.series',
@@ -2714,6 +2790,7 @@ export const declarations: ReadonlyArray<Palette.Declaration> = [
     title: 'behaviorM_series_identity',
     description:
       'Running a Mealy machine whose every step is an effect in series with the identity machine gives what running the machine gives, and the same failure.',
+    source: 'Falkara',
     kind: 'theorem',
     references: [
       'Falkara.Simulation.MealyMachine.series',
@@ -2732,6 +2809,7 @@ export const declarations: ReadonlyArray<Palette.Declaration> = [
     title: 'behaviorM_series_assoc',
     description:
       'Running three Mealy machines whose every step is an effect in series gives the same outputs and the same failure whichever two of them are put in series first.',
+    source: 'Falkara',
     kind: 'theorem',
     references: [
       'Falkara.Simulation.MealyMachine.series',
@@ -2749,6 +2827,7 @@ export const declarations: ReadonlyArray<Palette.Declaration> = [
     title: 'behavior_eq',
     description:
       'Running a Mealy machine upon inputs gives first its output upon the first input and then what running it from the next state gives upon the rest of the inputs.',
+    source: 'Falkara',
     kind: 'theorem',
     references: ['Falkara.Simulation.MealyMachine.behavior'],
     design: {
@@ -2763,6 +2842,7 @@ export const declarations: ReadonlyArray<Palette.Declaration> = [
     title: 'steps_eq',
     description:
       'Running the steps of a Mealy machine upon inputs gives first its step upon the first input and then what running them from the next state gives upon the rest of the inputs.',
+    source: 'Falkara',
     kind: 'theorem',
     references: ['Falkara.Simulation.MealyMachine.steps'],
     design: {
@@ -2776,6 +2856,7 @@ export const declarations: ReadonlyArray<Palette.Declaration> = [
     module: 'Coalgebra/MealyMachine',
     title: 'behavior_eq_map_steps',
     description: 'Running a Mealy machine gives the outputs of its steps.',
+    source: 'Falkara',
     kind: 'theorem',
     references: [
       'Falkara.Simulation.MealyMachine.behavior',
@@ -2792,6 +2873,7 @@ export const declarations: ReadonlyArray<Palette.Declaration> = [
     title: 'behavior_mapOutput',
     description:
       'Running a Mealy machine with mapped outputs gives the outputs of running it, mapped.',
+    source: 'Falkara',
     kind: 'theorem',
     references: [
       'Falkara.Simulation.MealyMachine.behavior',
@@ -2809,6 +2891,7 @@ export const declarations: ReadonlyArray<Palette.Declaration> = [
     title: 'behavior_mapInput',
     description:
       'Running a Mealy machine with mapped inputs gives what running it upon the mapped inputs gives.',
+    source: 'Falkara',
     kind: 'theorem',
     references: [
       'Falkara.Simulation.MealyMachine.behavior',
@@ -2826,6 +2909,7 @@ export const declarations: ReadonlyArray<Palette.Declaration> = [
     title: 'behavior_series',
     description:
       'Running two Mealy machines in series gives what running the second upon the outputs of the first gives.',
+    source: 'Falkara',
     kind: 'theorem',
     references: [
       'Falkara.Simulation.MealyMachine.behavior',
@@ -2843,6 +2927,7 @@ export const declarations: ReadonlyArray<Palette.Declaration> = [
     title: 'behavior_parallel',
     description:
       'Running two Mealy machines side by side gives the pairs of what each gives upon its part of the inputs.',
+    source: 'Falkara',
     kind: 'theorem',
     references: [
       'Falkara.Simulation.MealyMachine.behavior',
@@ -2860,6 +2945,7 @@ export const declarations: ReadonlyArray<Palette.Declaration> = [
     title: 'behavior_ofFunction',
     description:
       'Running the machine of a function gives the value of the function at every input.',
+    source: 'Falkara',
     kind: 'theorem',
     references: [
       'Falkara.Simulation.MealyMachine.behavior',
@@ -2876,6 +2962,7 @@ export const declarations: ReadonlyArray<Palette.Declaration> = [
     module: 'Coalgebra/MealyMachine',
     title: 'behavior_identity',
     description: 'Running the identity machine gives the inputs as they are.',
+    source: 'Falkara',
     kind: 'theorem',
     references: [
       'Falkara.Simulation.MealyMachine.behavior',
@@ -2892,6 +2979,7 @@ export const declarations: ReadonlyArray<Palette.Declaration> = [
     title: 'behavior_identity_series',
     description:
       'Running the identity machine in series with a Mealy machine gives what running the machine gives.',
+    source: 'Falkara',
     kind: 'theorem',
     references: [
       'Falkara.Simulation.MealyMachine.behavior',
@@ -2910,6 +2998,7 @@ export const declarations: ReadonlyArray<Palette.Declaration> = [
     title: 'behavior_series_identity',
     description:
       'Running a Mealy machine in series with the identity machine gives what running the machine gives.',
+    source: 'Falkara',
     kind: 'theorem',
     references: [
       'Falkara.Simulation.MealyMachine.behavior',
@@ -2928,6 +3017,7 @@ export const declarations: ReadonlyArray<Palette.Declaration> = [
     title: 'behavior_ofFunction_series',
     description:
       'Running the machine of a function in series with a Mealy machine gives what running the machine with inputs mapped by the function gives.',
+    source: 'Falkara',
     kind: 'theorem',
     references: [
       'Falkara.Simulation.MealyMachine.behavior',
@@ -2947,6 +3037,7 @@ export const declarations: ReadonlyArray<Palette.Declaration> = [
     title: 'behavior_series_ofFunction',
     description:
       'Running a Mealy machine in series with the machine of a function gives what running the machine with outputs mapped by the function gives.',
+    source: 'Falkara',
     kind: 'theorem',
     references: [
       'Falkara.Simulation.MealyMachine.behavior',
@@ -2966,6 +3057,7 @@ export const declarations: ReadonlyArray<Palette.Declaration> = [
     title: 'behavior_series_assoc',
     description:
       'Running three Mealy machines in series gives the same outputs whichever two of them are put in series first.',
+    source: 'Falkara',
     kind: 'theorem',
     references: [
       'Falkara.Simulation.MealyMachine.behavior',
@@ -2983,6 +3075,9 @@ export const declarations: ReadonlyArray<Palette.Declaration> = [
     title: 'Functor',
     description:
       'An endofunctor, with its action on objects as its type parameter and its action on morphisms.',
+    mathlib:
+      '`Functor C D` represents a functor between categories `C` and `D`.\n\nTo apply a functor `F` to an object use `F.obj X`, and to a morphism use `F.map f`.\n\nThe axiom `map_id` expresses preservation of identities, and\n`map_comp` expresses functoriality.',
+    source: 'Mathlib',
     kind: 'type',
     references: [],
     design: {
@@ -3020,6 +3115,8 @@ export const declarations: ReadonlyArray<Palette.Declaration> = [
     module: 'Functor',
     title: 'id',
     description: 'An identity functor, which maps every type to itself.',
+    mathlib: '`𝟭 C` is the identity functor on a category `C`.',
+    source: 'Mathlib',
     kind: 'function',
     references: ['CategoryTheory.Functor'],
     design: {
@@ -3034,6 +3131,8 @@ export const declarations: ReadonlyArray<Palette.Declaration> = [
     title: 'comp',
     description:
       'A composite of two endofunctors, which applies the first endofunctor and then the second endofunctor.',
+    mathlib: '`F ⋙ G` is the composition of a functor `F` and a functor `G` (`F` first, then `G`).',
+    source: 'Mathlib',
     kind: 'function',
     references: ['CategoryTheory.Functor'],
     design: {
@@ -3058,6 +3157,9 @@ export const declarations: ReadonlyArray<Palette.Declaration> = [
     module: 'Functor',
     title: 'const',
     description: 'A constant functor, which maps every type to the constant.',
+    mathlib:
+      'The functor sending `X : C` to the constant functor `J ⥤ C` sending everything to `X`.',
+    source: 'Mathlib',
     kind: 'function',
     references: ['CategoryTheory.Functor'],
     design: {
