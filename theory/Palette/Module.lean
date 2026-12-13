@@ -6,8 +6,8 @@ Authors: Filip Falcon
 module
 
 public import Design.Derived
+public import Palette.Declaration
 public import Palette.Primitive
-public import Translator.TypeScript.Syntax
 
 import Translator.TypeScript.Imports
 
@@ -25,8 +25,9 @@ of the same type, the constant {lit}`operations`, the operations of the type {li
 the module {lit}`Palette`, each its primitive with the function that computes it, the constant
 {lit}`derived`, the derived forms of the type {lit}`Derived` of the module {lit}`Palette`, each its
 primitive with the boxes and the wires of its diagram, every value as the schema {lit}`Value` of the
-editor encodes it, and the constant {lit}`image`, the identity of the image of the checker that the
-palette goes with.
+editor encodes it, the constant {lit}`declarations`, the declarations that a library may export of
+the type {lit}`Declaration` of the module {lit}`Palette`, and the constant {lit}`image`, the
+identity of the image of the checker that the palette goes with.
 
 ## Implementation Notes
 
@@ -170,10 +171,12 @@ def derivedExpressionOf (primitive : Primitive) (form : Design.Derived) : TypeSc
 {lit}`primitives` of the type that the module {lit}`Palette` of the editor gives, which the module
 imports as a type alone, the plumbing of a diagram of signals of the same type, the operations,
 each its primitive with the word of its category and the function of TypeScript that computes it,
-and the identity of the image of the checker. -/
+the derived forms, the declarations that a library may export, and the identity of the image of the
+checker. -/
 def moduleOf (modules : List Lean.Name) (image : String) (primitives : List Primitive)
     (operations : List (Primitive × String × TypeScript.Expression))
-    (derived : List (Primitive × Design.Derived)) : TypeScript.Module :=
+    (derived : List (Primitive × Design.Derived)) (declarations : List Declaration) :
+    TypeScript.Module :=
   let named := ", ".intercalate (modules.map (s!"`{·}`"))
   let primitiveArray := some (.reference (.identifier "ReadonlyArray")
     [.reference (.symbol (.package "Palette" "Palette" "Primitive")) []])
@@ -206,6 +209,14 @@ def moduleOf (modules : List Lean.Name) (image : String) (primitives : List Prim
       (some (.reference (.identifier "ReadonlyArray")
         [.reference (.symbol (.package "Palette" "Palette" "Derived")) []]))
       (.array (derived.map fun (primitive, form) ↦ derivedExpressionOf primitive form)),
+    .constant
+      (some { text := "The declarations of the theory that a library may export, each with the \
+        module of the package that the binding places it in and the declarations among them that \
+        it names, which its box in the frame of the library takes a wire from.", addresses := [] })
+      true "declarations"
+      (some (.reference (.identifier "ReadonlyArray")
+        [.reference (.symbol (.package "Palette" "Palette" "Declaration")) []]))
+      (.array (declarations.map declarationExpressionOf)),
     .constant
       (some { text := "The identity of the image of the checker that the primitives go with, \
         which the checker gives on `/design/capabilities`.", addresses := [] })

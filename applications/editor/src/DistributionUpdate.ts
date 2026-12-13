@@ -3,32 +3,55 @@ import { Schema } from 'effect';
 import { recorded, withPackageDialog } from '#src/Changes';
 import * as Design from '#src/Design';
 import * as Distribution from '#src/Distribution';
-import { EditorDef, type EditorModel, boundsOfBox } from '#src/EditorDefinition';
+import {
+  type Carried,
+  EditorDef,
+  type EditorModel,
+  boundsOfBox,
+  exportsOf,
+} from '#src/EditorDefinition';
 import * as Geometry from '#src/Geometry';
 
 /**
- * Gives where a node of the distribution of the design lies on the canvas, or none where the design has no such node.
+ * Gives where a node of the distribution of the design lies on the canvas, or where the box of a declaration lies from the top left corner of the group of its module, as the editor lays it out; none where the design has no such node or declaration.
  *
  * @param model What the editor holds.
- * @param node The node.
+ * @param node The node, or the declaration.
  */
-const positionOf = (model: EditorModel, node: Distribution.Node): Design.Position | undefined =>
-  model.design.package === undefined
-    ? undefined
-    : node === 'package'
-      ? Distribution.packagePositionOf(model.design, model.design.boxes.map(boundsOfBox))
-      : model.design.package.registries?.find((placed) => placed.registry === node)?.position;
+const positionOf = (model: EditorModel, node: typeof Carried.Type): Design.Position | undefined => {
+  if (model.design.package === undefined) return undefined;
+  if (node === 'package')
+    return Distribution.packagePositionOf(model.design, model.design.boxes.map(boundsOfBox));
+  if (typeof node === 'string')
+    return model.design.package.registries?.find((placed) => placed.registry === node)?.position;
+  const groups =
+    Distribution.layoutOf(
+      model.design,
+      new Map(model.design.boxes.map((box) => [box.id, boundsOfBox(box)])),
+      exportsOf(model),
+      model.exportTarget,
+    )?.groups ?? [];
+  for (const group of groups)
+    for (const card of group.cards)
+      if (card.declaration === node.declaration)
+        return { x: card.bounds.x - group.bounds.x, y: card.bounds.y - group.bounds.y };
+  return undefined;
+};
 
 /**
- * Gives the design with a node of its distribution placed on the canvas.
+ * Gives the design with a node of its distribution placed on the canvas, or the box of a declaration placed in the group of its module, never over its title.
  *
- * @param node The node.
- * @param position Where the top left corner of the node lies.
+ * @param node The node, or the declaration.
+ * @param position Where the top left corner of the node lies on the canvas, or of the box from the top left corner of its group.
  */
-const placing = (node: Distribution.Node, position: Design.Position) =>
-  node === 'package' ? Design.movePackage(position) : Design.moveRegistry(node, position);
+const placing = (node: typeof Carried.Type, position: Design.Position) =>
+  node === 'package'
+    ? Design.movePackage(position)
+    : typeof node === 'string'
+      ? Design.moveRegistry(node, position)
+      : Design.moveDeclaration(node.declaration, Distribution.withinGroup(position));
 
-/** The update of the distribution of the design on the canvas: the node of the package or of a registry dragged by its header, and the dialog of the package opened by a click on a node. */
+/** The update of the distribution of the design on the canvas: the node of the package or of a registry dragged by its header, the box of a declaration dragged in the group of its module, and the dialog of the package opened by a click on a node. */
 export const distributionUpdate = {
   PressedNode: EditorDef.update('PressedNode', ($, { node, x, y }) => {
     const origin = positionOf($.model, node);
@@ -84,5 +107,9 @@ export const distributionUpdate = {
       : $.model.design.package === undefined
         ? $.model
         : $.evolve(withPackageDialog($.model)),
+  ),
+  // A click on the box of a declaration ends the drag it may have closed and opens nothing, as the box is moved rather than edited in the dialog of the package.
+  ClickedDeclaration: EditorDef.update('ClickedDeclaration', ($) =>
+    $.model.dragged ? $.evolve({ dragged: false }) : $.model,
   ),
 };

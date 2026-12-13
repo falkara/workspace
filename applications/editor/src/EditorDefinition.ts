@@ -26,6 +26,15 @@ import * as Typing from '#src/Typing';
 /** A schema of a node of the distribution of a design on the canvas, `Distribution.Node`: the package, or a registry it is published to. */
 export const DistributionNode = Schema.Union([Schema.Literal('package'), Registry.fields.registry]);
 
+/** A schema of what a press on the distribution drags: a node of it, or the box of a declaration in the frame of a library, by its name in Lean. */
+export const Carried = Schema.Union([
+  DistributionNode,
+  Schema.Struct({
+    /** The name in Lean of the declaration whose box is dragged. */
+    declaration: Schema.String,
+  }),
+]);
+
 /** A schema of how the canvas is shown in its panel: where the origin of the canvas lies in the panel, in CSS pixels of the panel, and the factor the canvas is drawn larger or smaller by. A point of the canvas lies in the panel at the point times the zoom, plus the origin. The canvas has no edge, so the view pans without limit. */
 export const View = Schema.Struct({
   /** How far the origin of the canvas lies right of the left edge of the panel, negative to its left. */
@@ -264,14 +273,14 @@ export const EditorModel = Schema.Struct({
       origins: Schema.Record(Schema.String, Position),
     }),
   ),
-  /** The node of the distribution being dragged by its header, the package or a registry: the node, where the pointer pressed it and where the node lay then, so that every move places it by how far the pointer went, and a cancelled drag puts it back. */
+  /** What of the distribution is being dragged, the package or a registry by its header, or the box of a declaration in the frame of a library: what, where the pointer pressed it and where it lay then, so that every move places it by how far the pointer went, and a cancelled drag puts it back. */
   carrying: Schema.NullOr(
     Schema.Struct({
-      /** The node whose header was pressed. */
-      node: DistributionNode,
-      /** Where the pointer pressed the header, in the viewport. */
+      /** The node whose header was pressed, or the declaration whose box was. */
+      node: Carried,
+      /** Where the pointer pressed, in the viewport. */
       pointer: Position,
-      /** Where the node lay when the header was pressed, on the canvas. */
+      /** Where the node lay when it was pressed, on the canvas, or the box of the declaration, from the top left corner of the group of its module. */
       origin: Position,
     }),
   ),
@@ -994,6 +1003,8 @@ export const ZoomDirection = Schema.Literals(['in', 'out', 'reset']);
 export const EditorMessage = UiSchema.TaggedEnum({
   /** A primitive of the palette was clicked, by its name, by a pointer or, as by Enter, by none. */
   ClickedPrimitive: { primitive: Schema.String, pointer: Schema.Boolean },
+  /** A declaration of the palette was clicked or Enter pressed on it, which the library of the design exports from then on, by its name in Lean. */
+  ClickedPaletteDeclaration: { declaration: Schema.String },
   /** A primitive of the palette was pressed by a pointer, by its name, at a place in the viewport. */
   PressedPrimitive: { primitive: Schema.String, x: Schema.Finite, y: Schema.Finite },
   /** The canvas panel was measured after a primitive was pressed: its rectangle in the viewport, or nothing when it is not drawn. */
@@ -1109,8 +1120,8 @@ export const EditorMessage = UiSchema.TaggedEnum({
   RemovedPackage: {},
   /** A registry was ticked or unticked in the dialog of the package, which publishes the package to it or no longer. */
   ToggledRegistry: { registry: Registry.fields.registry, checked: Schema.Boolean },
-  /** The header of a node of the distribution was pressed, which starts a drag of the node, by where the pointer pressed in the viewport. */
-  PressedNode: { node: DistributionNode, x: Schema.Finite, y: Schema.Finite },
+  /** The header of a node of the distribution, or the box of a declaration in the frame of a library, was pressed, which starts a drag of it, by where the pointer pressed in the viewport. */
+  PressedNode: { node: Carried, x: Schema.Finite, y: Schema.Finite },
   /** The pointer dragging a node of the distribution moved, to a place in the viewport. */
   MovedNode: { x: Schema.Finite, y: Schema.Finite },
   /** The pointer dragging a node of the distribution was lifted. */
@@ -1119,6 +1130,8 @@ export const EditorMessage = UiSchema.TaggedEnum({
   CancelledNode: {},
   /** A node of the distribution was clicked or Enter pressed on it, which opens the dialog of the package. */
   ClickedNode: {},
+  /** The box of a declaration in the frame of a library was clicked, which ends the drag it may have closed and opens nothing. */
+  ClickedDeclaration: {},
   /** The key of the sheet of every key was pressed, anywhere but in a field. */
   PressedShortcutsKey: {},
   /** The pointer came to rest on a row of the outline, or left it, which names what the row shows. */

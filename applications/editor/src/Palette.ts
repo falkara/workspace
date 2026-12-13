@@ -143,6 +143,25 @@ export const Primitive = Schema.Struct({
 /** A primitive of the theory as the editor offers it. */
 export type Primitive = typeof Primitive.Type;
 
+/** A schema of a declaration of the theory that a library may export, as the palette offers it: its name in Lean, the module of the package that its binding places it in, its title, its comment, whether it is a theorem, and the declarations among those the palette offers that it needs first, which its box in the frame of the library takes a wire from. */
+export const Declaration = Schema.Struct({
+  /** The name of the declaration in Lean, such as `CategoryTheory.Endofunctor.Coalgebra`. */
+  declaration: Schema.String,
+  /** The path of the module of the package that the binding places the declaration in, such as `Coalgebra/MealyMachine`. */
+  module: Schema.String,
+  /** The title of the declaration, the name its package gives it where the binding gives one, else the last part of its name in Lean. */
+  title: Schema.String,
+  /** The comment its package gives the declaration, which a box placed from the palette takes as its documentation. */
+  description: Schema.String,
+  /** Whether the declaration is a theorem, which its package checks by a test. */
+  theorem: Schema.Boolean,
+  /** The declarations the palette offers that the declaration needs first, by their names in Lean. */
+  references: Schema.Array(Schema.String),
+});
+
+/** A declaration of the theory that a library may export, as the palette offers it. */
+export type Declaration = typeof Declaration.Type;
+
 /** A schema of the structures of Mathlib that the operations belong to, which the palette groups them by: the field of the rational numbers, their linear order and decided equality, the Boolean algebra of the booleans, and the choice of a value by a boolean. */
 export const OperationCategory = Schema.Literals([
   'field',
@@ -202,6 +221,21 @@ export type Derived = {
  * The derived forms of a diagram of signals, each a box that stands for a diagram of other boxes, as a derived form of a language stands for a phrase of its core: the accumulator, the running sum of a signal of rational numbers. The theory states them in `theory/Design/Derived.lean`, where the checker unfolds every derived box before it compiles a design, and the program `palette` writes them; `Design.unfold` unfolds them the same way in the editor, where a run and the action Expand need the boxes of their diagrams.
  */
 export { derived } from '#src/Palette.theory';
+
+/**
+ * The declarations of the theory that a library may export, in the order of the exports of their binding, which the palette offers while the design is a library.
+ *
+ * The program `palette` writes them from the binding of the theory, `Palette.declarationsOf`, with the declarations each needs first.
+ */
+export { declarations } from '#src/Palette.theory';
+
+/** The declaration of the palette of a name in Lean, if the palette offers it. */
+export const findDeclaration = (name: string): Option.Option<Declaration> =>
+  Array.findFirst(Theory.declarations, (declaration) => declaration.declaration === name);
+
+/** Whether a declaration matches a search: whether its title holds the search, without the spaces around it, in any case; every declaration matches an empty search. The path of its module is left out, as it holds the name of the kind of system that every declaration of the module is about. */
+export const declarationMatches = (declaration: Declaration, search: string): boolean =>
+  declaration.title.toLowerCase().includes(search.trim().toLowerCase());
 
 /** The identity of the image of the theory that the checker of production holds, the hash of its bytes, as the program `palette` wrote the palette with it, which the checker gives at `/design/capabilities`: a checker of another image checks the designs against another theory. */
 export { image } from '#src/Palette.theory';

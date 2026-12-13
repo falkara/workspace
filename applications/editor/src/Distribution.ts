@@ -3,6 +3,7 @@ import { Array, Option } from 'effect';
 import type * as Design from '#src/Design';
 import type * as Diagnostics from '#src/Diagnostics';
 import * as Geometry from '#src/Geometry';
+import * as Palette from '#src/Palette';
 
 // The distribution of a design on the canvas: the node of its package, which the program of the design ships as, and the node of every registry the package is published to, beside the boxes and wired from them, so that the whole program and where it goes are seen on one canvas. Lean reads the positions of the nodes and keeps none, as it does those of the boxes.
 
@@ -58,6 +59,16 @@ export interface Card {
   readonly theorem: boolean;
   /** The rectangle of the box on the canvas. */
   readonly bounds: Geometry.Bounds;
+  /** The titles of the declarations the declaration needs first, as the palette gives them, that the library exports no box of, which the box warns of. */
+  readonly missing: ReadonlyArray<string>;
+}
+
+/** A wire in the frame of a library, from the box of a declaration to the box of a declaration that needs it first, as the palette gives it, by the key that names it among the others and the points it runs through. */
+export interface Reference {
+  /** The name of the wire among the others, the names in Lean of the two declarations. */
+  readonly key: string;
+  /** The points the wire runs through, from the right edge of the box needed to the left edge of the box that needs it. */
+  readonly points: ReadonlyArray<Design.Position>;
 }
 
 /** A module of a library laid out in the frame of its package as a group: its title, the boxes of the declarations it exports, and under them the boxes of the theorems it holds. */
@@ -129,6 +140,8 @@ export interface Layout {
   readonly frame: Geometry.Bounds | undefined;
   /** The links between the boxes or the frame, the package, and the registries. */
   readonly links: ReadonlyArray<Link>;
+  /** The wire from the box of every declaration in the frame of a library to the box of every declaration that needs it first; none for another package. */
+  readonly references: ReadonlyArray<Reference>;
 }
 
 /** How far the frame lies outside the boxes, in CSS pixels of the canvas: a step of the grid. */
@@ -234,12 +247,14 @@ const gridHeightOf = (count: number, columns: number): number => {
  * @param checked The declarations the module exports, as the diagnostics of the library give them, none before any check.
  * @param target The target whose package is shown.
  * @param at Where the top left corner of the group lies.
+ * @param present The names in Lean of every declaration the library exports, whose boxes a box needs no warning of.
  */
 const groupOf = (
   module: Design.Module,
   checked: ReadonlyArray<Diagnostics.ExportedDeclaration> | undefined,
   target: Diagnostics.Target,
   at: Design.Position,
+  present: ReadonlySet<string>,
 ): Group => {
   const declarations = (module.declarations ?? []).map((declaration) => ({
     declaration,
@@ -262,30 +277,69 @@ const groupOf = (
     label === undefined
       ? top + gridHeightOf(exported.length, columns)
       : label.y + labelHeight + gridHeightOf(theorems.length, columns);
-  // The boxes of declarations laid in lines from a place, in the order of the design.
+  // The boxes of declarations laid in lines from a place, in the order of the design, every box the person placed where the design places it in the group, its place in the lines left free.
   const cardsOf = (placed: typeof declarations, from: Design.Position): ReadonlyArray<Card> =>
-    Array.zipWith(placed, gridOf(from, placed.length, columns), (each, bounds) => ({
+    Array.zipWith(placed, gridOf(from, placed.length, columns), (each, slot) => ({
       declaration: each.declaration.declaration,
       name: each.counterpart?.names[0] ?? nameOf(each.declaration, target),
       title: each.counterpart?.signature ?? each.declaration.declaration,
       theorem: each.theorem,
-      bounds,
+      bounds:
+        each.declaration.position === undefined
+          ? slot
+          : {
+              ...slot,
+              x: at.x + each.declaration.position.x,
+              y: at.y + each.declaration.position.y,
+            },
+      missing: Option.match(Palette.findDeclaration(each.declaration.declaration), {
+        onNone: () => [],
+        onSome: (offered) =>
+          offered.references.flatMap((reference) =>
+            present.has(reference)
+              ? []
+              : [
+                  Option.match(Palette.findDeclaration(reference), {
+                    onNone: () => reference,
+                    onSome: (needed) => needed.title,
+                  }),
+                ],
+          ),
+      }),
     }));
+  const cards = [
+    ...cardsOf(exported, { x: at.x + groupPadding, y: top }),
+    ...(label === undefined ? [] : cardsOf(theorems, { x: label.x, y: label.y + labelHeight })),
+  ];
+  // The group holds its lines and every box placed beyond them.
   return {
     path: module.path,
     theory: module.theory,
     bounds: {
       ...at,
-      width: groupPadding * 2 + columns * cardWidth + (columns - 1) * cardGap,
-      height: bottom - at.y + groupPadding,
+      width: Math.max(
+        groupPadding * 2 + columns * cardWidth + (columns - 1) * cardGap,
+        ...cards.map((card) => card.bounds.x + card.bounds.width + groupPadding - at.x),
+      ),
+      height: Math.max(
+        bottom - at.y + groupPadding,
+        ...cards.map((card) => card.bounds.y + card.bounds.height + groupPadding - at.y),
+      ),
     },
-    cards: [
-      ...cardsOf(exported, { x: at.x + groupPadding, y: top }),
-      ...(label === undefined ? [] : cardsOf(theorems, { x: label.x, y: label.y + labelHeight })),
-    ],
+    cards,
     theorems: label,
   };
 };
+
+/**
+ * Gives where the box of a declaration may lie in the group of its module, from the top left corner of the group: anywhere under the title of the group and inside its left padding, so that a box dragged never covers the title or leaves the group to the left or above.
+ *
+ * @param position Where the box would lie, from the top left corner of the group.
+ */
+export const withinGroup = (position: Design.Position): Design.Position => ({
+  x: Math.max(position.x, groupPadding),
+  y: Math.max(position.y, Geometry.headerHeight),
+});
 
 /**
  * Gives the groups of the modules of a package laid out in its frame from the place of the package, in lines of groups under its header, and the size of the frame that holds them.
@@ -302,6 +356,9 @@ export const groupsOf = (
   at: Design.Position,
 ): { readonly groups: ReadonlyArray<Group>; readonly width: number; readonly height: number } => {
   const lines = Array.chunksOf(modules, groupColumns);
+  const present = new Set(
+    modules.flatMap((module) => (module.declarations ?? []).map((each) => each.declaration)),
+  );
   const placed: Array<Group> = [];
   let top = at.y + Geometry.headerHeight + groupGap;
   let right = at.x;
@@ -309,7 +366,7 @@ export const groupsOf = (
     let left = at.x + groupGap;
     let bottom = top;
     for (const module of line) {
-      const group = groupOf(module, exports[module.path], target, { x: left, y: top });
+      const group = groupOf(module, exports[module.path], target, { x: left, y: top }, present);
       placed.push(group);
       left += group.bounds.width + groupGap;
       bottom = Math.max(bottom, group.bounds.y + group.bounds.height);
@@ -318,6 +375,66 @@ export const groupsOf = (
     top = bottom + groupGap;
   }
   return { groups: placed, width: right - at.x, height: top - at.y };
+};
+
+/**
+ * Gives the points of a wire from the right edge of a box to the left edge of another: out of the first by half the gap between two boxes and into the second by as much, so that its runs across lie in the gaps between the columns of boxes, through the middle of the two ends where the second lies far enough to the right, else around through the middle of their heights.
+ *
+ * @param from Where the wire leaves the first box.
+ * @param to Where the wire enters the second box.
+ */
+const elbowOf = (from: Design.Position, to: Design.Position): ReadonlyArray<Design.Position> => {
+  const lead = cardGap / 2;
+  // A wire between two boxes level with each other runs straight across.
+  if (from.y === to.y && to.x > from.x) return [from, to];
+  if (to.x - from.x >= lead * 2) {
+    const middle = (from.x + to.x) / 2;
+    return [from, { x: middle, y: from.y }, { x: middle, y: to.y }, to];
+  }
+  // Around, through the middle of the two heights, or half a box under them where the boxes are level, so that no run of the wire has no length.
+  const across = from.y === to.y ? from.y + cardHeight / 2 + cardGap / 2 : (from.y + to.y) / 2;
+  return [
+    from,
+    { x: from.x + lead, y: from.y },
+    { x: from.x + lead, y: across },
+    { x: to.x - lead, y: across },
+    { x: to.x - lead, y: to.y },
+    to,
+  ];
+};
+
+/**
+ * Gives the wire from the box of every declaration in the frame of a library to the box of every declaration that needs it first, as the palette gives it, where both have boxes.
+ *
+ * @param groups The groups of the modules of the library, with their boxes.
+ */
+export const referencesOf = (groups: ReadonlyArray<Group>): ReadonlyArray<Reference> => {
+  const cards = new Map(
+    groups.flatMap((group) => group.cards.map((card) => [card.declaration, card] as const)),
+  );
+  return [...cards.values()].flatMap((card) =>
+    Option.match(Palette.findDeclaration(card.declaration), {
+      onNone: () => [],
+      onSome: (offered) =>
+        offered.references.flatMap((reference) =>
+          Option.match(Option.fromNullishOr(cards.get(reference)), {
+            onNone: () => [],
+            onSome: (needed) => [
+              {
+                key: `${reference}>${card.declaration}`,
+                points: elbowOf(
+                  {
+                    x: needed.bounds.x + needed.bounds.width,
+                    y: needed.bounds.y + needed.bounds.height / 2,
+                  },
+                  { x: card.bounds.x, y: card.bounds.y + card.bounds.height / 2 },
+                ),
+              },
+            ],
+          }),
+        ),
+    }),
+  );
 };
 
 /**
@@ -503,5 +620,6 @@ export const layoutOf = (
     registries: nodes,
     frame,
     links: [...exported, ...program, ...published],
+    references: referencesOf(groups),
   };
 };

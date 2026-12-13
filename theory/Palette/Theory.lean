@@ -108,6 +108,7 @@ def paletteOf (theory packageNamespace : Lean.Name) (modules : List (Lean.Name �
     (← Design.derivedForms.foldlM (fun derived form ↦ do
         let known := Palette.plumbing ++ operations.map (·.1) ++ derived.map (·.1)
         return derived ++ [← derivedPrimitiveOf known form])
-      [])).print
+      [])
+    (← Palette.declarationsOf theory)).print
 
 end Palette

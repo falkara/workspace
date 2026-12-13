@@ -203,6 +203,24 @@ const styles = stylex.create({
     borderStyle: 'dashed',
     color: stylex.env.color.mutedText,
   },
+  // The box of a declaration that needs another the library exports no box of, edged in the danger, as a refused box is.
+  needs: {
+    borderColor: stylex.env.color.danger,
+  },
+  // The drawing of the wires in the frame of a library, over its frame and under its boxes, taking no pointer.
+  references: {
+    position: 'absolute',
+    insetBlockStart: 0,
+    insetInlineStart: 0,
+    overflow: 'visible',
+    pointerEvents: 'none',
+  },
+  // A wire from the box of a declaration to the box of one that needs it first, a hairline in the quieter color, as it carries what a declaration needs rather than a signal.
+  reference: {
+    fill: 'none',
+    stroke: stylex.env.color.mutedText,
+    strokeWidth: 1,
+  },
   // The name in the box of a declaration, cut with an ellipsis where the box is too narrow for it.
   cardName: {
     minWidth: 0,
@@ -400,17 +418,47 @@ export const nodes = EditorDef.fragment((h, model: EditorModel, layout: Distribu
             styles.theorems(group.theorems.x, group.theorems.y, Geometry.portHeight),
           ).children('Theorems'),
         ]),
-    ...group.cards.map((card) =>
-      styled(
-        h.div.key(`declaration:${card.declaration}`).attr('title', card.title),
+    ...group.cards.map((card) => {
+      const carried =
+        typeof model.carrying?.node === 'object' &&
+        model.carrying.node.declaration === card.declaration;
+      // A press on the box drags it in the group of its module, as a press on the header of a box drags the box, and its click opens nothing.
+      const box = styled(
+        h.div
+          .key(`declaration:${card.declaration}`)
+          .attr(
+            'title',
+            card.missing.length === 0
+              ? card.title
+              : `${card.title}\nNeeds ${card.missing.join(', ')}, which the library exports no box of.`,
+          ),
         styles.card(card.bounds.x, card.bounds.y, card.bounds.width, card.bounds.height),
         card.theorem && styles.theorem,
+        card.missing.length > 0 && styles.needs,
+        carried && styles.carried,
       )
-        // A press on the box drags no marquee and pans nothing, so that its click reaches it, which opens the dialog of the package as a click on the frame does.
-        .on('pointerdown', () => undefined)
-        .on('click', EditorMessage.ClickedNode())
-        .children(styled(h.span, styles.cardName).children(card.name)),
-    ),
+        .on(
+          'pointerdown',
+          (press) =>
+            press.button === 0
+              ? EditorMessage.PressedNode({
+                  node: { declaration: card.declaration },
+                  x: press.x,
+                  y: press.y,
+                })
+              : undefined,
+          { capturePointer: true },
+        )
+        .on('click', EditorMessage.ClickedDeclaration())
+        .children(styled(h.span, styles.cardName).children(card.name));
+      // The moves and the end of a press are heard only while this box is dragged, as it holds the pointer from the press on.
+      return carried
+        ? box
+            .on('pointermove', ({ x, y }) => EditorMessage.MovedNode({ x, y }))
+            .on('pointerup', EditorMessage.ReleasedNode())
+            .on('pointercancel', EditorMessage.CancelledNode())
+        : box;
+    }),
   ]);
   if (framed)
     return [
@@ -423,6 +471,18 @@ export const nodes = EditorDef.fragment((h, model: EditorModel, layout: Distribu
             ),
           ]),
       packageNode.shell.children(packageNode.header),
+      // The wires from every box to the boxes that need it, over the frame and under the boxes.
+      styled(
+        h.svg.key('references').attrs({ width: '1', height: '1', 'aria-hidden': 'true' }),
+        styles.references,
+      ).children(
+        layout.references.map((reference) =>
+          styled(h.path.key(`reference:${reference.key}`), styles.reference).attr(
+            'd',
+            Geometry.wirePath(reference.points),
+          ),
+        ),
+      ),
       ...groups,
       ...registryNodes,
     ];

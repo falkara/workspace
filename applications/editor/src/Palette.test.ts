@@ -3,6 +3,44 @@ import { Option, Schema } from 'effect';
 
 import * as Palette from '#src/Palette';
 
+describe('declarations', () => {
+  it('is a list of declarations as their schema describes them, each named once, each needing only declarations the palette offers, never itself', () => {
+    const names = Palette.declarations.map((declaration) => declaration.declaration);
+
+    expect(Palette.declarations.every(Schema.is(Palette.Declaration))).toBe(true);
+    expect(new Set(names).size).toBe(names.length);
+    Palette.declarations.forEach((declaration) => {
+      expect(declaration.references.every((reference) => names.includes(reference))).toBe(true);
+      expect(declaration.references).not.toContain(declaration.declaration);
+    });
+  });
+
+  it('offers the declarations a kind of system needs first, and a function of the kind needs the kind alone', () => {
+    const referencesOf = (name: string) =>
+      Option.getOrThrow(Palette.findDeclaration(name)).references;
+
+    expect(referencesOf('Falkara.Simulation.MealyMachine')).toContain(
+      'CategoryTheory.Endofunctor.Coalgebra',
+    );
+    expect(referencesOf('Falkara.Simulation.MealyMachine.behavior')).toStrictEqual([
+      'Falkara.Simulation.MealyMachine',
+    ]);
+  });
+
+  it('finds a declaration by its title alone, in any case', () => {
+    const coalgebra = Option.getOrThrow(
+      Palette.findDeclaration('CategoryTheory.Endofunctor.Coalgebra'),
+    );
+    const behavior = Option.getOrThrow(
+      Palette.findDeclaration('Falkara.Simulation.MealyMachine.behavior'),
+    );
+
+    expect(Palette.declarationMatches(coalgebra, ' coalgebra ')).toBe(true);
+    // The path of its module, `Coalgebra/MealyMachine`, is no title.
+    expect(Palette.declarationMatches(behavior, 'Coalgebra')).toBe(false);
+  });
+});
+
 describe('primitives', () => {
   it('names every primitive once, as a box names its primitive by name', () => {
     const names = Palette.primitives.map((primitive) => primitive.name);

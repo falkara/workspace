@@ -1,7 +1,9 @@
 import * as stylex from '@stylexjs/stylex';
+import { Array, Order } from 'effect';
 import { Html } from 'effect/ui/html';
 import { Field, Input } from 'effect/ui/kit';
 
+import * as Design from '#src/Design';
 import {
   EditorDef,
   EditorMessage,
@@ -241,6 +243,34 @@ const styles = stylex.create({
     padding: 0,
     listStyleType: 'none',
   },
+  // A group of declarations is as wide as the palette whatever the path of its module, which its title cuts short, as the list lays its groups in one column of the content's width otherwise.
+  fitted: {
+    minWidth: 0,
+  },
+  // The row of a declaration the library exports already, in the quieter color, as choosing it adds nothing.
+  exported: {
+    color: stylex.env.color.mutedText,
+  },
+  // The title of the row of a declaration, in the mono, as it is the name of the declaration as its package writes it.
+  declarationTitle: {
+    minWidth: 0,
+    overflow: 'hidden',
+    fontFamily: stylex.env.font.mono,
+    fontSize: stylex.env.fontSize.small,
+    textOverflow: 'ellipsis',
+    whiteSpace: 'nowrap',
+  },
+  // The mark of a theorem on the row of its declaration, a small capital label in the quieter color.
+  theoremMark: {
+    flexShrink: 0,
+    marginInlineStart: 'auto',
+    paddingInlineEnd: stylex.env.space.one,
+    color: stylex.env.color.mutedText,
+    fontFamily: stylex.env.font.mono,
+    fontSize: stylex.env.fontSize.small,
+    letterSpacing: '0.08em',
+    textTransform: 'uppercase',
+  },
   // An item of the palette: its row, with the pin over the end of the row, so that every row is as wide as the others, and the card of the row, which lies beside the palette.
   item: {
     position: 'relative',
@@ -406,6 +436,15 @@ export const palette = EditorDef.fragment((h, model: EditorModel) => {
   const query = model.search.trim();
   const groups = groupsOf(model);
   const active = activeOf(model);
+  // The declarations of the theory that a library may export, while the design is one and the palette is unfolded, as the search finds them, grouped by the modules their binding places them in, in the order of their paths.
+  const offered =
+    model.design.package?.kind === 'library' && !model.rail
+      ? Palette.declarations.filter((declaration) => Palette.declarationMatches(declaration, query))
+      : [];
+  const modules = Array.sort(
+    Array.dedupe(offered.map((declaration) => declaration.module)),
+    Order.String,
+  );
   return styled(
     h.aside.attr('aria-label', 'Palette'),
     common.panel,
@@ -501,7 +540,7 @@ export const palette = EditorDef.fragment((h, model: EditorModel) => {
         ],
     // The switch of the mode, the same switch the start screen shows as tiles, over the same mode.
     model.rail ? [] : [modeSwitch(h, model.mode)],
-    query !== '' && groups.length === 0
+    query !== '' && groups.length === 0 && offered.length === 0
       ? [styled(h.p.key('no-match'), common.empty).children(`No primitive matches “${query}”.`)]
       : [],
     // The list of the groups and their rows, which hears the keys that move within it.
@@ -643,6 +682,56 @@ export const palette = EditorDef.fragment((h, model: EditorModel) => {
               ),
             );
         }),
+        // The declarations a library may export, a group for every module, each row a button that exports its declaration from its module, ticked and quiet once the library exports it, and marked where it is a theorem; the rows keep their keys from the list of the primitives, as Tab and Enter reach them.
+        modules.map((path) =>
+          styled(
+            h.details.key(`declarations:${path}`).open(true),
+            styles.group,
+            styles.fitted,
+          ).children(
+            styled(h.summary, styles.summary).children(
+              styled(h.span, styles.groupTitle).children(path),
+              icon(h, Glyph.controls.chevron, [styles.chevron, common.chevronOpen]),
+            ),
+            styled(h.ul, styles.tiles).children(
+              offered
+                .filter((declaration) => declaration.module === path)
+                .map((declaration) => {
+                  const exported = Design.isExported(model.design, declaration.declaration);
+                  return styled(
+                    h.li.key(declaration.declaration),
+                    styles.item,
+                    styles.fitted,
+                  ).children(
+                    styled(
+                      h.button
+                        .attrs({
+                          type: 'button',
+                          title: `${declaration.declaration}: ${declaration.description}`,
+                          'aria-pressed': exported ? 'true' : 'false',
+                        })
+                        .on('keydown', () => undefined)
+                        .on(
+                          'click',
+                          EditorMessage.ClickedPaletteDeclaration({
+                            declaration: declaration.declaration,
+                          }),
+                        ),
+                      styles.tile,
+                      exported && styles.exported,
+                    ).children(
+                      styled(h.span, styles.declarationTitle).children(
+                        marked(h, declaration.title, model.search),
+                      ),
+                      declaration.theorem
+                        ? [styled(h.span, styles.theoremMark).children('Theorem')]
+                        : [],
+                    ),
+                  );
+                }),
+            ),
+          ),
+        ),
       ),
     // The edge of the palette, which a pointer drags and the arrow keys move, to make the palette wider or narrower; the rail has none.
     model.rail

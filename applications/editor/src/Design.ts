@@ -316,6 +316,79 @@ export const movePackage =
     design.package === undefined ? design : { ...design, package: { ...design.package, position } };
 
 /**
+ * The design whose library exports a declaration from a module, its box laid out in the lines of the group of the module, the module added after the others where the package holds none of its path; a design whose package is no library, or holds the declaration already, as it is.
+ *
+ * @param declaration The declaration, by its name in Lean, with the comment its box takes as its documentation.
+ * @param path The path of the module.
+ */
+export const addDeclaration =
+  (declaration: { readonly name: string; readonly documentation: string }, path: string) =>
+  (design: Theory.Design): Theory.Design => {
+    const chosen = design.package;
+    if (chosen?.kind !== 'library') return design;
+    const modules = chosen.modules ?? [];
+    if (
+      modules.some((module) =>
+        (module.declarations ?? []).some((each) => each.declaration === declaration.name),
+      )
+    )
+      return design;
+    const placed = { declaration: declaration.name, documentation: declaration.documentation };
+    return {
+      ...design,
+      package: {
+        ...chosen,
+        modules: modules.some((module) => module.path === path)
+          ? modules.map((module) =>
+              module.path === path
+                ? { ...module, declarations: [...(module.declarations ?? []), placed] }
+                : module,
+            )
+          : [...modules, { path, declarations: [placed] }],
+      },
+    };
+  };
+
+/**
+ * Tells whether the library of a design exports a declaration, by its name in Lean.
+ *
+ * @param design The design.
+ * @param name The name of the declaration in Lean.
+ */
+export const isExported = (design: Theory.Design, name: string): boolean =>
+  (design.package?.modules ?? []).some((module) =>
+    (module.declarations ?? []).some((each) => each.declaration === name),
+  );
+
+/**
+ * The design with the box of a declaration a module of its library exports placed in the group of the module, from the top left corner of the group; a design whose package holds no such declaration as it is.
+ *
+ * @param declaration The name of the declaration in Lean.
+ * @param position Where the top left corner of the box lies, from the top left corner of the group.
+ */
+export const moveDeclaration =
+  (declaration: string, position: Theory.Position) =>
+  (design: Theory.Design): Theory.Design =>
+    design.package?.modules === undefined
+      ? design
+      : {
+          ...design,
+          package: {
+            ...design.package,
+            modules: design.package.modules.map((module) =>
+              module.declarations?.some((each) => each.declaration === declaration) === true
+                ? {
+                    ...module,
+                    declarations: module.declarations.map((each) =>
+                      each.declaration === declaration ? { ...each, position } : each,
+                    ),
+                  }
+                : module,
+            ),
+          },
+        };
+
+/**
  * The design with the node of a registry its package is published to placed on the canvas; a design whose package is published to no such registry as it is.
  *
  * @param registry The registry.

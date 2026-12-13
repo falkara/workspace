@@ -1,5 +1,5 @@
 import { describe, expect, it } from '@effect/vitest';
-import { Effect } from 'effect';
+import { Effect, Option } from 'effect';
 import { HtmlCommand } from 'effect/ui/html';
 import { HtmlLocator, HtmlScene } from 'effect/ui/html/testing';
 import { Checkbox, CheckboxEvents, RadioGroup, RadioGroupEvents } from 'effect/ui/kit';
@@ -393,6 +393,156 @@ describe('view', () => {
         expect(exportsOf(story.model)).toStrictEqual({});
       }),
   );
+
+  it.effect(
+    'drags the box of a declaration in the group of its module, never over its title, as one step of the history, and opens no dialog by its click',
+    () =>
+      Effect.gen(function* () {
+        const story = yield* Story.make(Editor, {});
+        const design: Design.Design = {
+          boxes: [],
+          wires: [],
+          package: {
+            name: 'units',
+            kind: 'library',
+            position: { x: 0, y: 0 },
+            modules: [{ path: 'Color', declarations: [{ declaration: 'Units.Hue' }] }],
+          },
+        };
+        const placedOf = () =>
+          story.model.design.package?.modules?.[0]?.declarations?.[0]?.position;
+        story.send(EditorMessage.OpenedDesign({ name: 'Units.library.json', design }));
+        const zoom = story.model.view.zoom;
+
+        story
+          .send(EditorMessage.PressedNode({ node: { declaration: 'Units.Hue' }, x: 0, y: 0 }))
+          .send(
+            EditorMessage.MovedNode({
+              x: 10 * Geometry.gridStep * zoom,
+              y: 4 * Geometry.gridStep * zoom,
+            }),
+          )
+          .send(EditorMessage.ReleasedNode())
+          .send(EditorMessage.ClickedDeclaration());
+
+        // The box lay a step of the grid in from the left of its group and under its title.
+        expect(placedOf()).toStrictEqual({
+          x: 11 * Geometry.gridStep,
+          y: Geometry.headerHeight + 4 * Geometry.gridStep,
+        });
+        expect(story.model.dialog).not.toBe('package');
+        // The group grows to hold the box where it lies.
+        const group = Distribution.layoutOf(story.model.design, new Map())?.groups[0];
+        const card = group?.cards[0];
+        expect((card?.bounds.x ?? 0) - (group?.bounds.x ?? 0)).toBe(11 * Geometry.gridStep);
+        expect(group?.bounds.width).toBe(
+          11 * Geometry.gridStep + (card?.bounds.width ?? 0) + Geometry.gridStep,
+        );
+
+        // A drag above and left of the group stops under its title and inside its padding.
+        story
+          .send(EditorMessage.PressedNode({ node: { declaration: 'Units.Hue' }, x: 0, y: 0 }))
+          .send(EditorMessage.MovedNode({ x: -1000, y: -1000 }))
+          .send(EditorMessage.ReleasedNode());
+        expect(placedOf()).toStrictEqual({ x: Geometry.gridStep, y: Geometry.headerHeight });
+
+        story.send(EditorMessage.PressedUndo());
+        expect(placedOf()).toStrictEqual({
+          x: 11 * Geometry.gridStep,
+          y: Geometry.headerHeight + 4 * Geometry.gridStep,
+        });
+      }),
+  );
+
+  it.effect(
+    'exports a declaration chosen in the palette from the module its binding places it in, adding the module where the library holds none, once, in one step of the history',
+    () =>
+      Effect.gen(function* () {
+        const story = yield* Story.make(Editor, {});
+        const design: Design.Design = {
+          boxes: [],
+          wires: [],
+          package: {
+            name: 'systems',
+            kind: 'library',
+            modules: [{ path: 'Coalgebra/MealyMachine', declarations: [] }],
+          },
+        };
+        const declarationsOf = () =>
+          (story.model.design.package?.modules ?? []).map((module) => [
+            module.path,
+            (module.declarations ?? []).map((each) => each.declaration),
+          ]);
+        story
+          .send(EditorMessage.OpenedDesign({ name: 'Systems.library.json', design }))
+          .send(
+            EditorMessage.ClickedPaletteDeclaration({
+              declaration: 'Falkara.Simulation.MealyMachine',
+            }),
+          )
+          .send(
+            EditorMessage.ClickedPaletteDeclaration({
+              declaration: 'CategoryTheory.Endofunctor.Coalgebra',
+            }),
+          )
+          .send(
+            EditorMessage.ClickedPaletteDeclaration({
+              declaration: 'Falkara.Simulation.MealyMachine',
+            }),
+          );
+
+        expect(declarationsOf()).toStrictEqual([
+          ['Coalgebra/MealyMachine', ['Falkara.Simulation.MealyMachine']],
+          ['Coalgebra', ['CategoryTheory.Endofunctor.Coalgebra']],
+        ]);
+        // The box takes the comment of the binding as its documentation.
+        expect(story.model.design.package?.modules?.[0]?.declarations?.[0]?.documentation).toBe(
+          Option.getOrThrow(Palette.findDeclaration('Falkara.Simulation.MealyMachine')).description,
+        );
+
+        story.send(EditorMessage.PressedUndo());
+        expect(declarationsOf()).toStrictEqual([
+          ['Coalgebra/MealyMachine', ['Falkara.Simulation.MealyMachine']],
+        ]);
+      }),
+  );
+
+  it('wires the box of every declaration to the boxes that need it first, and warns on a box whose need has no box', () => {
+    const designOf = (declarations: ReadonlyArray<string>): Design.Design => ({
+      boxes: [],
+      wires: [],
+      package: {
+        name: 'systems',
+        kind: 'library',
+        position: { x: 0, y: 0 },
+        modules: [
+          {
+            path: 'Coalgebra/MealyMachine',
+            declarations: declarations.map((declaration) => ({ declaration })),
+          },
+        ],
+      },
+    });
+    const behavior = 'Falkara.Simulation.MealyMachine.behavior';
+    const machine = 'Falkara.Simulation.MealyMachine';
+    const alone = Distribution.layoutOf(designOf([behavior]), new Map());
+    const both = Distribution.layoutOf(designOf([machine, behavior]), new Map());
+
+    expect(alone?.groups[0]?.cards[0]?.missing).toStrictEqual(['MealyMachine']);
+    expect(alone?.references).toStrictEqual([]);
+    expect(both?.groups[0]?.cards[1]?.missing).toStrictEqual([]);
+    const wire = both?.references.find((each) => each.key === `${machine}>${behavior}`);
+    const [needed, needing] = both?.groups[0]?.cards ?? [];
+    // The wire leaves the right edge of the box needed and enters the left edge of the box that needs it.
+    expect(wire?.points[0]).toStrictEqual({
+      x: (needed?.bounds.x ?? 0) + (needed?.bounds.width ?? 0),
+      y: (needed?.bounds.y ?? 0) + (needed?.bounds.height ?? 0) / 2,
+    });
+    expect(wire?.points.at(-1)).toStrictEqual({
+      x: needing?.bounds.x,
+      y: (needing?.bounds.y ?? 0) + (needing?.bounds.height ?? 0) / 2,
+    });
+  });
 
   it.effect('takes the node back to where it lay where the browser takes the drag over', () =>
     Effect.gen(function* () {

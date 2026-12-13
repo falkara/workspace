@@ -212,7 +212,7 @@ export type TargetClause = typeof TargetClause.Type;
 export const Declaration = Schema.Struct({
   /** The name of the declaration in Lean, such as `CategoryTheory.Endofunctor.Coalgebra`. */
   declaration: Schema.String,
-  /** Where the top left corner of the box lies on the canvas, none while the canvas has not placed it, which the node of the package lists under its module then. */
+  /** Where the top left corner of the box lies in the group of its module in the frame of the package, from the top left corner of the group, none while the person has not placed it, which the editor lays it out in the lines of the group then. */
   position: Schema.optionalKey(Position),
   /** The name that the declaration takes in the package in place of its own, none where it keeps its own. */
   name: Schema.optionalKey(Schema.String),

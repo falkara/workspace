@@ -280,9 +280,10 @@ def design : Form where
         `export_api` states it. Lean takes its position and keeps none."
       [{ name := "declaration", documentation := "The name of the declaration in Lean, such as \
             `CategoryTheory.Endofunctor.Coalgebra`.", shape := .string },
-        { name := "position", documentation := "Where the top left corner of the box lies on the \
-            canvas, none while the canvas has not placed it, which the node of the package lists \
-            under its module then.", shape := .named "Position", optional := true },
+        { name := "position", documentation := "Where the top left corner of the box lies in the \
+            group of its module in the frame of the package, from the top left corner of the \
+            group, none while the person has not placed it, which the editor lays it out in the \
+            lines of the group then.", shape := .named "Position", optional := true },
         { name := "name", documentation := "The name that the declaration takes in the package in \
             place of its own, none where it keeps its own.", shape := .string, optional := true },
         { name := "documentation", documentation := "The documentation comment that the \

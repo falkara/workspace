@@ -1312,5 +1312,990 @@ export const derived: ReadonlyArray<Palette.Derived> = [
   },
 ];
 
+/** The declarations of the theory that a library may export, each with the module of the package that the binding places it in and the declarations among them that it names, which its box in the frame of the library takes a wire from. */
+export const declarations: ReadonlyArray<Palette.Declaration> = [
+  {
+    declaration: 'CategoryTheory.coyoneda',
+    module: 'Functor/ExponentFunctor',
+    title: 'exponentFunctor',
+    description:
+      'An exponent functor, which maps every type to the functions from the exponent into the type.',
+    theorem: false,
+    references: ['CategoryTheory.Functor'],
+  },
+  {
+    declaration: 'Falkara.Simulation.EffectFunctor',
+    module: 'Functor/EffectFunctor',
+    title: 'EffectFunctor',
+    description:
+      'An effect functor, which maps every type to the effects that need the requirements and either fail with the failure or succeed with a value of the type.',
+    theorem: false,
+    references: [],
+  },
+  {
+    declaration: 'CategoryTheory.binaryCoproductFunctor',
+    module: 'Functor/BinaryCoproductFunctor',
+    title: 'binaryCoproductFunctor',
+    description:
+      'A functor of binary coproducts, which maps every type to its binary coproduct with the summand.',
+    theorem: false,
+    references: ['CategoryTheory.Functor'],
+  },
+  {
+    declaration: 'CategoryTheory.Limits.Types.binaryProductFunctor',
+    module: 'Functor/BinaryProductFunctor',
+    title: 'binaryProductFunctor',
+    description:
+      'A functor of binary products, which maps every type to its binary product with the factor.',
+    theorem: false,
+    references: ['CategoryTheory.Functor'],
+  },
+  {
+    declaration: 'CategoryTheory.Endofunctor.Coalgebra',
+    module: 'Coalgebra',
+    title: 'Coalgebra',
+    description:
+      'A system that gives from every state its next step, in the shape that its endofunctor sets.',
+    theorem: false,
+    references: ['CategoryTheory.Functor'],
+  },
+  {
+    declaration: 'Falkara.Simulation.ResumptionCoalgebra',
+    module: 'Coalgebra/ResumptionCoalgebra',
+    title: 'ResumptionCoalgebra',
+    description:
+      'A resumption coalgebra, which gives from every state either a result or an output and the next state in a monad.',
+    theorem: false,
+    references: [
+      'CategoryTheory.binaryCoproductFunctor',
+      'CategoryTheory.Limits.Types.binaryProductFunctor',
+      'CategoryTheory.Endofunctor.Coalgebra',
+      'CategoryTheory.Functor.comp',
+    ],
+  },
+  {
+    declaration: 'Falkara.Simulation.ResumptionCoalgebra.toSequenceCoalgebra',
+    module: 'Coalgebra/ResumptionCoalgebra',
+    title: 'toSequenceCoalgebra',
+    description:
+      'The sequence coalgebra that a resumption coalgebra runs as without its result, which gives nothing where the resumption coalgebra gives a result, upon the state space of the coalgebra.',
+    theorem: false,
+    references: ['Falkara.Simulation.ResumptionCoalgebra', 'Falkara.Simulation.SequenceCoalgebra'],
+  },
+  {
+    declaration: 'Falkara.Simulation.ResumptionCoalgebra.behavior',
+    module: 'Coalgebra/ResumptionCoalgebra',
+    title: 'behavior',
+    description:
+      'The behavior of a resumption coalgebra, which gives from every state the sequence of the outputs that the coalgebra gives from the state on until it gives a result.',
+    theorem: false,
+    references: ['Falkara.Simulation.ResumptionCoalgebra'],
+  },
+  {
+    declaration: 'Falkara.Simulation.ResumptionCoalgebra.steps',
+    module: 'Coalgebra/ResumptionCoalgebra',
+    title: 'steps',
+    description:
+      'The steps of a resumption coalgebra, which gives from every state the sequence of the steps that the coalgebra takes from the state on until it gives a result, each an output with the next state.',
+    theorem: false,
+    references: ['Falkara.Simulation.ResumptionCoalgebra'],
+  },
+  {
+    declaration: 'Falkara.Simulation.ResumptionCoalgebra.behaviorM',
+    module: 'Coalgebra/ResumptionCoalgebra',
+    title: 'behaviorM',
+    description:
+      'The behavior of a resumption coalgebra in a monad, which gives from every state the stream in the monad of the outputs that the coalgebra gives from the state on until it gives a result.',
+    theorem: false,
+    references: ['Falkara.Simulation.ResumptionCoalgebra'],
+  },
+  {
+    declaration: 'Falkara.Simulation.ResumptionCoalgebra.stepsM',
+    module: 'Coalgebra/ResumptionCoalgebra',
+    title: 'stepsM',
+    description:
+      'The steps of a resumption coalgebra in a monad, which gives from every state the stream in the monad of the steps that the coalgebra takes from the state on until it gives a result, each an output with the next state.',
+    theorem: false,
+    references: ['Falkara.Simulation.ResumptionCoalgebra'],
+  },
+  {
+    declaration: 'Falkara.Simulation.ResumptionCoalgebra.channel',
+    module: 'Coalgebra/ResumptionCoalgebra',
+    title: 'channel',
+    description:
+      'The channel of a resumption coalgebra, which emits from every state the outputs that the coalgebra gives from the state on and ends with the result that the coalgebra gives at last.',
+    theorem: false,
+    references: ['Falkara.Simulation.ResumptionCoalgebra'],
+  },
+  {
+    declaration: 'Falkara.Simulation.ResumptionCoalgebra.channelM',
+    module: 'Coalgebra/ResumptionCoalgebra',
+    title: 'channelM',
+    description:
+      'The channel of a resumption coalgebra in a monad, which emits from every state the outputs that the coalgebra gives from the state on and ends with the result that the coalgebra gives at last.',
+    theorem: false,
+    references: ['Falkara.Simulation.ResumptionCoalgebra'],
+  },
+  {
+    declaration: 'Falkara.Simulation.ResumptionCoalgebra.channelM_outputs',
+    module: 'Coalgebra/ResumptionCoalgebra',
+    title: 'channelM_outputs',
+    description:
+      'The outputs of the channel of a resumption coalgebra whose every step is an effect are what running it gives, and the same failure.',
+    theorem: true,
+    references: [
+      'Falkara.Simulation.ResumptionCoalgebra.behaviorM',
+      'Falkara.Simulation.ResumptionCoalgebra.channelM',
+    ],
+  },
+  {
+    declaration: 'Falkara.Simulation.ResumptionCoalgebra.channel_outputs',
+    module: 'Coalgebra/ResumptionCoalgebra',
+    title: 'channel_outputs',
+    description: 'The outputs of the channel of a resumption coalgebra are what running it gives.',
+    theorem: true,
+    references: [
+      'Falkara.Simulation.ResumptionCoalgebra.behavior',
+      'Falkara.Simulation.ResumptionCoalgebra.channel',
+    ],
+  },
+  {
+    declaration: 'Falkara.Simulation.ResumptionCoalgebra.behavior_eq_map_steps',
+    module: 'Coalgebra/ResumptionCoalgebra',
+    title: 'behavior_eq_map_steps',
+    description: 'Running a resumption coalgebra gives the outputs of its steps.',
+    theorem: true,
+    references: [
+      'Falkara.Simulation.ResumptionCoalgebra.behavior',
+      'Falkara.Simulation.ResumptionCoalgebra.steps',
+    ],
+  },
+  {
+    declaration: 'Falkara.Simulation.DeterministicAutomaton',
+    module: 'Coalgebra/DeterministicAutomaton',
+    title: 'DeterministicAutomaton',
+    description:
+      'A deterministic automaton, which gives from every state an output and the next state upon every input in a monad.',
+    theorem: false,
+    references: [
+      'CategoryTheory.coyoneda',
+      'CategoryTheory.Limits.Types.binaryProductFunctor',
+      'CategoryTheory.Endofunctor.Coalgebra',
+      'CategoryTheory.Functor.comp',
+    ],
+  },
+  {
+    declaration: 'Falkara.Simulation.DeterministicAutomaton.behavior',
+    module: 'Coalgebra/DeterministicAutomaton',
+    title: 'behavior',
+    description:
+      'The behavior of a deterministic automaton, which gives from every state upon a stream of inputs the stream of the outputs of the state and of every state that the inputs lead to one after another.',
+    theorem: false,
+    references: ['Falkara.Simulation.DeterministicAutomaton'],
+  },
+  {
+    declaration: 'Falkara.Simulation.DeterministicAutomaton.mapOutput',
+    module: 'Coalgebra/DeterministicAutomaton',
+    title: 'mapOutput',
+    description:
+      'The automaton that maps every output of a deterministic automaton by a function, upon the state space of the automaton.',
+    theorem: false,
+    references: ['Falkara.Simulation.DeterministicAutomaton'],
+  },
+  {
+    declaration: 'Falkara.Simulation.DeterministicAutomaton.mapInput',
+    module: 'Coalgebra/DeterministicAutomaton',
+    title: 'mapInput',
+    description:
+      'The automaton that maps every input by a function before a deterministic automaton takes it, upon the state space of the automaton.',
+    theorem: false,
+    references: ['Falkara.Simulation.DeterministicAutomaton'],
+  },
+  {
+    declaration: 'Falkara.Simulation.DeterministicAutomaton.toMealyMachine',
+    module: 'Coalgebra/DeterministicAutomaton',
+    title: 'toMealyMachine',
+    description:
+      'The Mealy machine that a deterministic automaton runs as, which gives upon every input the output of the state and the state that the input leads to, upon the state space of the automaton.',
+    theorem: false,
+    references: ['Falkara.Simulation.DeterministicAutomaton', 'Falkara.Simulation.MealyMachine'],
+  },
+  {
+    declaration: 'Falkara.Simulation.DeterministicAutomaton.behaviorM',
+    module: 'Coalgebra/DeterministicAutomaton',
+    title: 'behaviorM',
+    description:
+      'The behavior of a deterministic automaton in a monad, which gives from every state upon a stream of inputs the stream in the monad of the outputs of the state and of every state that the inputs lead to one after another.',
+    theorem: false,
+    references: ['Falkara.Simulation.DeterministicAutomaton'],
+  },
+  {
+    declaration: 'Falkara.Simulation.DeterministicAutomaton.behaviorM_mapOutput',
+    module: 'Coalgebra/DeterministicAutomaton',
+    title: 'behaviorM_mapOutput',
+    description:
+      'Running a deterministic automaton whose every transition is an effect with mapped outputs gives the outputs of running it, mapped, and the same failure.',
+    theorem: true,
+    references: [
+      'Falkara.Simulation.DeterministicAutomaton.mapOutput',
+      'Falkara.Simulation.DeterministicAutomaton.behaviorM',
+    ],
+  },
+  {
+    declaration: 'Falkara.Simulation.DeterministicAutomaton.behaviorM_mapInput',
+    module: 'Coalgebra/DeterministicAutomaton',
+    title: 'behaviorM_mapInput',
+    description:
+      'Running a deterministic automaton whose every transition is an effect with mapped inputs gives what running it upon the mapped inputs gives, and the same failure.',
+    theorem: true,
+    references: [
+      'Falkara.Simulation.DeterministicAutomaton.mapInput',
+      'Falkara.Simulation.DeterministicAutomaton.behaviorM',
+    ],
+  },
+  {
+    declaration: 'Falkara.Simulation.DeterministicAutomaton.behavior_eq',
+    module: 'Coalgebra/DeterministicAutomaton',
+    title: 'behavior_eq',
+    description:
+      'Running a deterministic automaton upon inputs gives first the output of its state and then what running it from the state that the first input leads to gives upon the rest of the inputs.',
+    theorem: true,
+    references: ['Falkara.Simulation.DeterministicAutomaton.behavior'],
+  },
+  {
+    declaration: 'Falkara.Simulation.DeterministicAutomaton.behavior_mapOutput',
+    module: 'Coalgebra/DeterministicAutomaton',
+    title: 'behavior_mapOutput',
+    description:
+      'Running a deterministic automaton with mapped outputs gives the outputs of running it, mapped.',
+    theorem: true,
+    references: [
+      'Falkara.Simulation.DeterministicAutomaton.behavior',
+      'Falkara.Simulation.DeterministicAutomaton.mapOutput',
+    ],
+  },
+  {
+    declaration: 'Falkara.Simulation.DeterministicAutomaton.behavior_mapInput',
+    module: 'Coalgebra/DeterministicAutomaton',
+    title: 'behavior_mapInput',
+    description:
+      'Running a deterministic automaton with mapped inputs gives what running it upon the mapped inputs gives.',
+    theorem: true,
+    references: [
+      'Falkara.Simulation.DeterministicAutomaton.behavior',
+      'Falkara.Simulation.DeterministicAutomaton.mapInput',
+    ],
+  },
+  {
+    declaration: 'Falkara.Simulation.DeterministicAutomaton.behavior_toMealyMachine',
+    module: 'Coalgebra/DeterministicAutomaton',
+    title: 'behavior_toMealyMachine',
+    description:
+      'Running the Mealy machine of a deterministic automaton gives what running the automaton gives.',
+    theorem: true,
+    references: [
+      'Falkara.Simulation.DeterministicAutomaton.behavior',
+      'Falkara.Simulation.DeterministicAutomaton.toMealyMachine',
+      'Falkara.Simulation.MealyMachine.behavior',
+    ],
+  },
+  {
+    declaration: 'Falkara.Simulation.SequenceCoalgebra',
+    module: 'Coalgebra/SequenceCoalgebra',
+    title: 'SequenceCoalgebra',
+    description:
+      'A sequence coalgebra, which gives from every state either nothing or an output and the next state in a monad.',
+    theorem: false,
+    references: [
+      'CategoryTheory.Limits.Types.binaryProductFunctor',
+      'CategoryTheory.Endofunctor.Coalgebra',
+      'CategoryTheory.Functor.comp',
+    ],
+  },
+  {
+    declaration: 'Falkara.Simulation.SequenceCoalgebra.behavior',
+    module: 'Coalgebra/SequenceCoalgebra',
+    title: 'behavior',
+    description:
+      'The behavior of a sequence coalgebra, which gives from every state the sequence of the outputs that the coalgebra gives from the state on until it gives nothing.',
+    theorem: false,
+    references: ['Falkara.Simulation.SequenceCoalgebra'],
+  },
+  {
+    declaration: 'Falkara.Simulation.SequenceCoalgebra.steps',
+    module: 'Coalgebra/SequenceCoalgebra',
+    title: 'steps',
+    description:
+      'The steps of a sequence coalgebra, which gives from every state the sequence of the steps that the coalgebra takes from the state on until it gives nothing, each an output with the next state, the behavior of the coalgebra whose output is the whole step.',
+    theorem: false,
+    references: ['Falkara.Simulation.SequenceCoalgebra'],
+  },
+  {
+    declaration: 'Falkara.Simulation.SequenceCoalgebra.mapOutput',
+    module: 'Coalgebra/SequenceCoalgebra',
+    title: 'mapOutput',
+    description:
+      'The coalgebra that maps every output of a sequence coalgebra by a function, upon the state space of the coalgebra.',
+    theorem: false,
+    references: ['Falkara.Simulation.SequenceCoalgebra'],
+  },
+  {
+    declaration: 'Falkara.Simulation.SequenceCoalgebra.behaviorM',
+    module: 'Coalgebra/SequenceCoalgebra',
+    title: 'behaviorM',
+    description:
+      'The behavior of a sequence coalgebra in a monad, which gives from every state the stream in the monad of the outputs that the coalgebra gives from the state on until it gives nothing.',
+    theorem: false,
+    references: ['Falkara.Simulation.SequenceCoalgebra'],
+  },
+  {
+    declaration: 'Falkara.Simulation.SequenceCoalgebra.stepsM',
+    module: 'Coalgebra/SequenceCoalgebra',
+    title: 'stepsM',
+    description:
+      'The steps of a sequence coalgebra in a monad, which gives from every state the stream in the monad of the steps that the coalgebra takes from the state on until it gives nothing, each an output with the next state.',
+    theorem: false,
+    references: ['Falkara.Simulation.SequenceCoalgebra'],
+  },
+  {
+    declaration: 'Falkara.Simulation.SequenceCoalgebra.behaviorM_eq_map_stepsM',
+    module: 'Coalgebra/SequenceCoalgebra',
+    title: 'behaviorM_eq_map_stepsM',
+    description:
+      'Running a sequence coalgebra whose every step is an effect gives the outputs of its steps, and the same failure.',
+    theorem: true,
+    references: [
+      'Falkara.Simulation.SequenceCoalgebra.behaviorM',
+      'Falkara.Simulation.SequenceCoalgebra.stepsM',
+    ],
+  },
+  {
+    declaration: 'Falkara.Simulation.SequenceCoalgebra.behaviorM_mapOutput',
+    module: 'Coalgebra/SequenceCoalgebra',
+    title: 'behaviorM_mapOutput',
+    description:
+      'Running a sequence coalgebra whose every step is an effect with mapped outputs gives the outputs of running it, mapped, and the same failure.',
+    theorem: true,
+    references: [
+      'Falkara.Simulation.SequenceCoalgebra.mapOutput',
+      'Falkara.Simulation.SequenceCoalgebra.behaviorM',
+    ],
+  },
+  {
+    declaration: 'Falkara.Simulation.SequenceCoalgebra.behavior_eq',
+    module: 'Coalgebra/SequenceCoalgebra',
+    title: 'behavior_eq',
+    description:
+      'Running a sequence coalgebra gives nothing where its structure gives nothing, and otherwise the output of its structure and then what running it from the next state gives.',
+    theorem: true,
+    references: ['Falkara.Simulation.SequenceCoalgebra.behavior'],
+  },
+  {
+    declaration: 'Falkara.Simulation.SequenceCoalgebra.steps_eq',
+    module: 'Coalgebra/SequenceCoalgebra',
+    title: 'steps_eq',
+    description:
+      'Running the steps of a sequence coalgebra gives nothing where its structure gives nothing, and otherwise the step of its structure and then what running them from the next state gives.',
+    theorem: true,
+    references: ['Falkara.Simulation.SequenceCoalgebra.steps'],
+  },
+  {
+    declaration: 'Falkara.Simulation.SequenceCoalgebra.behavior_eq_map_steps',
+    module: 'Coalgebra/SequenceCoalgebra',
+    title: 'behavior_eq_map_steps',
+    description: 'Running a sequence coalgebra gives the outputs of its steps.',
+    theorem: true,
+    references: [
+      'Falkara.Simulation.SequenceCoalgebra.behavior',
+      'Falkara.Simulation.SequenceCoalgebra.steps',
+    ],
+  },
+  {
+    declaration: 'Falkara.Simulation.SequenceCoalgebra.behavior_mapOutput',
+    module: 'Coalgebra/SequenceCoalgebra',
+    title: 'behavior_mapOutput',
+    description:
+      'Running a sequence coalgebra with mapped outputs gives the outputs of running it, mapped.',
+    theorem: true,
+    references: [
+      'Falkara.Simulation.SequenceCoalgebra.behavior',
+      'Falkara.Simulation.SequenceCoalgebra.mapOutput',
+    ],
+  },
+  {
+    declaration: 'Falkara.Simulation.StreamCoalgebra',
+    module: 'Coalgebra/StreamCoalgebra',
+    title: 'StreamCoalgebra',
+    description:
+      'A stream coalgebra, which gives from every state an output and the next state in a monad.',
+    theorem: false,
+    references: [
+      'CategoryTheory.Limits.Types.binaryProductFunctor',
+      'CategoryTheory.Endofunctor.Coalgebra',
+      'CategoryTheory.Functor.comp',
+    ],
+  },
+  {
+    declaration: 'Falkara.Simulation.StreamCoalgebra.behavior',
+    module: 'Coalgebra/StreamCoalgebra',
+    title: 'behavior',
+    description:
+      'The behavior of a stream coalgebra, which gives from every state the stream of the outputs that the coalgebra gives from the state on.',
+    theorem: false,
+    references: ['Falkara.Simulation.StreamCoalgebra'],
+  },
+  {
+    declaration: 'Falkara.Simulation.StreamCoalgebra.steps',
+    module: 'Coalgebra/StreamCoalgebra',
+    title: 'steps',
+    description:
+      'The steps of a stream coalgebra, which gives from every state the stream of the steps that the coalgebra takes from the state on, each an output with the next state, the behavior of the coalgebra whose output is the whole step.',
+    theorem: false,
+    references: ['Falkara.Simulation.StreamCoalgebra'],
+  },
+  {
+    declaration: 'Falkara.Simulation.StreamCoalgebra.mapOutput',
+    module: 'Coalgebra/StreamCoalgebra',
+    title: 'mapOutput',
+    description:
+      'The coalgebra that maps every output of a stream coalgebra by a function, upon the state space of the coalgebra.',
+    theorem: false,
+    references: ['Falkara.Simulation.StreamCoalgebra'],
+  },
+  {
+    declaration: 'Falkara.Simulation.StreamCoalgebra.toMealyMachine',
+    module: 'Coalgebra/StreamCoalgebra',
+    title: 'toMealyMachine',
+    description:
+      'The Mealy machine that a stream coalgebra runs as, which takes inputs that carry nothing and gives upon every one of them the step of the coalgebra, upon the state space of the coalgebra.',
+    theorem: false,
+    references: ['Falkara.Simulation.StreamCoalgebra', 'Falkara.Simulation.MealyMachine'],
+  },
+  {
+    declaration: 'Falkara.Simulation.StreamCoalgebra.behaviorM',
+    module: 'Coalgebra/StreamCoalgebra',
+    title: 'behaviorM',
+    description:
+      'The behavior of a stream coalgebra in a monad, which gives from every state the stream in the monad of the outputs that the coalgebra gives from the state on.',
+    theorem: false,
+    references: ['Falkara.Simulation.StreamCoalgebra'],
+  },
+  {
+    declaration: 'Falkara.Simulation.StreamCoalgebra.stepsM',
+    module: 'Coalgebra/StreamCoalgebra',
+    title: 'stepsM',
+    description:
+      'The steps of a stream coalgebra in a monad, which gives from every state the stream in the monad of the steps that the coalgebra takes from the state on, each an output with the next state.',
+    theorem: false,
+    references: ['Falkara.Simulation.StreamCoalgebra'],
+  },
+  {
+    declaration: 'Falkara.Simulation.StreamCoalgebra.behaviorM_eq_map_stepsM',
+    module: 'Coalgebra/StreamCoalgebra',
+    title: 'behaviorM_eq_map_stepsM',
+    description:
+      'Running a stream coalgebra whose every step is an effect gives the outputs of its steps, and the same failure.',
+    theorem: true,
+    references: [
+      'Falkara.Simulation.StreamCoalgebra.behaviorM',
+      'Falkara.Simulation.StreamCoalgebra.stepsM',
+    ],
+  },
+  {
+    declaration: 'Falkara.Simulation.StreamCoalgebra.behaviorM_mapOutput',
+    module: 'Coalgebra/StreamCoalgebra',
+    title: 'behaviorM_mapOutput',
+    description:
+      'Running a stream coalgebra whose every step is an effect with mapped outputs gives the outputs of running it, mapped, and the same failure.',
+    theorem: true,
+    references: [
+      'Falkara.Simulation.StreamCoalgebra.mapOutput',
+      'Falkara.Simulation.StreamCoalgebra.behaviorM',
+    ],
+  },
+  {
+    declaration: 'Falkara.Simulation.StreamCoalgebra.behaviorM_toMealyMachine',
+    module: 'Coalgebra/StreamCoalgebra',
+    title: 'behaviorM_toMealyMachine',
+    description:
+      'Running the Mealy machine of a stream coalgebra whose every step is an effect upon any inputs gives what running the coalgebra gives, and the same failure.',
+    theorem: true,
+    references: [
+      'Falkara.Simulation.StreamCoalgebra.toMealyMachine',
+      'Falkara.Simulation.StreamCoalgebra.behaviorM',
+      'Falkara.Simulation.MealyMachine.behaviorM',
+    ],
+  },
+  {
+    declaration: 'Falkara.Simulation.StreamCoalgebra.behavior_eq',
+    module: 'Coalgebra/StreamCoalgebra',
+    title: 'behavior_eq',
+    description:
+      'Running a stream coalgebra from a state gives first the output of the state and then what running it from the next state gives.',
+    theorem: true,
+    references: ['Falkara.Simulation.StreamCoalgebra.behavior'],
+  },
+  {
+    declaration: 'Falkara.Simulation.StreamCoalgebra.steps_eq',
+    module: 'Coalgebra/StreamCoalgebra',
+    title: 'steps_eq',
+    description:
+      'Running the steps of a stream coalgebra from a state gives first the step from the state and then what running them from the next state gives.',
+    theorem: true,
+    references: ['Falkara.Simulation.StreamCoalgebra.steps'],
+  },
+  {
+    declaration: 'Falkara.Simulation.StreamCoalgebra.behavior_eq_map_steps',
+    module: 'Coalgebra/StreamCoalgebra',
+    title: 'behavior_eq_map_steps',
+    description: 'Running a stream coalgebra gives the outputs of its steps.',
+    theorem: true,
+    references: [
+      'Falkara.Simulation.StreamCoalgebra.behavior',
+      'Falkara.Simulation.StreamCoalgebra.steps',
+    ],
+  },
+  {
+    declaration: 'Falkara.Simulation.StreamCoalgebra.behavior_mapOutput',
+    module: 'Coalgebra/StreamCoalgebra',
+    title: 'behavior_mapOutput',
+    description:
+      'Running a stream coalgebra with mapped outputs gives the outputs of running it, mapped.',
+    theorem: true,
+    references: [
+      'Falkara.Simulation.StreamCoalgebra.behavior',
+      'Falkara.Simulation.StreamCoalgebra.mapOutput',
+    ],
+  },
+  {
+    declaration: 'Falkara.Simulation.StreamCoalgebra.behavior_toMealyMachine',
+    module: 'Coalgebra/StreamCoalgebra',
+    title: 'behavior_toMealyMachine',
+    description:
+      'Running the Mealy machine of a stream coalgebra upon any inputs gives what running the coalgebra gives.',
+    theorem: true,
+    references: [
+      'Falkara.Simulation.StreamCoalgebra.behavior',
+      'Falkara.Simulation.StreamCoalgebra.toMealyMachine',
+      'Falkara.Simulation.MealyMachine.behavior',
+    ],
+  },
+  {
+    declaration: 'Falkara.Simulation.MealyMachine',
+    module: 'Coalgebra/MealyMachine',
+    title: 'MealyMachine',
+    description:
+      'A Mealy machine, which gives from every state upon every input an output and the next state in a monad.',
+    theorem: false,
+    references: [
+      'CategoryTheory.coyoneda',
+      'CategoryTheory.Limits.Types.binaryProductFunctor',
+      'CategoryTheory.Endofunctor.Coalgebra',
+      'CategoryTheory.Functor.comp',
+    ],
+  },
+  {
+    declaration: 'Falkara.Simulation.MealyMachine.behavior',
+    module: 'Coalgebra/MealyMachine',
+    title: 'behavior',
+    description:
+      'The behavior of a Mealy machine, which gives from every state upon a stream of inputs the stream of the outputs that the machine gives upon the inputs one after another.',
+    theorem: false,
+    references: ['Falkara.Simulation.MealyMachine'],
+  },
+  {
+    declaration: 'Falkara.Simulation.MealyMachine.steps',
+    module: 'Coalgebra/MealyMachine',
+    title: 'steps',
+    description:
+      'The steps of a Mealy machine, which gives from every state upon a stream of inputs the stream of the steps that the machine takes upon the inputs one after another, each an output with the next state, the behavior of the machine whose output is the whole step.',
+    theorem: false,
+    references: ['Falkara.Simulation.MealyMachine'],
+  },
+  {
+    declaration: 'Falkara.Simulation.MealyMachine.mapOutput',
+    module: 'Coalgebra/MealyMachine',
+    title: 'mapOutput',
+    description:
+      'The machine that maps every output of a Mealy machine by a function, upon the state space of the machine.',
+    theorem: false,
+    references: ['Falkara.Simulation.MealyMachine'],
+  },
+  {
+    declaration: 'Falkara.Simulation.MealyMachine.mapInput',
+    module: 'Coalgebra/MealyMachine',
+    title: 'mapInput',
+    description:
+      'The machine that maps every input by a function before a Mealy machine takes it, upon the state space of the machine.',
+    theorem: false,
+    references: ['Falkara.Simulation.MealyMachine'],
+  },
+  {
+    declaration: 'Falkara.Simulation.MealyMachine.series',
+    module: 'Coalgebra/MealyMachine',
+    title: 'series',
+    description:
+      'The machine that feeds every output of a Mealy machine into another as its input, upon the pairs of the states of the two machines.',
+    theorem: false,
+    references: ['Falkara.Simulation.MealyMachine'],
+  },
+  {
+    declaration: 'Falkara.Simulation.MealyMachine.parallel',
+    module: 'Coalgebra/MealyMachine',
+    title: 'parallel',
+    description:
+      'The machine that runs two Mealy machines side by side, each upon its part of every input, upon the pairs of the states of the two machines.',
+    theorem: false,
+    references: ['Falkara.Simulation.MealyMachine'],
+  },
+  {
+    declaration: 'Falkara.Simulation.MealyMachine.ofFunction',
+    module: 'Coalgebra/MealyMachine',
+    title: 'ofFunction',
+    description:
+      'The machine that gives upon every input the value of a function at the input, upon a state that holds nothing.',
+    theorem: false,
+    references: ['Falkara.Simulation.MealyMachine'],
+  },
+  {
+    declaration: 'Falkara.Simulation.MealyMachine.identity',
+    module: 'Coalgebra/MealyMachine',
+    title: 'identity',
+    description:
+      'The machine that gives every input as its output, upon a state that holds nothing.',
+    theorem: false,
+    references: ['Falkara.Simulation.MealyMachine'],
+  },
+  {
+    declaration: 'Falkara.Simulation.MealyMachine.feedback',
+    module: 'Coalgebra/MealyMachine',
+    title: 'feedback',
+    description:
+      'The machine that feeds the second part of every output of a Mealy machine back as the second part of its next input, upon the pairs of a state of the machine and the value fed back, so the first value fed back is a part of the state that it starts from.',
+    theorem: false,
+    references: ['Falkara.Simulation.MealyMachine'],
+  },
+  {
+    declaration: 'Falkara.Simulation.MealyMachine.behaviorM',
+    module: 'Coalgebra/MealyMachine',
+    title: 'behaviorM',
+    description:
+      'The behavior of a Mealy machine in a monad, which gives from every state upon a stream of inputs the stream in the monad of the outputs that the machine gives upon the inputs one after another.',
+    theorem: false,
+    references: ['Falkara.Simulation.MealyMachine'],
+  },
+  {
+    declaration: 'Falkara.Simulation.MealyMachine.stepsM',
+    module: 'Coalgebra/MealyMachine',
+    title: 'stepsM',
+    description:
+      'The steps of a Mealy machine in a monad, which gives from every state upon a stream of inputs the stream in the monad of the steps that the machine takes upon the inputs one after another, each an output with the next state.',
+    theorem: false,
+    references: ['Falkara.Simulation.MealyMachine'],
+  },
+  {
+    declaration: 'Falkara.Simulation.MealyMachine.behaviorM_eq_map_stepsM',
+    module: 'Coalgebra/MealyMachine',
+    title: 'behaviorM_eq_map_stepsM',
+    description:
+      'Running a Mealy machine whose every step is an effect gives the outputs of its steps, and the same failure.',
+    theorem: true,
+    references: [
+      'Falkara.Simulation.MealyMachine.behaviorM',
+      'Falkara.Simulation.MealyMachine.stepsM',
+    ],
+  },
+  {
+    declaration: 'Falkara.Simulation.MealyMachine.behaviorM_mapOutput',
+    module: 'Coalgebra/MealyMachine',
+    title: 'behaviorM_mapOutput',
+    description:
+      'Running a Mealy machine whose every step is an effect with mapped outputs gives the outputs of running it, mapped, and the same failure.',
+    theorem: true,
+    references: [
+      'Falkara.Simulation.MealyMachine.mapOutput',
+      'Falkara.Simulation.MealyMachine.behaviorM',
+    ],
+  },
+  {
+    declaration: 'Falkara.Simulation.MealyMachine.behaviorM_mapInput',
+    module: 'Coalgebra/MealyMachine',
+    title: 'behaviorM_mapInput',
+    description:
+      'Running a Mealy machine whose every step is an effect with mapped inputs gives what running it upon the mapped inputs gives, and the same failure.',
+    theorem: true,
+    references: [
+      'Falkara.Simulation.MealyMachine.mapInput',
+      'Falkara.Simulation.MealyMachine.behaviorM',
+    ],
+  },
+  {
+    declaration: 'Falkara.Simulation.MealyMachine.behaviorM_ofFunction_series',
+    module: 'Coalgebra/MealyMachine',
+    title: 'behaviorM_ofFunction_series',
+    description:
+      'Running the machine of a function in series with a Mealy machine whose every step is an effect gives what running the machine with inputs mapped by the function gives, and the same failure.',
+    theorem: true,
+    references: [
+      'Falkara.Simulation.MealyMachine.mapInput',
+      'Falkara.Simulation.MealyMachine.series',
+      'Falkara.Simulation.MealyMachine.ofFunction',
+      'Falkara.Simulation.MealyMachine.behaviorM',
+    ],
+  },
+  {
+    declaration: 'Falkara.Simulation.MealyMachine.behaviorM_series_ofFunction',
+    module: 'Coalgebra/MealyMachine',
+    title: 'behaviorM_series_ofFunction',
+    description:
+      'Running a Mealy machine whose every step is an effect in series with the machine of a function gives what running the machine with outputs mapped by the function gives, and the same failure.',
+    theorem: true,
+    references: [
+      'Falkara.Simulation.MealyMachine.mapOutput',
+      'Falkara.Simulation.MealyMachine.series',
+      'Falkara.Simulation.MealyMachine.ofFunction',
+      'Falkara.Simulation.MealyMachine.behaviorM',
+    ],
+  },
+  {
+    declaration: 'Falkara.Simulation.MealyMachine.behaviorM_identity_series',
+    module: 'Coalgebra/MealyMachine',
+    title: 'behaviorM_identity_series',
+    description:
+      'Running the identity machine in series with a Mealy machine whose every step is an effect gives what running the machine gives, and the same failure.',
+    theorem: true,
+    references: [
+      'Falkara.Simulation.MealyMachine.series',
+      'Falkara.Simulation.MealyMachine.identity',
+      'Falkara.Simulation.MealyMachine.behaviorM',
+    ],
+  },
+  {
+    declaration: 'Falkara.Simulation.MealyMachine.behaviorM_series_identity',
+    module: 'Coalgebra/MealyMachine',
+    title: 'behaviorM_series_identity',
+    description:
+      'Running a Mealy machine whose every step is an effect in series with the identity machine gives what running the machine gives, and the same failure.',
+    theorem: true,
+    references: [
+      'Falkara.Simulation.MealyMachine.series',
+      'Falkara.Simulation.MealyMachine.identity',
+      'Falkara.Simulation.MealyMachine.behaviorM',
+    ],
+  },
+  {
+    declaration: 'Falkara.Simulation.MealyMachine.behaviorM_series_assoc',
+    module: 'Coalgebra/MealyMachine',
+    title: 'behaviorM_series_assoc',
+    description:
+      'Running three Mealy machines whose every step is an effect in series gives the same outputs and the same failure whichever two of them are put in series first.',
+    theorem: true,
+    references: [
+      'Falkara.Simulation.MealyMachine.series',
+      'Falkara.Simulation.MealyMachine.behaviorM',
+    ],
+  },
+  {
+    declaration: 'Falkara.Simulation.MealyMachine.behavior_eq',
+    module: 'Coalgebra/MealyMachine',
+    title: 'behavior_eq',
+    description:
+      'Running a Mealy machine upon inputs gives first its output upon the first input and then what running it from the next state gives upon the rest of the inputs.',
+    theorem: true,
+    references: ['Falkara.Simulation.MealyMachine.behavior'],
+  },
+  {
+    declaration: 'Falkara.Simulation.MealyMachine.steps_eq',
+    module: 'Coalgebra/MealyMachine',
+    title: 'steps_eq',
+    description:
+      'Running the steps of a Mealy machine upon inputs gives first its step upon the first input and then what running them from the next state gives upon the rest of the inputs.',
+    theorem: true,
+    references: ['Falkara.Simulation.MealyMachine.steps'],
+  },
+  {
+    declaration: 'Falkara.Simulation.MealyMachine.behavior_eq_map_steps',
+    module: 'Coalgebra/MealyMachine',
+    title: 'behavior_eq_map_steps',
+    description: 'Running a Mealy machine gives the outputs of its steps.',
+    theorem: true,
+    references: [
+      'Falkara.Simulation.MealyMachine.behavior',
+      'Falkara.Simulation.MealyMachine.steps',
+    ],
+  },
+  {
+    declaration: 'Falkara.Simulation.MealyMachine.behavior_mapOutput',
+    module: 'Coalgebra/MealyMachine',
+    title: 'behavior_mapOutput',
+    description:
+      'Running a Mealy machine with mapped outputs gives the outputs of running it, mapped.',
+    theorem: true,
+    references: [
+      'Falkara.Simulation.MealyMachine.behavior',
+      'Falkara.Simulation.MealyMachine.mapOutput',
+    ],
+  },
+  {
+    declaration: 'Falkara.Simulation.MealyMachine.behavior_mapInput',
+    module: 'Coalgebra/MealyMachine',
+    title: 'behavior_mapInput',
+    description:
+      'Running a Mealy machine with mapped inputs gives what running it upon the mapped inputs gives.',
+    theorem: true,
+    references: [
+      'Falkara.Simulation.MealyMachine.behavior',
+      'Falkara.Simulation.MealyMachine.mapInput',
+    ],
+  },
+  {
+    declaration: 'Falkara.Simulation.MealyMachine.behavior_series',
+    module: 'Coalgebra/MealyMachine',
+    title: 'behavior_series',
+    description:
+      'Running two Mealy machines in series gives what running the second upon the outputs of the first gives.',
+    theorem: true,
+    references: [
+      'Falkara.Simulation.MealyMachine.behavior',
+      'Falkara.Simulation.MealyMachine.series',
+    ],
+  },
+  {
+    declaration: 'Falkara.Simulation.MealyMachine.behavior_parallel',
+    module: 'Coalgebra/MealyMachine',
+    title: 'behavior_parallel',
+    description:
+      'Running two Mealy machines side by side gives the pairs of what each gives upon its part of the inputs.',
+    theorem: true,
+    references: [
+      'Falkara.Simulation.MealyMachine.behavior',
+      'Falkara.Simulation.MealyMachine.parallel',
+    ],
+  },
+  {
+    declaration: 'Falkara.Simulation.MealyMachine.behavior_ofFunction',
+    module: 'Coalgebra/MealyMachine',
+    title: 'behavior_ofFunction',
+    description:
+      'Running the machine of a function gives the value of the function at every input.',
+    theorem: true,
+    references: [
+      'Falkara.Simulation.MealyMachine.behavior',
+      'Falkara.Simulation.MealyMachine.ofFunction',
+    ],
+  },
+  {
+    declaration: 'Falkara.Simulation.MealyMachine.behavior_identity',
+    module: 'Coalgebra/MealyMachine',
+    title: 'behavior_identity',
+    description: 'Running the identity machine gives the inputs as they are.',
+    theorem: true,
+    references: [
+      'Falkara.Simulation.MealyMachine.behavior',
+      'Falkara.Simulation.MealyMachine.identity',
+    ],
+  },
+  {
+    declaration: 'Falkara.Simulation.MealyMachine.behavior_identity_series',
+    module: 'Coalgebra/MealyMachine',
+    title: 'behavior_identity_series',
+    description:
+      'Running the identity machine in series with a Mealy machine gives what running the machine gives.',
+    theorem: true,
+    references: [
+      'Falkara.Simulation.MealyMachine.behavior',
+      'Falkara.Simulation.MealyMachine.series',
+      'Falkara.Simulation.MealyMachine.identity',
+    ],
+  },
+  {
+    declaration: 'Falkara.Simulation.MealyMachine.behavior_series_identity',
+    module: 'Coalgebra/MealyMachine',
+    title: 'behavior_series_identity',
+    description:
+      'Running a Mealy machine in series with the identity machine gives what running the machine gives.',
+    theorem: true,
+    references: [
+      'Falkara.Simulation.MealyMachine.behavior',
+      'Falkara.Simulation.MealyMachine.series',
+      'Falkara.Simulation.MealyMachine.identity',
+    ],
+  },
+  {
+    declaration: 'Falkara.Simulation.MealyMachine.behavior_ofFunction_series',
+    module: 'Coalgebra/MealyMachine',
+    title: 'behavior_ofFunction_series',
+    description:
+      'Running the machine of a function in series with a Mealy machine gives what running the machine with inputs mapped by the function gives.',
+    theorem: true,
+    references: [
+      'Falkara.Simulation.MealyMachine.behavior',
+      'Falkara.Simulation.MealyMachine.mapInput',
+      'Falkara.Simulation.MealyMachine.series',
+      'Falkara.Simulation.MealyMachine.ofFunction',
+    ],
+  },
+  {
+    declaration: 'Falkara.Simulation.MealyMachine.behavior_series_ofFunction',
+    module: 'Coalgebra/MealyMachine',
+    title: 'behavior_series_ofFunction',
+    description:
+      'Running a Mealy machine in series with the machine of a function gives what running the machine with outputs mapped by the function gives.',
+    theorem: true,
+    references: [
+      'Falkara.Simulation.MealyMachine.behavior',
+      'Falkara.Simulation.MealyMachine.mapOutput',
+      'Falkara.Simulation.MealyMachine.series',
+      'Falkara.Simulation.MealyMachine.ofFunction',
+    ],
+  },
+  {
+    declaration: 'Falkara.Simulation.MealyMachine.behavior_series_assoc',
+    module: 'Coalgebra/MealyMachine',
+    title: 'behavior_series_assoc',
+    description:
+      'Running three Mealy machines in series gives the same outputs whichever two of them are put in series first.',
+    theorem: true,
+    references: [
+      'Falkara.Simulation.MealyMachine.behavior',
+      'Falkara.Simulation.MealyMachine.series',
+    ],
+  },
+  {
+    declaration: 'CategoryTheory.Functor',
+    module: 'Functor',
+    title: 'Functor',
+    description:
+      'An endofunctor, with its action on objects as its type parameter and its action on morphisms.',
+    theorem: false,
+    references: [],
+  },
+  {
+    declaration: 'CategoryTheory.Functor.id',
+    module: 'Functor',
+    title: 'id',
+    description: 'An identity functor, which maps every type to itself.',
+    theorem: false,
+    references: ['CategoryTheory.Functor'],
+  },
+  {
+    declaration: 'CategoryTheory.Functor.comp',
+    module: 'Functor',
+    title: 'comp',
+    description:
+      'A composite of two endofunctors, which applies the first endofunctor and then the second endofunctor.',
+    theorem: false,
+    references: ['CategoryTheory.Functor'],
+  },
+  {
+    declaration: 'CategoryTheory.Functor.const',
+    module: 'Functor',
+    title: 'const',
+    description: 'A constant functor, which maps every type to the constant.',
+    theorem: false,
+    references: ['CategoryTheory.Functor'],
+  },
+];
+
 /** The identity of the image of the checker that the primitives go with, which the checker gives on `/design/capabilities`. */
 export const image = 'd418f35f0e68c73e';

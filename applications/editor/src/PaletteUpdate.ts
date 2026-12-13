@@ -4,7 +4,7 @@ import { HtmlCommand } from 'effect/ui/html';
 
 import { canvas } from '#src/CanvasView';
 import { recorded, withBox } from '#src/Changes';
-import type * as Design from '#src/Design';
+import * as Design from '#src/Design';
 import {
   EditorDef,
   EditorMessage,
@@ -74,6 +74,21 @@ export const paletteUpdate = {
               ...recorded($.model, null),
             }),
         }),
+  ),
+  // A declaration chosen in the palette is exported by the library of the design from the module its binding places it in, its box laid out in the group of the module and documented by the comment of the binding, in one step of the history; a design that is no library, or exports it already, stays as it is.
+  ClickedPaletteDeclaration: EditorDef.update('ClickedPaletteDeclaration', ($, { declaration }) =>
+    Option.match(Palette.findDeclaration(declaration), {
+      onNone: () => $.model,
+      onSome: (found) => {
+        const design = Design.addDeclaration(
+          { name: found.declaration, documentation: found.description },
+          found.module,
+        )($.model.design);
+        return design === $.model.design
+          ? $.model
+          : $.evolve({ design: () => design, ...recorded($.model, null) });
+      },
+    }),
   ),
   // The press may become a drag that places a box.
   PressedPrimitive: EditorDef.update('PressedPrimitive', ($, { primitive, x, y }) =>

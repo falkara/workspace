@@ -1,0 +1,131 @@
+/-
+Copyright (c) 2026 Filip Falcon. All rights reserved.
+Released under MIT license as described in the file LICENSE.
+Authors: Filip Falcon
+-/
+module
+
+public import Lean.Meta.Basic
+public import Translator.TypeScript.Syntax
+
+import Lean.Meta.InferType
+import Translator.Export.Basic
+
+/-!
+# Declaration
+
+The module defines the declarations of the theory that the palette offers a library: every
+declaration that the binding of a package exports, by its name in Lean, the path of the module of
+the package that the binding places it in, its title, its comment, whether it is a theorem, and the
+declarations among them that it names, which the editor draws a wire from to its box in the frame
+of the library; and the expression of TypeScript that each takes in the palette of the editor.
+
+## Implementation Notes
+
+A declaration names what its type names, a theorem the declarations of its statement, and a
+definition of a type former, such as a kind of system that a coalgebra of a functor defines, what
+its value names as well, as its counterpart in a package extends what the value applies, while the
+value of any other definition is a proof or a computation that its counterpart hides. A structure
+names what its type and the types of its constructors name, which hold its fields. Of the
+declarations that a declaration names, the palette keeps those that no other of them needs, through
+the declarations it names in turn, so that a function of a kind of system names the kind alone and
+not the functors that the kind applies.
+
+The palette offers the declarations that the binding exports today, as the translator writes them
+alone, so that every declaration the palette offers is one that a package can export.
+-/
+
+public section
+
+namespace Palette
+
+/-- A declaration of the theory that the palette offers a library, as its box in the frame of the
+library takes it. -/
+structure Declaration where
+  /-- The name of the declaration in Lean. -/
+  name : Lean.Name
+  /-- The path of the module of the package that the binding places the declaration in, such as
+  {lit}`Coalgebra/MealyMachine`. -/
+  module : String
+  /-- The title of the declaration, the name that its package gives it where the binding gives
+  one, and else the last part of its name in Lean. -/
+  title : String
+  /-- The comment that the binding gives the declaration in its package, on one line. -/
+  description : String
+  /-- Whether the declaration is a theorem, which its package checks by a test. -/
+  isTheorem : Bool
+  /-- The declarations that the palette offers which the declaration names and which no other of
+  them needs already, in the order of the palette. -/
+  references : List Lean.Name
+  deriving Repr, BEq
+
+/-- Gives the constants that a declaration names, as the notes of the module set out, or none for a
+name that the environment lacks. -/
+def namedOf (name : Lean.Name) : Lean.MetaM (List Lean.Name) := do
+  let environment ← Lean.getEnv
+  match environment.find? name with
+  | some (.defnInfo definition) =>
+    if ← Lean.Meta.isTypeFormerType definition.type then
+      return definition.type.getUsedConstants.toList ++ definition.value.getUsedConstants.toList
+    else return definition.type.getUsedConstants.toList
+  | some (.inductInfo inductive_) =>
+    return inductive_.type.getUsedConstants.toList ++ inductive_.ctors.flatMap fun constructor ↦
+      ((environment.find? constructor).map (·.type.getUsedConstants.toList)).getD []
+  | some info => return info.type.getUsedConstants.toList
+  | none => return []
+
+/-- Gives every declaration that the binding of a package exports, as the palette offers it, in the
+order of the exports, given the namespace of the theory of the package, such as
+{lit}`Falkara.Simulation`, whose binding lies under {lit}`Binding.Effect.Simulation`. -/
+def declarationsOf (theory : Lean.Name) : Lean.MetaM (List Declaration) := do
+  let environment ← Lean.getEnv
+  let binding := theory.replacePrefix `Falkara `Binding.Effect
+  -- A comment with every run of whitespace collapsed into one space, as a design writes it.
+  let flat := fun (text : String) ↦
+    " ".intercalate ((text.splitToList Char.isWhitespace).filter (!·.isEmpty))
+  let exported := (Translator.Export.exportsOf environment).filterMap fun declared ↦ do
+    let module ← Translator.Export.exportingModuleOf? environment declared.declaration
+    if binding.isPrefixOf module && module != binding then
+      some ("/".intercalate ((module.components.drop binding.getNumParts).map (·.toString)),
+        declared)
+    else none
+  let offered := exported.map (·.2.declaration)
+  let direct ← exported.mapM fun (_, declared) ↦ do
+    let named ← namedOf declared.declaration
+    return (declared.declaration,
+      offered.filter fun other ↦ other != declared.declaration && named.contains other)
+  -- Every declaration that a declaration needs, through the declarations it names, in as many
+  -- steps as the palette offers declarations.
+  let rec reach : Nat → List Lean.Name → List Lean.Name
+    | 0, names => names
+    | fuel + 1, names =>
+      let next := (names ++ names.flatMap fun name ↦
+        ((direct.find? (·.1 == name)).map (·.2)).getD []).eraseDups
+      if next.length == names.length then names else reach fuel next
+  return exported.map fun (module, declared) ↦
+    let named := ((direct.find? (·.1 == declared.declaration)).map (·.2)).getD []
+    {
+      name := declared.declaration
+      module
+      title := declared.exportedName.getD
+        (declared.declaration.componentsRev.headD .anonymous).toString
+      description := flat declared.comment
+      isTheorem := (environment.find? declared.declaration) matches some (.thmInfo _)
+      -- A declaration that another declaration it names needs already is left out, so that a box
+      -- takes a wire from what it needs first alone.
+      references := named.filter fun reference ↦ !named.any fun other ↦
+        other != reference && ((reach offered.length [other]).drop 1).contains reference }
+
+/-- Gives the expression of TypeScript that a declaration takes in the palette of the editor, an
+object of the type {lit}`Declaration` of the editor. -/
+def declarationExpressionOf (declaration : Declaration) : Translator.TypeScript.Expression :=
+  .object [
+    .mk none "declaration" (.literal (.string declaration.name.toString)),
+    .mk none "module" (.literal (.string declaration.module)),
+    .mk none "title" (.literal (.string declaration.title)),
+    .mk none "description" (.literal (.string declaration.description)),
+    .mk none "theorem" (.literal (.boolean declaration.isTheorem)),
+    .mk none "references"
+      (.array (declaration.references.map fun name ↦ .literal (.string name.toString)))]
+
+end Palette
