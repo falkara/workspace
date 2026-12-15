@@ -19,7 +19,6 @@ import {
   isExpert,
   frameOf,
   leadingOf,
-  isBlank,
   isFlowing,
   isRunOffered,
   isStarting,
@@ -71,11 +70,6 @@ const appear = stylex.keyframes({
 const flow = stylex.keyframes({
   from: { strokeDashoffset: 12 },
   to: { strokeDashoffset: 0 },
-});
-
-/** The hints of the blank canvas as they come in: faint at first. */
-const fadeIn = stylex.keyframes({
-  from: { opacity: 0 },
 });
 
 /** The styles of the canvas. Every length and color comes from `stylex.env`, which the Vite config works out with Falkara Presentation, save the geometry of the canvas, which the view passes in CSS pixels from `Geometry`, as the wires are drawn from the same numbers. */
@@ -263,43 +257,6 @@ const styles = stylex.create({
       default: 'transparent',
       ':hover': stylex.env.color.wash,
     },
-    fontSize: stylex.env.fontSize.small,
-  },
-  // The hints of the blank canvas as they come in, faint at first, at once where the person asks for less motion.
-  fading: {
-    animationDuration: { default: '150ms', '@media (prefers-reduced-motion: reduce)': '0s' },
-    animationName: fadeIn,
-    animationTimingFunction: 'ease-out',
-  },
-  // The hints of the blank canvas: one quiet line in the middle of the free canvas, its hints apart by space alone, wrapped on a narrow canvas; they take no pointer, so that a double click on them adds a box as anywhere on the canvas.
-  hintsAt: (start: number, end: number) => ({
-    insetInlineStart: start,
-    insetInlineEnd: end,
-  }),
-  hints: {
-    position: 'absolute',
-    insetBlockStart: '50%',
-    display: 'flex',
-    flexWrap: 'wrap',
-    justifyContent: 'center',
-    columnGap: stylex.env.space.two,
-    rowGap: stylex.env.space.half,
-    margin: 0,
-    color: stylex.env.color.mutedText,
-    fontSize: stylex.env.fontSize.small,
-    pointerEvents: 'none',
-    transform: 'translateY(-50%)',
-  },
-  // A key of a hint, drawn as a key: a hairline and a lower edge, in the face of code.
-  keycap: {
-    marginInlineEnd: stylex.env.space.half,
-    paddingInline: stylex.env.space.half,
-    borderRadius: stylex.env.space.half,
-    backgroundColor: stylex.env.color.raised,
-    boxShadow: `inset 0 0 0 1px color-mix(in oklch, ${stylex.env.color.border} 35%, transparent), inset 0 -1px 0 color-mix(in oklch, ${stylex.env.color.border} 60%, transparent)`,
-    color: stylex.env.color.text,
-    fontFamily: stylex.env.font.mono,
-    fontVariantNumeric: 'tabular-nums',
     fontSize: stylex.env.fontSize.small,
   },
   // What lies over the canvas while Space is held: a press anywhere on it pans the view.
@@ -744,34 +701,15 @@ const portRow = EditorDef.fragment((h, name: string, labelled: boolean) => [
   styled(h.span, labelled ? styles.name : common.unseen).children(name),
 ]);
 
-/** The hints of the blank canvas, one quiet line in its middle until the first box: how to add a box, search and open a file, their keys drawn as keys. */
-const hints = EditorDef.fragment((h, frame: Geometry.Frame) =>
-  styled(
-    h.p.key('hints'),
-    styles.hints,
-    styles.hintsAt(frame.start + 16, frame.end + 16),
-    styles.fading,
-  ).children(
-    [
-      ['Double-click', 'to add a box'],
-      ['Tab', 'to search'],
-      ['Drop a file', 'to open'],
-    ].map(([key, rest]) =>
-      h.span.children(styled(h.kbd, styles.keycap).children(key ?? ''), rest ?? ''),
-    ),
-  ),
-);
-
 /**
- * The canvas: what it says while it holds no box, under everything else, the wires, drawn under the boxes, every box with its header and its ports, and over them the guides of a drag, the marquee, the quick search and the context menu where they were opened, the notifications in its top right corner, and the two clusters of controls along its bottom, the navigation and the actions.
+ * The canvas: the wires, drawn under the boxes, every box with its header and its ports, and over them the guides of a drag, the marquee, the quick search and the context menu where they were opened, the notifications in its top right corner, and the two clusters of controls along its bottom, the navigation and the actions.
  *
  * The panel takes focus, so that the arrow keys pan the view and Tab steps through the boxes, and holds the pointer that presses it where no box lies, so that a marquee or a pan follows the pointer wherever it goes; a double click there opens the quick search, and a right click the context menu. Every cluster and every card over the canvas hears its own presses, clicks and keys, so that none of them reaches the canvas.
  */
 export const stage = EditorDef.fragment((h, model: EditorModel) => {
-  // Whether the canvas shows the start screen, and whether it is blank, an empty design the person chose to draw on.
+  // Whether the canvas shows the start screen.
   const starting = isStarting(model);
-  const blank = isBlank(model);
-  // The free canvas between the floating panels, which the hints, the notifications and the clusters lie in.
+  // The free canvas between the floating panels, which the notifications and the clusters lie in.
   const frame = frameOf(model);
   const free = (model.panel?.width ?? Number.POSITIVE_INFINITY) - frame.start - frame.end;
   const placed = model.design.boxes.map(placedOf(model.design, isExpert(model)));
@@ -916,8 +854,6 @@ export const stage = EditorDef.fragment((h, model: EditorModel) => {
               ? refusalOf(model.design, isExpert(model), model.refused)
               : Option.getOrElse(checkStatusOf(model), () => ''),
         ),
-        // The hints of the blank canvas, under the canvas, so that the package and its registries, which pan with the view, pass over them rather than under; none beside the frame of a library that holds declarations, which fills the canvas the hints would lie in.
-        blank && (distribution?.groups.length ?? 0) === 0 ? [hints(h, frame)] : [],
         styled(
           h.div,
           styles.canvas(model.view.x, model.view.y, model.view.zoom),

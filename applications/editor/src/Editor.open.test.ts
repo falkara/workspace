@@ -458,31 +458,21 @@ describe('examples', () => {
     }),
   );
 
-  it.effect(
-    'leaves the start screen by Blank for a blank canvas, its clusters in place, its hints in its middle until the first box',
-    () =>
-      Effect.gen(function* () {
-        const scene = yield* HtmlScene.make(Editor, {});
-        const hints = Locator.text('to add a box');
-        const zoomIn = HtmlLocator.role('button', { name: 'Zoom in' });
+  it.effect('leaves the start screen by Blank for a blank canvas, its clusters in place', () =>
+    Effect.gen(function* () {
+      const scene = yield* HtmlScene.make(Editor, {});
+      const zoomIn = HtmlLocator.role('button', { name: 'Zoom in' });
 
-        scene
-          .expect(zoomIn)
-          .toHaveCount(0)
-          .expect(hints)
-          .toHaveCount(0)
-          .click(blank)
-          .resolve(HtmlCommand.Focus, { found: true })
-          .expect(startingPoints)
-          .toHaveCount(0)
-          .expect(zoomIn)
-          .toExist()
-          .expect(hints)
-          .toExist()
-          .click(HtmlLocator.role('button', { name: 'And' }))
-          .expect(hints)
-          .toHaveCount(0);
-      }),
+      scene
+        .expect(zoomIn)
+        .toHaveCount(0)
+        .click(blank)
+        .resolve(HtmlCommand.Focus, { found: true })
+        .expect(startingPoints)
+        .toHaveCount(0)
+        .expect(zoomIn)
+        .toExist();
+    }),
   );
 
   // What Accumulator computes and its run, as the room of a window sheds them: at 1200 by 720 pixels, about the smallest window the start screen is made for, all of it.

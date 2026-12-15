@@ -337,8 +337,6 @@ describe('clear', () => {
           .toHaveCount(0)
           .expect(clear)
           .toHaveAttributes({ 'aria-disabled': 'true' })
-          .expect(Locator.text('to add a box'))
-          .toExist()
           .expect(HtmlLocator.role('img', { name: 'Unsaved changes' }))
           .toHaveCount(1)
           .click(
@@ -347,16 +345,16 @@ describe('clear', () => {
               HtmlLocator.role('button', { name: 'Undo' }),
             ),
           )
-          .expect(Locator.text('to add a box'))
-          .toHaveCount(0)
+          .expect(clear)
+          .toHaveAttributes({ 'aria-disabled': false })
           .click(HtmlLocator.role('button', { name: 'File' }))
           .resolve(HtmlCommand.Focus, { found: true })
           .click(HtmlLocator.role('menuitem', { name: 'Clear canvas' }))
           .resolve(HtmlCommand.Focus, { found: true })
           .expect(examples)
           .toHaveCount(0)
-          .expect(Locator.text('to add a box'))
-          .toExist();
+          .expect(clear)
+          .toHaveAttributes({ 'aria-disabled': 'true' });
       }),
   );
 

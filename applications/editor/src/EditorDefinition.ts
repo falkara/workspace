@@ -633,10 +633,6 @@ export const selectedModuleOf = (model: EditorModel): string | null =>
     ? model.selectedModule
     : null;
 
-/** Whether the canvas is blank: an empty design the person chose to draw on, with no box being placed from the palette. */
-export const isBlank = (model: EditorModel): boolean =>
-  model.started && model.design.boxes.length === 0 && model.placing === null;
-
 /** The type a parameter of a box of a design takes, as the wires of the design solve it by whether the checker elaborates the texts of Lean, in the type parameters of the box, if the design has the box and the palette its primitive and the parameter; as its primitive states it where the types of the design do not unify. */
 export const parameterTypeOf = (
   design: Design,
