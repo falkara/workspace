@@ -100,9 +100,11 @@ public def main (arguments : List String) : IO Unit := do
     let environment ← Lean.importModules
       -- The boxes of Falkara Workspace, which the operations of the palette name, and the rules
       -- of the translator with the equations of the instances and of the values, which the
-      -- translation of the source takes.
-      ((modules ++ [`Translation.Rules, `Translation.Instances, `Translation.Values,
-          `Operation]).map ({ module := · })).toArray {}
+      -- translation of the source takes. The whole binding gives the declarations their names and
+      -- their comments, as a design of any name places the declarations of any theory.
+      ((modules ++ (← Translator.Lean.Source.bindingModules) ++
+          [`Translation.Rules, `Translation.Instances, `Translation.Values, `Operation]).map
+        ({ module := · })).toArray {}
       (loadExts := true)
     -- The declarations that the design of the library states in its modules, which are its
     -- exports where it states any, each with the name and the comments that the binding gives it.

@@ -176,28 +176,19 @@ def labels (environment : Lean.Environment) (declaration structureName : Lean.Na
     | some (.const name _) => name == structureName
     | _ => false
 
-/-- Gives the namespace of the binding of a library by a module of it, its first two words, such as
-{lit}`Binding.Simulation` for {lit}`Binding.Simulation.Coalgebra`. -/
-def bindingOf (module : Lean.Name) : Lean.Name :=
-  (module.components.take 2).foldl (· ++ ·) .anonymous
-
-/-- Gives every declaration that the translator writes as TypeScript, those of the imported modules
-and those of the current one. Where the current module holds the exports that a design of a library
-states, they take the place of those of the modules of the binding of the library, as the design
-chooses the declarations that the library exports and the modules that export them. -/
-def exportsOf (environment : Lean.Environment) : List Export :=
-  let stated := exportExtension.getEntries environment
-  let designed := ((stated.filterMap (·.module?)).map bindingOf).eraseDups
-  (List.range environment.header.moduleNames.size).flatMap (fun index ↦
-    if designed.any fun binding ↦
-        (environment.header.moduleNames[index]?).any (binding.isPrefixOf ·) then []
-    else (exportExtension.getModuleEntries environment index).toList) ++ stated
-
 /-- Gives every declaration that the modules of the binding export, with the comments that they
 give it, whatever a design states. -/
 def catalogOf (environment : Lean.Environment) : List Export :=
   (List.range environment.header.moduleNames.size).flatMap fun index ↦
     (exportExtension.getModuleEntries environment index).toList
+
+/-- Gives every declaration that the translator writes as TypeScript, those of the imported modules
+and those of the current one. Where the current module holds the exports that a design of a library
+states, they alone are the exports, whatever the name of the library, as the design chooses the
+declarations that the library exports and the modules that export them. -/
+def exportsOf (environment : Lean.Environment) : List Export :=
+  let stated := exportExtension.getEntries environment
+  if stated.any (·.module?.isSome) then stated else catalogOf environment ++ stated
 
 /-- Tells whether the translator writes a declaration as TypeScript. -/
 def isExported (environment : Lean.Environment) (declaration : Lean.Name) : Bool :=
