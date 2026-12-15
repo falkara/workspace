@@ -6,7 +6,7 @@ Authors: Filip Falcon
 module
 
 public import Translator.Refusal
-public import Translator.Target.Effect.Declaration.Nominal
+public import Translator.Target.Effect.Declaration.Bundled
 
 import Translator.Target.Effect.Declaration.Basic
 import Translator.Target.Effect.Schema
@@ -131,8 +131,8 @@ def lowerDeclaration (context : Context) (functorClass : Option Lean.Name)
         (.arrow (typeParameters.map fun parameter ↦ .mk .inferred parameter.name none none)
           [.mk (.identifier "fields") (some (.reference (.identifier typeName) arguments))] .inline
           none (.expression (.identifier "fields")))]
-  | .nominal _ documentation constructor root typeParameters extended fields =>
-    return lowerNominal context functorClass naming documentation constructor root typeParameters
+  | .bundled _ documentation constructor root typeParameters extended fields =>
+    return lowerBundled context functorClass naming documentation constructor root typeParameters
       extended fields
   | .lambda _ documentation typeParameters object =>
     let typeParameters := orderedParametersOf typeParameters

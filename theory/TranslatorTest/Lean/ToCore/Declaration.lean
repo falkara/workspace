@@ -55,7 +55,7 @@ info: Except.ok (Translator.Core.Declaration.alias
 #guard_msgs in
 #eval
   (Declaration.toCore { rules := formers, identity := none }
-    (.nominal `Shelf
+    (.bundled `Shelf
       { text := "A shelf.", addresses := [] } { text := "Creates a shelf.", addresses := [] }
       (.own { text := "Creates a shelf from its fields.", addresses := [] }
         { text := "Tells whether a value is a shelf.", addresses := [] }) []
@@ -64,7 +64,7 @@ info: Except.ok (Translator.Core.Declaration.alias
          documentation := { text := "The item.", addresses := [] }
          type := .constant `Rat [] (.const `Rat []) }])).map
     (fun
-      | .nominal _ _ _ _ _ extended _ => extended
+      | .bundled _ _ _ _ _ extended _ => extended
       | _ => none) |>.mapError (fun _ ↦ "refused")
 
 /--

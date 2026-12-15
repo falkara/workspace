@@ -95,7 +95,7 @@ def lowerModule (context : Context) (module : Core.Module Core.TypeTerm Core.Arg
     (functions : List (Lean.Name × String) := []) (bundles : List Lean.Name := []) :
     Except Refusal (List TypeScript.Statement) := do
   let bundles := bundles ++ module.declarations.filterMap fun
-    | .nominal reference .. => some reference
+    | .bundled reference .. => some reference
     | _ => none
   module.declarations.flatMapM fun declaration ↦ do
     match declaration with

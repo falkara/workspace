@@ -214,7 +214,7 @@ def primitivesOf (theory packageNamespace : Lean.Name) (namingOf : Lean.Name →
   -- A type takes in the palette the name that its declaration takes in Effect.
   let nameOf := fun (declaration : Lean.Name) ↦ Effect.typeNameOf (namingOf declaration)
   let bundles := module.declarations.filterMap fun
-    | .nominal name .. => some name
+    | .bundled name .. => some name
     | _ => none
   let lastOf := fun (name : Lean.Name) ↦ match name with
     | .str _ last => last
@@ -243,7 +243,7 @@ def primitivesOf (theory packageNamespace : Lean.Name) (namingOf : Lean.Name →
     | some parameter => throw (PaletteRefusal.undeterminedImplicit name parameter)
     | none => pure ()
   module.declarations.filterMapM fun declaration ↦ match declaration with
-    | .nominal name documentation _ _ typeParameters _ fields => do
+    | .bundled name documentation _ _ typeParameters _ fields => do
       let naming := namingOf name
       let identities := typeParameters.filterMap fun parameter ↦ match parameter.default with
         | some (.typeConstructor (.identity _)) => some parameter.name

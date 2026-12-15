@@ -36,7 +36,7 @@ public import Translator.Target
 public import Translator.Target.Effect.Body
 public import Translator.Target.Effect.Declaration
 public import Translator.Target.Effect.Declaration.Basic
-public import Translator.Target.Effect.Declaration.Nominal
+public import Translator.Target.Effect.Declaration.Bundled
 public import Translator.Target.Effect.Harness
 public import Translator.Target.Effect.Module
 public import Translator.Target.Effect.Naming

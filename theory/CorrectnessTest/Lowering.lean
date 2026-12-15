@@ -45,7 +45,7 @@ import all Init.Data.String.Pattern.String
 import all Init.Data.String.Slice
 import all Init.Data.String.TakeDrop
 import all Translator.Target.Effect.Declaration.Basic
-import all Translator.Target.Effect.Declaration.Nominal
+import all Translator.Target.Effect.Declaration.Bundled
 import all Translator.Target.Effect.Term
 import all Translator.TypeScript.Name
 

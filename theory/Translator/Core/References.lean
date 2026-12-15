@@ -126,7 +126,7 @@ def Declaration.references : Declaration TypeTerm Argument → List Lean.Name
   | .refinement _ _ _ base condition => base.references ++ [condition]
   | .structure _ _ _ typeParameters fields =>
     typeParameters.flatMap TypeParameter.references ++ fields.flatMap (·.type.references)
-  | .nominal _ _ _ root typeParameters extended fields =>
+  | .bundled _ _ _ root typeParameters extended fields =>
     (match root with
       | .own .. => []
       | .label label _ => [label]) ++

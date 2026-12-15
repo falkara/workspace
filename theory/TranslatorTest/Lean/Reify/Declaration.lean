@@ -40,7 +40,7 @@ info: [("Coordinate", "data"), ("unit", "value"), ("shift", "function")]
       | .data name .. => (name, "data")
       | .refinement name .. => (name, "refinement")
       | .structure name .. => (name, "structure")
-      | .nominal name .. => (name, "nominal")
+      | .bundled name .. => (name, "bundled")
       | .lambda name .. => (name, "lambda")
       | .curried name .. => (name, "curried")
       | .functorClass name .. => (name, "functorClass")
@@ -52,7 +52,7 @@ info: [("Coordinate", "data"), ("unit", "value"), ("shift", "function")]
     ("".intercalate (namingOf name).words, kind)
 
 /--
-info: [("Clock", "nominal", ["V"]), ("ChimingClock", "nominal", ["B", "V"]), ("Clockwork", "nominal", ["F", "V"]),
+info: [("Clock", "bundled", ["V"]), ("ChimingClock", "bundled", ["B", "V"]), ("Clockwork", "bundled", ["F", "V"]),
   ("ChimeFunctor", "lambda", ["B"]), ("ChimeFunctor", "instance", ["B"]), ("chimesFunctor", "curried", ["X"]),
   ("chimesFunctor", "instance", ["X"]), ("dialsFunctor", "curried", ["Setting"]),
   ("dialsFunctor", "instance", ["Setting"]), ("Gear", "functorClass", ["Motion", "map_id", "map_comp"]),
@@ -68,7 +68,7 @@ info: [("Clock", "nominal", ["V"]), ("ChimingClock", "nominal", ["B", "V"]), ("C
     let (name, kind, parameters) : Lean.Name × String × List String :=
       match declaration with
       | .structure name _ _ typeParameters _ => (name, "structure", names typeParameters)
-      | .nominal name _ _ _ typeParameters .. => (name, "nominal", names typeParameters)
+      | .bundled name _ _ _ typeParameters .. => (name, "bundled", names typeParameters)
       | .lambda name _ typeParameters _ => (name, "lambda", names typeParameters)
       | .curried name _ typeParameters parameter .. =>
         (name, "curried", names typeParameters ++ [parameter])

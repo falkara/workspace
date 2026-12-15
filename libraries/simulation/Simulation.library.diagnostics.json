@@ -8,7 +8,7 @@
     "Coalgebra": [
       {
         "declaration": "CategoryTheory.Endofunctor.Coalgebra",
-        "kind": "nominal",
+        "kind": "bundled",
         "roles": ["constructor", "primitiveConstructor", "guard"],
         "counterparts": [
           {
@@ -22,7 +22,7 @@
     "Coalgebra/DeterministicAutomaton": [
       {
         "declaration": "Falkara.Simulation.DeterministicAutomaton",
-        "kind": "nominal",
+        "kind": "bundled",
         "roles": ["constructor", "effectConstructor"],
         "counterparts": [
           {
@@ -105,7 +105,7 @@
     "Coalgebra/MealyMachine": [
       {
         "declaration": "Falkara.Simulation.MealyMachine",
-        "kind": "nominal",
+        "kind": "bundled",
         "roles": ["constructor", "effectConstructor"],
         "counterparts": [
           {
@@ -260,7 +260,7 @@
     "Coalgebra/ResumptionCoalgebra": [
       {
         "declaration": "Falkara.Simulation.ResumptionCoalgebra",
-        "kind": "nominal",
+        "kind": "bundled",
         "roles": ["constructor", "effectConstructor"],
         "counterparts": [
           {
@@ -367,7 +367,7 @@
     "Coalgebra/SequenceCoalgebra": [
       {
         "declaration": "Falkara.Simulation.SequenceCoalgebra",
-        "kind": "nominal",
+        "kind": "bundled",
         "roles": ["constructor", "effectConstructor"],
         "counterparts": [
           {
@@ -441,7 +441,7 @@
     "Coalgebra/StreamCoalgebra": [
       {
         "declaration": "Falkara.Simulation.StreamCoalgebra",
-        "kind": "nominal",
+        "kind": "bundled",
         "roles": ["constructor", "effectConstructor"],
         "counterparts": [
           {

@@ -190,7 +190,7 @@ def variableOf (rules : List Translator.Rule) (name : Lean.Name)
     let .const declaration _ := type.getAppFn
       | Lean.throwError (Refusal.render (.undrawnType type))
     unless Export.isExported environment declaration &&
-        (← kindOf declaration) matches .nominal do
+        (← kindOf declaration) matches .bundled do
       Lean.throwError (Refusal.render (.undrawnDeclaration declaration))
     -- A system is drawn as the table of its structure, which its constructor reads.
     let (field, table) ← bundledFieldsOf rules reduced fun _ fields ↦ do

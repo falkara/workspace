@@ -132,9 +132,9 @@ inductive DeclarationKind where
   | structure
   /-- A refinement of a type by a condition. -/
   | refinement (base : Lean.Expr) (condition : Lean.Name)
-  /-- A nominal type, a bundled structure of Lean: a type whose value applies a structure with a
-  field whose value is a type, such as {lit}`Endofunctor.Coalgebra (𝟭 (Type u))`. -/
-  | nominal
+  /-- A bundled structure: a type whose value applies a structure with a field whose value is a
+  type, such as {lit}`Endofunctor.Coalgebra (𝟭 (Type u))`. -/
+  | bundled
   /-- A type, a declaration whose value is a type. -/
   | type
   /-- A functor on types, such as {lit}`Limits.Types.binaryProductFunctor.obj B`. -/
@@ -161,7 +161,7 @@ def DeclarationKind.word : DeclarationKind → String
   | .dataStructure => "dataStructure"
   | .structure => "structure"
   | .refinement .. => "refinement"
-  | .nominal => "nominal"
+  | .bundled => "bundled"
   | .type => "type"
   | .functor => "functor"
   | .curriedFunctor => "curriedFunctor"
@@ -182,7 +182,7 @@ def kindOf (name : Lean.Name) : Lean.MetaM DeclarationKind := do
       | .sort _ =>
         if let some value := value then
           if isFunctorType rules value then return .functorClass
-          if (← bundledOf value).isSome then return .nominal
+          if (← bundledOf value).isSome then return .bundled
         return .type
       | .forallE .. =>
         return if isTypeConstructorType rest && value.isSome then .typeConstructor else .function
@@ -742,7 +742,7 @@ def reifyDeclaration (name : Lean.Name) (identityAlone : Bool := false) :
     | .refinement base condition =>
       return [.refinement name (←comment ()) (← derived .schema)
         (← reify context (fuelOf base) base) condition]
-    | .nominal =>
+    | .bundled =>
       let some value := value? | Lean.throwError (Refusal.render (.valuelessType name))
       let .const structureName _ := value.getAppFn
         | Lean.throwError (Refusal.render (.appliesNoStructure name))
@@ -794,7 +794,7 @@ def reifyDeclaration (name : Lean.Name) (identityAlone : Bool := false) :
             pure [Core.Declaration.computationConstructor name (←derived .effectConstructor)
               (ordered.filter (·.default.isNone)) monad.name effect fields]
           | _, _ => pure []
-        return [.nominal name (←comment ()) (← derived .constructor) root ordered extended
+        return [.bundled name (←comment ()) (← derived .constructor) root ordered extended
           fields] ++ computationConstructor
     | .functor =>
       let some value := value? | Lean.throwError (Refusal.render (.valuelessFunctor name))

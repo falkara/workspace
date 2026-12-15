@@ -7,7 +7,7 @@ module
 
 public import Translator.Refusal
 public import Translator.Target.Effect.Declaration.Basic
-public import Translator.Target.Effect.Declaration.Nominal
+public import Translator.Target.Effect.Declaration.Bundled
 public import Translator.Target.Effect.Rules
 
 import Translator.Path

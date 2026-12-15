@@ -222,11 +222,11 @@ inductive Declaration (τ κ : Type) where
   documentation of its constructor. -/
   | structure (declaration : Lean.Name) (documentation constructor : Documentation)
       (typeParameters : List (TypeParameter κ)) (fields : List (Field τ))
-  /-- A nominal type, a bundled structure of the theory, which a value is of by an identifier that
-  it holds, with the documentation of its constructor, its root, its type parameters in the order
-  of the theory, the declaration that labels its structure at its functors, where a target names
-  them, and its fields. -/
-  | nominal (declaration : Lean.Name) (documentation constructor : Documentation) (root : Root)
+  /-- A bundled structure of the theory, which holds its carrier among its fields, with the
+  documentation of its constructor, its root, its type parameters in the order of the theory, the
+  declaration that labels its structure at its functors, where a target names them, and its
+  fields. -/
+  | bundled (declaration : Lean.Name) (documentation constructor : Documentation) (root : Root)
       (typeParameters : List (TypeParameter κ)) (extended : Option τ) (fields : List (Field τ))
   /-- A functor on types or a type constructor, as a type lambda by its object. -/
   | lambda (declaration : Lean.Name) (documentation : Documentation)
@@ -268,7 +268,7 @@ inductive Declaration (τ κ : Type) where
 /-- Gives the declaration of the theory that a declaration of the core states. -/
 def Declaration.declaration {τ κ : Type} : Declaration τ κ → Lean.Name
   | .data declaration .. | .refinement declaration .. | .structure declaration ..
-  | .nominal declaration .. | .lambda declaration .. | .curried declaration ..
+  | .bundled declaration .. | .lambda declaration .. | .curried declaration ..
   | .functorClass declaration .. | .alias declaration .. | .function declaration ..
   | .value declaration .. | .instance declaration .. | .computationConstructor declaration .. =>
     declaration

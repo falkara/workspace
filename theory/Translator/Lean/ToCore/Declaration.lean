@@ -82,9 +82,9 @@ def Declaration.toCore (context : ToCore.Context) :
     return .structure reference documentation constructor
       (← typeParameters.mapM (TypeParameter.toCore context))
       (← fields.mapM (Field.toCore (·.toType context)))
-  | .nominal reference documentation constructor root typeParameters extended fields => do
+  | .bundled reference documentation constructor root typeParameters extended fields => do
     -- The extension is an attempt, which a type without a translation leaves out.
-    return .nominal reference documentation constructor root
+    return .bundled reference documentation constructor root
       (← typeParameters.mapM (TypeParameter.toCore context))
       (extended.bind fun extended ↦ (extended.toType context).toOption)
       (← fields.mapM (Field.toCore (·.toType context)))

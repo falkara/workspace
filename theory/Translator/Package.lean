@@ -277,7 +277,7 @@ def packageFilesOf (theory : Lean.Name) (sources : List Lean.Source.Module)
     | _ => none
   -- The body of a function builds a bundled structure of any module by its primitive constructor.
   let bundles ← sources.flatMapM fun source ↦ source.declarations.filterM fun name ↦ do
-    return (← kindOf name) matches .nominal
+    return (← kindOf name) matches .bundled
   let moduleFiles ← cores.mapM fun (module, core) ↦ do
     match printedFileOf theory namingOf parametersOf core functions bundles with
     | .ok file => return ((pathOf module).addExtension "ts", file)

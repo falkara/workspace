@@ -1431,7 +1431,7 @@ export const declarations: ReadonlyArray<Palette.Declaration> = [
     mathlib: 'A coalgebra of an endofunctor; `str` stands for "structure morphism"',
     source: 'Mathlib',
     kind: 'type',
-    typeKind: 'nominal',
+    typeKind: 'bundled',
     references: ['CategoryTheory.Functor'],
     design: {
       declaration: 'CategoryTheory.Endofunctor.Coalgebra',
@@ -1456,7 +1456,7 @@ export const declarations: ReadonlyArray<Palette.Declaration> = [
       'A resumption coalgebra, which gives from every state either a result or an output and the next state in a monad.',
     source: 'Falkara',
     kind: 'type',
-    typeKind: 'nominal',
+    typeKind: 'bundled',
     references: [
       'CategoryTheory.binaryCoproductFunctor',
       'CategoryTheory.Limits.Types.binaryProductFunctor',
@@ -1662,7 +1662,7 @@ export const declarations: ReadonlyArray<Palette.Declaration> = [
       'A deterministic automaton, which gives from every state an output and the next state upon every input in a monad.',
     source: 'Falkara',
     kind: 'type',
-    typeKind: 'nominal',
+    typeKind: 'bundled',
     references: [
       'CategoryTheory.coyoneda',
       'CategoryTheory.Limits.Types.binaryProductFunctor',
@@ -1881,7 +1881,7 @@ export const declarations: ReadonlyArray<Palette.Declaration> = [
       'A sequence coalgebra, which gives from every state either nothing or an output and the next state in a monad.',
     source: 'Falkara',
     kind: 'type',
-    typeKind: 'nominal',
+    typeKind: 'bundled',
     references: [
       'CategoryTheory.Limits.Types.binaryProductFunctor',
       'CategoryTheory.Endofunctor.Coalgebra',
@@ -2098,7 +2098,7 @@ export const declarations: ReadonlyArray<Palette.Declaration> = [
       'A stream coalgebra, which gives from every state an output and the next state in a monad.',
     source: 'Falkara',
     kind: 'type',
-    typeKind: 'nominal',
+    typeKind: 'bundled',
     references: [
       'CategoryTheory.Limits.Types.binaryProductFunctor',
       'CategoryTheory.Endofunctor.Coalgebra',
@@ -2369,7 +2369,7 @@ export const declarations: ReadonlyArray<Palette.Declaration> = [
       'A Mealy machine, which gives from every state upon every input an output and the next state in a monad.',
     source: 'Falkara',
     kind: 'type',
-    typeKind: 'nominal',
+    typeKind: 'bundled',
     references: [
       'CategoryTheory.coyoneda',
       'CategoryTheory.Limits.Types.binaryProductFunctor',

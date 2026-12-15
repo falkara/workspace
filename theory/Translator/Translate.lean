@@ -88,7 +88,7 @@ bundled structure that is its own root and the function at the monad of Effect t
 monad takes, which its definition tells. -/
 def derivedOf : DeclarationKind → List Export.Derived
   | .dataStructure => [.schema, .constructor]
-  | .structure | .nominal => [.constructor]
+  | .structure | .bundled => [.constructor]
   | .refinement .. => [.schema]
   | .functorClass => [.constructor, .axioms]
   | .functor | .curriedFunctor | .typeConstructor => [.instance]
@@ -111,7 +111,7 @@ def derivedRolesOf (name : Lean.Name) : Lean.MetaM (List Export.Derived) := do
     else pure false
   -- A kind of system whose monad is a type parameter with a default value takes a constructor at
   -- the monad of Effect.
-  let effectConstructor ← if kind matches .nominal then
+  let effectConstructor ← if kind matches .bundled then
       parametersOf (← rulesOf) (← Lean.getConstInfo name) fun parameters _ _ ↦ do
         let inMonad ← parameters.toList.anyM fun parameter ↦ do
           return isTypeConstructorType (← Lean.Meta.inferType parameter) &&
@@ -119,13 +119,13 @@ def derivedRolesOf (name : Lean.Name) : Lean.MetaM (List Export.Derived) := do
         return inMonad && (← effectLabelOf? (← rulesOf)).isSome
     else pure false
   -- A bundled structure that is its own root takes the primitive constructor and the guard.
-  let ownRoot ← if kind matches .nominal then pure ((← rootOf name) == name) else pure false
+  let ownRoot ← if kind matches .bundled then pure ((← rootOf name) == name) else pure false
   let derived := derivedOf kind ++ (if ownRoot then [.primitiveConstructor, .guard] else []) ++
     (if effectConstructor then [.effectConstructor] else []) ++ if effect then [.effect] else []
   return Export.Derived.order.filter derived.contains
 
 /-- Gives the word of the kind of a declaration of the theory as the translator reads it, such as
-{lit}`nominal`, or none for a declaration that the translator reads no kind of. -/
+{lit}`bundled`, or none for a declaration that the translator reads no kind of. -/
 def kindWordOf? (name : Lean.Name) : Lean.MetaM (Option String) := do
   try return some (← kindOf name).word catch _ => return none
 

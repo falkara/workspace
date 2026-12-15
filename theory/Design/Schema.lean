@@ -523,7 +523,7 @@ def diagnostics : Form where
       [{ name := "declaration", documentation := "The name of the declaration in Lean.",
           shape := .string },
         { name := "kind", documentation := "The kind of the declaration as the translator reads \
-            it, such as `nominal` or `function`.", shape := .string },
+            it, such as `bundled` or `function`.", shape := .string },
         { name := "roles", documentation := "The roles of the functions that the translator \
             derives from the declaration.", shape := .array (.literal "roles") },
         { name := "counterparts", documentation := "The counterpart of the declaration in every \

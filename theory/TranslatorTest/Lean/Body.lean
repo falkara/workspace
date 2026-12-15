@@ -106,7 +106,7 @@ export type MusicBoxV<T> = T extends MusicBox<infer _Key, infer _Tone, infer _V>
     | Lean.throwError "The organ that transposes an organ has no body."
   let declarations := core.declarations.filter fun
     | .function name .. => name == ``Geometry.Organ.transpose
-    | .nominal .. => true
+    | .bundled .. => true
     | _ => false
   match Translator.Effect.lowerModule
       {

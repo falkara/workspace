@@ -11,7 +11,7 @@ import Translator.Target.Effect.Declaration.Basic
 import Translator.Target.Effect.Shape
 
 /-!
-# Nominal
+# Bundled
 
 The module defines the declarations of TypeScript that a bundled structure of the core takes in
 Effect, a nominal type, which a value is of by an identifier that it holds and not by its fields. A
@@ -80,10 +80,10 @@ def broadestOf : TypeScript.TypeExpression → TypeScript.TypeExpression
       (.keyword .unknown)
   | _ => .keyword .unknown
 
-/-- Gives the declarations of TypeScript that a nominal type takes, given its naming, its
+/-- Gives the declarations of TypeScript that a bundled structure takes, given its naming, its
 documentation and that of its constructor, its root, its type parameters, the type it extends, and
 its fields, with the class of functors, where the theory gives one. -/
-def lowerNominal (context : Context) (functorClass : Option Lean.Name) (naming : Naming)
+def lowerBundled (context : Context) (functorClass : Option Lean.Name) (naming : Naming)
     (documentation constructor : Core.Documentation) (root : Core.Root)
     (typeParameters : List (Core.TypeParameter Core.Argument)) (extended : Option Core.TypeTerm)
     (fields : List (Core.Field Core.TypeTerm)) : List TypeScript.Statement :=

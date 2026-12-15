@@ -88,7 +88,7 @@ that the translator derives from it, and its counterpart in every target. -/
 structure Design.ExportedDeclaration where
   /-- The name of the declaration in Lean. -/
   declaration : String
-  /-- The word of the kind of the declaration, such as {lit}`nominal` or {lit}`function`. -/
+  /-- The word of the kind of the declaration, such as {lit}`bundled` or {lit}`function`. -/
   kind : String
   /-- The words of the roles of the functions that the translator derives from the declaration. -/
   roles : List String

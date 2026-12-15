@@ -252,7 +252,7 @@ export type Counterpart = typeof Counterpart.Type;
 export const ExportedDeclaration = Schema.Struct({
   /** The name of the declaration in Lean. */
   declaration: Schema.String,
-  /** The kind of the declaration as the translator reads it, such as `nominal` or `function`. */
+  /** The kind of the declaration as the translator reads it, such as `bundled` or `function`. */
   kind: Schema.String,
   /** The roles of the functions that the translator derives from the declaration. */
   roles: Schema.Array(Schema.Literals(roles)),

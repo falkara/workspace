@@ -120,7 +120,7 @@ structure Declaration where
   source : Origin
   /-- What the declaration is: a type, a function or a theorem. -/
   kind : Kind
-  /-- The word of the kind of a type as the translator reads it, such as {lit}`nominal`, which
+  /-- The word of the kind of a type as the translator reads it, such as {lit}`bundled`, which
   tells what its package holds of the type, for a declaration that is a type. -/
   typeKind : Option String
   /-- The declarations that the palette offers which the declaration names and which no other of

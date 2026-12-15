@@ -1226,7 +1226,7 @@ describe('view', () => {
           );
         scene
           // The kind of the type in the words that name it in any language, by what the translator reads it as.
-          .expect(Locator.text('Nominal type of Module'))
+          .expect(Locator.text('Bundled structure of Module'))
           .toExist()
           // Every binder and field by the name it takes, the comment of a field under it.
           .expect(Locator.text('F → Endofunctor'))
