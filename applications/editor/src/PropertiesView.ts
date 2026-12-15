@@ -431,13 +431,13 @@ export const declarationProperties = EditorDef.fragment(
   (h, model: EditorModel, module: string, declaration: Design.Declaration) => {
     const offered = Option.getOrUndefined(Palette.findDeclaration(declaration.declaration));
     const title = Distribution.nameOf(declaration, model.exportTarget);
-    // What the declaration is, by the kind the palette gives it, a type by the kind the translator reads it as, a declaration the palette offers not said as one.
+    // What the declaration is, by the kind the palette gives it, a type by the subkind the translator reads it as, a declaration the palette offers not said as one.
     const kind =
       offered === undefined
         ? 'Declaration'
-        : offered.typeKind === undefined
+        : offered.subkind === undefined
           ? { type: 'Type', function: 'Function', theorem: 'Theorem' }[offered.kind]
-          : Palette.typeKindOf(offered.typeKind);
+          : Palette.subkindOf(offered.subkind);
     // The declaration as the last check gives it, with its counterpart in the package of the target picked.
     const exported = Object.values(exportsOf(model))
       .flat()

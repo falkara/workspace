@@ -6,7 +6,7 @@ Authors: Filip Falcon
 module
 
 public import Translator.Core.Specification
-public import Translator.Lean.Reify.Declaration
+public import Translator.Lean.Reify.Declaration -- shake: keep
 public import Translator.Target.Effect.Naming
 public import Translator.Target.Effect.Parameter
 public import Translator.TypeScript.Syntax
@@ -73,7 +73,7 @@ def namingOf (packageNamespace : Lean.Name) : Lean.MetaM (Lean.Name → Effect.N
   let structures := ((Export.exportsOf environment).map (·.declaration)).filter
     (Lean.isStructure environment)
   let unchecked ← structures.filterM fun name ↦ do
-    try return (← kindOf name) matches .dataStructure catch _ => return false
+    try return (← kindOf name) matches .type .dataStructure catch _ => return false
   let namingOf := Effect.namingOf packageNamespace (Lean.Source.declaringModuleOf environment)
     (Export.exportedNameOf? environment .effect)
   return fun declaration ↦
@@ -87,12 +87,12 @@ a curried functor, and a type constructor, beside the primitive constructor and 
 bundled structure that is its own root and the function at the monad of Effect that a function in a
 monad takes, which its definition tells. -/
 def derivedOf : DeclarationKind → List Export.Derived
-  | .dataStructure => [.schema, .constructor]
-  | .structure | .bundled => [.constructor]
-  | .refinement .. => [.schema]
-  | .functorClass => [.constructor, .axioms]
-  | .functor | .curriedFunctor | .typeConstructor => [.instance]
-  | .type | .function | .value => []
+  | .type .dataStructure => [.schema, .constructor]
+  | .type .structure | .type .bundled => [.constructor]
+  | .type .refinement => [.schema]
+  | .type .functorClass => [.constructor, .axioms]
+  | .type .functor | .type .curriedFunctor | .type .typeConstructor => [.instance]
+  | .type .alias | .function | .value => []
 
 /-- Gives the roles of the functions that the translator derives from a declaration of the theory,
 in the order of {name}`Export.Derived.order`: those of its kind, the primitive constructor and the
@@ -111,7 +111,7 @@ def derivedRolesOf (name : Lean.Name) : Lean.MetaM (List Export.Derived) := do
     else pure false
   -- A kind of system whose monad is a type parameter with a default value takes a constructor at
   -- the monad of Effect.
-  let effectConstructor ← if kind matches .bundled then
+  let effectConstructor ← if kind matches .type .bundled then
       parametersOf (← rulesOf) (← Lean.getConstInfo name) fun parameters _ _ ↦ do
         let inMonad ← parameters.toList.anyM fun parameter ↦ do
           return isTypeConstructorType (← Lean.Meta.inferType parameter) &&
@@ -119,15 +119,20 @@ def derivedRolesOf (name : Lean.Name) : Lean.MetaM (List Export.Derived) := do
         return inMonad && (← effectLabelOf? (← rulesOf)).isSome
     else pure false
   -- A bundled structure that is its own root takes the primitive constructor and the guard.
-  let ownRoot ← if kind matches .bundled then pure ((← rootOf name) == name) else pure false
+  let ownRoot ← if kind matches .type .bundled then pure ((← rootOf name) == name) else pure false
   let derived := derivedOf kind ++ (if ownRoot then [.primitiveConstructor, .guard] else []) ++
     (if effectConstructor then [.effectConstructor] else []) ++ if effect then [.effect] else []
   return Export.Derived.order.filter derived.contains
 
-/-- Gives the word of the kind of a declaration of the theory as the translator reads it, such as
-{lit}`bundled`, or none for a declaration that the translator reads no kind of. -/
-def kindWordOf? (name : Lean.Name) : Lean.MetaM (Option String) := do
-  try return some (← kindOf name).word catch _ => return none
+/-- Gives the word of the subkind of a type of the theory as the translator reads it, such as
+{lit}`bundled`, or none for a declaration that is no type or that the translator reads no kind
+of. -/
+def subkindWordOf? (name : Lean.Name) : Lean.MetaM (Option String) := do
+  try
+    match ← kindOf name with
+    | .type subkind => return some subkind.word
+    | _ => return none
+  catch _ => return none
 
 /-- Gives what the target Effect knows of the type parameters of every declaration of the theory
 that the theory gives a counterpart and that gives a type, in their order: the default value of

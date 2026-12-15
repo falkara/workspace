@@ -110,10 +110,18 @@ const answer = (root: string, mode: Mode) =>
     // The design file, named as the program `elaborator` reads a design.
     const design = path.join(directory, `${name}.${kind}.json`);
     yield* fileSystem.writeFileString(design, text);
-    // The program `elaborator` as it runs, from the theory, where Lake finds it: a library by its file alone, as the program reads its theory by its name, and every other design against the theory `Simulation`.
+    // The program `elaborator` as it runs, from the theory, where Lake finds it: a library by its file alone, as the program reads its theory by its name, and every other design against the library `Simulation`, whose design states its exports.
     const checker = yield* ChildProcess.make(
       'lake',
-      ['exe', 'elaborator', ...(kind === 'library' ? [] : ['Simulation']), design, directory],
+      [
+        'exe',
+        'elaborator',
+        ...(kind === 'library'
+          ? []
+          : [path.resolve(root, '..', '..', 'libraries', 'simulation', 'Simulation.library.json')]),
+        design,
+        directory,
+      ],
       { cwd: path.resolve(root, '..', '..', 'theory') },
     );
     // What the program `elaborator` wrote to its output and its errors, read as it runs, and the code it exited with.

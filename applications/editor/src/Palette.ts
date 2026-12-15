@@ -160,20 +160,18 @@ export const Declaration = Schema.Struct({
   source: Schema.Literals(['Mathlib', 'Falkara']),
   /** What the declaration is, which the editor draws it in the color of: a type, which defines a kind of thing, a function, which does something with the things that types define, or a theorem, which its package checks by a test. */
   kind: Schema.Literals(['type', 'function', 'theorem']),
-  /** The kind of a type as the translator reads it, which tells what its package holds of the type, such as `bundled` for a structure that holds its carrier among its fields, for a declaration that is a type. */
-  typeKind: Schema.optionalKey(
+  /** The subkind of a type as the translator reads it, which tells what its package holds of the type, such as `bundled` for a structure that holds its carrier among its fields, for a declaration that is a type. */
+  subkind: Schema.optionalKey(
     Schema.Literals([
       'dataStructure',
       'structure',
       'refinement',
       'bundled',
-      'type',
+      'alias',
       'functor',
       'curriedFunctor',
       'functorClass',
       'typeConstructor',
-      'function',
-      'value',
     ]),
   ),
   /** The declarations the palette offers that the declaration needs first, by their names in Lean. */
@@ -209,7 +207,7 @@ export type Operation = {
 /**
  * The primitives the palette offers, in the order of their declarations in the theory: the Mealy machines of Simulation, their behavior, their steps, and the machines that a machine maps into or that two machines compose into, as `theory/Falkara/Simulation` states them and `@falkara/simulation` exports them. Every type is stated at the identity monad, the state space of a machine a type parameter of its own, as `MealyMachine<Input, Output, State>` of the package keeps it.
  *
- * The program `palette` writes them from the theory, `lake exe palette Simulation ../applications/editor/src/Palette.theory.ts ../applications/checker/assets/Simulation.export Falkara.Simulation.Coalgebra.MealyMachine` from `theory`, with the image of the checker: every primitive is a declaration of the theory, its input ports the arguments of a bundled kind, its parameters the other explicit arguments, and nothing else in the editor names a primitive.
+ * The program `palette` writes them from the theory, `lake exe palette ../libraries/simulation/Simulation.library.json ../applications/editor/src/Palette.theory.ts ../applications/checker/assets/Simulation.export Falkara.Simulation.Coalgebra.MealyMachine` from `theory`, with the image of the checker: every primitive is a declaration of the theory, its input ports the arguments of a bundled kind, its parameters the other explicit arguments, and nothing else in the editor names a primitive.
  */
 export { primitives } from '#src/Palette.theory';
 
@@ -253,24 +251,22 @@ export { derived } from '#src/Palette.theory';
 export { declarations } from '#src/Palette.theory';
 
 /**
- * Gives the kind of a type in the words that name it in any language, such as `Bundled structure` for `bundled`, so that the editor says what the package of a type holds of it: a bundled structure by an identifier that a value holds, branded data and a refined type by a schema, a record by its fields alone.
+ * Gives the subkind of a type in the words that name it in any language, such as `Bundled structure` for `bundled`, so that the editor says what the package of a type holds of it: a bundled structure by an identifier that a value holds, branded data and a refined type by a schema, a record by its fields alone.
  *
- * @param typeKind The kind of the type as the translator reads it.
+ * @param subkind The subkind of the type as the translator reads it.
  */
-export const typeKindOf = (typeKind: NonNullable<Declaration['typeKind']>): string =>
+export const subkindOf = (subkind: NonNullable<Declaration['subkind']>): string =>
   ({
     bundled: 'Bundled structure',
     dataStructure: 'Branded data',
     refinement: 'Refined type',
     structure: 'Record',
-    type: 'Type alias',
+    alias: 'Type alias',
     functor: 'Type lambda',
     curriedFunctor: 'Type lambda',
     typeConstructor: 'Type lambda',
     functorClass: 'Type class',
-    function: 'Type',
-    value: 'Type',
-  })[typeKind];
+  })[subkind];
 
 /** The declaration of the palette of a name in Lean, if the palette offers it. */
 export const findDeclaration = (name: string): Option.Option<Declaration> =>

@@ -1315,114 +1315,6 @@ export const derived: ReadonlyArray<Palette.Derived> = [
 /** The declarations of the theory that a library may export, each with the module of the package that the binding places it in and the declarations among them that it names, which its box in the frame of the library takes a wire from. */
 export const declarations: ReadonlyArray<Palette.Declaration> = [
   {
-    declaration: 'CategoryTheory.coyoneda',
-    module: 'Functor/ExponentFunctor',
-    title: 'exponentFunctor',
-    description:
-      'An exponent functor, which maps every type to the functions from the exponent into the type.',
-    mathlib: 'The co-Yoneda embedding, as a functor from `Cᵒᵖ` into co-presheaves on `C`.',
-    source: 'Mathlib',
-    kind: 'function',
-    references: ['CategoryTheory.Functor'],
-    design: {
-      declaration: 'CategoryTheory.coyoneda',
-      name: 'exponentFunctor',
-      documentation:
-        'An exponent functor, which maps every type to the functions from the exponent into the type.',
-      clauses: [{ binder: 'k', name: 'Exponent' }],
-      derived: [
-        {
-          role: 'instance',
-          documentation:
-            'Gives the instance of an exponent functor, which maps the result of a function.',
-        },
-      ],
-    },
-  },
-  {
-    declaration: 'Falkara.Simulation.EffectFunctor',
-    module: 'Functor/EffectFunctor',
-    title: 'EffectFunctor',
-    description:
-      'An effect functor, which maps every type to the effects that need the requirements and either fail with the failure or succeed with a value of the type.',
-    source: 'Falkara',
-    kind: 'type',
-    typeKind: 'typeConstructor',
-    references: [],
-    design: {
-      declaration: 'Falkara.Simulation.EffectFunctor',
-      documentation:
-        'An effect functor, which maps every type to the effects that need the requirements and either fail with the failure or succeed with a value of the type.',
-      derived: [
-        {
-          role: 'instance',
-          documentation:
-            'Gives the instance of an effect functor, which maps the value that an effect succeeds with.',
-        },
-      ],
-    },
-  },
-  {
-    declaration: 'CategoryTheory.binaryCoproductFunctor',
-    module: 'Functor/BinaryCoproductFunctor',
-    title: 'binaryCoproductFunctor',
-    description:
-      'A functor of binary coproducts, which maps every type to its binary coproduct with the summand.',
-    source: 'Falkara',
-    kind: 'function',
-    references: ['CategoryTheory.Functor'],
-    design: {
-      declaration: 'CategoryTheory.binaryCoproductFunctor',
-      documentation:
-        'A functor of binary coproducts, which maps every type to its binary coproduct with the summand.',
-      derived: [
-        {
-          role: 'instance',
-          documentation:
-            'Gives the instance of a functor of binary coproducts, which maps the value of a success.',
-        },
-      ],
-    },
-  },
-  {
-    declaration: 'CategoryTheory.Limits.Types.binaryProductFunctor',
-    module: 'Functor/BinaryProductFunctor',
-    title: 'binaryProductFunctor',
-    description:
-      'A functor of binary products, which maps every type to its binary product with the factor.',
-    mathlib: 'The functor which sends `X, Y` to the product type `X × Y`.',
-    source: 'Mathlib',
-    kind: 'function',
-    references: ['CategoryTheory.Functor'],
-    design: {
-      declaration: 'CategoryTheory.Limits.Types.binaryProductFunctor',
-      documentation:
-        'A functor of binary products, which maps every type to its binary product with the factor.',
-      clauses: [
-        { binder: 'X', name: 'Factor' },
-        {
-          binder: 'Prod',
-          name: 'Product',
-          documentation:
-            'A binary product of an output and the next state, which a coalgebra of the functor gives from every state.',
-        },
-        {
-          binder: 'fst',
-          name: 'output',
-          documentation: 'The output that the coalgebra gives from the state.',
-        },
-        { binder: 'snd', name: 'next', documentation: 'The state that follows the state.' },
-      ],
-      derived: [
-        {
-          role: 'instance',
-          documentation:
-            'Gives the instance of a functor of binary products, which maps the next state of a product.',
-        },
-      ],
-    },
-  },
-  {
     declaration: 'CategoryTheory.Endofunctor.Coalgebra',
     module: 'Coalgebra',
     title: 'Coalgebra',
@@ -1431,7 +1323,7 @@ export const declarations: ReadonlyArray<Palette.Declaration> = [
     mathlib: 'A coalgebra of an endofunctor; `str` stands for "structure morphism"',
     source: 'Mathlib',
     kind: 'type',
-    typeKind: 'bundled',
+    subkind: 'bundled',
     references: ['CategoryTheory.Functor'],
     design: {
       declaration: 'CategoryTheory.Endofunctor.Coalgebra',
@@ -1449,212 +1341,6 @@ export const declarations: ReadonlyArray<Palette.Declaration> = [
     },
   },
   {
-    declaration: 'Falkara.Simulation.ResumptionCoalgebra',
-    module: 'Coalgebra/ResumptionCoalgebra',
-    title: 'ResumptionCoalgebra',
-    description:
-      'A resumption coalgebra, which gives from every state either a result or an output and the next state in a monad.',
-    source: 'Falkara',
-    kind: 'type',
-    typeKind: 'bundled',
-    references: [
-      'CategoryTheory.binaryCoproductFunctor',
-      'CategoryTheory.Limits.Types.binaryProductFunctor',
-      'CategoryTheory.Endofunctor.Coalgebra',
-      'CategoryTheory.Functor.comp',
-    ],
-    design: {
-      declaration: 'Falkara.Simulation.ResumptionCoalgebra',
-      documentation:
-        'A resumption coalgebra, which gives from every state either a result or an output and the next state in a monad.',
-      clauses: [{ binder: 'm', name: 'Monad' }],
-    },
-  },
-  {
-    declaration: 'Falkara.Simulation.ResumptionCoalgebra.toSequenceCoalgebra',
-    module: 'Coalgebra/ResumptionCoalgebra',
-    title: 'toSequenceCoalgebra',
-    description:
-      'The sequence coalgebra that a resumption coalgebra runs as without its result, which gives nothing where the resumption coalgebra gives a result, upon the state space of the coalgebra.',
-    source: 'Falkara',
-    kind: 'function',
-    references: ['Falkara.Simulation.ResumptionCoalgebra', 'Falkara.Simulation.SequenceCoalgebra'],
-    design: {
-      declaration: 'Falkara.Simulation.ResumptionCoalgebra.toSequenceCoalgebra',
-      documentation:
-        'The sequence coalgebra that a resumption coalgebra runs as without its result, which gives nothing where the resumption coalgebra gives a result, upon the state space of the coalgebra.',
-      derived: [
-        {
-          role: 'effect',
-          documentation:
-            'The sequence coalgebra that a resumption coalgebra whose every step is an effect runs as without its result, which gives nothing where the resumption coalgebra gives a result, upon the state space of the coalgebra.',
-        },
-      ],
-    },
-  },
-  {
-    declaration: 'Falkara.Simulation.ResumptionCoalgebra.behavior',
-    module: 'Coalgebra/ResumptionCoalgebra',
-    title: 'behavior',
-    description:
-      'The behavior of a resumption coalgebra, which gives from every state the sequence of the outputs that the coalgebra gives from the state on until it gives a result.',
-    source: 'Falkara',
-    kind: 'function',
-    references: ['Falkara.Simulation.ResumptionCoalgebra'],
-    design: {
-      declaration: 'Falkara.Simulation.ResumptionCoalgebra.behavior',
-      documentation:
-        'The behavior of a resumption coalgebra, which gives from every state the sequence of the outputs that the coalgebra gives from the state on until it gives a result.',
-    },
-  },
-  {
-    declaration: 'Falkara.Simulation.ResumptionCoalgebra.steps',
-    module: 'Coalgebra/ResumptionCoalgebra',
-    title: 'steps',
-    description:
-      'The steps of a resumption coalgebra, which gives from every state the sequence of the steps that the coalgebra takes from the state on until it gives a result, each an output with the next state.',
-    source: 'Falkara',
-    kind: 'function',
-    references: ['Falkara.Simulation.ResumptionCoalgebra'],
-    design: {
-      declaration: 'Falkara.Simulation.ResumptionCoalgebra.steps',
-      documentation:
-        'The steps of a resumption coalgebra, which gives from every state the sequence of the steps that the coalgebra takes from the state on until it gives a result, each an output with the next state.',
-    },
-  },
-  {
-    declaration: 'Falkara.Simulation.ResumptionCoalgebra.behaviorM',
-    module: 'Coalgebra/ResumptionCoalgebra',
-    title: 'behaviorM',
-    description:
-      'The behavior of a resumption coalgebra in a monad, which gives from every state the stream in the monad of the outputs that the coalgebra gives from the state on until it gives a result.',
-    source: 'Falkara',
-    kind: 'function',
-    references: ['Falkara.Simulation.ResumptionCoalgebra'],
-    design: {
-      declaration: 'Falkara.Simulation.ResumptionCoalgebra.behaviorM',
-      documentation:
-        'The behavior of a resumption coalgebra in a monad, which gives from every state the stream in the monad of the outputs that the coalgebra gives from the state on until it gives a result.',
-      derived: [
-        {
-          role: 'effect',
-          documentation:
-            'The behavior of a resumption coalgebra whose every step is an effect, which gives from every state the sequence of the outputs that the coalgebra gives from the state on until it gives a result, and fails where a step fails.',
-        },
-      ],
-    },
-  },
-  {
-    declaration: 'Falkara.Simulation.ResumptionCoalgebra.stepsM',
-    module: 'Coalgebra/ResumptionCoalgebra',
-    title: 'stepsM',
-    description:
-      'The steps of a resumption coalgebra in a monad, which gives from every state the stream in the monad of the steps that the coalgebra takes from the state on until it gives a result, each an output with the next state.',
-    source: 'Falkara',
-    kind: 'function',
-    references: ['Falkara.Simulation.ResumptionCoalgebra'],
-    design: {
-      declaration: 'Falkara.Simulation.ResumptionCoalgebra.stepsM',
-      documentation:
-        'The steps of a resumption coalgebra in a monad, which gives from every state the stream in the monad of the steps that the coalgebra takes from the state on until it gives a result, each an output with the next state.',
-      derived: [
-        {
-          role: 'effect',
-          documentation:
-            'The steps of a resumption coalgebra whose every step is an effect, which gives from every state the sequence of the steps that the coalgebra takes from the state on until it gives a result, each an output with the next state, and fails where a step fails.',
-        },
-      ],
-    },
-  },
-  {
-    declaration: 'Falkara.Simulation.ResumptionCoalgebra.channel',
-    module: 'Coalgebra/ResumptionCoalgebra',
-    title: 'channel',
-    description:
-      'The channel of a resumption coalgebra, which emits from every state the outputs that the coalgebra gives from the state on and ends with the result that the coalgebra gives at last.',
-    source: 'Falkara',
-    kind: 'function',
-    references: ['Falkara.Simulation.ResumptionCoalgebra'],
-    design: {
-      declaration: 'Falkara.Simulation.ResumptionCoalgebra.channel',
-      documentation:
-        'The channel of a resumption coalgebra, which emits from every state the outputs that the coalgebra gives from the state on and ends with the result that the coalgebra gives at last.',
-    },
-  },
-  {
-    declaration: 'Falkara.Simulation.ResumptionCoalgebra.channelM',
-    module: 'Coalgebra/ResumptionCoalgebra',
-    title: 'channelM',
-    description:
-      'The channel of a resumption coalgebra in a monad, which emits from every state the outputs that the coalgebra gives from the state on and ends with the result that the coalgebra gives at last.',
-    source: 'Falkara',
-    kind: 'function',
-    references: ['Falkara.Simulation.ResumptionCoalgebra'],
-    design: {
-      declaration: 'Falkara.Simulation.ResumptionCoalgebra.channelM',
-      documentation:
-        'The channel of a resumption coalgebra in a monad, which emits from every state the outputs that the coalgebra gives from the state on and ends with the result that the coalgebra gives at last.',
-      derived: [
-        {
-          role: 'effect',
-          documentation:
-            'The channel of a resumption coalgebra whose every step is an effect, which emits from every state the outputs that the coalgebra gives from the state on, ends with the result that the coalgebra gives at last, and fails where a step fails.',
-        },
-      ],
-    },
-  },
-  {
-    declaration: 'Falkara.Simulation.ResumptionCoalgebra.channelM_outputs',
-    module: 'Coalgebra/ResumptionCoalgebra',
-    title: 'channelM_outputs',
-    description:
-      'The outputs of the channel of a resumption coalgebra whose every step is an effect are what running it gives, and the same failure.',
-    source: 'Falkara',
-    kind: 'theorem',
-    references: [
-      'Falkara.Simulation.ResumptionCoalgebra.behaviorM',
-      'Falkara.Simulation.ResumptionCoalgebra.channelM',
-    ],
-    design: {
-      declaration: 'Falkara.Simulation.ResumptionCoalgebra.channelM_outputs',
-      documentation:
-        'The outputs of the channel of a resumption coalgebra whose every step is an effect are what running it gives, and the same failure.',
-    },
-  },
-  {
-    declaration: 'Falkara.Simulation.ResumptionCoalgebra.channel_outputs',
-    module: 'Coalgebra/ResumptionCoalgebra',
-    title: 'channel_outputs',
-    description: 'The outputs of the channel of a resumption coalgebra are what running it gives.',
-    source: 'Falkara',
-    kind: 'theorem',
-    references: [
-      'Falkara.Simulation.ResumptionCoalgebra.behavior',
-      'Falkara.Simulation.ResumptionCoalgebra.channel',
-    ],
-    design: {
-      declaration: 'Falkara.Simulation.ResumptionCoalgebra.channel_outputs',
-      documentation:
-        'The outputs of the channel of a resumption coalgebra are what running it gives.',
-    },
-  },
-  {
-    declaration: 'Falkara.Simulation.ResumptionCoalgebra.behavior_eq_map_steps',
-    module: 'Coalgebra/ResumptionCoalgebra',
-    title: 'behavior_eq_map_steps',
-    description: 'Running a resumption coalgebra gives the outputs of its steps.',
-    source: 'Falkara',
-    kind: 'theorem',
-    references: [
-      'Falkara.Simulation.ResumptionCoalgebra.behavior',
-      'Falkara.Simulation.ResumptionCoalgebra.steps',
-    ],
-    design: {
-      declaration: 'Falkara.Simulation.ResumptionCoalgebra.behavior_eq_map_steps',
-      documentation: 'Running a resumption coalgebra gives the outputs of its steps.',
-    },
-  },
-  {
     declaration: 'Falkara.Simulation.DeterministicAutomaton',
     module: 'Coalgebra/DeterministicAutomaton',
     title: 'DeterministicAutomaton',
@@ -1662,12 +1348,12 @@ export const declarations: ReadonlyArray<Palette.Declaration> = [
       'A deterministic automaton, which gives from every state an output and the next state upon every input in a monad.',
     source: 'Falkara',
     kind: 'type',
-    typeKind: 'bundled',
+    subkind: 'bundled',
     references: [
-      'CategoryTheory.coyoneda',
-      'CategoryTheory.Limits.Types.binaryProductFunctor',
       'CategoryTheory.Endofunctor.Coalgebra',
       'CategoryTheory.Functor.comp',
+      'CategoryTheory.Limits.Types.binaryProductFunctor',
+      'CategoryTheory.coyoneda',
     ],
     design: {
       declaration: 'Falkara.Simulation.DeterministicAutomaton',
@@ -1874,494 +1560,6 @@ export const declarations: ReadonlyArray<Palette.Declaration> = [
     },
   },
   {
-    declaration: 'Falkara.Simulation.SequenceCoalgebra',
-    module: 'Coalgebra/SequenceCoalgebra',
-    title: 'SequenceCoalgebra',
-    description:
-      'A sequence coalgebra, which gives from every state either nothing or an output and the next state in a monad.',
-    source: 'Falkara',
-    kind: 'type',
-    typeKind: 'bundled',
-    references: [
-      'CategoryTheory.Limits.Types.binaryProductFunctor',
-      'CategoryTheory.Endofunctor.Coalgebra',
-      'CategoryTheory.Functor.comp',
-    ],
-    design: {
-      declaration: 'Falkara.Simulation.SequenceCoalgebra',
-      documentation:
-        'A sequence coalgebra, which gives from every state either nothing or an output and the next state in a monad.',
-      clauses: [{ binder: 'm', name: 'Monad' }],
-    },
-  },
-  {
-    declaration: 'Falkara.Simulation.SequenceCoalgebra.behavior',
-    module: 'Coalgebra/SequenceCoalgebra',
-    title: 'behavior',
-    description:
-      'The behavior of a sequence coalgebra, which gives from every state the sequence of the outputs that the coalgebra gives from the state on until it gives nothing.',
-    source: 'Falkara',
-    kind: 'function',
-    references: ['Falkara.Simulation.SequenceCoalgebra'],
-    design: {
-      declaration: 'Falkara.Simulation.SequenceCoalgebra.behavior',
-      documentation:
-        'The behavior of a sequence coalgebra, which gives from every state the sequence of the outputs that the coalgebra gives from the state on until it gives nothing.',
-    },
-  },
-  {
-    declaration: 'Falkara.Simulation.SequenceCoalgebra.steps',
-    module: 'Coalgebra/SequenceCoalgebra',
-    title: 'steps',
-    description:
-      'The steps of a sequence coalgebra, which gives from every state the sequence of the steps that the coalgebra takes from the state on until it gives nothing, each an output with the next state, the behavior of the coalgebra whose output is the whole step.',
-    source: 'Falkara',
-    kind: 'function',
-    references: ['Falkara.Simulation.SequenceCoalgebra'],
-    design: {
-      declaration: 'Falkara.Simulation.SequenceCoalgebra.steps',
-      documentation:
-        'The steps of a sequence coalgebra, which gives from every state the sequence of the steps that the coalgebra takes from the state on until it gives nothing, each an output with the next state, the behavior of the coalgebra whose output is the whole step.',
-    },
-  },
-  {
-    declaration: 'Falkara.Simulation.SequenceCoalgebra.mapOutput',
-    module: 'Coalgebra/SequenceCoalgebra',
-    title: 'mapOutput',
-    description:
-      'The coalgebra that maps every output of a sequence coalgebra by a function, upon the state space of the coalgebra.',
-    source: 'Falkara',
-    kind: 'function',
-    references: ['Falkara.Simulation.SequenceCoalgebra'],
-    design: {
-      declaration: 'Falkara.Simulation.SequenceCoalgebra.mapOutput',
-      documentation:
-        'The coalgebra that maps every output of a sequence coalgebra by a function, upon the state space of the coalgebra.',
-      derived: [
-        {
-          role: 'effect',
-          documentation:
-            'The coalgebra that maps every output of a sequence coalgebra whose every step is an effect by a function, upon the state space of the coalgebra.',
-        },
-      ],
-    },
-  },
-  {
-    declaration: 'Falkara.Simulation.SequenceCoalgebra.behaviorM',
-    module: 'Coalgebra/SequenceCoalgebra',
-    title: 'behaviorM',
-    description:
-      'The behavior of a sequence coalgebra in a monad, which gives from every state the stream in the monad of the outputs that the coalgebra gives from the state on until it gives nothing.',
-    source: 'Falkara',
-    kind: 'function',
-    references: ['Falkara.Simulation.SequenceCoalgebra'],
-    design: {
-      declaration: 'Falkara.Simulation.SequenceCoalgebra.behaviorM',
-      documentation:
-        'The behavior of a sequence coalgebra in a monad, which gives from every state the stream in the monad of the outputs that the coalgebra gives from the state on until it gives nothing.',
-      derived: [
-        {
-          role: 'effect',
-          documentation:
-            'The behavior of a sequence coalgebra whose every step is an effect, which gives from every state the sequence of the outputs that the coalgebra gives from the state on until it gives nothing, and fails where a step fails.',
-        },
-      ],
-    },
-  },
-  {
-    declaration: 'Falkara.Simulation.SequenceCoalgebra.stepsM',
-    module: 'Coalgebra/SequenceCoalgebra',
-    title: 'stepsM',
-    description:
-      'The steps of a sequence coalgebra in a monad, which gives from every state the stream in the monad of the steps that the coalgebra takes from the state on until it gives nothing, each an output with the next state.',
-    source: 'Falkara',
-    kind: 'function',
-    references: ['Falkara.Simulation.SequenceCoalgebra'],
-    design: {
-      declaration: 'Falkara.Simulation.SequenceCoalgebra.stepsM',
-      documentation:
-        'The steps of a sequence coalgebra in a monad, which gives from every state the stream in the monad of the steps that the coalgebra takes from the state on until it gives nothing, each an output with the next state.',
-      derived: [
-        {
-          role: 'effect',
-          documentation:
-            'The steps of a sequence coalgebra whose every step is an effect, which gives from every state the sequence of the steps that the coalgebra takes from the state on until it gives nothing, each an output with the next state, and fails where a step fails.',
-        },
-      ],
-    },
-  },
-  {
-    declaration: 'Falkara.Simulation.SequenceCoalgebra.behaviorM_eq_map_stepsM',
-    module: 'Coalgebra/SequenceCoalgebra',
-    title: 'behaviorM_eq_map_stepsM',
-    description:
-      'Running a sequence coalgebra whose every step is an effect gives the outputs of its steps, and the same failure.',
-    source: 'Falkara',
-    kind: 'theorem',
-    references: [
-      'Falkara.Simulation.SequenceCoalgebra.behaviorM',
-      'Falkara.Simulation.SequenceCoalgebra.stepsM',
-    ],
-    design: {
-      declaration: 'Falkara.Simulation.SequenceCoalgebra.behaviorM_eq_map_stepsM',
-      documentation:
-        'Running a sequence coalgebra whose every step is an effect gives the outputs of its steps, and the same failure.',
-    },
-  },
-  {
-    declaration: 'Falkara.Simulation.SequenceCoalgebra.behaviorM_mapOutput',
-    module: 'Coalgebra/SequenceCoalgebra',
-    title: 'behaviorM_mapOutput',
-    description:
-      'Running a sequence coalgebra whose every step is an effect with mapped outputs gives the outputs of running it, mapped, and the same failure.',
-    source: 'Falkara',
-    kind: 'theorem',
-    references: [
-      'Falkara.Simulation.SequenceCoalgebra.mapOutput',
-      'Falkara.Simulation.SequenceCoalgebra.behaviorM',
-    ],
-    design: {
-      declaration: 'Falkara.Simulation.SequenceCoalgebra.behaviorM_mapOutput',
-      documentation:
-        'Running a sequence coalgebra whose every step is an effect with mapped outputs gives the outputs of running it, mapped, and the same failure.',
-    },
-  },
-  {
-    declaration: 'Falkara.Simulation.SequenceCoalgebra.behavior_eq',
-    module: 'Coalgebra/SequenceCoalgebra',
-    title: 'behavior_eq',
-    description:
-      'Running a sequence coalgebra gives nothing where its structure gives nothing, and otherwise the output of its structure and then what running it from the next state gives.',
-    source: 'Falkara',
-    kind: 'theorem',
-    references: ['Falkara.Simulation.SequenceCoalgebra.behavior'],
-    design: {
-      declaration: 'Falkara.Simulation.SequenceCoalgebra.behavior_eq',
-      documentation:
-        'Running a sequence coalgebra gives nothing where its structure gives nothing, and otherwise the output of its structure and then what running it from the next state gives.',
-    },
-  },
-  {
-    declaration: 'Falkara.Simulation.SequenceCoalgebra.steps_eq',
-    module: 'Coalgebra/SequenceCoalgebra',
-    title: 'steps_eq',
-    description:
-      'Running the steps of a sequence coalgebra gives nothing where its structure gives nothing, and otherwise the step of its structure and then what running them from the next state gives.',
-    source: 'Falkara',
-    kind: 'theorem',
-    references: ['Falkara.Simulation.SequenceCoalgebra.steps'],
-    design: {
-      declaration: 'Falkara.Simulation.SequenceCoalgebra.steps_eq',
-      documentation:
-        'Running the steps of a sequence coalgebra gives nothing where its structure gives nothing, and otherwise the step of its structure and then what running them from the next state gives.',
-    },
-  },
-  {
-    declaration: 'Falkara.Simulation.SequenceCoalgebra.behavior_eq_map_steps',
-    module: 'Coalgebra/SequenceCoalgebra',
-    title: 'behavior_eq_map_steps',
-    description: 'Running a sequence coalgebra gives the outputs of its steps.',
-    source: 'Falkara',
-    kind: 'theorem',
-    references: [
-      'Falkara.Simulation.SequenceCoalgebra.behavior',
-      'Falkara.Simulation.SequenceCoalgebra.steps',
-    ],
-    design: {
-      declaration: 'Falkara.Simulation.SequenceCoalgebra.behavior_eq_map_steps',
-      documentation: 'Running a sequence coalgebra gives the outputs of its steps.',
-    },
-  },
-  {
-    declaration: 'Falkara.Simulation.SequenceCoalgebra.behavior_mapOutput',
-    module: 'Coalgebra/SequenceCoalgebra',
-    title: 'behavior_mapOutput',
-    description:
-      'Running a sequence coalgebra with mapped outputs gives the outputs of running it, mapped.',
-    source: 'Falkara',
-    kind: 'theorem',
-    references: [
-      'Falkara.Simulation.SequenceCoalgebra.behavior',
-      'Falkara.Simulation.SequenceCoalgebra.mapOutput',
-    ],
-    design: {
-      declaration: 'Falkara.Simulation.SequenceCoalgebra.behavior_mapOutput',
-      documentation:
-        'Running a sequence coalgebra with mapped outputs gives the outputs of running it, mapped.',
-    },
-  },
-  {
-    declaration: 'Falkara.Simulation.StreamCoalgebra',
-    module: 'Coalgebra/StreamCoalgebra',
-    title: 'StreamCoalgebra',
-    description:
-      'A stream coalgebra, which gives from every state an output and the next state in a monad.',
-    source: 'Falkara',
-    kind: 'type',
-    typeKind: 'bundled',
-    references: [
-      'CategoryTheory.Limits.Types.binaryProductFunctor',
-      'CategoryTheory.Endofunctor.Coalgebra',
-      'CategoryTheory.Functor.comp',
-    ],
-    design: {
-      declaration: 'Falkara.Simulation.StreamCoalgebra',
-      documentation:
-        'A stream coalgebra, which gives from every state an output and the next state in a monad.',
-      clauses: [{ binder: 'm', name: 'Monad' }],
-    },
-  },
-  {
-    declaration: 'Falkara.Simulation.StreamCoalgebra.behavior',
-    module: 'Coalgebra/StreamCoalgebra',
-    title: 'behavior',
-    description:
-      'The behavior of a stream coalgebra, which gives from every state the stream of the outputs that the coalgebra gives from the state on.',
-    source: 'Falkara',
-    kind: 'function',
-    references: ['Falkara.Simulation.StreamCoalgebra'],
-    design: {
-      declaration: 'Falkara.Simulation.StreamCoalgebra.behavior',
-      documentation:
-        'The behavior of a stream coalgebra, which gives from every state the stream of the outputs that the coalgebra gives from the state on.',
-    },
-  },
-  {
-    declaration: 'Falkara.Simulation.StreamCoalgebra.steps',
-    module: 'Coalgebra/StreamCoalgebra',
-    title: 'steps',
-    description:
-      'The steps of a stream coalgebra, which gives from every state the stream of the steps that the coalgebra takes from the state on, each an output with the next state, the behavior of the coalgebra whose output is the whole step.',
-    source: 'Falkara',
-    kind: 'function',
-    references: ['Falkara.Simulation.StreamCoalgebra'],
-    design: {
-      declaration: 'Falkara.Simulation.StreamCoalgebra.steps',
-      documentation:
-        'The steps of a stream coalgebra, which gives from every state the stream of the steps that the coalgebra takes from the state on, each an output with the next state, the behavior of the coalgebra whose output is the whole step.',
-    },
-  },
-  {
-    declaration: 'Falkara.Simulation.StreamCoalgebra.mapOutput',
-    module: 'Coalgebra/StreamCoalgebra',
-    title: 'mapOutput',
-    description:
-      'The coalgebra that maps every output of a stream coalgebra by a function, upon the state space of the coalgebra.',
-    source: 'Falkara',
-    kind: 'function',
-    references: ['Falkara.Simulation.StreamCoalgebra'],
-    design: {
-      declaration: 'Falkara.Simulation.StreamCoalgebra.mapOutput',
-      documentation:
-        'The coalgebra that maps every output of a stream coalgebra by a function, upon the state space of the coalgebra.',
-      derived: [
-        {
-          role: 'effect',
-          documentation:
-            'The coalgebra that maps every output of a stream coalgebra whose every step is an effect by a function, upon the state space of the coalgebra.',
-        },
-      ],
-    },
-  },
-  {
-    declaration: 'Falkara.Simulation.StreamCoalgebra.toMealyMachine',
-    module: 'Coalgebra/StreamCoalgebra',
-    title: 'toMealyMachine',
-    description:
-      'The Mealy machine that a stream coalgebra runs as, which takes inputs that carry nothing and gives upon every one of them the step of the coalgebra, upon the state space of the coalgebra.',
-    source: 'Falkara',
-    kind: 'function',
-    references: ['Falkara.Simulation.StreamCoalgebra', 'Falkara.Simulation.MealyMachine'],
-    design: {
-      declaration: 'Falkara.Simulation.StreamCoalgebra.toMealyMachine',
-      documentation:
-        'The Mealy machine that a stream coalgebra runs as, which takes inputs that carry nothing and gives upon every one of them the step of the coalgebra, upon the state space of the coalgebra.',
-      clauses: [{ binder: 'm', name: 'Monad' }],
-    },
-  },
-  {
-    declaration: 'Falkara.Simulation.StreamCoalgebra.behaviorM',
-    module: 'Coalgebra/StreamCoalgebra',
-    title: 'behaviorM',
-    description:
-      'The behavior of a stream coalgebra in a monad, which gives from every state the stream in the monad of the outputs that the coalgebra gives from the state on.',
-    source: 'Falkara',
-    kind: 'function',
-    references: ['Falkara.Simulation.StreamCoalgebra'],
-    design: {
-      declaration: 'Falkara.Simulation.StreamCoalgebra.behaviorM',
-      documentation:
-        'The behavior of a stream coalgebra in a monad, which gives from every state the stream in the monad of the outputs that the coalgebra gives from the state on.',
-      derived: [
-        {
-          role: 'effect',
-          documentation:
-            'The behavior of a stream coalgebra whose every step is an effect, which gives from every state the stream of the outputs that the coalgebra gives from the state on, and fails where a step fails.',
-        },
-      ],
-    },
-  },
-  {
-    declaration: 'Falkara.Simulation.StreamCoalgebra.stepsM',
-    module: 'Coalgebra/StreamCoalgebra',
-    title: 'stepsM',
-    description:
-      'The steps of a stream coalgebra in a monad, which gives from every state the stream in the monad of the steps that the coalgebra takes from the state on, each an output with the next state.',
-    source: 'Falkara',
-    kind: 'function',
-    references: ['Falkara.Simulation.StreamCoalgebra'],
-    design: {
-      declaration: 'Falkara.Simulation.StreamCoalgebra.stepsM',
-      documentation:
-        'The steps of a stream coalgebra in a monad, which gives from every state the stream in the monad of the steps that the coalgebra takes from the state on, each an output with the next state.',
-      derived: [
-        {
-          role: 'effect',
-          documentation:
-            'The steps of a stream coalgebra whose every step is an effect, which gives from every state the stream of the steps that the coalgebra takes from the state on, each an output with the next state, and fails where a step fails.',
-        },
-      ],
-    },
-  },
-  {
-    declaration: 'Falkara.Simulation.StreamCoalgebra.behaviorM_eq_map_stepsM',
-    module: 'Coalgebra/StreamCoalgebra',
-    title: 'behaviorM_eq_map_stepsM',
-    description:
-      'Running a stream coalgebra whose every step is an effect gives the outputs of its steps, and the same failure.',
-    source: 'Falkara',
-    kind: 'theorem',
-    references: [
-      'Falkara.Simulation.StreamCoalgebra.behaviorM',
-      'Falkara.Simulation.StreamCoalgebra.stepsM',
-    ],
-    design: {
-      declaration: 'Falkara.Simulation.StreamCoalgebra.behaviorM_eq_map_stepsM',
-      documentation:
-        'Running a stream coalgebra whose every step is an effect gives the outputs of its steps, and the same failure.',
-    },
-  },
-  {
-    declaration: 'Falkara.Simulation.StreamCoalgebra.behaviorM_mapOutput',
-    module: 'Coalgebra/StreamCoalgebra',
-    title: 'behaviorM_mapOutput',
-    description:
-      'Running a stream coalgebra whose every step is an effect with mapped outputs gives the outputs of running it, mapped, and the same failure.',
-    source: 'Falkara',
-    kind: 'theorem',
-    references: [
-      'Falkara.Simulation.StreamCoalgebra.mapOutput',
-      'Falkara.Simulation.StreamCoalgebra.behaviorM',
-    ],
-    design: {
-      declaration: 'Falkara.Simulation.StreamCoalgebra.behaviorM_mapOutput',
-      documentation:
-        'Running a stream coalgebra whose every step is an effect with mapped outputs gives the outputs of running it, mapped, and the same failure.',
-    },
-  },
-  {
-    declaration: 'Falkara.Simulation.StreamCoalgebra.behaviorM_toMealyMachine',
-    module: 'Coalgebra/StreamCoalgebra',
-    title: 'behaviorM_toMealyMachine',
-    description:
-      'Running the Mealy machine of a stream coalgebra whose every step is an effect upon any inputs gives what running the coalgebra gives, and the same failure.',
-    source: 'Falkara',
-    kind: 'theorem',
-    references: [
-      'Falkara.Simulation.StreamCoalgebra.toMealyMachine',
-      'Falkara.Simulation.StreamCoalgebra.behaviorM',
-      'Falkara.Simulation.MealyMachine.behaviorM',
-    ],
-    design: {
-      declaration: 'Falkara.Simulation.StreamCoalgebra.behaviorM_toMealyMachine',
-      documentation:
-        'Running the Mealy machine of a stream coalgebra whose every step is an effect upon any inputs gives what running the coalgebra gives, and the same failure.',
-    },
-  },
-  {
-    declaration: 'Falkara.Simulation.StreamCoalgebra.behavior_eq',
-    module: 'Coalgebra/StreamCoalgebra',
-    title: 'behavior_eq',
-    description:
-      'Running a stream coalgebra from a state gives first the output of the state and then what running it from the next state gives.',
-    source: 'Falkara',
-    kind: 'theorem',
-    references: ['Falkara.Simulation.StreamCoalgebra.behavior'],
-    design: {
-      declaration: 'Falkara.Simulation.StreamCoalgebra.behavior_eq',
-      documentation:
-        'Running a stream coalgebra from a state gives first the output of the state and then what running it from the next state gives.',
-    },
-  },
-  {
-    declaration: 'Falkara.Simulation.StreamCoalgebra.steps_eq',
-    module: 'Coalgebra/StreamCoalgebra',
-    title: 'steps_eq',
-    description:
-      'Running the steps of a stream coalgebra from a state gives first the step from the state and then what running them from the next state gives.',
-    source: 'Falkara',
-    kind: 'theorem',
-    references: ['Falkara.Simulation.StreamCoalgebra.steps'],
-    design: {
-      declaration: 'Falkara.Simulation.StreamCoalgebra.steps_eq',
-      documentation:
-        'Running the steps of a stream coalgebra from a state gives first the step from the state and then what running them from the next state gives.',
-    },
-  },
-  {
-    declaration: 'Falkara.Simulation.StreamCoalgebra.behavior_eq_map_steps',
-    module: 'Coalgebra/StreamCoalgebra',
-    title: 'behavior_eq_map_steps',
-    description: 'Running a stream coalgebra gives the outputs of its steps.',
-    source: 'Falkara',
-    kind: 'theorem',
-    references: [
-      'Falkara.Simulation.StreamCoalgebra.behavior',
-      'Falkara.Simulation.StreamCoalgebra.steps',
-    ],
-    design: {
-      declaration: 'Falkara.Simulation.StreamCoalgebra.behavior_eq_map_steps',
-      documentation: 'Running a stream coalgebra gives the outputs of its steps.',
-    },
-  },
-  {
-    declaration: 'Falkara.Simulation.StreamCoalgebra.behavior_mapOutput',
-    module: 'Coalgebra/StreamCoalgebra',
-    title: 'behavior_mapOutput',
-    description:
-      'Running a stream coalgebra with mapped outputs gives the outputs of running it, mapped.',
-    source: 'Falkara',
-    kind: 'theorem',
-    references: [
-      'Falkara.Simulation.StreamCoalgebra.behavior',
-      'Falkara.Simulation.StreamCoalgebra.mapOutput',
-    ],
-    design: {
-      declaration: 'Falkara.Simulation.StreamCoalgebra.behavior_mapOutput',
-      documentation:
-        'Running a stream coalgebra with mapped outputs gives the outputs of running it, mapped.',
-    },
-  },
-  {
-    declaration: 'Falkara.Simulation.StreamCoalgebra.behavior_toMealyMachine',
-    module: 'Coalgebra/StreamCoalgebra',
-    title: 'behavior_toMealyMachine',
-    description:
-      'Running the Mealy machine of a stream coalgebra upon any inputs gives what running the coalgebra gives.',
-    source: 'Falkara',
-    kind: 'theorem',
-    references: [
-      'Falkara.Simulation.StreamCoalgebra.behavior',
-      'Falkara.Simulation.StreamCoalgebra.toMealyMachine',
-      'Falkara.Simulation.MealyMachine.behavior',
-    ],
-    design: {
-      declaration: 'Falkara.Simulation.StreamCoalgebra.behavior_toMealyMachine',
-      documentation:
-        'Running the Mealy machine of a stream coalgebra upon any inputs gives what running the coalgebra gives.',
-    },
-  },
-  {
     declaration: 'Falkara.Simulation.MealyMachine',
     module: 'Coalgebra/MealyMachine',
     title: 'MealyMachine',
@@ -2369,12 +1567,12 @@ export const declarations: ReadonlyArray<Palette.Declaration> = [
       'A Mealy machine, which gives from every state upon every input an output and the next state in a monad.',
     source: 'Falkara',
     kind: 'type',
-    typeKind: 'bundled',
+    subkind: 'bundled',
     references: [
-      'CategoryTheory.coyoneda',
-      'CategoryTheory.Limits.Types.binaryProductFunctor',
       'CategoryTheory.Endofunctor.Coalgebra',
       'CategoryTheory.Functor.comp',
+      'CategoryTheory.Limits.Types.binaryProductFunctor',
+      'CategoryTheory.coyoneda',
     ],
     design: {
       declaration: 'Falkara.Simulation.MealyMachine',
@@ -3004,6 +2202,700 @@ export const declarations: ReadonlyArray<Palette.Declaration> = [
     },
   },
   {
+    declaration: 'Falkara.Simulation.ResumptionCoalgebra',
+    module: 'Coalgebra/ResumptionCoalgebra',
+    title: 'ResumptionCoalgebra',
+    description:
+      'A resumption coalgebra, which gives from every state either a result or an output and the next state in a monad.',
+    source: 'Falkara',
+    kind: 'type',
+    subkind: 'bundled',
+    references: [
+      'CategoryTheory.Endofunctor.Coalgebra',
+      'CategoryTheory.Functor.comp',
+      'CategoryTheory.binaryCoproductFunctor',
+      'CategoryTheory.Limits.Types.binaryProductFunctor',
+    ],
+    design: {
+      declaration: 'Falkara.Simulation.ResumptionCoalgebra',
+      documentation:
+        'A resumption coalgebra, which gives from every state either a result or an output and the next state in a monad.',
+      clauses: [{ binder: 'm', name: 'Monad' }],
+    },
+  },
+  {
+    declaration: 'Falkara.Simulation.ResumptionCoalgebra.toSequenceCoalgebra',
+    module: 'Coalgebra/ResumptionCoalgebra',
+    title: 'toSequenceCoalgebra',
+    description:
+      'The sequence coalgebra that a resumption coalgebra runs as without its result, which gives nothing where the resumption coalgebra gives a result, upon the state space of the coalgebra.',
+    source: 'Falkara',
+    kind: 'function',
+    references: ['Falkara.Simulation.ResumptionCoalgebra', 'Falkara.Simulation.SequenceCoalgebra'],
+    design: {
+      declaration: 'Falkara.Simulation.ResumptionCoalgebra.toSequenceCoalgebra',
+      documentation:
+        'The sequence coalgebra that a resumption coalgebra runs as without its result, which gives nothing where the resumption coalgebra gives a result, upon the state space of the coalgebra.',
+      derived: [
+        {
+          role: 'effect',
+          documentation:
+            'The sequence coalgebra that a resumption coalgebra whose every step is an effect runs as without its result, which gives nothing where the resumption coalgebra gives a result, upon the state space of the coalgebra.',
+        },
+      ],
+    },
+  },
+  {
+    declaration: 'Falkara.Simulation.ResumptionCoalgebra.behavior',
+    module: 'Coalgebra/ResumptionCoalgebra',
+    title: 'behavior',
+    description:
+      'The behavior of a resumption coalgebra, which gives from every state the sequence of the outputs that the coalgebra gives from the state on until it gives a result.',
+    source: 'Falkara',
+    kind: 'function',
+    references: ['Falkara.Simulation.ResumptionCoalgebra'],
+    design: {
+      declaration: 'Falkara.Simulation.ResumptionCoalgebra.behavior',
+      documentation:
+        'The behavior of a resumption coalgebra, which gives from every state the sequence of the outputs that the coalgebra gives from the state on until it gives a result.',
+    },
+  },
+  {
+    declaration: 'Falkara.Simulation.ResumptionCoalgebra.steps',
+    module: 'Coalgebra/ResumptionCoalgebra',
+    title: 'steps',
+    description:
+      'The steps of a resumption coalgebra, which gives from every state the sequence of the steps that the coalgebra takes from the state on until it gives a result, each an output with the next state.',
+    source: 'Falkara',
+    kind: 'function',
+    references: ['Falkara.Simulation.ResumptionCoalgebra'],
+    design: {
+      declaration: 'Falkara.Simulation.ResumptionCoalgebra.steps',
+      documentation:
+        'The steps of a resumption coalgebra, which gives from every state the sequence of the steps that the coalgebra takes from the state on until it gives a result, each an output with the next state.',
+    },
+  },
+  {
+    declaration: 'Falkara.Simulation.ResumptionCoalgebra.behaviorM',
+    module: 'Coalgebra/ResumptionCoalgebra',
+    title: 'behaviorM',
+    description:
+      'The behavior of a resumption coalgebra in a monad, which gives from every state the stream in the monad of the outputs that the coalgebra gives from the state on until it gives a result.',
+    source: 'Falkara',
+    kind: 'function',
+    references: ['Falkara.Simulation.ResumptionCoalgebra'],
+    design: {
+      declaration: 'Falkara.Simulation.ResumptionCoalgebra.behaviorM',
+      documentation:
+        'The behavior of a resumption coalgebra in a monad, which gives from every state the stream in the monad of the outputs that the coalgebra gives from the state on until it gives a result.',
+      derived: [
+        {
+          role: 'effect',
+          documentation:
+            'The behavior of a resumption coalgebra whose every step is an effect, which gives from every state the sequence of the outputs that the coalgebra gives from the state on until it gives a result, and fails where a step fails.',
+        },
+      ],
+    },
+  },
+  {
+    declaration: 'Falkara.Simulation.ResumptionCoalgebra.stepsM',
+    module: 'Coalgebra/ResumptionCoalgebra',
+    title: 'stepsM',
+    description:
+      'The steps of a resumption coalgebra in a monad, which gives from every state the stream in the monad of the steps that the coalgebra takes from the state on until it gives a result, each an output with the next state.',
+    source: 'Falkara',
+    kind: 'function',
+    references: ['Falkara.Simulation.ResumptionCoalgebra'],
+    design: {
+      declaration: 'Falkara.Simulation.ResumptionCoalgebra.stepsM',
+      documentation:
+        'The steps of a resumption coalgebra in a monad, which gives from every state the stream in the monad of the steps that the coalgebra takes from the state on until it gives a result, each an output with the next state.',
+      derived: [
+        {
+          role: 'effect',
+          documentation:
+            'The steps of a resumption coalgebra whose every step is an effect, which gives from every state the sequence of the steps that the coalgebra takes from the state on until it gives a result, each an output with the next state, and fails where a step fails.',
+        },
+      ],
+    },
+  },
+  {
+    declaration: 'Falkara.Simulation.ResumptionCoalgebra.channel',
+    module: 'Coalgebra/ResumptionCoalgebra',
+    title: 'channel',
+    description:
+      'The channel of a resumption coalgebra, which emits from every state the outputs that the coalgebra gives from the state on and ends with the result that the coalgebra gives at last.',
+    source: 'Falkara',
+    kind: 'function',
+    references: ['Falkara.Simulation.ResumptionCoalgebra'],
+    design: {
+      declaration: 'Falkara.Simulation.ResumptionCoalgebra.channel',
+      documentation:
+        'The channel of a resumption coalgebra, which emits from every state the outputs that the coalgebra gives from the state on and ends with the result that the coalgebra gives at last.',
+    },
+  },
+  {
+    declaration: 'Falkara.Simulation.ResumptionCoalgebra.channelM',
+    module: 'Coalgebra/ResumptionCoalgebra',
+    title: 'channelM',
+    description:
+      'The channel of a resumption coalgebra in a monad, which emits from every state the outputs that the coalgebra gives from the state on and ends with the result that the coalgebra gives at last.',
+    source: 'Falkara',
+    kind: 'function',
+    references: ['Falkara.Simulation.ResumptionCoalgebra'],
+    design: {
+      declaration: 'Falkara.Simulation.ResumptionCoalgebra.channelM',
+      documentation:
+        'The channel of a resumption coalgebra in a monad, which emits from every state the outputs that the coalgebra gives from the state on and ends with the result that the coalgebra gives at last.',
+      derived: [
+        {
+          role: 'effect',
+          documentation:
+            'The channel of a resumption coalgebra whose every step is an effect, which emits from every state the outputs that the coalgebra gives from the state on, ends with the result that the coalgebra gives at last, and fails where a step fails.',
+        },
+      ],
+    },
+  },
+  {
+    declaration: 'Falkara.Simulation.ResumptionCoalgebra.channelM_outputs',
+    module: 'Coalgebra/ResumptionCoalgebra',
+    title: 'channelM_outputs',
+    description:
+      'The outputs of the channel of a resumption coalgebra whose every step is an effect are what running it gives, and the same failure.',
+    source: 'Falkara',
+    kind: 'theorem',
+    references: [
+      'Falkara.Simulation.ResumptionCoalgebra.behaviorM',
+      'Falkara.Simulation.ResumptionCoalgebra.channelM',
+    ],
+    design: {
+      declaration: 'Falkara.Simulation.ResumptionCoalgebra.channelM_outputs',
+      documentation:
+        'The outputs of the channel of a resumption coalgebra whose every step is an effect are what running it gives, and the same failure.',
+    },
+  },
+  {
+    declaration: 'Falkara.Simulation.ResumptionCoalgebra.channel_outputs',
+    module: 'Coalgebra/ResumptionCoalgebra',
+    title: 'channel_outputs',
+    description: 'The outputs of the channel of a resumption coalgebra are what running it gives.',
+    source: 'Falkara',
+    kind: 'theorem',
+    references: [
+      'Falkara.Simulation.ResumptionCoalgebra.behavior',
+      'Falkara.Simulation.ResumptionCoalgebra.channel',
+    ],
+    design: {
+      declaration: 'Falkara.Simulation.ResumptionCoalgebra.channel_outputs',
+      documentation:
+        'The outputs of the channel of a resumption coalgebra are what running it gives.',
+    },
+  },
+  {
+    declaration: 'Falkara.Simulation.ResumptionCoalgebra.behavior_eq_map_steps',
+    module: 'Coalgebra/ResumptionCoalgebra',
+    title: 'behavior_eq_map_steps',
+    description: 'Running a resumption coalgebra gives the outputs of its steps.',
+    source: 'Falkara',
+    kind: 'theorem',
+    references: [
+      'Falkara.Simulation.ResumptionCoalgebra.behavior',
+      'Falkara.Simulation.ResumptionCoalgebra.steps',
+    ],
+    design: {
+      declaration: 'Falkara.Simulation.ResumptionCoalgebra.behavior_eq_map_steps',
+      documentation: 'Running a resumption coalgebra gives the outputs of its steps.',
+    },
+  },
+  {
+    declaration: 'Falkara.Simulation.SequenceCoalgebra',
+    module: 'Coalgebra/SequenceCoalgebra',
+    title: 'SequenceCoalgebra',
+    description:
+      'A sequence coalgebra, which gives from every state either nothing or an output and the next state in a monad.',
+    source: 'Falkara',
+    kind: 'type',
+    subkind: 'bundled',
+    references: [
+      'CategoryTheory.Endofunctor.Coalgebra',
+      'CategoryTheory.Functor.comp',
+      'CategoryTheory.Limits.Types.binaryProductFunctor',
+    ],
+    design: {
+      declaration: 'Falkara.Simulation.SequenceCoalgebra',
+      documentation:
+        'A sequence coalgebra, which gives from every state either nothing or an output and the next state in a monad.',
+      clauses: [{ binder: 'm', name: 'Monad' }],
+    },
+  },
+  {
+    declaration: 'Falkara.Simulation.SequenceCoalgebra.behavior',
+    module: 'Coalgebra/SequenceCoalgebra',
+    title: 'behavior',
+    description:
+      'The behavior of a sequence coalgebra, which gives from every state the sequence of the outputs that the coalgebra gives from the state on until it gives nothing.',
+    source: 'Falkara',
+    kind: 'function',
+    references: ['Falkara.Simulation.SequenceCoalgebra'],
+    design: {
+      declaration: 'Falkara.Simulation.SequenceCoalgebra.behavior',
+      documentation:
+        'The behavior of a sequence coalgebra, which gives from every state the sequence of the outputs that the coalgebra gives from the state on until it gives nothing.',
+    },
+  },
+  {
+    declaration: 'Falkara.Simulation.SequenceCoalgebra.steps',
+    module: 'Coalgebra/SequenceCoalgebra',
+    title: 'steps',
+    description:
+      'The steps of a sequence coalgebra, which gives from every state the sequence of the steps that the coalgebra takes from the state on until it gives nothing, each an output with the next state, the behavior of the coalgebra whose output is the whole step.',
+    source: 'Falkara',
+    kind: 'function',
+    references: ['Falkara.Simulation.SequenceCoalgebra'],
+    design: {
+      declaration: 'Falkara.Simulation.SequenceCoalgebra.steps',
+      documentation:
+        'The steps of a sequence coalgebra, which gives from every state the sequence of the steps that the coalgebra takes from the state on until it gives nothing, each an output with the next state, the behavior of the coalgebra whose output is the whole step.',
+    },
+  },
+  {
+    declaration: 'Falkara.Simulation.SequenceCoalgebra.mapOutput',
+    module: 'Coalgebra/SequenceCoalgebra',
+    title: 'mapOutput',
+    description:
+      'The coalgebra that maps every output of a sequence coalgebra by a function, upon the state space of the coalgebra.',
+    source: 'Falkara',
+    kind: 'function',
+    references: ['Falkara.Simulation.SequenceCoalgebra'],
+    design: {
+      declaration: 'Falkara.Simulation.SequenceCoalgebra.mapOutput',
+      documentation:
+        'The coalgebra that maps every output of a sequence coalgebra by a function, upon the state space of the coalgebra.',
+      derived: [
+        {
+          role: 'effect',
+          documentation:
+            'The coalgebra that maps every output of a sequence coalgebra whose every step is an effect by a function, upon the state space of the coalgebra.',
+        },
+      ],
+    },
+  },
+  {
+    declaration: 'Falkara.Simulation.SequenceCoalgebra.behaviorM',
+    module: 'Coalgebra/SequenceCoalgebra',
+    title: 'behaviorM',
+    description:
+      'The behavior of a sequence coalgebra in a monad, which gives from every state the stream in the monad of the outputs that the coalgebra gives from the state on until it gives nothing.',
+    source: 'Falkara',
+    kind: 'function',
+    references: ['Falkara.Simulation.SequenceCoalgebra'],
+    design: {
+      declaration: 'Falkara.Simulation.SequenceCoalgebra.behaviorM',
+      documentation:
+        'The behavior of a sequence coalgebra in a monad, which gives from every state the stream in the monad of the outputs that the coalgebra gives from the state on until it gives nothing.',
+      derived: [
+        {
+          role: 'effect',
+          documentation:
+            'The behavior of a sequence coalgebra whose every step is an effect, which gives from every state the sequence of the outputs that the coalgebra gives from the state on until it gives nothing, and fails where a step fails.',
+        },
+      ],
+    },
+  },
+  {
+    declaration: 'Falkara.Simulation.SequenceCoalgebra.stepsM',
+    module: 'Coalgebra/SequenceCoalgebra',
+    title: 'stepsM',
+    description:
+      'The steps of a sequence coalgebra in a monad, which gives from every state the stream in the monad of the steps that the coalgebra takes from the state on until it gives nothing, each an output with the next state.',
+    source: 'Falkara',
+    kind: 'function',
+    references: ['Falkara.Simulation.SequenceCoalgebra'],
+    design: {
+      declaration: 'Falkara.Simulation.SequenceCoalgebra.stepsM',
+      documentation:
+        'The steps of a sequence coalgebra in a monad, which gives from every state the stream in the monad of the steps that the coalgebra takes from the state on until it gives nothing, each an output with the next state.',
+      derived: [
+        {
+          role: 'effect',
+          documentation:
+            'The steps of a sequence coalgebra whose every step is an effect, which gives from every state the sequence of the steps that the coalgebra takes from the state on until it gives nothing, each an output with the next state, and fails where a step fails.',
+        },
+      ],
+    },
+  },
+  {
+    declaration: 'Falkara.Simulation.SequenceCoalgebra.behaviorM_eq_map_stepsM',
+    module: 'Coalgebra/SequenceCoalgebra',
+    title: 'behaviorM_eq_map_stepsM',
+    description:
+      'Running a sequence coalgebra whose every step is an effect gives the outputs of its steps, and the same failure.',
+    source: 'Falkara',
+    kind: 'theorem',
+    references: [
+      'Falkara.Simulation.SequenceCoalgebra.behaviorM',
+      'Falkara.Simulation.SequenceCoalgebra.stepsM',
+    ],
+    design: {
+      declaration: 'Falkara.Simulation.SequenceCoalgebra.behaviorM_eq_map_stepsM',
+      documentation:
+        'Running a sequence coalgebra whose every step is an effect gives the outputs of its steps, and the same failure.',
+    },
+  },
+  {
+    declaration: 'Falkara.Simulation.SequenceCoalgebra.behaviorM_mapOutput',
+    module: 'Coalgebra/SequenceCoalgebra',
+    title: 'behaviorM_mapOutput',
+    description:
+      'Running a sequence coalgebra whose every step is an effect with mapped outputs gives the outputs of running it, mapped, and the same failure.',
+    source: 'Falkara',
+    kind: 'theorem',
+    references: [
+      'Falkara.Simulation.SequenceCoalgebra.mapOutput',
+      'Falkara.Simulation.SequenceCoalgebra.behaviorM',
+    ],
+    design: {
+      declaration: 'Falkara.Simulation.SequenceCoalgebra.behaviorM_mapOutput',
+      documentation:
+        'Running a sequence coalgebra whose every step is an effect with mapped outputs gives the outputs of running it, mapped, and the same failure.',
+    },
+  },
+  {
+    declaration: 'Falkara.Simulation.SequenceCoalgebra.behavior_eq',
+    module: 'Coalgebra/SequenceCoalgebra',
+    title: 'behavior_eq',
+    description:
+      'Running a sequence coalgebra gives nothing where its structure gives nothing, and otherwise the output of its structure and then what running it from the next state gives.',
+    source: 'Falkara',
+    kind: 'theorem',
+    references: ['Falkara.Simulation.SequenceCoalgebra.behavior'],
+    design: {
+      declaration: 'Falkara.Simulation.SequenceCoalgebra.behavior_eq',
+      documentation:
+        'Running a sequence coalgebra gives nothing where its structure gives nothing, and otherwise the output of its structure and then what running it from the next state gives.',
+    },
+  },
+  {
+    declaration: 'Falkara.Simulation.SequenceCoalgebra.steps_eq',
+    module: 'Coalgebra/SequenceCoalgebra',
+    title: 'steps_eq',
+    description:
+      'Running the steps of a sequence coalgebra gives nothing where its structure gives nothing, and otherwise the step of its structure and then what running them from the next state gives.',
+    source: 'Falkara',
+    kind: 'theorem',
+    references: ['Falkara.Simulation.SequenceCoalgebra.steps'],
+    design: {
+      declaration: 'Falkara.Simulation.SequenceCoalgebra.steps_eq',
+      documentation:
+        'Running the steps of a sequence coalgebra gives nothing where its structure gives nothing, and otherwise the step of its structure and then what running them from the next state gives.',
+    },
+  },
+  {
+    declaration: 'Falkara.Simulation.SequenceCoalgebra.behavior_eq_map_steps',
+    module: 'Coalgebra/SequenceCoalgebra',
+    title: 'behavior_eq_map_steps',
+    description: 'Running a sequence coalgebra gives the outputs of its steps.',
+    source: 'Falkara',
+    kind: 'theorem',
+    references: [
+      'Falkara.Simulation.SequenceCoalgebra.behavior',
+      'Falkara.Simulation.SequenceCoalgebra.steps',
+    ],
+    design: {
+      declaration: 'Falkara.Simulation.SequenceCoalgebra.behavior_eq_map_steps',
+      documentation: 'Running a sequence coalgebra gives the outputs of its steps.',
+    },
+  },
+  {
+    declaration: 'Falkara.Simulation.SequenceCoalgebra.behavior_mapOutput',
+    module: 'Coalgebra/SequenceCoalgebra',
+    title: 'behavior_mapOutput',
+    description:
+      'Running a sequence coalgebra with mapped outputs gives the outputs of running it, mapped.',
+    source: 'Falkara',
+    kind: 'theorem',
+    references: [
+      'Falkara.Simulation.SequenceCoalgebra.behavior',
+      'Falkara.Simulation.SequenceCoalgebra.mapOutput',
+    ],
+    design: {
+      declaration: 'Falkara.Simulation.SequenceCoalgebra.behavior_mapOutput',
+      documentation:
+        'Running a sequence coalgebra with mapped outputs gives the outputs of running it, mapped.',
+    },
+  },
+  {
+    declaration: 'Falkara.Simulation.StreamCoalgebra',
+    module: 'Coalgebra/StreamCoalgebra',
+    title: 'StreamCoalgebra',
+    description:
+      'A stream coalgebra, which gives from every state an output and the next state in a monad.',
+    source: 'Falkara',
+    kind: 'type',
+    subkind: 'bundled',
+    references: [
+      'CategoryTheory.Endofunctor.Coalgebra',
+      'CategoryTheory.Functor.comp',
+      'CategoryTheory.Limits.Types.binaryProductFunctor',
+    ],
+    design: {
+      declaration: 'Falkara.Simulation.StreamCoalgebra',
+      documentation:
+        'A stream coalgebra, which gives from every state an output and the next state in a monad.',
+      clauses: [{ binder: 'm', name: 'Monad' }],
+    },
+  },
+  {
+    declaration: 'Falkara.Simulation.StreamCoalgebra.behavior',
+    module: 'Coalgebra/StreamCoalgebra',
+    title: 'behavior',
+    description:
+      'The behavior of a stream coalgebra, which gives from every state the stream of the outputs that the coalgebra gives from the state on.',
+    source: 'Falkara',
+    kind: 'function',
+    references: ['Falkara.Simulation.StreamCoalgebra'],
+    design: {
+      declaration: 'Falkara.Simulation.StreamCoalgebra.behavior',
+      documentation:
+        'The behavior of a stream coalgebra, which gives from every state the stream of the outputs that the coalgebra gives from the state on.',
+    },
+  },
+  {
+    declaration: 'Falkara.Simulation.StreamCoalgebra.steps',
+    module: 'Coalgebra/StreamCoalgebra',
+    title: 'steps',
+    description:
+      'The steps of a stream coalgebra, which gives from every state the stream of the steps that the coalgebra takes from the state on, each an output with the next state, the behavior of the coalgebra whose output is the whole step.',
+    source: 'Falkara',
+    kind: 'function',
+    references: ['Falkara.Simulation.StreamCoalgebra'],
+    design: {
+      declaration: 'Falkara.Simulation.StreamCoalgebra.steps',
+      documentation:
+        'The steps of a stream coalgebra, which gives from every state the stream of the steps that the coalgebra takes from the state on, each an output with the next state, the behavior of the coalgebra whose output is the whole step.',
+    },
+  },
+  {
+    declaration: 'Falkara.Simulation.StreamCoalgebra.mapOutput',
+    module: 'Coalgebra/StreamCoalgebra',
+    title: 'mapOutput',
+    description:
+      'The coalgebra that maps every output of a stream coalgebra by a function, upon the state space of the coalgebra.',
+    source: 'Falkara',
+    kind: 'function',
+    references: ['Falkara.Simulation.StreamCoalgebra'],
+    design: {
+      declaration: 'Falkara.Simulation.StreamCoalgebra.mapOutput',
+      documentation:
+        'The coalgebra that maps every output of a stream coalgebra by a function, upon the state space of the coalgebra.',
+      derived: [
+        {
+          role: 'effect',
+          documentation:
+            'The coalgebra that maps every output of a stream coalgebra whose every step is an effect by a function, upon the state space of the coalgebra.',
+        },
+      ],
+    },
+  },
+  {
+    declaration: 'Falkara.Simulation.StreamCoalgebra.toMealyMachine',
+    module: 'Coalgebra/StreamCoalgebra',
+    title: 'toMealyMachine',
+    description:
+      'The Mealy machine that a stream coalgebra runs as, which takes inputs that carry nothing and gives upon every one of them the step of the coalgebra, upon the state space of the coalgebra.',
+    source: 'Falkara',
+    kind: 'function',
+    references: ['Falkara.Simulation.MealyMachine', 'Falkara.Simulation.StreamCoalgebra'],
+    design: {
+      declaration: 'Falkara.Simulation.StreamCoalgebra.toMealyMachine',
+      documentation:
+        'The Mealy machine that a stream coalgebra runs as, which takes inputs that carry nothing and gives upon every one of them the step of the coalgebra, upon the state space of the coalgebra.',
+      clauses: [{ binder: 'm', name: 'Monad' }],
+    },
+  },
+  {
+    declaration: 'Falkara.Simulation.StreamCoalgebra.behaviorM',
+    module: 'Coalgebra/StreamCoalgebra',
+    title: 'behaviorM',
+    description:
+      'The behavior of a stream coalgebra in a monad, which gives from every state the stream in the monad of the outputs that the coalgebra gives from the state on.',
+    source: 'Falkara',
+    kind: 'function',
+    references: ['Falkara.Simulation.StreamCoalgebra'],
+    design: {
+      declaration: 'Falkara.Simulation.StreamCoalgebra.behaviorM',
+      documentation:
+        'The behavior of a stream coalgebra in a monad, which gives from every state the stream in the monad of the outputs that the coalgebra gives from the state on.',
+      derived: [
+        {
+          role: 'effect',
+          documentation:
+            'The behavior of a stream coalgebra whose every step is an effect, which gives from every state the stream of the outputs that the coalgebra gives from the state on, and fails where a step fails.',
+        },
+      ],
+    },
+  },
+  {
+    declaration: 'Falkara.Simulation.StreamCoalgebra.stepsM',
+    module: 'Coalgebra/StreamCoalgebra',
+    title: 'stepsM',
+    description:
+      'The steps of a stream coalgebra in a monad, which gives from every state the stream in the monad of the steps that the coalgebra takes from the state on, each an output with the next state.',
+    source: 'Falkara',
+    kind: 'function',
+    references: ['Falkara.Simulation.StreamCoalgebra'],
+    design: {
+      declaration: 'Falkara.Simulation.StreamCoalgebra.stepsM',
+      documentation:
+        'The steps of a stream coalgebra in a monad, which gives from every state the stream in the monad of the steps that the coalgebra takes from the state on, each an output with the next state.',
+      derived: [
+        {
+          role: 'effect',
+          documentation:
+            'The steps of a stream coalgebra whose every step is an effect, which gives from every state the stream of the steps that the coalgebra takes from the state on, each an output with the next state, and fails where a step fails.',
+        },
+      ],
+    },
+  },
+  {
+    declaration: 'Falkara.Simulation.StreamCoalgebra.behaviorM_eq_map_stepsM',
+    module: 'Coalgebra/StreamCoalgebra',
+    title: 'behaviorM_eq_map_stepsM',
+    description:
+      'Running a stream coalgebra whose every step is an effect gives the outputs of its steps, and the same failure.',
+    source: 'Falkara',
+    kind: 'theorem',
+    references: [
+      'Falkara.Simulation.StreamCoalgebra.behaviorM',
+      'Falkara.Simulation.StreamCoalgebra.stepsM',
+    ],
+    design: {
+      declaration: 'Falkara.Simulation.StreamCoalgebra.behaviorM_eq_map_stepsM',
+      documentation:
+        'Running a stream coalgebra whose every step is an effect gives the outputs of its steps, and the same failure.',
+    },
+  },
+  {
+    declaration: 'Falkara.Simulation.StreamCoalgebra.behaviorM_mapOutput',
+    module: 'Coalgebra/StreamCoalgebra',
+    title: 'behaviorM_mapOutput',
+    description:
+      'Running a stream coalgebra whose every step is an effect with mapped outputs gives the outputs of running it, mapped, and the same failure.',
+    source: 'Falkara',
+    kind: 'theorem',
+    references: [
+      'Falkara.Simulation.StreamCoalgebra.mapOutput',
+      'Falkara.Simulation.StreamCoalgebra.behaviorM',
+    ],
+    design: {
+      declaration: 'Falkara.Simulation.StreamCoalgebra.behaviorM_mapOutput',
+      documentation:
+        'Running a stream coalgebra whose every step is an effect with mapped outputs gives the outputs of running it, mapped, and the same failure.',
+    },
+  },
+  {
+    declaration: 'Falkara.Simulation.StreamCoalgebra.behaviorM_toMealyMachine',
+    module: 'Coalgebra/StreamCoalgebra',
+    title: 'behaviorM_toMealyMachine',
+    description:
+      'Running the Mealy machine of a stream coalgebra whose every step is an effect upon any inputs gives what running the coalgebra gives, and the same failure.',
+    source: 'Falkara',
+    kind: 'theorem',
+    references: [
+      'Falkara.Simulation.MealyMachine.behaviorM',
+      'Falkara.Simulation.StreamCoalgebra.toMealyMachine',
+      'Falkara.Simulation.StreamCoalgebra.behaviorM',
+    ],
+    design: {
+      declaration: 'Falkara.Simulation.StreamCoalgebra.behaviorM_toMealyMachine',
+      documentation:
+        'Running the Mealy machine of a stream coalgebra whose every step is an effect upon any inputs gives what running the coalgebra gives, and the same failure.',
+    },
+  },
+  {
+    declaration: 'Falkara.Simulation.StreamCoalgebra.behavior_eq',
+    module: 'Coalgebra/StreamCoalgebra',
+    title: 'behavior_eq',
+    description:
+      'Running a stream coalgebra from a state gives first the output of the state and then what running it from the next state gives.',
+    source: 'Falkara',
+    kind: 'theorem',
+    references: ['Falkara.Simulation.StreamCoalgebra.behavior'],
+    design: {
+      declaration: 'Falkara.Simulation.StreamCoalgebra.behavior_eq',
+      documentation:
+        'Running a stream coalgebra from a state gives first the output of the state and then what running it from the next state gives.',
+    },
+  },
+  {
+    declaration: 'Falkara.Simulation.StreamCoalgebra.steps_eq',
+    module: 'Coalgebra/StreamCoalgebra',
+    title: 'steps_eq',
+    description:
+      'Running the steps of a stream coalgebra from a state gives first the step from the state and then what running them from the next state gives.',
+    source: 'Falkara',
+    kind: 'theorem',
+    references: ['Falkara.Simulation.StreamCoalgebra.steps'],
+    design: {
+      declaration: 'Falkara.Simulation.StreamCoalgebra.steps_eq',
+      documentation:
+        'Running the steps of a stream coalgebra from a state gives first the step from the state and then what running them from the next state gives.',
+    },
+  },
+  {
+    declaration: 'Falkara.Simulation.StreamCoalgebra.behavior_eq_map_steps',
+    module: 'Coalgebra/StreamCoalgebra',
+    title: 'behavior_eq_map_steps',
+    description: 'Running a stream coalgebra gives the outputs of its steps.',
+    source: 'Falkara',
+    kind: 'theorem',
+    references: [
+      'Falkara.Simulation.StreamCoalgebra.behavior',
+      'Falkara.Simulation.StreamCoalgebra.steps',
+    ],
+    design: {
+      declaration: 'Falkara.Simulation.StreamCoalgebra.behavior_eq_map_steps',
+      documentation: 'Running a stream coalgebra gives the outputs of its steps.',
+    },
+  },
+  {
+    declaration: 'Falkara.Simulation.StreamCoalgebra.behavior_mapOutput',
+    module: 'Coalgebra/StreamCoalgebra',
+    title: 'behavior_mapOutput',
+    description:
+      'Running a stream coalgebra with mapped outputs gives the outputs of running it, mapped.',
+    source: 'Falkara',
+    kind: 'theorem',
+    references: [
+      'Falkara.Simulation.StreamCoalgebra.behavior',
+      'Falkara.Simulation.StreamCoalgebra.mapOutput',
+    ],
+    design: {
+      declaration: 'Falkara.Simulation.StreamCoalgebra.behavior_mapOutput',
+      documentation:
+        'Running a stream coalgebra with mapped outputs gives the outputs of running it, mapped.',
+    },
+  },
+  {
+    declaration: 'Falkara.Simulation.StreamCoalgebra.behavior_toMealyMachine',
+    module: 'Coalgebra/StreamCoalgebra',
+    title: 'behavior_toMealyMachine',
+    description:
+      'Running the Mealy machine of a stream coalgebra upon any inputs gives what running the coalgebra gives.',
+    source: 'Falkara',
+    kind: 'theorem',
+    references: [
+      'Falkara.Simulation.MealyMachine.behavior',
+      'Falkara.Simulation.StreamCoalgebra.behavior',
+      'Falkara.Simulation.StreamCoalgebra.toMealyMachine',
+    ],
+    design: {
+      declaration: 'Falkara.Simulation.StreamCoalgebra.behavior_toMealyMachine',
+      documentation:
+        'Running the Mealy machine of a stream coalgebra upon any inputs gives what running the coalgebra gives.',
+    },
+  },
+  {
     declaration: 'CategoryTheory.Functor',
     module: 'Functor',
     title: 'Functor',
@@ -3013,7 +2905,7 @@ export const declarations: ReadonlyArray<Palette.Declaration> = [
       '`Functor C D` represents a functor between categories `C` and `D`.\n\nTo apply a functor `F` to an object use `F.obj X`, and to a morphism use `F.map f`.\n\nThe axiom `map_id` expresses preservation of identities, and\n`map_comp` expresses functoriality.',
     source: 'Mathlib',
     kind: 'type',
-    typeKind: 'functorClass',
+    subkind: 'functorClass',
     references: [],
     design: {
       declaration: 'CategoryTheory.Functor',
@@ -3098,6 +2990,114 @@ export const declarations: ReadonlyArray<Palette.Declaration> = [
       documentation: 'A constant functor, which maps every type to the constant.',
       clauses: [{ binder: 'X', name: 'Constant' }],
       derived: [{ role: 'instance', documentation: 'Gives the instance of a constant functor.' }],
+    },
+  },
+  {
+    declaration: 'CategoryTheory.binaryCoproductFunctor',
+    module: 'Functor/BinaryCoproductFunctor',
+    title: 'binaryCoproductFunctor',
+    description:
+      'A functor of binary coproducts, which maps every type to its binary coproduct with the summand.',
+    source: 'Falkara',
+    kind: 'function',
+    references: ['CategoryTheory.Functor'],
+    design: {
+      declaration: 'CategoryTheory.binaryCoproductFunctor',
+      documentation:
+        'A functor of binary coproducts, which maps every type to its binary coproduct with the summand.',
+      derived: [
+        {
+          role: 'instance',
+          documentation:
+            'Gives the instance of a functor of binary coproducts, which maps the value of a success.',
+        },
+      ],
+    },
+  },
+  {
+    declaration: 'CategoryTheory.Limits.Types.binaryProductFunctor',
+    module: 'Functor/BinaryProductFunctor',
+    title: 'binaryProductFunctor',
+    description:
+      'A functor of binary products, which maps every type to its binary product with the factor.',
+    mathlib: 'The functor which sends `X, Y` to the product type `X × Y`.',
+    source: 'Mathlib',
+    kind: 'function',
+    references: ['CategoryTheory.Functor'],
+    design: {
+      declaration: 'CategoryTheory.Limits.Types.binaryProductFunctor',
+      documentation:
+        'A functor of binary products, which maps every type to its binary product with the factor.',
+      clauses: [
+        { binder: 'X', name: 'Factor' },
+        {
+          binder: 'Prod',
+          name: 'Product',
+          documentation:
+            'A binary product of an output and the next state, which a coalgebra of the functor gives from every state.',
+        },
+        {
+          binder: 'fst',
+          name: 'output',
+          documentation: 'The output that the coalgebra gives from the state.',
+        },
+        { binder: 'snd', name: 'next', documentation: 'The state that follows the state.' },
+      ],
+      derived: [
+        {
+          role: 'instance',
+          documentation:
+            'Gives the instance of a functor of binary products, which maps the next state of a product.',
+        },
+      ],
+    },
+  },
+  {
+    declaration: 'Falkara.Simulation.EffectFunctor',
+    module: 'Functor/EffectFunctor',
+    title: 'EffectFunctor',
+    description:
+      'An effect functor, which maps every type to the effects that need the requirements and either fail with the failure or succeed with a value of the type.',
+    source: 'Falkara',
+    kind: 'type',
+    subkind: 'typeConstructor',
+    references: [],
+    design: {
+      declaration: 'Falkara.Simulation.EffectFunctor',
+      documentation:
+        'An effect functor, which maps every type to the effects that need the requirements and either fail with the failure or succeed with a value of the type.',
+      derived: [
+        {
+          role: 'instance',
+          documentation:
+            'Gives the instance of an effect functor, which maps the value that an effect succeeds with.',
+        },
+      ],
+    },
+  },
+  {
+    declaration: 'CategoryTheory.coyoneda',
+    module: 'Functor/ExponentFunctor',
+    title: 'exponentFunctor',
+    description:
+      'An exponent functor, which maps every type to the functions from the exponent into the type.',
+    mathlib: 'The co-Yoneda embedding, as a functor from `Cᵒᵖ` into co-presheaves on `C`.',
+    source: 'Mathlib',
+    kind: 'function',
+    references: ['CategoryTheory.Functor'],
+    design: {
+      declaration: 'CategoryTheory.coyoneda',
+      name: 'exponentFunctor',
+      documentation:
+        'An exponent functor, which maps every type to the functions from the exponent into the type.',
+      clauses: [{ binder: 'k', name: 'Exponent' }],
+      derived: [
+        {
+          role: 'instance',
+          documentation:
+            'Gives the instance of an exponent functor, which maps the result of a function.',
+        },
+      ],
     },
   },
 ];

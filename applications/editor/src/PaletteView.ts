@@ -578,14 +578,14 @@ const packageHint = 'A library or an application, as its properties say';
 
 const kindTitles = { box: 'Box', type: 'Type', function: 'Function', theorem: 'Theorem' } as const;
 
-/** The card of a row of the palette, beside the palette and anchored to its row, which describes it: a heading of stuffed cloth in the colors of its kind, its name on the left and its kind on the right, Box, Function, Theorem, or the kind of a type as the translator reads it, such as Bundled structure, as the group of the row says where it belongs; what it is, in full; and its fine print, a quiet band along its foot, the name in Lean of a declaration or the ports of a box in the mono, and the source of a declaration at its end, Mathlib with the seal of a verified source or Falkara. It is hidden while a box is dragged. */
+/** The card of a row of the palette, beside the palette and anchored to its row, which describes it: a heading of stuffed cloth in the colors of its kind, its name on the left and its kind on the right, Box, Function, Theorem, or the subkind of a type as the translator reads it, such as Bundled structure, as the group of the row says where it belongs; what it is, in full; and its fine print, a quiet band along its foot, the name in Lean of a declaration or the ports of a box in the mono, and the source of a declaration at its end, Mathlib with the seal of a verified source or Falkara. It is hidden while a box is dragged. */
 const paletteCard = EditorDef.fragment(
   (
     h,
     card: {
       readonly id: string;
       readonly kind: 'box' | 'type' | 'function' | 'theorem';
-      readonly typeKind?: Palette.Declaration['typeKind'];
+      readonly subkind?: Palette.Declaration['subkind'];
       readonly title: string;
       readonly text: string;
       readonly source: 'Mathlib' | 'Falkara' | null;
@@ -606,7 +606,7 @@ const paletteCard = EditorDef.fragment(
           styled(h.strong, styles.cardTitle).children(card.title),
           // A type by the kind the translator reads it as, as the inspector of its box says it.
           styled(h.span, styles.cardKind).children(
-            card.typeKind === undefined ? kindTitles[card.kind] : Palette.typeKindOf(card.typeKind),
+            card.subkind === undefined ? kindTitles[card.kind] : Palette.subkindOf(card.subkind),
           ),
         ),
         styled(h.span, styles.cardBody).children(
@@ -764,7 +764,7 @@ export const palette = EditorDef.fragment((h, model: EditorModel) => {
         paletteCard(h, {
           id: card,
           kind: declaration.kind,
-          ...(declaration.typeKind === undefined ? {} : { typeKind: declaration.typeKind }),
+          ...(declaration.subkind === undefined ? {} : { subkind: declaration.subkind }),
           title: declaration.title,
           text: declaration.description,
           // Where it comes from, as the theory gives it by the module that declares it, as a declaration of the theory may lie in a namespace of Mathlib.

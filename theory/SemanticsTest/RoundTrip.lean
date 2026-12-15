@@ -138,7 +138,7 @@ def bundlesOf (package : Lean.Name) : Lean.MetaM (List (Lean.Name ×
   let names := (environment.header.moduleNames.toList.filter package.isPrefixOf).flatMap
     fun module ↦ (Source.moduleOf environment module).declarations
   names.flatMapM fun name ↦ do
-    unless (← kindOf name) matches .bundled do return []
+    unless (← kindOf name) matches .type .bundled do return []
     return (← declarationsOf name).filterMap fun
       | .bundled bundle _ _ _ typeParameters _ fields => some (bundle, typeParameters, fields)
       | _ => none
@@ -732,25 +732,25 @@ info: [("CategoryTheory.Endofunctor.Coalgebra", "a bundled structure is a declar
       | .lambda _ _ _ object | .curried _ _ _ _ object _ => some object
       | _ => none
     let result ← match ← kindOf name, object with
-      | .functor, some object =>
+      | .type .functor, some object =>
         parametersOf rules (← Lean.getConstInfo name) fun parameters rest value ↦ do
           let some value := value | return "the functor has no value"
           lambdaObjectOf rules value rest fun _ original ↦ close parameters.toList object original
-      | .typeConstructor, some object =>
+      | .type .typeConstructor, some object =>
         parametersOf rules (← Lean.getConstInfo name) fun parameters rest value ↦ do
           let (some value, .forallE _ domain _ _) := (value, rest)
             | return "the type constructor has no value"
           Lean.Meta.withLocalDeclD `target domain fun target ↦
             close parameters.toList object (Lean.mkApp value target)
-      | .curriedFunctor, some object =>
+      | .type .curriedFunctor, some object =>
         parametersOf rules (← Lean.getConstInfo name) fun parameters rest value ↦ do
           let (some value, some targetType) := (value, curriedTargetOf? rules rest)
             | return "the curried functor has no value"
           curriedObjectOf rules name value rest fun parameter functor ↦
             lambdaObjectOf rules functor targetType fun _ original ↦
               close (parameters.toList ++ [parameter]) object original
-      | .bundled, _ => pure "a bundled structure is a declaration of fields"
-      | .functorClass, _ => pure "a class of functors is a declaration of fields"
+      | .type .bundled, _ => pure "a bundled structure is a declaration of fields"
+      | .type .functorClass, _ => pure "a class of functors is a declaration of fields"
       | .function, _ => pure "a function unbundles its systems"
       | _, _ => pure "the declaration has no term of the core"
     return (name.toString, result)
@@ -824,7 +824,7 @@ info: [("Falkara.Simulation.MealyMachine.behavior", "rfl by the denotation"),
   let names ← declarations.filterM fun (_, name) ↦ return (← kindOf name) matches .function
   -- A bundled structure takes its carrier, and a structure of data its fields alone.
   let bundles ← declarations.filterMapM fun (_, name) ↦ do
-    if (← kindOf name) matches .bundled then return some name
+    if (← kindOf name) matches .type .bundled then return some name
     return none
   let context : ToCore.TermContext :=
     { rules, streams := [], unavailable := Target.unavailableOf Effect.rule }

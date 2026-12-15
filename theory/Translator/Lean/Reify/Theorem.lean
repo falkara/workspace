@@ -9,7 +9,8 @@ public import Lean.Meta.Basic
 public import Translator.Rule.Basic
 public import Translator.Lean.Tree.Term
 
-import Translator.Lean.Reify.Declaration
+import Translator.Lean.Reify.Declaration.Basic
+import Translator.Lean.Reify.Kind
 import Translator.Lean.Reify.Term
 
 /-!
@@ -128,7 +129,7 @@ def drawOf (rules : List Translator.Rule) :
       | some .rational => return .rational
       | _ =>
         unless Export.isExported environment name &&
-            (← kindOf name) matches .dataStructure do
+            (← kindOf name) matches .type .dataStructure do
           Lean.throwError (Refusal.render (.undrawnDeclaration name))
         testModuleOf name
         return .schema name
@@ -190,7 +191,7 @@ def variableOf (rules : List Translator.Rule) (name : Lean.Name)
     let .const declaration _ := type.getAppFn
       | Lean.throwError (Refusal.render (.undrawnType type))
     unless Export.isExported environment declaration &&
-        (← kindOf declaration) matches .bundled do
+        (← kindOf declaration) matches .type .bundled do
       Lean.throwError (Refusal.render (.undrawnDeclaration declaration))
     -- A system is drawn as the table of its structure, which its constructor reads.
     let (field, table) ← bundledFieldsOf rules reduced fun _ fields ↦ do

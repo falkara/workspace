@@ -10,7 +10,8 @@ public import Translator.Rule.Basic
 public import Translator.Lean.Tree.Term
 
 import Lean.Meta.Match.MatcherApp.Basic
-import Translator.Lean.Reify.Declaration
+import Translator.Lean.Reify.Declaration.Basic
+import Translator.Lean.Reify.Kind
 
 /-!
 # Term

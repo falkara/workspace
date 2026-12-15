@@ -43,7 +43,7 @@ inductive PaletteRefusal where
   /-- The rules of the translator give no grammar of the wiring of machines, which the image of the
   checker holds. -/
   | noGrammar
-  /-- The program takes other arguments than the directory of a theory, the file of the palette,
+  /-- The program takes other arguments than the design of a library, the file of the palette,
   the file of the image, and modules of the theory. -/
   | arguments
 
@@ -58,8 +58,8 @@ def PaletteRefusal.render : PaletteRefusal → Lean.MessageData
       its source."
   | .translation refusal => refusal.render
   | .noGrammar => m!"The rules of the translator give no grammar of the wiring of machines."
-  | .arguments => m!"The palette takes the directory of the theory of a package, such as \
-      `Simulation`, the file of TypeScript to write the palette of the editor into, the file to \
+  | .arguments => m!"The palette takes the design of a library, whose declarations are the \
+      exports of the library, such as `Simulation.library.json`, the file of TypeScript to write the palette of the editor into, the file to \
       write the image of the checker into, and the modules of the theory whose declarations the \
       palette offers, such as `Falkara.Simulation.Coalgebra.MealyMachine`."
 
