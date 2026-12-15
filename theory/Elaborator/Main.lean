@@ -19,9 +19,8 @@ import Translator.TypeScript.Print
 # Main
 
 The module defines the program {lit}`elaborator`, which checks a design file of the editor, as
-{module}`Elaborator.Check` gives the check. The program takes the design of a library, such as
-{lit}`libraries/simulation/Simulation.library.json`, whose declarations are the exports of the
-library in place of those of its binding, a design file of the editor, such as
+{module}`Elaborator.Check` gives the check. The program takes the directory of the theory of a package,
+such as {lit}`Simulation`, a design file of the editor, such as
 {lit}`applications/editor/designs/Twice.design.json`, or a diagram of signals, such as
 {lit}`applications/editor/designs/Accumulator.wiring.json`, and a directory, and writes into the
 directory the diagnostics of the design, such as {lit}`Twice.design.diagnostics.json`, and, where
@@ -98,9 +97,16 @@ public def main (arguments : List String) : IO Unit := do
       IO.FS.writeFile (directory / s!"{name}.library.diagnostics.json")
         ({ design := name, refusals := [.untranslatable name reason], types := [],
             terms := [] } : Design.Diagnostics).render
+    let environment ← Lean.importModules
+      -- The boxes of Falkara Workspace, which the operations of the palette name, and the rules
+      -- of the translator with the equations of the instances and of the values, which the
+      -- translation of the source takes.
+      ((modules ++ [`Translation.Rules, `Translation.Instances, `Translation.Values,
+          `Operation]).map ({ module := · })).toArray {}
+      (loadExts := true)
     -- The declarations that the design of the library states in its modules, which are its
-    -- exports in place of those of its binding where it states any.
-    let converted := Design.exportsOf name text
+    -- exports where it states any, each with the name and the comments that the binding gives it.
+    let converted := Design.exportsOf (Translator.Export.catalogOf environment) name text
     if let .error reason := converted then
       refused s!"{reason}."
       return
@@ -109,17 +115,8 @@ public def main (arguments : List String) : IO Unit := do
       | .error _ => []
     let designed := !exports.isEmpty
     -- A design that states its exports takes the place of the modules of the binding of its
-    -- library, a module of the binding named for every module of the design, while the model of
-    -- the effects, which the binding imports, declares what the theory takes of Effect.
+    -- library, a module of the binding named for every module of the design.
     let sources := Design.sourcesOf name modules exports
-    let imported := Design.importedOf name modules exports
-    let environment ← Lean.importModules
-      -- The boxes of Falkara Workspace, which the operations of the palette name, and the rules
-      -- of the translator with the equations of the instances and of the values, which the
-      -- translation of the source takes.
-      ((imported ++ [`Translation.Rules, `Translation.Instances, `Translation.Values,
-          `Operation]).map ({ module := · })).toArray {}
-      (loadExts := true)
     let environment := Design.withExports environment exports
     let some files ← (some <$> Translator.runIn environment
         (Elaborator.libraryFilesOf sources name text)).tryCatch fun error ↦ do
@@ -151,10 +148,7 @@ public def main (arguments : List String) : IO Unit := do
         | return
       Translator.writeOwnFiles "the translator" held translated
     return
-  let [library, file, directory] := arguments
-    | throw (IO.userError (← Elaborator.CheckRefusal.arguments.render.toString))
-  let some directoryOfTheory :=
-      Design.libraryNameOf? ((System.FilePath.mk library).fileName.getD "")
+  let [directoryOfTheory, file, directory] := arguments
     | throw (IO.userError (← Elaborator.CheckRefusal.arguments.render.toString))
   let some (name, kind) := Elaborator.designFileOf? ((System.FilePath.mk file).fileName.getD "")
     | throw (IO.userError (← Elaborator.CheckRefusal.arguments.render.toString))
@@ -162,20 +156,12 @@ public def main (arguments : List String) : IO Unit := do
     throw (IO.userError (← Elaborator.CheckRefusal.arguments.render.toString))
   Lean.initSearchPath (← Lean.findSysroot)
   Translator.Lean.Source.enableInitializers
-  -- The exports of the library as its design states them, in place of those of its binding where
-  -- it states any.
-  let exports ← match Design.exportsOf directoryOfTheory (← IO.FS.readFile library) with
-    | .ok exports => pure exports
-    | .error reason => throw (IO.userError s!"{reason}.")
-  let held ← Translator.Lean.Source.modulesOf directoryOfTheory
-  let modules := Design.importedOf directoryOfTheory held exports
+  let modules ← Translator.Lean.Source.modulesOf directoryOfTheory
   let environment ← Lean.importModules
     -- The boxes of Falkara Workspace, which the operations of the palette name.
     ((modules ++ [`Translation.Rules, `Operation]).map ({ module := · })).toArray {}
     (loadExts := true)
-  let environment := Design.withExports environment exports
-  -- The texts of the modules of the library that the program imports, which hold their files.
-  let sources ← (modules.filter held.contains).mapM fun module ↦ do
+  let sources ← modules.mapM fun module ↦ do
     return (module, ← IO.FS.readFile (Lean.modToFilePath "." module "lean"))
   let files ← Translator.runIn environment (Elaborator.checkedFilesOf
     (Lean.Name.mkStr `Falkara directoryOfTheory) (Design.Program.packageNameOf directoryOfTheory)

@@ -86,15 +86,19 @@ export interface Group {
 }
 
 /**
- * Gives the name a declaration of the design takes in the package of a target, as the design states it: the name of its clause of the target, else its name in the package, else the last part of its name in Lean.
+ * Gives the name a declaration of the design takes in the package of a target, as the design states it, or the binding where the design names the declaration alone: the name of its clause of the target, else its name in the package, else the last part of its name in Lean.
  *
  * @param declaration The declaration a module of the design exports.
  * @param target The target whose package is shown.
  */
-export const nameOf = (declaration: Design.Declaration, target: Diagnostics.Target): string =>
-  declaration.targets?.find((clause) => clause.target === target)?.name ??
-  declaration.name ??
-  declaration.declaration.slice(declaration.declaration.lastIndexOf('.') + 1);
+export const nameOf = (declaration: Design.Declaration, target: Diagnostics.Target): string => {
+  const stated = Palette.statedOf(declaration);
+  return (
+    stated.targets?.find((clause) => clause.target === target)?.name ??
+    stated.name ??
+    stated.declaration.slice(stated.declaration.lastIndexOf('.') + 1)
+  );
+};
 
 /**
  * Gives the counterpart of a declaration in the package of a target, where the diagnostics give one.

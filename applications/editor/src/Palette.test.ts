@@ -30,14 +30,24 @@ describe('declarations', () => {
     ]);
   });
 
-  it('gives every declaration as the design of Falkara Simulation exports it, from the same module, so that a box placed from the palette is one Lean takes as the binding states it', () => {
+  it('gives every declaration that the design of Falkara Simulation exports, from the same module, the design naming the declaration alone, as the binding states its name and its comments', () => {
     const simulation = Schema.decodeSync(Design.DesignJson)(simulationText);
-    // Each declaration with its module, in the order of its name, as the design orders its modules by its own hand; the position of a box is the design's alone.
+    // Each declaration with its module, in the order of its name, as the design orders its modules by its own hand; the position of a box is the design's alone, and the name and the comments are the binding's.
     const byName = (
       declarations: ReadonlyArray<{ readonly module: string; readonly design: Design.Declaration }>,
     ) =>
       declarations
-        .map(({ module, design }) => ({ module, design: Struct.omit(design, ['position']) }))
+        .map(({ module, design }) => ({
+          module,
+          design: Struct.omit(design, [
+            'position',
+            'name',
+            'documentation',
+            'clauses',
+            'derived',
+            'targets',
+          ]),
+        }))
         .sort((one, other) => one.design.declaration.localeCompare(other.design.declaration));
     expect(byName(Palette.declarations)).toStrictEqual(
       byName(

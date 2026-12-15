@@ -253,8 +253,7 @@ inductive Refusal where
   parameter by a name that the body that passes the stream on takes for its own. -/
   | reservedName (name : Lean.Name) (reserved : String)
   /-- The program takes other arguments than the directory of a theory and of a source, the word
-  {lit}`rules` and the directories of theories or the designs of libraries, or the word
-  {lit}`conformance`, a directory, and the designs of libraries. -/
+  {lit}`rules` and the directories of theories, or the word {lit}`conformance` and a directory. -/
   | arguments
   /-- A path that a program writes holds a file that no program of the theory wrote. -/
   | handwrittenFile (path : String)
@@ -459,10 +458,8 @@ def Refusal.render : Refusal → Lean.MessageData
   | .arguments => m!"The translator takes the directory of the theory of a package, such as \
       `Presentation`, and the directory of the source of the package to write the files of \
       TypeScript into, `rules` and the directories of the theories of packages whose reading \
-      every rule is to meet, a library whose design states its exports named by the file of its \
-      design, such as `Simulation.library.json`, or `conformance`, the directory of the \
-      conformance suite to write the tests of the vectors and the register of the assumptions \
-      into, and the designs of such libraries."
+      every rule is to meet, or `conformance` and the directory of the conformance suite to write \
+      the tests of the vectors and the register of the assumptions into."
   | .handwrittenFile path => m!"`{path}` is written by hand, as its first line is no header of the \
       translator, of the palette program, or of the elaborator, so the program leaves it as \
       it is and writes nothing."

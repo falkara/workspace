@@ -5,7 +5,6 @@ Authors: Filip Falcon
 -/
 module
 
-import Design.Exports
 import Translator.Conformance
 import Translator.Lean.Coverage
 import Translator.Package
@@ -29,9 +28,7 @@ every file of the directory that the translator wrote and that the run writes no
 the file of a module deleted from the theory, and writes nothing, until a person deletes the file.
 
 Given the word {lit}`rules` and the directories of the theories of packages, such as
-{lit}`Presentation` and {lit}`Cli`, a library whose design states its exports in place of a binding
-named by the file of its design, such as {lit}`libraries/simulation/Simulation.library.json`, the
-program writes nothing and fails with a
+{lit}`Presentation`, {lit}`Simulation`, and {lit}`Cli`, the program writes nothing and fails with a
 reason for every rule of the translator that no expression that it reads of the theories, of their
 binding, and of the records of the translation meets, and for every word of a vocabulary of the
 core that no rule gives a constant, by {module}`Translator.Lean.Coverage`, so a rule and a word that
@@ -39,8 +36,7 @@ nothing uses fail the program, and for every refusal of the audit of {lit}`Trans
 rule of Effect that assumes a statement no vector checks, and a function of the theories that the
 binding exports and no vector checks.
 
-Given the word {lit}`conformance`, a directory, such as {lit}`libraries/conformance`, and the
-designs of the libraries whose designs state their exports, the program
+Given the word {lit}`conformance` and a directory, such as {lit}`libraries/conformance`, the program
 writes the conformance suite into the directory instead: the tests of every vector of the rules,
 {lit}`Translation.test.ts`, and the register of the assumptions, {lit}`ASSUMPTIONS.md`, with the
 versions of Lean, which the program runs on, and of Mathlib, which {lit}`lake-manifest.json` pins.
@@ -64,28 +60,13 @@ The rules of the translator lie in a module of their own, {lit}`Translation.Rule
 of the theory imports, so the program imports it beside the theory.
 -/
 
-/-- Gives the modules and the exports of the libraries that arguments name, each by the directory of
-its theory, such as {lit}`Presentation`, whose binding states its exports, or by the file of its
-design, such as {lit}`Simulation.library.json`, which states them in place of a binding. -/
-def librariesOf (arguments : List String) :
-    IO (List Lean.Name × List Translator.Export) := do
-  let libraries ← arguments.mapM fun argument ↦ do
-    match (System.FilePath.mk argument).fileName.bind Design.libraryNameOf? with
-    | none => return (← Translator.Lean.Source.modulesOf argument, [])
-    | some name =>
-      match Design.exportsOf name (← IO.FS.readFile argument) with
-      | .ok exports =>
-        return (Design.importedOf name (← Translator.Lean.Source.modulesOf name) exports, exports)
-      | .error reason => throw (IO.userError s!"{reason}.")
-  return ((libraries.flatMap Prod.fst).eraseDups, libraries.flatMap Prod.snd)
-
 /-- Writes a file of TypeScript for every module of the theory of a package into the directory of
 the source of the package, writes the conformance suite into a directory, or fails for every rule of
 the translator that the theories of packages leave unread and for every refusal of the audit. -/
 public def main (arguments : List String) : IO Unit := do
   if let "rules" :: directories@(_ :: _) := arguments then
     Lean.initSearchPath (← Lean.findSysroot)
-    let (modules, exports) ← librariesOf directories
+    let modules ← directories.flatMapM Translator.Lean.Source.modulesOf
     -- The rules, their vectors, and the equations of the instances and of the values lie in
     -- modules of their own, which the theory never imports.
     Translator.Lean.Source.enableInitializers
@@ -94,27 +75,23 @@ public def main (arguments : List String) : IO Unit := do
           `Translation.Instances, `Translation.Values]).map
         ({ module := · })).toArray {}
       (loadExts := true)
-    let environment := Design.withExports environment exports
     let refusals := Translator.Lean.coverageOf (Translator.Rule.rulesOf environment)
       (Translator.Lean.readExpressionsOf environment) ++
         (← Translator.runIn environment Translator.auditOf)
     unless refusals.isEmpty do
       throw (IO.userError ("\n\n".intercalate (← refusals.mapM (·.render.toString))))
     return
-  if let "conformance" :: directory :: designs := arguments then
+  if let ["conformance", directory] := arguments then
     Lean.initSearchPath (← Lean.findSysroot)
-    -- The libraries whose designs state their exports, in place of modules of the binding.
-    let (modules, exports) ← librariesOf designs
     -- The rules and their vectors lie in modules of their own, which the theory never imports, and
     -- the binding finds the model among its exports. A vector reads the matchers of the patterns of
     -- its steps and the instances of its monads, which extensions of the environment hold.
     Translator.Lean.Source.enableInitializers
     let environment ← Lean.importModules
-      ((((← Translator.Lean.Source.bindingModules) ++ modules).eraseDups ++
+      (((← Translator.Lean.Source.bindingModules) ++
           [`Translation.Rules, `Translation.Vectors]).map
         ({ module := · })).toArray {}
       (loadExts := true)
-    let environment := Design.withExports environment exports
     let some mathlib := Translator.mathlibOf? (← IO.FS.readFile "lake-manifest.json")
       | throw (IO.userError (← (Translator.Refusal.render .noMathlib).toString))
     let directory := System.FilePath.mk directory

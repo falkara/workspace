@@ -346,7 +346,7 @@ export const movePackage =
 /**
  * The design whose library exports a declaration from a module it holds, its box where it is placed in the group of the module, or laid out in the lines of the group where it is placed nowhere; a design whose package is no library, holds no module of the path, as no module is made for a declaration, or holds the declaration already, as it is.
  *
- * @param placed The declaration as the module exports it, by its name in Lean, with its documentation, its clauses and the comments of the functions derived from it.
+ * @param placed The declaration as the module exports it, by its name in Lean.
  * @param path The path of the module.
  * @param position Where its box lies, from the top left corner of the group of the module, if it was dropped there.
  */

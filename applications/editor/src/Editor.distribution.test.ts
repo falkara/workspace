@@ -1281,12 +1281,17 @@ describe('view', () => {
           ['Machines', ['Falkara.Simulation.MealyMachine']],
           ['Systems', ['CategoryTheory.Endofunctor.Coalgebra']],
         ]);
-        // The box takes the declaration as the binding states it: its comment, and the comments of its binders and of the functions derived from it, as the primitive constructor of the coalgebra, which Lean asks for.
-        expect(story.model.design.package?.modules?.[0]?.declarations?.[0]?.documentation).toBe(
+        // The box names the declaration alone, and the editor shows it as the binding states it: its comment, and the names of its binders.
+        expect(story.model.design.package?.modules?.[0]?.declarations?.[0]).toStrictEqual({
+          declaration: 'Falkara.Simulation.MealyMachine',
+        });
+        expect(
+          Palette.statedOf({ declaration: 'Falkara.Simulation.MealyMachine' }).documentation,
+        ).toBe(
           Option.getOrThrow(Palette.findDeclaration('Falkara.Simulation.MealyMachine')).description,
         );
         expect(
-          story.model.design.package?.modules?.[1]?.declarations?.[0]?.clauses?.map(
+          Palette.statedOf({ declaration: 'CategoryTheory.Endofunctor.Coalgebra' }).clauses?.map(
             ({ name }) => name,
           ),
         ).toStrictEqual(['Endofunctor', 'State', 'structure']);

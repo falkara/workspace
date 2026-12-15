@@ -3,8 +3,13 @@ module
 public meta import Translator.Lean.Reify
 public meta import Translator.Lean.Reify.Term
 public meta import Translator.Target.Effect.Naming
-import Binding.Effect.Model
-import Design.Exports.Command
+import Binding.Simulation.Coalgebra
+import Binding.Simulation.Coalgebra.MealyMachine
+import Binding.Simulation.Coalgebra.StreamCoalgebra
+import Binding.Simulation.Functor
+import Binding.Simulation.Functor.BinaryProductFunctor
+import Binding.Simulation.Functor.EffectFunctor
+import Binding.Simulation.Functor.ExponentFunctor
 import Translation.Rules
 import all Falkara.Simulation.Coalgebra.MealyMachine
 import all Falkara.Simulation.Coalgebra.StreamCoalgebra
@@ -30,8 +35,6 @@ rather than the trees themselves, as a tree carries the expressions of Lean it w
 on every line, and a hygienic name as Lean prints it, with its macro scopes erased, as the scopes
 change with the module that makes them.
 -/
-
-export_library "../../../../libraries/simulation/Simulation.library.json"
 
 public section
 

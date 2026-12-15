@@ -70,7 +70,7 @@ The command gives a declaration its counterpart in the packages by hand rather t
 declaration of a library, so a declaration that the theory alone needs, such as a data table
 licensed otherwise than the packages, stays out of the packages. It lies in a module of the binding
 under {lit}`Binding` and the directory of the package, such as
-{lit}`Binding/Presentation/Length.lean`, apart from the module of the theory that declares the
+{lit}`Binding/Simulation/Coalgebra.lean`, apart from the module of the theory that declares the
 declaration, so the theory names no target, and under no directory of a target, as it states the
 export once for every target; what one target alone takes, such as the model of Effect, lies under
 the directory of that target, as {lit}`Binding/Effect/Model.lean` does. It resolves

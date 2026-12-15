@@ -8,7 +8,12 @@ meta import Elaborator.Check
 meta import Elaborator.Elaborate.Wiring
 meta import Lean.Elab.Term
 meta import Translator.Core.Carrier
-import Design.Exports.Command
+import Binding.Simulation.Coalgebra
+import Binding.Simulation.Coalgebra.MealyMachine
+import Binding.Simulation.Functor
+import Binding.Simulation.Functor.BinaryProductFunctor
+import Binding.Simulation.Functor.EffectFunctor
+import Binding.Simulation.Functor.ExponentFunctor
 public import Correctness.Lowering
 import Correctness.Status
 import Translation.Rules
@@ -69,8 +74,6 @@ The check compares the result with its expected value by {lit}`#guard_msgs` on {
 {lit}`#guard` emits no message on success, which the linter {option}`linter.hashCommand` of
 Mathlib refuses.
 -/
-
-export_library "../../libraries/simulation/Simulation.library.json"
 
 open Translator Translator.Lean
 

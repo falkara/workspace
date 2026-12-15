@@ -176,12 +176,28 @@ def labels (environment : Lean.Environment) (declaration structureName : Lean.Na
     | some (.const name _) => name == structureName
     | _ => false
 
+/-- Gives the namespace of the binding of a library by a module of it, its first two words, such as
+{lit}`Binding.Simulation` for {lit}`Binding.Simulation.Coalgebra`. -/
+def bindingOf (module : Lean.Name) : Lean.Name :=
+  (module.components.take 2).foldl (· ++ ·) .anonymous
+
 /-- Gives every declaration that the translator writes as TypeScript, those of the imported modules
-and those of the current one. -/
+and those of the current one. Where the current module holds the exports that a design of a library
+states, they take the place of those of the modules of the binding of the library, as the design
+chooses the declarations that the library exports and the modules that export them. -/
 def exportsOf (environment : Lean.Environment) : List Export :=
+  let stated := exportExtension.getEntries environment
+  let designed := ((stated.filterMap (·.module?)).map bindingOf).eraseDups
   (List.range environment.header.moduleNames.size).flatMap (fun index ↦
-    (exportExtension.getModuleEntries environment index).toList) ++
-    exportExtension.getEntries environment
+    if designed.any fun binding ↦
+        (environment.header.moduleNames[index]?).any (binding.isPrefixOf ·) then []
+    else (exportExtension.getModuleEntries environment index).toList) ++ stated
+
+/-- Gives every declaration that the modules of the binding export, with the comments that they
+give it, whatever a design states. -/
+def catalogOf (environment : Lean.Environment) : List Export :=
+  (List.range environment.header.moduleNames.size).flatMap fun index ↦
+    (exportExtension.getModuleEntries environment index).toList
 
 /-- Tells whether the translator writes a declaration as TypeScript. -/
 def isExported (environment : Lean.Environment) (declaration : Lean.Name) : Bool :=
@@ -189,16 +205,16 @@ def isExported (environment : Lean.Environment) (declaration : Lean.Name) : Bool
 
 /-- Gives the module that exports a declaration as TypeScript, where one exports it: the module
 that a design states for it, among the entries of the current module, where the program that reads
-the design adds them, or among those of an imported module, and else the imported module whose
-command exports it. -/
+the design adds them, and else the imported module whose command exports it. -/
 def exportingModuleOf? (environment : Lean.Environment) (declaration : Lean.Name) :
     Option Lean.Name :=
   ((exportExtension.getEntries environment).findSome? fun declared ↦
       if declared.declaration == declaration then declared.module? else none).orElse fun _ ↦
     (List.range environment.header.moduleNames.size).findSome? fun index ↦
-      ((exportExtension.getModuleEntries environment index).find?
-          (·.declaration == declaration)).bind fun declared ↦
-        declared.module?.orElse fun _ ↦ environment.header.moduleNames[index]?
+      if (exportExtension.getModuleEntries environment index).any
+          (·.declaration == declaration) then
+        environment.header.moduleNames[index]?
+      else none
 
 /-- Gives the name that a declaration takes in the package of a target in place of its own, where
 the binding gives one: the name of the clause of the target, and else the name that the declaration

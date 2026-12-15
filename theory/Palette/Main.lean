@@ -6,7 +6,6 @@ Authors: Filip Falcon
 module
 
 import Checker.Image
-import Design.Exports
 import LeanExport.Basic
 import Palette.Image
 import Palette.Theory
@@ -17,10 +16,8 @@ import Translator.Write
 # Main
 
 The module defines the program {lit}`palette`, which writes what modules of the theory give the
-editor and its checker, as {module}`Palette.Theory` and {module}`Palette.Image` give it. The program takes the
-design of a library, such as {lit}`libraries/simulation/Simulation.library.json`, whose
-declarations are the exports of the library in place of those of its binding, the file of the
-palette of the editor, such as
+editor and its checker, as {module}`Palette.Theory` and {module}`Palette.Image` give it. The program takes the directory of the
+theory of a package, such as {lit}`Simulation`, the file of the palette of the editor, such as
 {lit}`applications/editor/src/Palette.theory.ts`, the file of the image of the checker, such as
 {lit}`applications/checker/assets/Simulation.export`, and modules of the theory, such as
 {lit}`Falkara.Simulation.Coalgebra.MealyMachine`. It writes the image into its file first, the
@@ -36,9 +33,8 @@ palette of an earlier name, until a person deletes it.
 ## Implementation Notes
 
 The program reads the texts of the modules and the image that it writes, calls the functions of
-{module}`Palette.Theory` and {module}`Palette.Image`, and writes what they give. It imports the modules of the theory, and
-those of its binding where the design states no export, with their environment extensions and runs
-their initializers, as a function in a monad
+{module}`Palette.Theory` and {module}`Palette.Image`, and writes what they give. It imports the modules of the theory and of its
+binding with their environment extensions and runs their initializers, as a function in a monad
 takes the instances of the monad, which an extension of the environment holds, and the rules of the
 translator lie in a module of their own, which the theory never imports.
 
@@ -49,26 +45,16 @@ and the image that the checker holds always go together.
 /-- Writes the image of the checker and the palette of the editor that modules of the theory of a
 package take into their files. -/
 public def main (arguments : List String) : IO Unit := do
-  let library :: paletteFile :: imageFile :: moduleNames@(_ :: _) := arguments
-    | throw (IO.userError (← Palette.PaletteRefusal.arguments.render.toString))
-  let some directoryOfTheory :=
-      Design.libraryNameOf? ((System.FilePath.mk library).fileName.getD "")
+  let directoryOfTheory :: paletteFile :: imageFile :: moduleNames@(_ :: _) := arguments
     | throw (IO.userError (← Palette.PaletteRefusal.arguments.render.toString))
   Lean.initSearchPath (← Lean.findSysroot)
   let theory := Lean.Name.mkStr `Falkara directoryOfTheory
   Translator.Lean.Source.enableInitializers
-  -- The exports of the library as its design states them, in place of those of its binding where
-  -- it states any.
-  let exports ← match Design.exportsOf directoryOfTheory (← IO.FS.readFile library) with
-    | .ok exports => pure exports
-    | .error reason => throw (IO.userError s!"{reason}.")
   let environment ← Lean.importModules
     -- The boxes of Falkara Workspace, which the operations of the palette name.
-    ((Design.importedOf directoryOfTheory
-          (← Translator.Lean.Source.modulesOf directoryOfTheory) exports ++
+    (((← Translator.Lean.Source.modulesOf directoryOfTheory) ++
         [`Translation.Rules, `Operation]).map ({ module := · })).toArray {}
     (loadExts := true)
-  let environment := Design.withExports environment exports
   let modules ← moduleNames.mapM fun moduleName ↦ do
     let module := moduleName.toName
     return (module, ← IO.FS.readFile (Lean.modToFilePath "." module "lean"))

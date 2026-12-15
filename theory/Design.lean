@@ -4,7 +4,6 @@ public import Design.Core
 public import Design.Derived
 public import Design.Diagnostics
 public import Design.Exports
-public import Design.Exports.Command
 public import Design.Package
 public import Design.Program
 public import Design.Read

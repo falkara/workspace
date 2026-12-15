@@ -119,50 +119,40 @@ export default defineConfig(
           cache: { input: theory, output: [] },
         },
         'theory:audit': {
-          command:
-            'lake exe translator rules Presentation ../libraries/simulation/Simulation.library.json Cli',
+          command: 'lake exe translator rules Presentation Simulation Cli',
           cwd: 'theory',
           dependsOn: ['theory:build'],
           // Nothing written, as the command checks alone.
-          cache: {
-            input: [...theory, 'libraries/simulation/Simulation.library.json'],
-            output: [],
-          },
+          cache: { input: theory, output: [] },
         },
         'theory:translate': {
           // The modules of `libraries/simulation`, whose design states its exports, written by the program `elaborator` from the design in `theory:designs` instead.
           command: [
             'lake exe translator Presentation ../libraries/presentation/src',
             'lake exe translator Cli ../libraries/cli/src',
-            'lake exe translator conformance ../libraries/conformance ../libraries/simulation/Simulation.library.json',
+            'lake exe translator conformance ../libraries/conformance',
           ],
           cwd: 'theory',
           dependsOn: ['theory:build'],
           // Written files kept by Git as `generate` formats them instead.
-          cache: {
-            input: [...theory, 'libraries/simulation/Simulation.library.json'],
-            output: [],
-          },
+          cache: { input: theory, output: [] },
         },
         'theory:palette': {
           command: [
-            'lake exe palette ../libraries/simulation/Simulation.library.json ../applications/editor/src/Palette.theory.ts ../applications/checker/assets/Simulation.export Falkara.Simulation.Coalgebra.MealyMachine',
+            'lake exe palette Simulation ../applications/editor/src/Palette.theory.ts ../applications/checker/assets/Simulation.export Falkara.Simulation.Coalgebra.MealyMachine',
             'lake exe elaborator schemas ../applications/editor/src',
           ],
           cwd: 'theory',
           dependsOn: ['theory:build'],
           // Written files kept by Git as `generate` formats them instead.
-          cache: {
-            input: [...theory, 'libraries/simulation/Simulation.library.json'],
-            output: [],
-          },
+          cache: { input: theory, output: [] },
         },
         'theory:designs': {
           command: [
-            'lake exe elaborator ../libraries/simulation/Simulation.library.json ../applications/editor/designs/Twice.design.json ../applications/editor/designs',
-            'lake exe elaborator ../libraries/simulation/Simulation.library.json ../applications/editor/designs/Accumulator.wiring.json ../applications/editor/designs',
-            'lake exe elaborator ../libraries/simulation/Simulation.library.json ../applications/editor/designs/Twice.wiring.json ../applications/editor/designs',
-            'lake exe elaborator ../libraries/simulation/Simulation.library.json ../applications/editor/designs/Threshold.wiring.json ../applications/editor/designs',
+            'lake exe elaborator Simulation ../applications/editor/designs/Twice.design.json ../applications/editor/designs',
+            'lake exe elaborator Simulation ../applications/editor/designs/Accumulator.wiring.json ../applications/editor/designs',
+            'lake exe elaborator Simulation ../applications/editor/designs/Twice.wiring.json ../applications/editor/designs',
+            'lake exe elaborator Simulation ../applications/editor/designs/Threshold.wiring.json ../applications/editor/designs',
             'lake exe elaborator ../libraries/presentation/Presentation.library.json ../libraries/presentation',
             'lake exe elaborator ../libraries/simulation/Simulation.library.json ../libraries/simulation',
           ],

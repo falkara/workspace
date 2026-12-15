@@ -152,7 +152,7 @@ export const Declaration = Schema.Struct({
   module: Schema.String,
   /** The title of the declaration, the name its package gives it where the binding gives one, else the last part of its name in Lean. */
   title: Schema.String,
-  /** The comment its package gives the declaration, which a box placed from the palette takes as its documentation. */
+  /** The comment its package gives the declaration, as the binding states it. */
   description: Schema.String,
   /** The docstring Mathlib gives the declaration, as Mathlib writes it, its paragraphs apart by blank lines and its notation in backticks, for a declaration of Mathlib that has one. */
   mathlib: Schema.optionalKey(Schema.String),
@@ -176,7 +176,7 @@ export const Declaration = Schema.Struct({
   ),
   /** The declarations the palette offers that the declaration needs first, by their names in Lean. */
   references: Schema.Array(Schema.String),
-  /** The declaration as a module of a design exports it, with the comments of its binders and of the functions derived from it as the binding states them, which a box placed from the palette takes whole. */
+  /** The declaration as a module of a design exports it, with the comments of its binders and of the functions derived from it as the binding states them, which the editor shows of a box that names the declaration alone. */
   design: Exported,
 });
 
@@ -207,7 +207,7 @@ export type Operation = {
 /**
  * The primitives the palette offers, in the order of their declarations in the theory: the Mealy machines of Simulation, their behavior, their steps, and the machines that a machine maps into or that two machines compose into, as `theory/Falkara/Simulation` states them and `@falkara/simulation` exports them. Every type is stated at the identity monad, the state space of a machine a type parameter of its own, as `MealyMachine<Input, Output, State>` of the package keeps it.
  *
- * The program `palette` writes them from the theory, `lake exe palette ../libraries/simulation/Simulation.library.json ../applications/editor/src/Palette.theory.ts ../applications/checker/assets/Simulation.export Falkara.Simulation.Coalgebra.MealyMachine` from `theory`, with the image of the checker: every primitive is a declaration of the theory, its input ports the arguments of a bundled kind, its parameters the other explicit arguments, and nothing else in the editor names a primitive.
+ * The program `palette` writes them from the theory, `lake exe palette Simulation ../applications/editor/src/Palette.theory.ts ../applications/checker/assets/Simulation.export Falkara.Simulation.Coalgebra.MealyMachine` from `theory`, with the image of the checker: every primitive is a declaration of the theory, its input ports the arguments of a bundled kind, its parameters the other explicit arguments, and nothing else in the editor names a primitive.
  */
 export { primitives } from '#src/Palette.theory';
 
@@ -271,6 +271,19 @@ export const subkindOf = (subkind: NonNullable<Declaration['subkind']>): string 
 /** The declaration of the palette of a name in Lean, if the palette offers it. */
 export const findDeclaration = (name: string): Option.Option<Declaration> =>
   Array.findFirst(Theory.declarations, (declaration) => declaration.declaration === name);
+
+/**
+ * Gives a declaration of a design with the name and the comments its package gives it: as the design states it where it states its documentation, else as the binding states it, which the palette holds, at the place the design gives it, as a design names a declaration of the theory alone and the theory states its comments once.
+ *
+ * @param declaration The declaration a module of the design exports.
+ */
+export const statedOf = (declaration: Exported): Exported =>
+  declaration.documentation === undefined
+    ? Option.match(findDeclaration(declaration.declaration), {
+        onNone: () => declaration,
+        onSome: (found) => ({ ...found.design, ...declaration }),
+      })
+    : declaration;
 
 /** Whether a declaration matches a search: whether its title holds the search, without the spaces around it, in any case; every declaration matches an empty search. The path of its module is left out, as it holds the name of the kind of system that every declaration of the module is about. */
 export const declarationMatches = (declaration: Declaration, search: string): boolean =>

@@ -2,7 +2,12 @@ module
 
 meta import Checker.Image
 meta import Elaborator.Check
-import Design.Exports.Command
+import Binding.Simulation.Coalgebra
+import Binding.Simulation.Coalgebra.MealyMachine
+import Binding.Simulation.Functor
+import Binding.Simulation.Functor.BinaryProductFunctor
+import Binding.Simulation.Functor.EffectFunctor
+import Binding.Simulation.Functor.ExponentFunctor
 import Translation.Rules
 import all Binding.Effect.Model
 import all Falkara.Simulation.Coalgebra.MealyMachine
@@ -51,8 +56,6 @@ box, its port or its parameter, and its message.
 The checks read the accepted diagrams from the files of the editor, so that the fixtures that CI
 translates and the checks are the same diagrams.
 -/
-
-export_library "../../../libraries/simulation/Simulation.library.json"
 
 /--
 info: {

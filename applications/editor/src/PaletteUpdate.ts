@@ -80,7 +80,7 @@ export const paletteUpdate = {
             }),
         }),
   ),
-  // A declaration chosen in the palette is exported by the library of the design from the module chosen, `targetModuleOf`, the module selected, or that of the declaration selected, else the first, as no module is made for it, its box laid out in the group of the module, as the binding states it, its comment, the comments of its binders and of the functions derived from it, so that Lean takes it as the binding does, in one step of the history; a library that holds no module says to add one first, and a design that is no library, or exports it already, stays as it is. The click that ends a drag of it adds nothing more, as the drop placed it.
+  // A declaration chosen in the palette is exported by the library of the design from the module chosen, `targetModuleOf`, the module selected, or that of the declaration selected, else the first, as no module is made for it, its box laid out in the group of the module, by its name in Lean alone, as the binding states its name in the package and its comments, in one step of the history; a library that holds no module says to add one first, and a design that is no library, or exports it already, stays as it is. The click that ends a drag of it adds nothing more, as the drop placed it.
   ClickedPaletteDeclaration: EditorDef.update(
     'ClickedPaletteDeclaration',
     ($, { declaration, pointer }) => {
@@ -99,7 +99,10 @@ export const paletteUpdate = {
       return Option.match(Palette.findDeclaration(declaration), {
         onNone: () => $.model,
         onSome: (found) => {
-          const design = Design.addDeclaration(found.design, path)($.model.design);
+          const design = Design.addDeclaration(
+            { declaration: found.declaration },
+            path,
+          )($.model.design);
           return design === $.model.design
             ? $.model
             : $.evolve({ design: () => design, ...recorded($.model, null) });
@@ -144,7 +147,7 @@ export const paletteUpdate = {
         onNone: () => $.evolve({ placingDeclaration: null }),
         onSome: ([found, onto]) => {
           const design = Design.addDeclaration(
-            found.design,
+            { declaration: found.declaration },
             onto.path,
             Distribution.withinGroup(
               Geometry.attract({ x: point.x - onto.bounds.x, y: point.y - onto.bounds.y }),

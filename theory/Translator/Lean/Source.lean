@@ -44,8 +44,7 @@ A declaration lies in the module of the theory that declares it, and a declarati
 module declares, such as a functor of Mathlib or the model of Effect of the binding, in the module
 of the binding that exports it, as the binding places it in a package by the module that exports
 it, such as {lit}`Binding.Simulation.Functor` for {lit}`CategoryTheory.Functor` and
-{lit}`Binding.Simulation.Functor.EffectFunctor` for the effect functor, modules that the design of
-the library names and no file holds.
+{lit}`Binding.Simulation.Functor.EffectFunctor` for the effect functor.
 
 The initializers are enabled by the one {lit}`unsafe` declaration of the theory, which
 {lit}`opaque` implements, as Lean runs the initializers of the modules that a program imports only
@@ -283,14 +282,12 @@ def definitionOf (ranges : Lean.DeclarationRanges) (text : String) : String :=
 functions, the files of Lean under the directory of the theory, such as
 {lit}`Falkara/Presentation`, then under the directory of the theory in the binding, such as
 {lit}`Binding/Presentation`, and then under the directory of the theory in the
-vectors, such as {lit}`Translation/Vectors/Presentation`, and none of a directory that the theory
-lacks, as a library whose design states its exports takes no binding. -/
+vectors, such as {lit}`Translation/Vectors/Presentation`. -/
 def modulesOf (directoryOfTheory : String) : IO (List Lean.Name) := do
   let paths ← [System.FilePath.mk "Falkara" / directoryOfTheory,
     System.FilePath.mk "Binding" / directoryOfTheory,
     System.FilePath.mk "Translation" / "Vectors" / directoryOfTheory].flatMapM
-      fun root ↦ do
-        if ← root.pathExists then return (← root.walkDir).toList else return []
+      fun root ↦ do return (← root.walkDir).toList
   return paths.filterMap fun path ↦
     if path.extension == some "lean" then
       some ((path.withExtension "").components.foldl Lean.Name.mkStr .anonymous)
