@@ -13,7 +13,7 @@ import * as Geometry from '#src/Geometry';
 import * as Palette from '#src/Palette';
 import { schemeKey } from '#src/Scheme';
 
-/** The answer of the development server to the editor as it starts, which a Story and a Scene give in place of the Subscription that asks for it: it checks and runs a design and elaborates the texts of Lean, so that the palette offers every primitive. */
+/** The answer of the development server to the editor as it starts, which a Story and a Scene give in place of the Subscription that asks for it: it checks and runs a design and elaborates the texts of Lean. */
 const development = EditorMessage.AnsweredCapabilities({
   offer: { check: true, run: true, expert: true, image: Palette.image },
 });
@@ -218,7 +218,10 @@ describe('view', () => {
           .toExist()
           .fireDocument('keydown', { key: 'Escape' })
           .expectIgnored()
-          .click(HtmlLocator.role('button', { name: 'Mealy machine' }))
+          .subscription(
+            'capabilities',
+            EditorMessage.ClickedPrimitive({ primitive: 'MealyMachine.make', pointer: false }),
+          )
           .click(HtmlLocator.role('button', { name: 'Zoom in' }))
           .resolve(HtmlCommand.Measure, Option.some(canvasAt(300, 100)))
           .expect(HtmlLocator.role('button', { name: 'Zoom 110%' }))
@@ -313,7 +316,7 @@ describe('clear', () => {
       Effect.gen(function* () {
         const scene = yield* HtmlScene.make(Editor, {});
         const clear = HtmlLocator.role('button', { name: 'Clear canvas' });
-        const examples = HtmlLocator.role('group', { name: 'Starting points in Signals' });
+        const examples = HtmlLocator.role('group', { name: 'Starting points' });
 
         scene
           .expect(clear)

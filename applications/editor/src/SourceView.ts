@@ -53,7 +53,7 @@ const changedOf = (instant: string) =>
 
 /** The styles of the sources and the picker. Every length and color comes from `stylex.env`, save the lengths of the layout of the start screen itself. */
 const styles = stylex.create({
-  // The bar of the sources: one solid bar of the quiet color of the track of the slider of the mode, its corners rounded as the slider's, of segments of equal widths, three buttons rather than a choice, so that nothing in it rests raised or chosen; the quietest thing on the start screen.
+  // The bar of the sources: one solid bar of the quiet color of a track, its corners rounded, of segments of equal widths, three buttons rather than a choice, so that nothing in it rests raised or chosen; the quietest thing on the start screen.
   sourcesBar: {
     position: 'relative',
     display: 'flex',

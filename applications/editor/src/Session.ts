@@ -7,21 +7,18 @@ import { Html } from 'effect/ui/html';
 import { Design } from '#src/Design';
 import { Connection, DesignFile, Group, Origin, View } from '#src/EditorDefinition';
 import * as Geometry from '#src/Geometry';
-import * as Palette from '#src/Palette';
 import { localStorage } from '#src/Storage';
 import { styled } from '#src/Styled';
 
 /** The key the browser keeps the session of the editor under in its local storage. */
 export const sessionKey = 'falkara-editor/session';
 
-/** A schema of what the editor keeps of a session for the next visit, everything a person made or set rather than did for a moment: the design, the parameters written in the inspector included, how the canvas is shown, the mode of the editor, the groups of the palette they closed, the primitives they pinned, the width and the fold of the palette and of the inspector, the file of the design, whether the start screen was left, the providers they are connected to and the repositories they opened designs from. */
+/** A schema of what the editor keeps of a session for the next visit, everything a person made or set rather than did for a moment: the design, the parameters written in the inspector included, how the canvas is shown, the groups of the palette they closed, the primitives they pinned, the width and the fold of the palette and of the inspector, the file of the design, whether the start screen was left, the providers they are connected to and the repositories they opened designs from. */
 export const Kept = Schema.Struct({
   /** The design on the canvas. */
   design: Design,
   /** How the canvas is shown in its panel. */
   view: View,
-  /** The mode of the editor, which a session kept before the modes reads as Signals, the one domain the editor had. */
-  mode: Palette.Mode.pipe(Schema.withDecodingDefaultKey(Effect.succeed('signals' as const))),
   /** The groups of the palette that are closed. */
   collapsed: Schema.Array(Group),
   /** The pinned primitives, by name, in the order they were pinned. */

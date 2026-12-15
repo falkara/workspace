@@ -9,10 +9,13 @@ import { EditorMessage, aimedOf, pointerOf, sourceOf } from '#src/EditorDefiniti
 import * as Geometry from '#src/Geometry';
 import * as Palette from '#src/Palette';
 
-/** The answer of the development server to the editor as it starts, which a Story and a Scene give in place of the Subscription that asks for it: it checks and runs a design and elaborates the texts of Lean, so that the palette offers every primitive. */
+/** The answer of the development server to the editor as it starts, which a Story and a Scene give in place of the Subscription that asks for it: it checks and runs a design and elaborates the texts of Lean. */
 const development = EditorMessage.AnsweredCapabilities({
   offer: { check: true, run: true, expert: true, image: Palette.image },
 });
+
+/** A box of a primitive placed, by its name, whether the palette offers it or not, which a Scene gives as a Subscription gives a message. */
+const placed = (primitive: string) => EditorMessage.ClickedPrimitive({ primitive, pointer: false });
 
 /** The status of the canvas, which counts the boxes and the wires or says what wire is being drawn; the inspector has a status of its own, for the copy of the design file. */
 const canvasStatus = Locator.inside(
@@ -355,8 +358,8 @@ describe('view', () => {
           .fireDocument('keydown', { key: 'Escape' })
           .subscription('capabilities', development);
         scene
-          .click(HtmlLocator.role('button', { name: 'Mealy machine' }))
-          .click(HtmlLocator.role('button', { name: 'Map output' }));
+          .subscription('capabilities', placed('MealyMachine.make'))
+          .subscription('capabilities', placed('MealyMachine.mapOutput'));
         const output = HtmlLocator.role('button', { name: 'Output machine of Mealy machine 1' });
 
         scene
@@ -392,8 +395,8 @@ describe('view', () => {
         .fireDocument('keydown', { key: 'Escape' })
         .subscription('capabilities', development);
       scene
-        .click(HtmlLocator.role('button', { name: 'Mealy machine' }))
-        .click(HtmlLocator.role('button', { name: 'Map output' }));
+        .subscription('capabilities', placed('MealyMachine.make'))
+        .subscription('capabilities', placed('MealyMachine.mapOutput'));
 
       scene
         .click(HtmlLocator.role('button', { name: 'Output machine of Mealy machine 1' }))
@@ -422,8 +425,8 @@ describe('view', () => {
         .fireDocument('keydown', { key: 'Escape' })
         .subscription('capabilities', development);
       scene
-        .click(HtmlLocator.role('button', { name: 'Mealy machine' }))
-        .click(HtmlLocator.role('button', { name: 'Map output' }))
+        .subscription('capabilities', placed('MealyMachine.make'))
+        .subscription('capabilities', placed('MealyMachine.mapOutput'))
         .click(HtmlLocator.role('button', { name: 'Output machine of Mealy machine 1' }))
         .click(HtmlLocator.role('button', { name: 'Input machine of Map output 2' }))
         .click(canvasStatus);
@@ -459,9 +462,9 @@ describe('view', () => {
       const refusal =
         'Refused the wire from behavior of Behavior 2 into machine of Map output 3: the output gives Stream ?box-1.Output, and the input takes MealyMachine ?box-3.Input ?box-3.Output ?box-3.State.';
       scene
-        .click(HtmlLocator.role('button', { name: 'Mealy machine' }))
-        .click(HtmlLocator.role('button', { name: 'Behavior' }))
-        .click(HtmlLocator.role('button', { name: 'Map output' }))
+        .subscription('capabilities', placed('MealyMachine.make'))
+        .subscription('capabilities', placed('MealyMachine.behavior'))
+        .subscription('capabilities', placed('MealyMachine.mapOutput'))
         .click(HtmlLocator.role('button', { name: 'Output machine of Mealy machine 1' }))
         .click(HtmlLocator.role('button', { name: 'Input machine of Behavior 2' }));
 
@@ -496,7 +499,7 @@ describe('view', () => {
       const scene = (yield* HtmlScene.make(Editor, {}))
         .fireDocument('keydown', { key: 'Escape' })
         .subscription('capabilities', development);
-      scene.click(HtmlLocator.role('button', { name: 'Map output' }));
+      scene.subscription('capabilities', placed('MealyMachine.mapOutput'));
 
       scene
         .expect(HtmlLocator.role('button', { name: 'Input machine of Map output 1' }))
@@ -512,8 +515,8 @@ describe('view', () => {
           .fireDocument('keydown', { key: 'Escape' })
           .subscription('capabilities', development);
         scene
-          .click(HtmlLocator.role('button', { name: 'Map output' }))
-          .click(HtmlLocator.role('button', { name: 'Map input' }));
+          .subscription('capabilities', placed('MealyMachine.mapOutput'))
+          .subscription('capabilities', placed('MealyMachine.mapInput'));
 
         scene
           .click(HtmlLocator.role('button', { name: 'Output machine of Map output 1' }))
@@ -530,7 +533,7 @@ describe('view', () => {
         .fireDocument('keydown', { key: 'Escape' })
         .subscription('capabilities', development);
       scene
-        .click(HtmlLocator.role('button', { name: 'Mealy machine' }))
+        .subscription('capabilities', placed('MealyMachine.make'))
         .click(HtmlLocator.role('button', { name: 'Output machine of Mealy machine 1' }));
 
       scene.fireDocument('keydown', { key: 'Escape' }).expect(canvasStatus).toHaveText('');

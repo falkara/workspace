@@ -153,11 +153,8 @@ describe('plumbing', () => {
 });
 
 describe('offered', () => {
-  it('offers the operations, the plumbing and the boxes the checker of production takes where no checker elaborates Lean, and every primitive where one does', () => {
-    expect(Palette.offered(false).map((primitive) => primitive.name)).toStrictEqual([
-      ...Palette.primitives
-        .filter((primitive) => primitive.leaf)
-        .map((primitive) => primitive.name),
+  it('offers the items of the catalog alone, and finds every other primitive a design may hold', () => {
+    expect(Palette.offered.map((primitive) => primitive.name)).toStrictEqual([
       'Operation.add',
       'Operation.subtract',
       'Operation.multiply',
@@ -184,20 +181,16 @@ describe('offered', () => {
       'Operation.difference',
       'Operation.if',
       'Operation.cases',
-      'Derived.accumulator',
-      'Derived.nand',
-      'Derived.nor',
-      'Derived.multiplexer',
-      'Derived.halfAdder',
-      'Derived.fullAdder',
-      ...Palette.plumbing.map((primitive) => primitive.name),
     ]);
-    expect(Palette.offered(true)).toHaveLength(
-      Palette.primitives.length +
-        Palette.operations.length +
-        Palette.derived.length +
-        Palette.plumbing.length,
-    );
+    for (const { declaration } of Palette.offered) expect(declaration).toMatch(/^Catalog\./);
+    for (const { name } of [
+      ...Palette.primitives,
+      ...Palette.plumbing,
+      ...Palette.derived.map((form) => form.primitive),
+    ]) {
+      expect(Palette.offered.map((primitive) => primitive.name)).not.toContain(name);
+      expect(Option.isSome(Palette.find(name))).toBe(true);
+    }
     expect(
       Option.map(Palette.find('Operation.add'), (primitive) => Palette.categoryOf(primitive)),
     ).toStrictEqual(Option.some('field'));
@@ -266,43 +259,5 @@ describe('delay', () => {
         .filter((primitive) => primitive.delay)
         .map((primitive) => primitive.title),
     ).toStrictEqual(['Delay']);
-  });
-});
-
-describe('isOfMode', () => {
-  it('offers in Circuits the plumbing, the Boolean algebra and the gates and adders built of it alone', () => {
-    expect(
-      Palette.offered(true)
-        .filter((primitive) => Palette.isOfMode('circuits', primitive))
-        .map((primitive) => primitive.name),
-    ).toStrictEqual([
-      'Operation.and',
-      'Operation.or',
-      'Operation.not',
-      'Operation.implies',
-      'Operation.exclusiveOr',
-      'Operation.equivalent',
-      'Operation.difference',
-      'Derived.nand',
-      'Derived.nor',
-      'Derived.multiplexer',
-      'Derived.halfAdder',
-      'Derived.fullAdder',
-      ...Palette.plumbing.map((primitive) => primitive.name),
-    ]);
-  });
-
-  it('offers in Signals every primitive but the gates and adders that only a circuit takes', () => {
-    expect(
-      Palette.offered(true)
-        .filter((primitive) => !Palette.isOfMode('signals', primitive))
-        .map((primitive) => primitive.name),
-    ).toStrictEqual([
-      'Derived.nand',
-      'Derived.nor',
-      'Derived.multiplexer',
-      'Derived.halfAdder',
-      'Derived.fullAdder',
-    ]);
   });
 });

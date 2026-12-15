@@ -166,7 +166,6 @@ describe('picker', () => {
             EditorMessage.RestoredSession({
               design: story.model.design,
               view: story.model.view,
-              mode: story.model.mode,
               collapsed: [],
               pinned: [],
               paletteWidth: story.model.paletteWidth,

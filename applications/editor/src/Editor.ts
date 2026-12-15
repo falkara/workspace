@@ -76,10 +76,8 @@ export const EditorNoDeps = EditorDef.make({
     drawing: null,
     dragged: false,
     placing: null,
-    mode: 'signals',
     search: '',
     collapsed: [],
-    lawsOpen: [],
     paletteTab: 'declarations',
     pinned: [],
     active: null,
@@ -146,7 +144,6 @@ export const EditorNoDeps = EditorDef.make({
       {
         design,
         view,
-        mode,
         collapsed,
         pinned,
         paletteWidth,
@@ -177,7 +174,6 @@ export const EditorNoDeps = EditorDef.make({
                 ),
               ),
             }),
-        mode,
         collapsed: (current) => [...new Set([...collapsed, ...current])],
         pinned: (current) => [
           ...pinned.filter((name) => Option.isSome(Palette.find(name))),
@@ -214,19 +210,7 @@ export const EditorNoDeps = EditorDef.make({
         : []),
       { key: 'o', mod: true, message: EditorMessage.ClickedOpen(), whileTyping: true },
       { key: '?', message: EditorMessage.PressedShortcutsKey() },
-      // On the start screen Left and Right answer its question where nothing has focus, choosing the mode before or after the one chosen, as the slider does under focus; a control that has focus keeps them, `src/StartView.ts`. The keys of what is not there are not heard: save, the folds of the panels, the selection and the clipboard, the search of the palette, undo and redo, Check and Run, and the zoom.
-      ...(isStarting(model)
-        ? [
-            {
-              key: 'ArrowLeft',
-              message: EditorMessage.ChoseMode({ mode: Palette.modeBeside(model.mode, -1) }),
-            },
-            {
-              key: 'ArrowRight',
-              message: EditorMessage.ChoseMode({ mode: Palette.modeBeside(model.mode, 1) }),
-            },
-          ]
-        : []),
+      // On the start screen the keys of what is not there are not heard: save, the folds of the panels, the selection and the clipboard, the search of the palette, undo and redo, Check and Run, and the zoom.
       ...(isStarting(model)
         ? []
         : [
@@ -561,7 +545,6 @@ export const EditorNoDeps = EditorDef.make({
       Schema.encodeExit(KeptJson)({
         design: model.design,
         view: model.view,
-        mode: model.mode,
         collapsed: model.collapsed,
         pinned: model.pinned,
         paletteWidth: model.paletteWidth,

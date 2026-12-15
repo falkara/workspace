@@ -8,10 +8,13 @@ import { Editor } from '#src/Editor';
 import { EditorMessage, outlineActiveOf } from '#src/EditorDefinition';
 import * as Palette from '#src/Palette';
 
-/** The answer of the development server to the editor as it starts, which a Story and a Scene give in place of the Subscription that asks for it: it checks and runs a design and elaborates the texts of Lean, so that the palette offers every primitive. */
+/** The answer of the development server to the editor as it starts, which a Story and a Scene give in place of the Subscription that asks for it: it checks and runs a design and elaborates the texts of Lean. */
 const development = EditorMessage.AnsweredCapabilities({
   offer: { check: true, run: true, expert: true, image: Palette.image },
 });
+
+/** A box of a primitive placed, by its name, whether the palette offers it or not, which a Scene gives as a Subscription gives a message. */
+const placed = (primitive: string) => EditorMessage.ClickedPrimitive({ primitive, pointer: false });
 
 /** The inspector, the panel on the right. */
 const inspector = HtmlLocator.role('complementary', { name: 'Inspector' });
@@ -41,8 +44,8 @@ describe('view', () => {
         scene
           .expect(Locator.inside(inspector, Locator.text('Nothing placed yet')))
           .toExist()
-          .click(HtmlLocator.role('button', { name: 'Series' }))
-          .click(HtmlLocator.role('button', { name: 'Map input' }))
+          .subscription('capabilities', placed('MealyMachine.series'))
+          .subscription('capabilities', placed('MealyMachine.mapInput'))
           .click(HtmlLocator.role('button', { name: 'Output machine of Series 1' }))
           .click(HtmlLocator.role('button', { name: 'Input machine of Map input 2' }))
           .fireDocument('keydown', { key: 'Escape' });

@@ -418,14 +418,10 @@ export const EditorModel = Schema.Struct({
       panel: Schema.NullOr(Rectangle),
     }),
   ),
-  /** The mode of the editor, the domain a diagram is built in, whose boxes alone the palette offers, `Palette.isOfMode`. */
-  mode: Palette.Mode,
   /** The text the palette is searched by, which shows only the primitives whose title or category holds it, every group open; the whole palette while it is empty. */
   search: Schema.String,
   /** The groups of the palette the person closed, which stay closed until they are opened again, unless a search shows them. */
   collapsed: Schema.Array(Group),
-  /** The modules of the declarations of the palette whose laws the person unfolded, by their paths, the laws of every other module folded under their row, unless a search shows them. */
-  lawsOpen: Schema.Array(Schema.String),
   /** The tab of the palette of a library, its boxes, wired on the canvas, or its declarations, exported by the library, which it opens on; the palette of any other design has its boxes alone. */
   paletteTab: PaletteTab,
   /** The primitives the person pinned, by name, in the order they were pinned, which the first group of the palette shows. */
@@ -696,15 +692,11 @@ export const exportsOf = (model: EditorModel): Distribution.Exports =>
     onSome: (diagnostics) => diagnostics.modules ?? {},
   });
 
-/** The primitives the palette offers in the mode of the editor, of those it offers by what the checker does, `Palette.offered`. */
-export const offeredOf = (model: EditorModel): ReadonlyArray<Palette.Primitive> =>
-  Palette.offered(isExpert(model)).filter((primitive) => Palette.isOfMode(model.mode, primitive));
-
 /** Whether the palette shows the declarations of a library in place of its boxes: the design is a library, the tab of its declarations is chosen, and the palette is unfolded, as its rail shows boxes alone. */
 export const isDeclarationsTab = (model: EditorModel): boolean =>
   model.design.package?.kind === 'library' && model.paletteTab === 'declarations' && !model.rail;
 
-/** The groups of the palette, in the order it shows them, each with its title and the primitives of it that the search shows, of those the palette offers in the mode of the editor, `offeredOf`: first the primitives the person pinned, in the order they were pinned, then every category with its primitives in the order of the theory; none while the palette shows the declarations of a library. */
+/** The groups of the palette, in the order it shows them, each with its title and the primitives of it that the search shows, of those the palette offers, `Palette.offered`: first the primitives the person pinned, in the order they were pinned, then every category with its primitives in the order of the theory; none while the palette shows the declarations of a library. */
 export const groupsOf = (
   model: EditorModel,
 ): ReadonlyArray<{
@@ -720,12 +712,12 @@ export const groupsOf = (
           title: 'Pinned',
           primitives: model.pinned
             .flatMap((name) => Option.toArray(Palette.find(name)))
-            .filter((primitive) => offeredOf(model).includes(primitive)),
+            .filter((primitive) => Palette.offered.includes(primitive)),
         },
         ...Palette.categories.map(({ category, title }) => ({
           group: category,
           title,
-          primitives: offeredOf(model).filter(
+          primitives: Palette.offered.filter(
             (primitive) => Palette.categoryOf(primitive) === category,
           ),
         })),
@@ -1060,13 +1052,13 @@ export const fitOf = (
     ),
   );
 
-/** The primitives the quick search offers, each with the input port of it a wire released on the canvas would enter: those of the mode of the editor whose title or category holds the search, as the palette shows them; and where a wire was released, only those with an input port that takes it, as a box of the primitive placed where the search was opened. */
+/** The primitives the quick search offers, each with the input port of it a wire released on the canvas would enter: those the palette offers whose title or category holds the search, as the palette shows them; and where a wire was released, only those with an input port that takes it, as a box of the primitive placed where the search was opened. */
 export const quickOptionsOf = (
   model: EditorModel,
 ): ReadonlyArray<{ readonly primitive: Palette.Primitive; readonly port: string | null }> =>
   model.quickAdd === null
     ? []
-    : offeredOf(model)
+    : Palette.offered
         .filter((primitive) => Palette.matches(primitive, model.quickAdd?.query ?? ''))
         .flatMap(
           (primitive): ReadonlyArray<{ primitive: Palette.Primitive; port: string | null }> => {
@@ -1173,8 +1165,6 @@ export const EditorMessage = UiSchema.TaggedEnum({
   ReleasedPaletteDeclaration: { x: Schema.Finite, y: Schema.Finite },
   /** The browser took over the press of a declaration of the palette. */
   CancelledPaletteDeclaration: {},
-  /** The row of the laws of a module of the declarations of the palette was clicked, which unfolds or folds them, by the path of the module. */
-  ToggledPaletteLaws: { path: Schema.String },
   /** A tab of the palette of a library was chosen. */
   ChosePaletteTab: { tab: PaletteTab },
   /** A primitive of the palette was pressed by a pointer, by its name, at a place in the viewport. */
@@ -1187,8 +1177,6 @@ export const EditorMessage = UiSchema.TaggedEnum({
   ReleasedPrimitive: { x: Schema.Finite, y: Schema.Finite },
   /** The press on a primitive was taken over by the browser, as by a scroll of the palette. */
   CancelledPrimitive: {},
-  /** A mode was chosen in the switch of the palette. */
-  ChoseMode: { mode: Palette.Mode },
   /** The search of the palette was written. */
   UpdatedSearch: { search: Schema.String },
   /** A key that goes to the search was pressed: `/` anywhere in the document but in a field, or Command-K or Control-K anywhere. */
@@ -1454,7 +1442,6 @@ export const EditorMessage = UiSchema.TaggedEnum({
   RestoredSession: {
     design: Design,
     view: View,
-    mode: Palette.Mode,
     collapsed: Schema.Array(Group),
     pinned: Schema.Array(Schema.String),
     paletteWidth: Schema.Finite,

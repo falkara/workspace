@@ -2,7 +2,6 @@ import { Array, Exit, Option, Predicate, Rational } from 'effect';
 
 import * as Design from '#src/Design';
 import * as Diagnostics from '#src/Diagnostics';
-import type * as Palette from '#src/Palette';
 import * as Run from '#src/Run';
 import { type Thumbnail, thumbnailOf } from '#src/Thumbnail';
 import * as Value from '#src/Value';
@@ -28,13 +27,12 @@ export interface RunLine {
   readonly output: RunStream;
 }
 
-/** A design the editor offers to open as it is: the name of its file, its title, what it computes in one line of plain words for a person who has never seen the editor, what it computes and which boxes it shows at length, the mode it is built in, the text of its file, the design that text holds, its thumbnail, drawn from that design, the run of the design that the program `elaborator` wrote beside it, and its run line, drawn from that run. */
+/** A design the editor offers to open as it is: the name of its file, its title, what it computes in one line of plain words for a person who has never seen the editor, what it computes and which boxes it shows at length, the text of its file, the design that text holds, its thumbnail, drawn from that design, the run of the design that the program `elaborator` wrote beside it, and its run line, drawn from that run. */
 export interface Example {
   readonly name: string;
   readonly title: string;
   readonly summary: string;
   readonly description: string;
-  readonly mode: Palette.Mode;
   readonly text: string;
   readonly design: Design.Design;
   readonly thumbnail: Thumbnail;
@@ -117,7 +115,7 @@ const exampleOf = (
   };
 };
 
-/** The examples, from the simplest within each mode: the diagrams of signals of `designs/` that the checks of the theory read, their text the files themselves, so that an example is always a design the checker of production takes. */
+/** The examples, in the order the start screen offers them: the diagrams of signals of `designs/` that the checks of the theory read, their text the files themselves, so that an example is always a design the checker of production takes. */
 export const examples: ReadonlyArray<Example> = [
   exampleOf({
     name: 'Accumulator.wiring.json',
@@ -125,7 +123,6 @@ export const examples: ReadonlyArray<Example> = [
     summary: 'A running total',
     description:
       'A running sum: every output adds the input to the output before, through a delay.',
-    mode: 'signals',
     text: accumulator,
     diagnostics: accumulatorDiagnostics,
   }),
@@ -135,7 +132,6 @@ export const examples: ReadonlyArray<Example> = [
     summary: 'A total of totals, doubled',
     description:
       'A running sum of a running sum, times a constant 2: two adds, each through its own delay, then a multiply.',
-    mode: 'signals',
     text: twice,
     diagnostics: twiceDiagnostics,
   }),
@@ -145,7 +141,6 @@ export const examples: ReadonlyArray<Example> = [
     summary: 'A total that resets above 5',
     description:
       'A running sum that falls back to 0 once it exceeds a constant 5: an add through a delay, a less than and an if.',
-    mode: 'signals',
     text: threshold,
     diagnostics: thresholdDiagnostics,
   }),
@@ -155,15 +150,10 @@ export const examples: ReadonlyArray<Example> = [
     summary: 'Is the count of 1s even?',
     description:
       'The parity checker of the tutorial of HOL: the output holds while an even number of the inputs after the first held, a register complemented through a multiplexer.',
-    mode: 'circuits',
     text: parity,
     diagnostics: parityDiagnostics,
   }),
 ];
-
-/** The examples of a mode, in their order, as the start screen offers them. */
-export const ofMode = (mode: Palette.Mode): ReadonlyArray<Example> =>
-  examples.filter((example) => example.mode === mode);
 
 /** The name of the card of an example on the start screen, as assistive technology reads it: its title, what it computes in plain words, and its description. */
 export const labelOf = (example: Example): string =>

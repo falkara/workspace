@@ -10,6 +10,7 @@ import { TestHost } from 'effect/ui/testing';
 import { Capabilities } from '#src/Capabilities';
 import { CheckDesign, ExportProgram, PreviewPackage } from '#src/CheckUpdate';
 import { Editor, EditorNoDeps } from '#src/Editor';
+import { EditorMessage } from '#src/EditorDefinition';
 import { CopyDesign, CopyFile } from '#src/FileUpdate';
 import * as Palette from '#src/Palette';
 import { Repositories } from '#src/Repositories';
@@ -24,8 +25,9 @@ describe('prerendering', () => {
       const rendered = yield* ssr(Editor, {}, { static: true });
 
       expect(rendered.html).toContain('aria-label="Palette"');
-      // The palette that every deployment offers before a checker answers: the plumbing and the boxes the checker of production takes.
-      expect(rendered.html).toContain('Delay');
+      // The palette offers the catalog alone, before any checker answers.
+      expect(rendered.html).toContain('Subtract');
+      expect(rendered.html).not.toContain('>Delay<');
       expect(rendered.html).not.toContain('Mealy machine');
       expect(rendered.html).toContain('aria-label="Canvas"');
       expect(rendered.html).toContain('aria-label="Inspector"');
@@ -33,7 +35,7 @@ describe('prerendering', () => {
   );
 
   it.effect(
-    'hydrates what it rendered without a mismatch, the editor, its switch of the mode and of the color scheme adopting their elements',
+    'hydrates what it rendered without a mismatch, the editor, its search and its switch of the color scheme adopting their elements',
     () =>
       Effect.gen(function* () {
         const rendered = yield* ssr(Editor, {}, { static: true });
@@ -42,10 +44,8 @@ describe('prerendering', () => {
         expect(rendered.adopted).toStrictEqual([
           '/Editor',
           '/Editor/Field[search]',
-          '/Editor/RadioGroup[mode]',
           '/Editor/Session[session]',
           '/Editor/Backdrop[backdrop]',
-          '/Editor/RadioGroup[startMode]',
           '/Editor/Scheme[scheme]',
         ]);
       }).pipe(Effect.provide(TestHost.layer())),
@@ -102,7 +102,7 @@ describe('color scheme', () => {
     ({ stored, scheme }) =>
       Effect.gen(function* () {
         globalThis.localStorage.setItem(schemeKey, stored);
-        // The editor beside the development server, whose palette offers every primitive.
+        // The editor beside the development server.
         const rendered = yield* ssr(
           EditorNoDeps.pipe(
             Component.provide(
@@ -126,18 +126,21 @@ describe('color scheme', () => {
           { static: true },
         );
         yield* TestHost.settle;
-        // Clicks the first button of the document that a selector or, for a button of the palette, its text names, and lets the editor settle.
-        const click = (selector: string, text?: string) =>
+        // Clicks the first element of the document that a selector names, and lets the editor settle.
+        const click = (selector: string) =>
           Effect.gen(function* () {
-            [...rendered.container.querySelectorAll<HTMLElement>(selector)]
-              .find((button) => text === undefined || button.textContent === text)
-              ?.click();
+            rendered.container.querySelector<HTMLElement>(selector)?.click();
             yield* TestHost.settle;
           });
 
-        yield* click('button', 'Mealy machine');
-        yield* click('button', 'Behavior');
-        yield* click('button', 'Map output');
+        // The palette offers none of the three boxes, so each is placed by its message.
+        for (const primitive of [
+          'MealyMachine.make',
+          'MealyMachine.behavior',
+          'MealyMachine.mapOutput',
+        ])
+          rendered.root.send(EditorMessage.ClickedPrimitive({ primitive, pointer: false }));
+        yield* TestHost.settle;
         yield* click('button[aria-label="Output machine of Mealy machine 1"]');
         yield* click('button[aria-label="Input machine of Behavior 2"]');
         yield* click('button[aria-label="Output behavior of Behavior 2"]');

@@ -10,10 +10,13 @@ import { EditorMessage } from '#src/EditorDefinition';
 import * as Geometry from '#src/Geometry';
 import * as Palette from '#src/Palette';
 
-/** The answer of the development server to the editor as it starts, which a Story and a Scene give in place of the Subscription that asks for it: it checks and runs a design and elaborates the texts of Lean, so that the palette offers every primitive. */
+/** The answer of the development server to the editor as it starts, which a Story and a Scene give in place of the Subscription that asks for it: it checks and runs a design and elaborates the texts of Lean. */
 const development = EditorMessage.AnsweredCapabilities({
   offer: { check: true, run: true, expert: true, image: Palette.image },
 });
+
+/** A box of a primitive placed, by its name, whether the palette offers it or not, which a Scene gives as a Subscription gives a message. */
+const placed = (primitive: string) => EditorMessage.ClickedPrimitive({ primitive, pointer: false });
 
 /** The inspector, the panel on the right. */
 const inspector = HtmlLocator.role('complementary', { name: 'Inspector' });
@@ -173,8 +176,8 @@ describe('view', () => {
         .fireDocument('keydown', { key: 'Escape' })
         .subscription('capabilities', development);
       scene
-        .click(HtmlLocator.role('button', { name: 'Mealy machine' }))
-        .click(HtmlLocator.role('button', { name: 'Series' }))
+        .subscription('capabilities', placed('MealyMachine.make'))
+        .subscription('capabilities', placed('MealyMachine.series'))
         .click(HtmlLocator.role('button', { name: 'Output machine of Mealy machine 1' }))
         .click(HtmlLocator.role('button', { name: 'Input second of Series 2' }))
         .fireDocument('keydown', { key: 'Escape' })
@@ -208,7 +211,7 @@ describe('view', () => {
         const scene = (yield* HtmlScene.make(Editor, {}))
           .fireDocument('keydown', { key: 'Escape' })
           .subscription('capabilities', development);
-        scene.click(HtmlLocator.role('button', { name: 'Mealy machine' }));
+        scene.subscription('capabilities', placed('MealyMachine.make'));
 
         scene
           .type(HtmlLocator.role('textbox', { name: 'structure' }), 'counter')
@@ -239,7 +242,7 @@ describe('view', () => {
         const denominator = HtmlLocator.role('textbox', { name: 'Denominator' });
 
         scene
-          .click(HtmlLocator.role('button', { name: 'Delay' }))
+          .subscription('capabilities', placed('Wiring.delay'))
           .click(HtmlLocator.role('button', { name: 'Add' }))
           .click(HtmlLocator.role('button', { name: 'Output output of Delay 1' }))
           .click(HtmlLocator.role('button', { name: 'Input first of Add 2' }))
@@ -293,7 +296,7 @@ describe('view', () => {
         const integer = HtmlLocator.role('textbox', { name: 'Integer' });
 
         scene
-          .click(HtmlLocator.role('button', { name: 'Constant' }))
+          .subscription('capabilities', placed('Wiring.constant'))
           .click(HtmlLocator.role('button', { name: 'Power' }))
           .click(HtmlLocator.role('button', { name: 'Output output of Constant 1' }))
           .click(HtmlLocator.role('button', { name: 'Input exponent of Power 2' }))
@@ -332,7 +335,7 @@ describe('view', () => {
 
         scene
           .click(HtmlLocator.role('button', { name: 'Compare' }))
-          .click(HtmlLocator.role('button', { name: 'Delay' }))
+          .subscription('capabilities', placed('Wiring.delay'))
           .click(HtmlLocator.role('button', { name: 'Output output of Compare 1' }))
           .click(HtmlLocator.role('button', { name: 'Input input of Delay 2' }))
           .fireDocument('keydown', { key: 'Escape' })
@@ -369,7 +372,7 @@ describe('view', () => {
         const initial = HtmlLocator.role('checkbox', { name: 'Initial' });
 
         scene
-          .click(HtmlLocator.role('button', { name: 'Delay' }))
+          .subscription('capabilities', placed('Wiring.delay'))
           .click(HtmlLocator.role('button', { name: 'Not' }))
           .click(HtmlLocator.role('button', { name: 'Output output of Delay 1' }))
           .click(HtmlLocator.role('button', { name: 'Input value of Not 2' }))
@@ -404,7 +407,7 @@ describe('view', () => {
         );
 
       scene
-        .click(HtmlLocator.role('button', { name: 'Delay' }))
+        .subscription('capabilities', placed('Wiring.delay'))
         .expect(
           Locator.inside(inspector, Locator.text('Takes a value once a wire gives its type.')),
         )
@@ -419,7 +422,7 @@ describe('view', () => {
       const scene = (yield* HtmlScene.make(Editor, {}))
         .fireDocument('keydown', { key: 'Escape' })
         .subscription('capabilities', development);
-      scene.click(HtmlLocator.role('button', { name: 'Mealy machine' }));
+      scene.subscription('capabilities', placed('MealyMachine.make'));
 
       scene
         .click(Locator.inside(inspector, HtmlLocator.role('button', { name: 'Delete' })))

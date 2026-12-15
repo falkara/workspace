@@ -73,7 +73,7 @@ const flow = stylex.keyframes({
   to: { strokeDashoffset: 0 },
 });
 
-/** What a mode chosen on the start screen brings in, its examples and the line of Start your own: faint at first. */
+/** The hints of the blank canvas as they come in: faint at first. */
 const fadeIn = stylex.keyframes({
   from: { opacity: 0 },
 });

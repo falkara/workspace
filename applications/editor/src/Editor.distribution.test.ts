@@ -29,7 +29,7 @@ import { rowsOf, treeOf } from '#src/PreviewView';
 import { wordsOf } from '#src/PropertiesView';
 import { PaletteTabRadioGroup } from '#src/ViewParts';
 
-/** The answer of the development server to the editor as it starts, which a Story and a Scene give in place of the Subscription that asks for it, so that the palette offers every primitive. */
+/** The answer of the development server to the editor as it starts, which a Story and a Scene give in place of the Subscription that asks for it. */
 const development = EditorMessage.AnsweredCapabilities({
   offer: { check: true, run: true, expert: true, image: Palette.image },
 });
@@ -268,7 +268,10 @@ describe('view', () => {
       .fireDocument('keydown', { key: 'Escape' })
       .subscription('capabilities', development);
     return scene
-      .click(HtmlLocator.role('button', { name: 'Mealy machine' }))
+      .subscription(
+        'capabilities',
+        EditorMessage.ClickedPrimitive({ primitive: 'MealyMachine.make', pointer: false }),
+      )
       .click(HtmlLocator.role('button', { name: 'File' }))
       .resolve(HtmlCommand.Focus, { found: true })
       .click(HtmlLocator.role('menuitem', { name: 'Package…' }));
@@ -866,7 +869,7 @@ describe('view', () => {
     () =>
       Effect.gen(function* () {
         const scene = (yield* HtmlScene.make(Editor, {})).click(
-          HtmlLocator.role('button', { name: 'Blank: An empty canvas in Signals' }),
+          HtmlLocator.role('button', { name: 'Blank: An empty canvas' }),
         );
         const row = HtmlLocator.role('button', {
           name: 'Start a package: A library or an application, as its properties say',
@@ -1138,7 +1141,7 @@ describe('view', () => {
   );
 
   it.effect(
-    'heads every group of declarations by the type of its module, its functions under it and its laws folded under their row until it is clicked or a search shows them',
+    'offers a library the declarations of the catalog alone, under their places in it, and its boxes on the other tab',
     () =>
       Effect.gen(function* () {
         // A library from the start screen, whose palette offers the declarations.
@@ -1150,50 +1153,34 @@ describe('view', () => {
           )
           .resolve(NamePackage, named(true))
           .resolve(HtmlCommand.Focus, { found: true });
-        const group = HtmlLocator.role('group', { name: 'Coalgebra/MealyMachine' });
-        const declared = Palette.declarations.filter(
-          (declaration) => declaration.module === 'Coalgebra/MealyMachine',
-        );
-        const rowOf = (name: string) => {
-          const found = Option.getOrThrow(Palette.findDeclaration(name));
-          return Locator.inside(
-            group,
-            HtmlLocator.role('button', { name: `${found.declaration}: ${found.description}` }),
-          );
-        };
-        const laws = HtmlLocator.role('button', {
-          name: `Laws · ${declared.filter(({ kind }) => kind === 'theorem').length}`,
-        });
-        // The type and its functions are rows of the group, and the row of the laws holds the laws folded.
+        const palette = HtmlLocator.role('complementary', { name: 'Palette' });
+        const rowOf = ({ declaration, description }: Palette.Declaration) =>
+          HtmlLocator.role('button', { name: `${declaration}: ${description}` });
+        const add = Locator.inside(palette, HtmlLocator.role('button', { name: 'Add' }));
+
+        expect(Palette.offeredDeclarations.length).toBeGreaterThan(0);
+        for (const declaration of Palette.declarations) {
+          const place = HtmlLocator.role('group', { name: declaration.catalog ?? 'none' });
+          scene
+            .expect(Locator.inside(palette, rowOf(declaration)))
+            .toHaveCount(declaration.catalog === undefined ? 0 : 1)
+            .expect(Locator.inside(place, rowOf(declaration)))
+            .toHaveCount(declaration.catalog === undefined ? 0 : 1);
+        }
+        // The palette of a library opens on its declarations, and the tab of its boxes shows the boxes in place of them.
         scene
-          .expect(rowOf('Falkara.Simulation.MealyMachine'))
-          .toHaveCount(1)
-          .expect(rowOf('Falkara.Simulation.MealyMachine.series'))
-          .toHaveCount(1)
-          .expect(Locator.inside(group, laws))
-          .toHaveCount(1)
-          .expect(rowOf('Falkara.Simulation.MealyMachine.behavior_series_assoc'))
-          .toHaveCount(0)
-          // A click on the row of the laws unfolds them, and another folds them back.
-          .click(Locator.inside(group, laws))
-          .expect(rowOf('Falkara.Simulation.MealyMachine.behavior_series_assoc'))
-          .toHaveCount(1)
-          .click(Locator.inside(group, laws))
-          .expect(rowOf('Falkara.Simulation.MealyMachine.behavior_series_assoc'))
-          .toHaveCount(0)
-          // The palette of a library opens on its declarations, without the mode, and the tab of its boxes shows the boxes and the mode in place of them.
           .expect(HtmlLocator.role('radiogroup', { name: 'Show' }))
           .toHaveCount(1)
-          .expect(HtmlLocator.role('radiogroup', { name: 'Mode' }))
+          .expect(add)
           .toHaveCount(0)
           .childEmit(PaletteTabRadioGroup, 'palette-tab', {
             _tag: 'Picked' as const,
             value: 'boxes' as const,
           })
-          .expect(group)
-          .toHaveCount(0)
-          .expect(HtmlLocator.role('radiogroup', { name: 'Mode' }))
+          .expect(add)
           .toHaveCount(1);
+        for (const declaration of Palette.offeredDeclarations)
+          scene.expect(Locator.inside(palette, rowOf(declaration))).toHaveCount(0);
       }),
   );
 

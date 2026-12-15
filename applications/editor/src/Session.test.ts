@@ -29,7 +29,6 @@ const kept = {
     wires: [],
   },
   view: { x: -40, y: 12, zoom: 1.5 },
-  mode: 'circuits' as const,
   collapsed: ['runs' as const],
   pinned: ['MealyMachine.series'],
   paletteWidth: 320,
@@ -57,12 +56,11 @@ describe('update', () => {
   );
 
   it.effect(
-    'reads a session kept before the panels were resized, the modes and the start screen as one of the first widths in Signals, on the start screen',
+    'reads a session kept before the panels were resized and the start screen as one of the first widths, on the start screen, and one kept with the mode the editor had without it',
     () =>
       Effect.gen(function* () {
         const story = yield* Story.make(Session, {});
         const {
-          mode: _mode,
           paletteWidth: _width,
           rail: _rail,
           inspectorWidth: _inspector,
@@ -77,13 +75,14 @@ describe('update', () => {
         story
           .resolve(
             ReadSession,
-            SessionMessage.SucceededReadSession({ stored: JSON.stringify(older) }),
+            SessionMessage.SucceededReadSession({
+              stored: JSON.stringify({ ...older, mode: 'circuits' }),
+            }),
           )
           .emitted(
             SessionEvents.RestoredSession({
               kept: {
                 ...older,
-                mode: 'signals',
                 paletteWidth: Geometry.paletteWidths.initial,
                 rail: false,
                 inspectorWidth: Geometry.inspectorWidths.initial,

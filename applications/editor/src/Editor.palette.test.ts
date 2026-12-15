@@ -9,7 +9,7 @@ import { EditorMessage, activeOf, groupsOf, middleOf } from '#src/EditorDefiniti
 import * as Geometry from '#src/Geometry';
 import * as Palette from '#src/Palette';
 
-/** The answer of the development server to the editor as it starts, which a Story and a Scene give in place of the Subscription that asks for it: it checks and runs a design and elaborates the texts of Lean, so that the palette offers every primitive. */
+/** The answer of the development server to the editor as it starts, which a Story and a Scene give in place of the Subscription that asks for it: it checks and runs a design and elaborates the texts of Lean. */
 const development = EditorMessage.AnsweredCapabilities({
   offer: { check: true, run: true, expert: true, image: Palette.image },
 });
@@ -69,7 +69,7 @@ describe('update', () => {
       }),
   );
 
-  it.effect('places nothing for a primitive the palette does not offer', () =>
+  it.effect('places nothing for a name that no primitive has', () =>
     Effect.gen(function* () {
       const story = yield* Story.make(Editor, {});
 
@@ -183,15 +183,15 @@ describe('update', () => {
 
         story
           .send(development)
-          .send(EditorMessage.UpdatedSearch({ search: ' MAP ' }))
+          .send(EditorMessage.UpdatedSearch({ search: ' IMUM ' }))
           .send(EditorMessage.SubmittedSearch())
-          .send(EditorMessage.ClickedPin({ primitive: 'MealyMachine.mapInput' }))
+          .send(EditorMessage.ClickedPin({ primitive: 'Operation.maximum' }))
           .send(EditorMessage.SubmittedSearch())
           .send(EditorMessage.UpdatedSearch({ search: 'nothing like a box' }))
           .send(EditorMessage.SubmittedSearch());
         expect(story.model.design.boxes.map((box) => box.primitive)).toStrictEqual([
-          'MealyMachine.mapOutput',
-          'MealyMachine.mapInput',
+          'Operation.minimum',
+          'Operation.maximum',
         ]);
 
         story
@@ -272,11 +272,11 @@ describe('update', () => {
 
       story
         .send(development)
-        .send(EditorMessage.UpdatedSearch({ search: 'map' }))
+        .send(EditorMessage.UpdatedSearch({ search: 'imum' }))
         .send(EditorMessage.PressedSearchDown())
         .expectExact(HtmlCommand.Focus)
         .resolve(HtmlCommand.Focus, { found: true });
-      expect(story.model.active).toBe('row:transformations:MealyMachine.mapOutput');
+      expect(story.model.active).toBe('row:order:Operation.minimum');
       story
         .send(EditorMessage.PressedSearchEscape())
         .expectExact(HtmlCommand.Focus)
@@ -333,23 +333,14 @@ describe('update', () => {
     }),
   );
 
-  it.effect('offers the boxes of the mode chosen alone, and keeps every box the design holds', () =>
+  it.effect('offers the catalog alone, in one list, whatever the checker does', () =>
     Effect.gen(function* () {
       const story = yield* Story.make(Editor, {});
-      story
-        .send(development)
-        .send(EditorMessage.ClickedPrimitive({ primitive: 'Operation.add', pointer: false }));
-      expect(groupsOf(story.model).map(({ group }) => group)).toContain('field');
+      const groups = ['field', 'order', 'relation', 'booleanAlgebra', 'conditional'];
+      expect(groupsOf(story.model).map(({ group }) => group)).toStrictEqual(groups);
 
-      story.send(EditorMessage.ChoseMode({ mode: 'circuits' }));
-      expect(story.model.mode).toBe('circuits');
-      expect(groupsOf(story.model).map(({ group }) => group)).toStrictEqual([
-        'booleanAlgebra',
-        'derived',
-        'product',
-        'signals',
-      ]);
-      expect(story.model.design.boxes.map((box) => box.primitive)).toStrictEqual(['Operation.add']);
+      story.send(development);
+      expect(groupsOf(story.model).map(({ group }) => group)).toStrictEqual(groups);
     }),
   );
 });
@@ -362,7 +353,7 @@ describe('view', () => {
         const scene = (yield* HtmlScene.make(Editor, {}))
           .fireDocument('keydown', { key: 'Escape' })
           .subscription('capabilities', development);
-        const tile = HtmlLocator.role('button', { name: 'Series' });
+        const tile = HtmlLocator.role('button', { name: 'Compare' });
         const position = Geometry.attract({
           x: 300 - Geometry.boxWidth / 2,
           y: 196 - Geometry.headerHeight / 2,
@@ -372,13 +363,13 @@ describe('view', () => {
           .fire(tile, 'pointerdown', { button: 0, x: 20, y: 40 })
           .fire(tile, 'pointermove', { x: 300, y: 196 })
           .resolve(HtmlCommand.Measure, Option.some(canvasAt(0, 0)))
-          .expect(HtmlLocator.role('group', { name: 'Series 1' }))
+          .expect(HtmlLocator.role('group', { name: 'Compare 1' }))
           .toHaveCount(0)
           .expect(canvasStatus)
           .toHaveText('')
           .fire(tile, 'pointerup', { x: 300, y: 196 })
           .fire(tile, 'click', { pointerType: 'mouse' })
-          .expect(HtmlLocator.role('group', { name: 'Series 1' }))
+          .expect(HtmlLocator.role('group', { name: 'Compare 1' }))
           .toHaveAttribute('aria-current', 'true')
           .expect(HtmlLocator.role('textbox', { name: 'X' }))
           .toHaveValue(String(position.x))
@@ -404,24 +395,24 @@ describe('view', () => {
           .toHaveCount(0)
           .expect(search)
           .toHaveAttribute('placeholder', 'Search primitives')
-          .expect(Locator.inside(palette, HtmlLocator.role('button', { name: 'Series' })))
+          .expect(Locator.inside(palette, HtmlLocator.role('button', { name: 'Subtract' })))
           .toHaveCount(1)
-          .click(HtmlLocator.role('button', { name: 'Pin Series' }))
+          .click(HtmlLocator.role('button', { name: 'Pin Subtract' }))
           .expect(Locator.inside(palette, Locator.text('Pinned')))
           .toExist()
-          .expect(Locator.inside(palette, HtmlLocator.role('button', { name: 'Series' })))
+          .expect(Locator.inside(palette, HtmlLocator.role('button', { name: 'Subtract' })))
           .toHaveCount(2)
-          .expect(Locator.inside(palette, HtmlLocator.role('button', { name: 'Pin Series' })))
+          .expect(Locator.inside(palette, HtmlLocator.role('button', { name: 'Pin Subtract' })))
           .toHaveCount(2)
-          .expect(HtmlLocator.role('button', { name: 'Pin Parallel' }))
+          .expect(HtmlLocator.role('button', { name: 'Pin Compare' }))
           .toHaveAttribute('title', 'Pin')
           // A search matches the title of a category, and the title of a primitive, whose matched part it marks.
-          .type(search, 'runs')
-          .expect(Locator.inside(palette, HtmlLocator.role('button', { name: 'Series' })))
+          .type(search, 'logic')
+          .expect(Locator.inside(palette, HtmlLocator.role('button', { name: 'Subtract' })))
           .toHaveCount(0)
-          .expect(Locator.inside(palette, HtmlLocator.role('button', { name: 'Behavior' })))
+          .expect(Locator.inside(palette, HtmlLocator.role('button', { name: 'And' })))
           .toHaveCount(1)
-          .type(search, 'map')
+          .type(search, 'imum')
           .expect(Locator.inside(palette, Locator.tag('mark')))
           .toHaveCount(2)
           .type(search, 'nothing like a box')
@@ -432,7 +423,7 @@ describe('view', () => {
           .click(HtmlLocator.role('button', { name: 'Clear the search' }))
           .expectExact(HtmlCommand.Focus)
           .resolve(HtmlCommand.Focus, { found: true })
-          .expect(Locator.inside(palette, HtmlLocator.role('button', { name: 'Series' })))
+          .expect(Locator.inside(palette, HtmlLocator.role('button', { name: 'Subtract' })))
           .toHaveCount(2);
       }),
   );
@@ -462,19 +453,19 @@ describe('view', () => {
         press('ArrowRight');
         expect(story.model.collapsed).toStrictEqual([]);
         press('End');
-        expect(story.model.active).toBe('row:signals:Wiring.delay');
+        expect(story.model.active).toBe('row:conditional:Operation.cases');
         press('Home');
         expect(story.model.active).toBe('group:field');
-        press('s');
-        expect(story.model.active).toBe('row:field:Operation.subtract');
-        press('s');
-        expect(story.model.active).toBe('row:compositions:MealyMachine.series');
-        press('s');
-        expect(story.model.active).toBe('row:runs:MealyMachine.steps');
+        press('m');
+        expect(story.model.active).toBe('row:field:Operation.multiply');
+        press('c');
+        expect(story.model.active).toBe('row:order:Operation.compare');
+        press('c');
+        expect(story.model.active).toBe('row:conditional:Operation.cases');
         press('p');
-        expect(story.model.pinned).toStrictEqual(['MealyMachine.steps']);
+        expect(story.model.pinned).toStrictEqual(['Operation.cases']);
         // The pinned group comes first now, and the row keeps its place in its category.
-        expect(story.model.active).toBe('row:runs:MealyMachine.steps');
+        expect(story.model.active).toBe('row:conditional:Operation.cases');
         press('Home');
         expect(story.model.active).toBe('group:pinned');
       }),
@@ -487,14 +478,14 @@ describe('view', () => {
         .subscription('capabilities', development);
 
       scene
-        .click(HtmlLocator.role('button', { name: 'Mealy machine' }))
-        .expect(HtmlLocator.role('group', { name: 'Mealy machine 1' }))
+        .click(HtmlLocator.role('button', { name: 'Add' }))
+        .expect(HtmlLocator.role('group', { name: 'Add 1' }))
         .toHaveAttribute('aria-current', 'true')
         .expect(canvasStatus)
         .toHaveText('')
         .expect(HtmlLocator.role('textbox', { name: 'Name' }))
-        .toHaveValue('Mealy machine 1')
-        .expect(Locator.inside(inspector, Locator.text('Mealy machine · MealyMachine.make')))
+        .toHaveValue('Add 1')
+        .expect(Locator.inside(inspector, Locator.text('Add · Operation.add')))
         .toExist();
     }),
   );

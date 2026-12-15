@@ -29,7 +29,6 @@ describe('update', () => {
           EditorMessage.RestoredSession({
             design,
             view: { x: -40, y: 12, zoom: 1.5 },
-            mode: 'circuits',
             collapsed: ['runs'],
             pinned: ['MealyMachine.series', 'MealyMachine.gone', 'MealyMachine.make'],
             paletteWidth: 9999,
@@ -48,7 +47,6 @@ describe('update', () => {
         expect(story.model.inspectorFolded).toBe(true);
         expect(story.model.file?.name).toBe('Kept.design.json');
         expect(story.model.view).toStrictEqual({ x: -40, y: 12, zoom: 1.5 });
-        expect(story.model.mode).toBe('circuits');
         expect(story.model.collapsed).toStrictEqual(['runs']);
         expect(story.model.paletteWidth).toBe(Geometry.paletteWidths.maximum);
         expect(story.model.rail).toBe(true);
@@ -74,7 +72,6 @@ describe('update', () => {
           EditorMessage.RestoredSession({
             design: { boxes: [], wires: [] },
             view: { x: 0, y: 0, zoom: 2 },
-            mode: 'signals',
             collapsed: [],
             pinned: [],
             paletteWidth: Geometry.paletteWidths.initial,

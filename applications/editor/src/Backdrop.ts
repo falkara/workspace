@@ -1,21 +1,17 @@
 import * as stylex from '@stylexjs/stylex';
-import { Clock, Duration, Effect, Option, Queue, Schema, Stream } from 'effect';
+import { Duration, Effect, Option, Queue, Schema, Stream } from 'effect';
 import { Component, Mount, UiSchema } from 'effect/ui';
 import { Html } from 'effect/ui/html';
 
-import * as Palette from '#src/Palette';
 import { styled } from '#src/Styled';
 
 /** How long the living background takes to come in once it is ready, and to leave with the start screen. */
 export const fade = Duration.millis(300);
 
-/** How long the hues of the background take to shift to those of a mode chosen. */
-const shift = Duration.millis(600);
-
 /** How many times smaller on each side the field is drawn than the window it fills, which the browser scales up as it composes the page: the field is soft color with no edge or detail, so a quarter of the size looks the same and the GPU draws a sixteenth of the pixels for every frame. */
 const reduction = 4;
 
-/** The colors the living background drifts through, as the scheme the canvas is drawn in gives them: the ground it rests on, the warm paper and the two hues of the mode close to it. */
+/** The colors the living background drifts through, as the scheme the canvas is drawn in gives them: the ground it rests on, the warm paper and the two hues close to it. */
 interface Colors {
   readonly ground: string;
   readonly paper: string;
@@ -25,7 +21,7 @@ interface Colors {
 
 /** The styles of the living background, every color from `stylex.env`. */
 const styles = stylex.create({
-  // The background lies under everything on the canvas and takes no pointer, strongest in the middle and falling off to the plain ground at the edges of the panel, so that the palette and the inspector meet the ground they meet on a canvas with boxes. Its element carries the colors it drifts through in properties that paint nothing on it, the color of its text, its caret, the decoration of its text and its outline, which the browser resolves in the scheme of the canvas, and eases the two hues of the mode into those of another over `shift`, at once where the person asks for less motion.
+  // The background lies under everything on the canvas and takes no pointer, strongest in the middle and falling off to the plain ground at the edges of the panel, so that the palette and the inspector meet the ground they meet on a canvas with boxes. Its element carries the colors it drifts through in properties that paint nothing on it, the color of its text, its caret, the decoration of its text and its outline, which the browser resolves in the scheme of the canvas: the warm paper, the rose of the field, the sky of the order, and the ground.
   backdrop: {
     position: 'absolute',
     inset: 0,
@@ -35,25 +31,14 @@ const styles = stylex.create({
     maskImage:
       'radial-gradient(50% 50% at 50% var(--question-y, 50%), black 30%, transparent 100%)',
     color: stylex.env.color.driftPaper,
-    outlineColor: stylex.env.color.ground,
-    outlineStyle: 'none',
-    transitionDuration: { default: '600ms', '@media (prefers-reduced-motion: reduce)': '0s' },
-    transitionProperty: 'caret-color, text-decoration-color',
-    transitionTimingFunction: 'ease-in-out',
-  },
-  // The hues of Signals: the rose of the field and the sky of the order.
-  signals: {
     caretColor: stylex.env.color.driftField,
     textDecorationColor: stylex.env.color.driftOrder,
-  },
-  // The hues of Circuits: the olive of the Boolean algebra and the green of signals.
-  circuits: {
-    caretColor: stylex.env.color.driftBooleanAlgebra,
-    textDecorationColor: stylex.env.color.driftSignals,
+    outlineColor: stylex.env.color.ground,
+    outlineStyle: 'none',
   },
 });
 
-// The colors the element of the background carries, resolved in the scheme the canvas is drawn in now, midway through a shift of the mode as it is.
+// The colors the element of the background carries, resolved in the scheme the canvas is drawn in now.
 const colorsOf = (node: HTMLElement): Colors => {
   const style = getComputedStyle(node);
   return {
@@ -71,12 +56,6 @@ const stopsOf = ({ ground, paper, first, second }: Colors) => [
   { color: first, position: 0.65 },
   { color: second, position: 1 },
 ];
-
-// The next frame the browser draws.
-const nextFrame = Effect.callback<void>((resume) => {
-  const frame = requestAnimationFrame(() => resume(Effect.void));
-  return Effect.sync(() => cancelAnimationFrame(frame));
-});
 
 /** The id of the one component of the field, which a change of the scheme updates. */
 const fieldId = 'drift';
@@ -145,13 +124,8 @@ const hiddenChanges = () =>
  *
  * @param node The element of the background.
  * @param library The `shaders` package, loaded.
- * @param modes The mode chosen, as it changes, whose hues the field shifts to over `shift`.
  */
-const drift = (
-  node: HTMLElement,
-  library: typeof import('shaders/js'),
-  modes: Stream.Stream<Palette.Mode>,
-) =>
+const drift = (node: HTMLElement, library: typeof import('shaders/js')) =>
   Effect.gen(function* () {
     const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
     const canvas = yield* Effect.acquireRelease(
@@ -191,23 +165,6 @@ const drift = (
     yield* Stream.runForEach(schemeChanges, () =>
       Effect.sync(() => shader.update(fieldId, { stops: stopsOf(colorsOf(node)) })),
     ).pipe(Effect.forkScoped);
-    // A mode chosen eases the element into its hues, which the field follows frame by frame for as long as the shift takes; a mode chosen meanwhile starts the following anew.
-    yield* modes.pipe(
-      Stream.changes,
-      Stream.drop(1),
-      Stream.runForEach(() =>
-        Effect.gen(function* () {
-          const start = yield* Clock.currentTimeMillis;
-          let now = start;
-          while (now - start <= Duration.toMillis(shift) + 50) {
-            yield* nextFrame;
-            shader.update(fieldId, { stops: stopsOf(colorsOf(node)) });
-            now = yield* Clock.currentTimeMillis;
-          }
-        }),
-      ),
-      Effect.forkScoped,
-    );
     return yield* Effect.never;
   });
 
@@ -216,7 +173,7 @@ const drift = (
  */
 const AttachBackdrop = Mount.make(
   'AttachBackdrop',
-  { args: { active: Schema.Boolean, mode: Palette.Mode } },
+  { args: { active: Schema.Boolean } },
   (node: HTMLElement, _args, changes) =>
     Effect.gen(function* () {
       yield* afterFirstPaint;
@@ -227,11 +184,7 @@ const AttachBackdrop = Mount.make(
         Stream.changes,
         Stream.switchMap((active) =>
           active
-            ? Stream.fromEffect(
-                Effect.scoped(
-                  drift(node, library.value, changes.pipe(Stream.map(({ mode }) => mode))),
-                ).pipe(Effect.ignore),
-              )
+            ? Stream.fromEffect(Effect.scoped(drift(node, library.value)).pipe(Effect.ignore))
             : Stream.empty,
         ),
         Stream.runDrain,
@@ -248,8 +201,6 @@ export const Backdrop = Html.component({
   props: Schema.Struct({
     /** Whether the start screen shows, so that the field is drawn. */
     active: Schema.Boolean,
-    /** The mode chosen, whose hues the field drifts through. */
-    mode: Palette.Mode,
   }),
   model: Schema.Struct({}),
   message: UiSchema.TaggedEnum({}),
@@ -258,10 +209,7 @@ export const Backdrop = Html.component({
   update: {},
   view: (h) =>
     styled(
-      h.div
-        .attr('aria-hidden', 'true')
-        .onMount(AttachBackdrop({ active: h.props.active, mode: h.props.mode })),
+      h.div.attr('aria-hidden', 'true').onMount(AttachBackdrop({ active: h.props.active })),
       styles.backdrop,
-      h.props.mode === 'circuits' ? styles.circuits : styles.signals,
     ),
 });

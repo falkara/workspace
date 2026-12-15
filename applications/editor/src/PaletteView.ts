@@ -20,7 +20,7 @@ import * as Glyph from '#src/Glyph';
 import * as Palette from '#src/Palette';
 import { Session } from '#src/Session';
 import { styled } from '#src/Styled';
-import { common, icon, kindColors, listKeys, marked, modeSwitch, tabSwitch } from '#src/ViewParts';
+import { common, icon, kindColors, listKeys, marked, tabSwitch } from '#src/ViewParts';
 
 // Relative, as StyleX finds variables by the path of the module that defines them.
 import { category } from './Category.stylex';
@@ -37,7 +37,7 @@ export const paletteGroup = (key: string) => Html.ref(`palette:${key}`, 'summary
 
 /** The styles of the palette. Every length and color comes from `stylex.env`, which the Vite config works out with Falkara Presentation. */
 const styles = stylex.create({
-  // The palette stands the whole height of its room and holds its edge, which lies on its right side; its top, the way home, the search and the mode, stays where it is while its list scrolls under it.
+  // The palette stands the whole height of its room and holds its edge, which lies on its right side; its top, the way home, the search and the tabs of a library, stays where it is while its list scrolls under it.
   palette: {
     position: 'relative',
     display: 'flex',
@@ -195,34 +195,6 @@ const styles = stylex.create({
     },
   },
   // The title of a group, cut short by an ellipsis where the panel is too narrow for it, rather than pushed past its edge.
-  // The tabs of the palette of a library and the mode within the tab of the boxes, one choice over the other.
-  choice: {
-    display: 'grid',
-    gap: stylex.env.space.half,
-    flexShrink: 0,
-  },
-  // The row of the mode under the tab of the boxes, set in from the start under the middle of that tab, so that it hangs from it.
-  within: {
-    display: 'flex',
-    alignItems: 'flex-start',
-    paddingInlineStart: stylex.env.space.two,
-  },
-  // The elbow that hangs the mode from the tab of the boxes: a line down from under the tab, turning toward the mode at its middle, in the quieter color.
-  elbow: {
-    flexShrink: 0,
-    width: stylex.env.space.oneAndHalf,
-    height: 16,
-    marginBlockStart: `calc(-1 * ${stylex.env.space.half})`,
-    borderColor: stylex.env.color.mutedText,
-    borderEndStartRadius: 6,
-    borderStyle: 'solid',
-    borderWidth: '0 0 1px 1px',
-    opacity: 0.6,
-  },
-  withinSwitch: {
-    flexGrow: 1,
-    minWidth: 0,
-  },
   groupTitle: {
     minWidth: 0,
     overflow: 'hidden',
@@ -294,7 +266,7 @@ const styles = stylex.create({
     padding: 0,
     listStyleType: 'none',
   },
-  // A group of declarations is as wide as the palette whatever the path of its module, which its title cuts short, as the list lays its groups in one column of the content's width otherwise.
+  // A group of declarations is as wide as the palette whatever the names of its rows, which their titles cut short, as the list lays its groups in one column of the content's width otherwise.
   fitted: {
     minWidth: 0,
   },
@@ -311,29 +283,9 @@ const styles = stylex.create({
     textOverflow: 'ellipsis',
     whiteSpace: 'nowrap',
   },
-  // The title of the heading of a group of declarations, the type of its module, in full ink and the weight of a heading, as it names what the rows under it are done with.
-  headingTitle: {
-    fontWeight: 700,
-  },
-  // A row under the heading of its group, set in a step, so that the rows read as belonging to the type above them.
+  // A row under the title of its place in the catalog, set in a step, so that the rows read as belonging to the place above them.
   nested: {
     paddingInlineStart: `calc(${stylex.env.space.half} + ${stylex.env.space.two})`,
-  },
-  // A law unfolded under the row of the laws, set in a step further.
-  law: {
-    paddingInlineStart: `calc(${stylex.env.space.half} + ${stylex.env.space.two} + ${stylex.env.space.two})`,
-  },
-  // The row of the laws of a module, which folds and unfolds them: its chevron and the count of the laws, in small capitals of the mono in the quieter color, as the label of a group is, as it holds rows rather than exports one.
-  lawsRow: {
-    gap: stylex.env.space.one,
-    color: stylex.env.color.mutedText,
-    cursor: 'pointer',
-  },
-  lawsTitle: {
-    fontFamily: stylex.env.font.mono,
-    fontSize: stylex.env.fontSize.small,
-    letterSpacing: '0.08em',
-    textTransform: 'uppercase',
   },
   // An item of the palette: its row, with the pin over the end of the row, so that every row is as wide as the others, and the card of the row, which lies beside the palette.
   item: {
@@ -680,21 +632,18 @@ export const palette = EditorDef.fragment((h, model: EditorModel) => {
   const query = model.search.trim();
   const groups = groupsOf(model);
   const active = activeOf(model);
-  // The declarations of the theory that a library may export, while the palette of a library shows their tab, as the search finds them: those the catalog holds grouped by their places in it, and every other grouped by the module its binding places it in, each in the order of their paths.
+  // The declarations the palette offers a library, while it shows their tab, as the search finds them, grouped by their places in the catalog, in the order of their paths.
   const offered = isDeclarationsTab(model)
-    ? Palette.declarations.filter((declaration) => Palette.declarationMatches(declaration, query))
+    ? Palette.offeredDeclarations.filter((declaration) =>
+        Palette.declarationMatches(declaration, query),
+      )
     : [];
   const places = Array.sort(
     Array.dedupe(offered.flatMap(({ catalog }) => (catalog === undefined ? [] : [catalog]))),
     Order.String,
   );
-  const uncataloged = offered.filter(({ catalog }) => catalog === undefined);
-  const modules = Array.sort(
-    Array.dedupe(uncataloged.map((declaration) => declaration.module)),
-    Order.String,
-  );
-  // The row of a declaration, a button that exports it from its module, ticked and quiet once the library exports it, with the badge of its kind, its title, and its card: the heading of its group, a row under the heading, or a law unfolded under the row of the laws.
-  const declarationRow = (declaration: Palette.Declaration, place: 'heading' | 'row' | 'law') => {
+  // The row of a declaration under the title of its place, a button that exports it from its module, ticked and quiet once the library exports it, with the badge of its kind, its title, and its card.
+  const declarationRow = (declaration: Palette.Declaration) => {
     const exported = Design.isExported(model.design, declaration.declaration);
     // The id of the card of the row and the name of the row as its anchor, as a row of a primitive has.
     const card = `palette-declaration-${declaration.declaration}`.replaceAll(
@@ -753,8 +702,7 @@ export const palette = EditorDef.fragment((h, model: EditorModel) => {
               }),
             ),
           styles.tile,
-          place !== 'heading' && styles.nested,
-          place === 'law' && styles.law,
+          styles.nested,
           exported && styles.exported,
           model.placingDeclaration?.declaration === declaration.declaration &&
             model.dragged &&
@@ -766,11 +714,9 @@ export const palette = EditorDef.fragment((h, model: EditorModel) => {
             kindColors[declaration.kind],
             common.badge,
           ).children(icon(h, Glyph.kinds[declaration.kind])),
-          styled(
-            h.span,
-            styles.declarationTitle,
-            place === 'heading' && styles.headingTitle,
-          ).children(marked(h, declaration.title, model.search)),
+          styled(h.span, styles.declarationTitle).children(
+            marked(h, declaration.title, model.search),
+          ),
         ),
         paletteCard(h, {
           id: card,
@@ -881,24 +827,8 @@ export const palette = EditorDef.fragment((h, model: EditorModel) => {
             }),
           ),
         ],
-    // The switch of the mode, the same switch the start screen shows as tiles, over the same mode. In a library it is the child of the tabs of the palette, its boxes and its declarations, as the two are different things to place and the mode chooses among the boxes alone: the tabs first, and under the tab of the boxes, while it is chosen, the mode, lower and quieter, hung from it by an elbow, so that it reads as a choice within the boxes.
-    model.rail
-      ? []
-      : model.design.package?.kind === 'library'
-        ? [
-            styled(h.div.key('choice'), styles.choice).children(
-              tabSwitch(h, model.paletteTab),
-              isDeclarationsTab(model)
-                ? []
-                : [
-                    styled(h.div.key('within'), styles.within).children(
-                      styled(h.span.attr('aria-hidden', 'true'), styles.elbow),
-                      styled(h.div, styles.withinSwitch).children(modeSwitch(h, model.mode, true)),
-                    ),
-                  ],
-            ),
-          ]
-        : [modeSwitch(h, model.mode)],
+    // The tabs of the palette of a library, its boxes and its declarations, as the two are different things to place.
+    !model.rail && model.design.package?.kind === 'library' ? [tabSwitch(h, model.paletteTab)] : [],
     // The package of the design, to start from the palette: one row with the glyph of a package, as a library and an application are one package whose inspector says how it ships; as a design ships as one package at most, the row stays once it has one, disabled and quiet, its title saying the package it ships as, so that the palette always shows where a package comes from.
     model.rail
       ? []
@@ -1082,56 +1012,10 @@ export const palette = EditorDef.fragment((h, model: EditorModel) => {
             styled(h.ul, styles.tiles).children(
               offered
                 .filter(({ catalog }) => catalog === place)
-                .map((declaration) => declarationRow(declaration, 'row')),
+                .map((declaration) => declarationRow(declaration)),
             ),
           ),
         ),
-        // Every other declaration a library may export, a group for every module, as a module is one thing and what is done with it: the type of the module as the heading of its group, or the first declaration of a module that holds no type; under it every function of the module; and last the row of its laws, the theorems of the module, folded under it until it is clicked, unfolded while a search shows them, so that the laws never bury the functions. The rows keep their keys from the list of the primitives, as Tab and Enter reach them.
-        modules.map((path) => {
-          const declared = uncataloged.filter((declaration) => declaration.module === path);
-          const heading = declared.find(({ kind }) => kind === 'type') ?? declared[0];
-          const functions = declared.filter(
-            (declaration) => declaration !== heading && declaration.kind !== 'theorem',
-          );
-          const laws = declared.filter(
-            (declaration) => declaration !== heading && declaration.kind === 'theorem',
-          );
-          const lawsOpen = query !== '' || model.lawsOpen.includes(path);
-          return styled(
-            h.div.key(`declarations:${path}`).attrs({ role: 'group', 'aria-label': path }),
-            styles.group,
-            styles.fitted,
-          ).children(
-            styled(h.ul, styles.tiles).children(
-              heading === undefined ? [] : [declarationRow(heading, 'heading')],
-              functions.map((declaration) => declarationRow(declaration, 'row')),
-              laws.length === 0
-                ? []
-                : [
-                    styled(h.li.key('laws'), styles.item, styles.fitted).children(
-                      styled(
-                        h.button
-                          .attrs({
-                            type: 'button',
-                            'aria-expanded': lawsOpen ? 'true' : 'false',
-                          })
-                          .on('click', EditorMessage.ToggledPaletteLaws({ path })),
-                        styles.tile,
-                        styles.nested,
-                        styles.lawsRow,
-                      ).children(
-                        icon(h, Glyph.controls.chevron, [
-                          styles.chevron,
-                          lawsOpen && common.chevronOpen,
-                        ]),
-                        styled(h.span, styles.lawsTitle).children(`Laws · ${laws.length}`),
-                      ),
-                    ),
-                  ],
-              lawsOpen ? laws.map((declaration) => declarationRow(declaration, 'law')) : [],
-            ),
-          );
-        }),
       ),
     // The edge of the palette, which a pointer drags and the arrow keys move, to make the palette wider or narrower; the rail has none.
     model.rail

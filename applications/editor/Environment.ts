@@ -18,24 +18,20 @@ const scaleOptions = {
  *
  * Color tells what a thing is, never where it belongs: every kind of what a design holds has three colors of a hue of its own, a surface a step off the panel, a tint a step further and an ink as dark as text in the light scheme and as light in the dark, and they are the only hues of the editor at rest. A box, any primitive wired on the canvas, is sky; a type a library exports, which defines a kind of thing, violet; and a function a library exports amber; a theorem takes no hue, dashed and quiet. Where a thing belongs, a category of the palette or a module of a library, its group and its glyph say. The three hues lie far apart around the circle and apart from the danger and the proved green, each as saturated as sRGB holds at its lightness, so that it sings against the neutral chrome, its surfaces in the light scheme held back by the gamut more than its inks.
  *
- * The start screen lies on a living background that drifts between the ground and three colors close to it, the drift colors: a warm paper and two hues of the chosen mode, a rose and a sky for Signals and an olive and a green for Circuits, each at a low chroma and a few points of lightness off the ground, so that the field stays within a narrow band around it. The text of a design file in View JSON is in ink, its keys in weight 600 and its punctuation in the quieter text. The dots of the grid are the one color drawn for the eye alone, as a box placed anywhere rests on the grid whether it shows or not: barely off the ground, so that the grid is felt rather than seen and never competes with the wires, and held to no contrast.
+ * The start screen lies on a living background that drifts between the ground and three colors close to it, the drift colors: a warm paper, a rose and a sky, each at a low chroma and a few points of lightness off the ground, so that the field stays within a narrow band around it. The text of a design file in View JSON is in ink, its keys in weight 600 and its punctuation in the quieter text. The dots of the grid are the one color drawn for the eye alone, as a box placed anywhere rests on the grid whether it shows or not: barely off the ground, so that the grid is felt rather than seen and never competes with the wires, and held to no contrast.
  */
 const colors = {
   ground: { light: 'oklch(96.5% 0.007 85)', dark: 'oklch(15% 0.004 75)' },
   panel: { light: 'oklch(99% 0.003 85)', dark: 'oklch(19.5% 0.005 75)' },
   raised: { light: 'oklch(100% 0 0)', dark: 'oklch(24.5% 0.006 75)' },
-  // The solid track of the slider of the mode and the keycaps on the start screen, a small step lighter than the ground, so that no dot of the grid and nothing of the living background shows through them, and a step under the raised surface of the thumb.
+  // The solid track of the bar of the sources on the start screen, a small step lighter than the ground, so that no dot of the grid and nothing of the living background shows through it.
   track: { light: 'oklch(98.2% 0.005 85)', dark: 'oklch(18.5% 0.005 75)' },
   lifted: { light: 'oklch(100% 0 0)', dark: 'oklch(28.5% 0.007 75)' },
   driftPaper: { light: 'oklch(94% 0.008 80)', dark: 'oklch(19% 0.008 75)' },
   driftField: { light: 'oklch(95% 0.02 355)', dark: 'oklch(18% 0.03 355)' },
   driftOrder: { light: 'oklch(97% 0.012 235)', dark: 'oklch(13.5% 0.02 235)' },
-  driftBooleanAlgebra: { light: 'oklch(95% 0.025 115)', dark: 'oklch(18% 0.03 115)' },
-  driftSignals: { light: 'oklch(97% 0.016 175)', dark: 'oklch(13.5% 0.02 175)' },
   text: { light: 'oklch(20% 0.006 75)', dark: 'oklch(95% 0.006 85)' },
   mutedText: { light: 'oklch(42% 0.008 75)', dark: 'oklch(78% 0.008 80)' },
-  // A step quieter than the quieter text where the contrast allows it, in the dark scheme; in the light one the quieter text is already at the least contrast WCAG 2.2 Contrast (Enhanced) allows on the wash and the paper, so the two are one.
-  faintText: { light: 'oklch(42% 0.008 75)', dark: 'oklch(75.5% 0.008 80)' },
   border: { light: 'oklch(56% 0.008 75)', dark: 'oklch(60% 0.008 80)' },
   grid: { light: 'oklch(85% 0.007 80)', dark: 'oklch(27.5% 0.006 75)' },
   accent: { light: 'oklch(20% 0.006 75)', dark: 'oklch(95% 0.006 85)' },
@@ -57,7 +53,7 @@ const colors = {
 /** The kinds of what the editor draws, each with three colors of its own hue, so that a person tells at a glance a box wired on the canvas from a type and a function a library exports: the surface of a group of the kind in the palette, the tint its glyph and the header of a box of it sit on, and the ink of its glyph. */
 const kinds = ['box', 'type', 'function'] as const;
 
-/** Every color of text against every background it is set on, by the names of the colors: text, quieter text, the faint text a step quieter still of the second line of a mode not chosen on the start screen, on the ground, the wash, every color the living background drifts through and the solid track of the slider, which the text and the quieter text are set on too, the accent of a selected item or port, and the danger of a deletion and of what the editor or Lean refuses, on the ground, a panel and a raised surface; the proved green of No problems on the raised surface of its cluster and on the wash of its chip under the pointer; the text and the quieter text of a surface of the start screen under the pointer, lifted; the text of the chosen mode on the tint; the text and the quieter text of the start screen on every color its living background drifts through, the lightest and the darkest among them, as the background blends between them and the ground; and the text and the quieter text of a tile of the palette or a button on its wash, and the text of a tile being dragged or a button under the pointer on its tint; the color of the ground as the text of Run, which is filled with the accent; the danger of a deletion on the wash of its button under the pointer; and of every kind, the text and the quieter text on the surface of its group, and the text of the header of a box of it on its tint. */
+/** Every color of text against every background it is set on, by the names of the colors: text and quieter text, the two on the solid track of the bar of the sources too, the accent of a selected item or port, and the danger of a deletion and of what the editor or Lean refuses, on the ground, a panel and a raised surface; the proved green of No problems on the raised surface of its cluster and on the wash of its chip under the pointer; the text and the quieter text of a surface of the start screen under the pointer, lifted; the text and the quieter text of the start screen on every color its living background drifts through, the lightest and the darkest among them, as the background blends between them and the ground; and the text and the quieter text of a tile of the palette or a button on its wash, and the text of a tile being dragged or a button under the pointer on its tint; the color of the ground as the text of Run, which is filled with the accent; the danger of a deletion on the wash of its button under the pointer; and of every kind, the text and the quieter text on the surface of its group, and the text of the header of a box of it on its tint. */
 const pairs: ReadonlyArray<{
   readonly text: keyof typeof colors;
   readonly background: keyof typeof colors;
@@ -76,20 +72,8 @@ const pairs: ReadonlyArray<{
   { text: 'mutedText', background: 'driftField' },
   { text: 'text', background: 'driftOrder' },
   { text: 'mutedText', background: 'driftOrder' },
-  { text: 'text', background: 'driftBooleanAlgebra' },
-  { text: 'mutedText', background: 'driftBooleanAlgebra' },
-  { text: 'text', background: 'driftSignals' },
-  { text: 'mutedText', background: 'driftSignals' },
   { text: 'text', background: 'track' },
   { text: 'mutedText', background: 'track' },
-  { text: 'faintText', background: 'track' },
-  { text: 'faintText', background: 'ground' },
-  { text: 'faintText', background: 'wash' },
-  { text: 'faintText', background: 'driftPaper' },
-  { text: 'faintText', background: 'driftField' },
-  { text: 'faintText', background: 'driftOrder' },
-  { text: 'faintText', background: 'driftBooleanAlgebra' },
-  { text: 'faintText', background: 'driftSignals' },
   { text: 'accent', background: 'panel' },
   { text: 'accent', background: 'raised' },
   { text: 'danger', background: 'panel' },
@@ -111,7 +95,7 @@ const pairs: ReadonlyArray<{
 /** The contrast ratio WCAG 2.2 Non-text Contrast requires of a component's boundary or state and of a graphic that tells something, against what lies next to it. */
 const nonTextContrastRatio = Rational.fromBigInt(3n);
 
-/** Every color drawn as a boundary, a state or a graphic against every background it lies on, by the names of the colors: the border of a box, a button, a field and a port on each level; the accent of a selected box on its surface, of a selected wire on the ground and of focus on a panel; a wire under the pointer, drawn in the color of text, and a wire at rest, drawn in the quieter text, on the ground; and the danger of the outline of a box Lean refuses on its surface and of a wire Lean refuses on the ground; and the accent of a glyph of the palette and of the chosen mode on the tint, of a pin on the wash of its tile, and of the edge of a surface of the start screen under the pointer, lifted; the danger of the edge of a deletion on its panel; and of every kind, the ink of its glyph on its tint and on the surface of its group, and the accent of focus on that surface. */
+/** Every color drawn as a boundary, a state or a graphic against every background it lies on, by the names of the colors: the border of a box, a button, a field and a port on each level; the accent of a selected box on its surface, of a selected wire on the ground and of focus on a panel; a wire under the pointer, drawn in the color of text, and a wire at rest, drawn in the quieter text, on the ground; and the danger of the outline of a box Lean refuses on its surface and of a wire Lean refuses on the ground; and the accent of a glyph of the palette on the tint, of a pin on the wash of its tile, and of the edge of a surface of the start screen under the pointer, lifted; the danger of the edge of a deletion on its panel; and of every kind, the ink of its glyph on its tint and on the surface of its group, and the accent of focus on that surface. */
 const boundaries: ReadonlyArray<{
   readonly element: keyof typeof colors;
   readonly background: keyof typeof colors;

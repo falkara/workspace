@@ -350,7 +350,7 @@ export const canvasUpdate = {
                   ? $.evolve(selecting(null))
                   : $.evolve({ connecting: null, drawing: null }),
   ),
-  // Start your own leaves the start screen for a blank canvas in the mode chosen; focus, which was on the button that goes with the start screen, goes to the canvas.
+  // Start your own leaves the start screen for a blank canvas; focus, which was on the button that goes with the start screen, goes to the canvas.
   ClickedStartOwn: EditorDef.update('ClickedStartOwn', ($) =>
     $.evolve({ started: true }).run(HtmlCommand.Focus.make({ ref: canvas }).pipe(Command.asNoop)),
   ),

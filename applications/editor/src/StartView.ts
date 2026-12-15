@@ -7,15 +7,14 @@ import { EditorDef, EditorMessage, type EditorModel } from '#src/EditorDefinitio
 import * as Examples from '#src/Examples';
 import * as Geometry from '#src/Geometry';
 import * as Glyph from '#src/Glyph';
-import * as Palette from '#src/Palette';
 import { schemes } from '#src/Scheme';
 import { type Labels, sources } from '#src/SourceView';
 import * as Stars from '#src/Stars';
 import { styled } from '#src/Styled';
-import { cardStyles, common, icon, kindColors, ModeRadioGroup } from '#src/ViewParts';
+import { cardStyles, common, icon, kindColors } from '#src/ViewParts';
 
 // Relative, as StyleX finds variables by the path of the module that defines them.
-import { cardMarker, repositoryMarker, segmentMarker } from './Card.stylex';
+import { cardMarker, repositoryMarker } from './Card.stylex';
 import { category } from './Category.stylex';
 
 /** A text of the start screen as it arrives: faint at first and 8 pixels lower. */
@@ -23,7 +22,7 @@ const arrive = stylex.keyframes({
   from: { opacity: 0, transform: 'translateY(8px)' },
 });
 
-/** A surface of the start screen as it arrives, the slider or a card: 8 pixels lower at first and solid throughout, so that no frame shows the grid through it. */
+/** A card of the start screen as it arrives: 8 pixels lower at first and solid throughout, so that no frame shows the grid through it. */
 const riseIn = stylex.keyframes({
   from: { transform: 'translateY(8px)' },
 });
@@ -60,18 +59,6 @@ const march = stylex.keyframes({
   to: { strokeDashoffset: 0 },
 });
 
-/** A stem of the glyph of Signals rising from its baseline. */
-const rise = stylex.keyframes({
-  from: { transform: 'scaleY(0)' },
-});
-
-/** A bit travelling through the gate of the glyph of Circuits, in at its left and out at its right. */
-const travel = stylex.keyframes({
-  '0%': { opacity: 1, transform: 'translateX(0)' },
-  '85%': { opacity: 1 },
-  '100%': { opacity: 0, transform: 'translateX(14px)' },
-});
-
 /** An output of a run line coming out: quiet at first, then in ink. */
 const light = stylex.keyframes({
   from: { color: stylex.env.color.mutedText },
@@ -82,16 +69,13 @@ const light = stylex.keyframes({
 export const unit = 16;
 
 /** The column of the start screen: its width in units, which never grows with the window, the space it keeps from the sides and the bottom of the window, and the least room the top row keeps above it, in CSS pixels. */
-const column = { units: 66, margin: 32, room: 64 };
+const column = { units: 82, margin: 32, room: 64 };
 
-/** The space between the parts of the column, in units: from the slider to the cards of the row, and from the row to the line of the sources, close, so that the line belongs to the row; and the space wished for between the question and the slider, in CSS pixels, which the baseline of the question on a row of dots rounds. */
-const space = { row: 4, sources: 2, question: 40 };
+/** The space between the parts of the column: from the row of the cards to the bar of the sources, in units, close, so that the bar belongs to the row; and the space wished for between the question and the row, in CSS pixels, which the baseline of the question on a row of dots rounds. */
+const space = { sources: 2, question: 56 };
 
 /** How the column is centred in the height of the window, as the eye sees it: the space under the bar of the sources a tenth larger than the space over the question, `below`, each measured to what is seen rather than to the box, as the capitals of the question start about `capTop` of its size under the top of its line, and the bar, a surface, ends at its box, `inkBottom` pixels over it. */
 const centring = { below: 1.1, capTop: 0.22, inkBottom: 0 };
-
-/** The slider of the mode, in units: its width, even so that it is symmetrical about the axis and the boundary of its two segments lies on it, and its height, with two lines in each segment, and its width and its height with its names alone. */
-const slider = { width: 32, height: 4, compactWidth: 18, compact: 3 };
 
 /** Where the baseline of the question lies in its line, in ems from its top, as STIX Two Text sets a line of 1.05; measured in the browser, as CSS gives no length for a baseline. */
 const baselineAt = 0.78125;
@@ -106,7 +90,7 @@ const questionSize = `clamp(${question.least}px, ${question.share * 100}vw, ${qu
 const questionOf = (width: number): number =>
   Math.min(Math.max(width * question.share, question.least), question.most) * question.line;
 
-/** The cards of the row, in units: their width at the full column, which holds four; the space between them, even so that a row of an even count of cards is symmetrical about the axis with every edge on a line of dots; their height at full size; their padding; the height of the window of a card at full size and at the least it shrinks to; the narrowest the column is before they become rows; and, as rows, the height of a row, the space between rows, and the window of a row. */
+/** The cards of the row, in units: the widest they are, though the full column holds six of twelve; the space between them, even so that a row of an even count of cards is symmetrical about the axis with every edge on a line of dots; their height at full size; their padding; the height of the window of a card at full size and at the least it shrinks to; the narrowest the column is before they become rows; and, as rows, the height of a row, the space between rows, and the window of a row. */
 const card = {
   width: 15,
   gap: 2,
@@ -114,7 +98,7 @@ const card = {
   padding: 1,
   window: 8,
   smallest: 4,
-  narrowest: 41,
+  narrowest: 52,
   row: 6,
   rowGap: 1,
   rowWindow: { width: 4, height: 2 },
@@ -126,39 +110,39 @@ const text = { title: 24, line: 20, between: 2, lines: 24 + 2 + 20 + 2 + 20, gap
 /** The milliseconds between the outputs of a run line as they light up one after another, in step with the flow of the wires. */
 const lightStep = 300;
 
-/** The bar of the sources under the row, in units: as wide as the slider, so that the two bracket the column, and 3 units high. */
-const bar = { height: 3 };
+/** The bar of the sources under the row, in units: its width, even so that it is symmetrical about the axis, its width on a window too narrow for that, and its height. */
+const bar = { width: 32, compactWidth: 18, height: 3 };
 
 /** The height of the bar of the sources, in CSS pixels. */
 const sourcesHeight = bar.height * unit;
 
-/** The space between the question and the slider in a window of a width, in CSS pixels: about `space.question`, so that the baseline of the question, `baselineAt` into its line, lies a whole count of units above the top of the slider, on a row of dots. */
+/** The space between the question and the row of the cards in a window of a width, in CSS pixels: about `space.question`, so that the baseline of the question, `baselineAt` into its line, lies a whole count of units above the top of the row, on a row of dots. */
 const questionGapOf = (width: number): number => {
   const size = Math.min(Math.max(width * question.share, question.least), question.most);
   const under = (question.line - baselineAt) * size;
   return Math.round((under + space.question) / unit) * unit - under;
 };
 
-/** The space between the question and the slider in CSS, as `questionGapOf` works it out. */
+/** The space between the question and the row of the cards in CSS, as `questionGapOf` works it out. */
 const questionUnder = `${questionSize} * ${question.line - baselineAt}`;
 const questionGap = `calc(round(nearest, ${questionUnder} + ${space.question}px, ${unit}px) - ${questionUnder})`;
 
 /** The height of the column at full size beside the question and the space under it, in CSS pixels. */
-const full = (slider.height + space.row + card.height + space.sources) * unit + sourcesHeight;
+const full = (card.height + space.sources) * unit + sourcesHeight;
 
 /**
  * Where the column starts, on a whole unit: where the space over the capitals of the question and the space under the words of the sources look equal, the one under a tenth larger, `centring`, and never closer to the top than the room of the top row. With the free height F the column leaves and the size S of the question, the space over the capitals is the start T and `capTop` S, and the space under the words is F, less T, and `inkBottom`; their ratio `below` gives T as (F + `inkBottom` - `below` `capTop` S) / (1 + `below`).
  */
 const top = `max(${column.room}px, round(nearest, calc((100dvh - ${full + space.question - centring.inkBottom}px - ${questionSize} * ${question.line + centring.below * centring.capTop}) / ${1 + centring.below}), ${unit}px))`;
 
-/** The top of the slider, on which a row of dots of the grid of the start screen runs: under the top of the column, the line of the question and the space under it. Each part is a custom property of the start screen, `start`, as the expression written out whole is deeper than the build of the styles survives. */
+/** The top of the row of the cards, on which a row of dots of the grid of the start screen runs: under the top of the column, the line of the question and the space under it. Each part is a custom property of the start screen, `start`, as the expression written out whole is deeper than the build of the styles survives. */
 const gridTop = `calc(var(--top) + var(--question-size) * ${question.line} + var(--question-gap))`;
 
 /** The middle of the line of the question, which the living background and the grid centre their light on. */
 const questionMiddle = `calc(var(--top) + var(--question-size) * ${question.line / 2})`;
 
 /**
- * How the column is laid out in a window, every size of a surface in whole units. On a window too narrow for the slider with two lines in each segment, its segments drop their second lines and show their names alone. The cards are as wide as the column allows, up to `card.width`, a row of an odd count of them of even widths, so that the row is symmetrical about the axis; on a column narrower than `card.narrowest`, they are rows as wide as an even count of units allows. As the height runs out, the windows of the cards shrink first, a unit at a time to `card.smallest`, and only then the two lines of every example go, what it computes and its run, so that a card is never its name alone while the window holds its smallest window.
+ * How the column is laid out in a window, every size of a surface in whole units. The cards are as wide as the column allows, up to `card.width`, a row of an odd count of them of even widths, so that the row is symmetrical about the axis; on a column narrower than `card.narrowest`, they are rows as wide as an even count of units allows. As the height runs out, the windows of the cards shrink first, a unit at a time to `card.smallest`, and only then the two lines of every example go, what it computes and its run, so that a card is never its name alone while the window holds its smallest window.
  *
  * @param width The width of the window.
  * @param height The height of the window.
@@ -166,7 +150,6 @@ const questionMiddle = `calc(var(--top) + var(--question-size) * ${question.line
  */
 const layoutOf = (width: number, height: number, count: number): Layout => {
   const room = Math.floor((width - column.margin * 2) / unit);
-  const summaries = room >= slider.width;
   const narrow = room < card.narrowest;
   const fitting = Math.min(
     card.width,
@@ -200,7 +183,7 @@ const layoutOf = (width: number, height: number, count: number): Layout => {
       start -
       line -
       questionGapOf(width) -
-      ((summaries ? slider.height : slider.compact) + space.row + space.sources) * unit -
+      space.sources * unit -
       sourcesHeight;
   const heightOf = (window: number, lines: boolean) =>
     Math.ceil(
@@ -218,18 +201,18 @@ const layoutOf = (width: number, height: number, count: number): Layout => {
     window: card.smallest,
   };
   return {
-    summaries,
     narrow,
     lines: narrow || fitted.lines,
     cardWidth,
     window: narrow ? card.rowWindow.height : fitted.window,
     cardHeight: narrow ? card.row : heightOf(fitted.window, fitted.lines),
-    barWidth: summaries
-      ? slider.width
-      : room >= slider.compactWidth
-        ? slider.compactWidth
-        : Math.floor(room / 2) * 2,
-    labels: summaries ? 'full' : room >= slider.compactWidth ? 'short' : 'glyphs',
+    barWidth:
+      room >= bar.width
+        ? bar.width
+        : room >= bar.compactWidth
+          ? bar.compactWidth
+          : Math.floor(room / 2) * 2,
+    labels: room >= bar.width ? 'full' : room >= bar.compactWidth ? 'short' : 'glyphs',
   };
 };
 
@@ -238,40 +221,36 @@ const fallOff =
   'radial-gradient(50% 50% at 50% var(--question-y, 50%), black 55%, transparent 100%)';
 
 /**
- * The mask of the grid of the start screen: its fall-off less a hole at the resting place of every surface that lies on the grid, the slider and each card of the row as `layoutOf` lays them out, each hole half a unit less a pixel wider than the surface at every side, so that a dot on an edge or at a corner, its middle on a line the edge lies on, falls in the hole, and a dot a whole unit outside does not. Every hole is placed from the axis of the column and from the top of the slider, `--grid-top`, as the grid is, so that it stays under its surface at every size of the window; a card lifted under the pointer or the thumb as it slides leaves its hole where it rests.
+ * The mask of the grid of the start screen: its fall-off less a hole at the resting place of every surface that lies on the grid, each card of the row and the bar of the sources as `layoutOf` lays them out, each hole half a unit less a pixel wider than the surface at every side, so that a dot on an edge or at a corner, its middle on a line the edge lies on, falls in the hole, and a dot a whole unit outside does not. Every hole is placed from the axis of the column and from the top of the row, `--grid-top`, as the grid is, so that it stays under its surface at every size of the window; a card lifted under the pointer leaves its hole where it rests.
  *
  * @param layout How the column is laid out.
  * @param count The number of cards in the row.
  */
 const gridMaskOf = (layout: Layout, count: number) => {
   const margin = unit / 2 - 1;
-  const sliderWidth = layout.summaries ? slider.width : slider.compactWidth;
-  const sliderHeight = layout.summaries ? slider.height : slider.compact;
-  const rowTop = sliderHeight + space.row;
   const rowWidth = count * layout.cardWidth + (count - 1) * card.gap;
   const rowHeight = layout.narrow
     ? count * layout.cardHeight + (count - 1) * card.rowGap
     : layout.cardHeight;
-  // Each surface by its left edge from the axis, its top from the top of the slider, its width and its height, in units.
+  // Each surface by its left edge from the axis, its top from the top of the row, its width and its height, in units.
   const surfaces = [
     {
       left: -layout.barWidth / 2,
-      top: rowTop + rowHeight + space.sources,
+      top: rowHeight + space.sources,
       width: layout.barWidth,
       height: bar.height,
     },
-    { left: -sliderWidth / 2, top: 0, width: sliderWidth, height: sliderHeight },
     ...Array.from({ length: count }, (_, index) =>
       layout.narrow
         ? {
             left: -layout.cardWidth / 2,
-            top: rowTop + index * (layout.cardHeight + card.rowGap),
+            top: index * (layout.cardHeight + card.rowGap),
             width: layout.cardWidth,
             height: layout.cardHeight,
           }
         : {
             left: -rowWidth / 2 + index * (layout.cardWidth + card.gap),
-            top: rowTop,
+            top: 0,
             width: layout.cardWidth,
             height: layout.cardHeight,
           },
@@ -294,9 +273,8 @@ const gridMaskOf = (layout: Layout, count: number) => {
   );
 };
 
-/** How the column is laid out, by the room the window has: the second lines of the segments of the slider, whether the cards are rows, the two lines of every example, and the width and the height of a card and of its window, in units. */
+/** How the column is laid out, by the room the window has: whether the cards are rows, the two lines of every example, and the width and the height of a card and of its window, in units. */
 interface Layout {
-  readonly summaries: boolean;
   readonly narrow: boolean;
   readonly lines: boolean;
   readonly cardWidth: number;
@@ -308,12 +286,6 @@ interface Layout {
 
 /** The ghost of a box on the card Blank, in the pixels of the window of a card: half the size of a box of one port on the canvas, in its proportions. */
 const ghost = { width: 64, height: 40 };
-
-/** The small glyphs of the modes, on a square of sixteen in the line of the glyphs of the editor: the stems of a discrete signal on a baseline, and a gate with two wires in and one out. */
-const modeGlyphs: Record<Palette.Mode, ReadonlyArray<string>> = {
-  signals: ['M1.5 14h13', 'M3.5 14V9', 'M6.5 14V4', 'M9.5 14V7', 'M12.5 14V2.5'],
-  circuits: ['M1.5 5.5h3.5', 'M1.5 10.5h3.5', 'M5 3h3.5a5 5 0 0 1 0 10H5z', 'M13.5 8h1.5'],
-};
 
 /** The styles of the start screen. Every length and color comes from `stylex.env`, save the lengths of the layout of the start screen itself. */
 const styles = stylex.create({
@@ -339,7 +311,7 @@ const styles = stylex.create({
     opacity: 0,
     visibility: 'hidden',
   },
-  // The dots of the grid over the living background, across the window, falling off to the plain ground at its edges as the background does. The grid is anchored to the layout rather than to the corner of the window: a column of dots runs down the axis the column is centred on, and a row of dots along the top of the slider, every dot the middle of a tile of one unit, so that every edge of what floats lies on a line of dots at every size of the window.
+  // The dots of the grid over the living background, across the window, falling off to the plain ground at its edges as the background does. The grid is anchored to the layout rather than to the corner of the window: a column of dots runs down the axis the column is centred on, and a row of dots along the top of the row of the cards, every dot the middle of a tile of one unit, so that every edge of what floats lies on a line of dots at every size of the window.
   grid: {
     position: 'absolute',
     inset: 0,
@@ -352,7 +324,7 @@ const styles = stylex.create({
     transitionProperty: 'background-position, background-size',
     transitionTimingFunction: 'ease-out',
   },
-  // The grid with no dot under a surface that lies on it, the slider and every card: its fall-off less a hole at the resting place of each, half a unit wider than its edges at every side, `holesOf`, so that no dot lies on an edge or in the notch outside a rounded corner, and the first dots drawn lie whole, a unit outside every edge.
+  // The grid with no dot under a surface that lies on it, every card and the bar of the sources: its fall-off less a hole at the resting place of each, half a unit wider than its edges at every side, `holesOf`, so that no dot lies on an edge or in the notch outside a rounded corner, and the first dots drawn lie whole, a unit outside every edge.
   gridMask: (image: string, position: string, size: string, repeat: string, composite: string) => ({
     maskComposite: composite,
     maskImage: image,
@@ -543,17 +515,9 @@ const styles = stylex.create({
     color: stylex.env.color.text,
     pointerEvents: 'auto',
   },
-  // The question and its answer, read as one group: the question, and the slider of the mode 40 pixels under it, centred, 56 pixels above the cards of the row.
-  group: {
-    display: 'flex',
-    flexDirection: 'column',
-    alignItems: 'center',
-    flexShrink: 0,
-    minWidth: 0,
-    maxWidth: '100%',
-  },
   // The question, the one thing on the screen set at a size of its own: fluid with the window between 44 and 72 pixels, on one line, in the serif at a regular weight, slightly tight, in full ink, with the kerning and the ligatures of the face.
   headline: {
+    flexShrink: 0,
     margin: 0,
     marginBlockEnd: 'var(--question-gap)',
     color: stylex.env.color.text,
@@ -573,134 +537,6 @@ const styles = stylex.create({
     fontStyle: 'italic',
     paddingInlineEnd: '0.04em',
   },
-  // The slider of the mode, the answer to the question and quieter than it: two equal segments side by side, 32 units wide and 4 high, its edges on lines of dots and the boundary of its segments on the axis, on a solid track a small step lighter than the ground, through which no dot of the grid shows, within one faint hairline, the thumb under the chosen one; the ring of ink around the whole of it while the keyboard's focus is on it. On a window too narrow for it, its segments show their names alone, and it never wraps.
-  modes: {
-    position: 'relative',
-    display: 'grid',
-    gridAutoColumns: '1fr',
-    gridAutoFlow: 'column',
-    gap: 4,
-    boxSizing: 'border-box',
-    flexShrink: 0,
-    width: slider.width * unit,
-    height: slider.height * unit,
-    padding: 4,
-    borderRadius: 16,
-    backgroundColor: stylex.env.color.track,
-    boxShadow: `inset 0 0 0 1px color-mix(in oklch, ${stylex.env.color.border} 22%, transparent)`,
-    outlineColor: stylex.env.color.accent,
-    outlineOffset: 3,
-    outlineStyle: { default: 'none', ':has(:focus-visible)': 'solid' },
-    outlineWidth: 2,
-  },
-  // The slider with its names alone, 18 units wide, an even count, and 3 high.
-  modesCompact: {
-    width: slider.compactWidth * unit,
-    height: slider.compact * unit,
-  },
-  // The thumb of the slider: a raised surface a step off its track, with a hairline and a soft shadow, as wide as one segment, sliding under the chosen one in 220 milliseconds with a slight ease out, at once where the person asks for less motion.
-  thumb: {
-    position: 'absolute',
-    insetBlock: 4,
-    insetInlineStart: 4,
-    width: 'calc((100% - 12px) / 2)',
-    borderRadius: 12,
-    backgroundColor: stylex.env.color.raised,
-    boxShadow: `0 0 0 1px color-mix(in oklch, ${stylex.env.color.border} 30%, transparent), 0 1px 3px light-dark(rgb(0 0 0 / 0.12), rgb(0 0 0 / 0.5))`,
-    pointerEvents: 'none',
-    transitionDuration: { default: '220ms', '@media (prefers-reduced-motion: reduce)': '0s' },
-    transitionProperty: 'transform',
-    transitionTimingFunction: 'cubic-bezier(0.2, 0.8, 0.3, 1)',
-  },
-  thumbAt: (offset: string) => ({ transform: offset }),
-  // A segment of the slider, the whole of it the target, 16 pixels inside its edge: its glyph, and 12 pixels after it its name over what it is, aligned to the start, still while the thumb moves beneath it. Its glyph and its name are quiet until it is chosen; nothing in it is ever bold, and no weight changes with the choice.
-  mode: {
-    position: 'relative',
-    display: 'flex',
-    alignItems: 'center',
-    gap: 12,
-    minWidth: 0,
-    paddingBlock: 0,
-    paddingInline: 16,
-    borderWidth: 0,
-    borderRadius: 12,
-    backgroundColor: 'transparent',
-    color: stylex.env.color.mutedText,
-    cursor: 'pointer',
-    fontFamily: 'inherit',
-    outlineStyle: 'none',
-    textAlign: 'start',
-    transitionDuration: { default: '220ms', '@media (prefers-reduced-motion: reduce)': '0s' },
-    transitionProperty: 'color',
-  },
-  // The chosen segment: its glyph and its name in full ink.
-  chosen: {
-    color: stylex.env.color.text,
-  },
-  // The two lines of a segment, its name over what it is.
-  lines: {
-    display: 'flex',
-    flexDirection: 'column',
-    minWidth: 0,
-  },
-  // The name of a mode in the serif of the question at the step of the headings and weight 500, which rises to ink under the pointer.
-  name: {
-    color: {
-      default: 'inherit',
-      [stylex.when.ancestor(':hover', segmentMarker)]: stylex.env.color.text,
-    },
-    fontFamily: stylex.env.font.serif,
-    fontSize: stylex.env.fontSize.heading,
-    fontWeight: 500,
-    lineHeight: 1.2,
-    whiteSpace: 'nowrap',
-    transitionDuration: { default: '150ms', '@media (prefers-reduced-motion: reduce)': '0s' },
-    transitionProperty: 'color',
-  },
-  // What a mode is, in the sans at the small step: quiet under the chosen name, a step quieter still under the other.
-  modeSummary: {
-    color: stylex.env.color.faintText,
-    fontSize: stylex.env.fontSize.small,
-    lineHeight: 1.35,
-    whiteSpace: 'nowrap',
-  },
-  modeSummaryChosen: {
-    color: stylex.env.color.mutedText,
-  },
-  // The glyph of a mode, 28 pixels, in the line of the glyphs of the editor, centred on the two lines beside it.
-  modeGlyph: {
-    flexShrink: 0,
-    overflow: 'visible',
-    fill: 'none',
-    stroke: 'currentColor',
-    strokeLinecap: 'round',
-    strokeLinejoin: 'round',
-    strokeWidth: 1.5,
-    vectorEffect: 'non-scaling-stroke',
-  },
-  // A stem of Signals rising from its baseline once as its segment is chosen, one after another from the left; at once where the person asks for less motion.
-  stem: {
-    transformBox: 'fill-box',
-    transformOrigin: 'bottom',
-  },
-  stemRising: {
-    animationDuration: { default: '260ms', '@media (prefers-reduced-motion: reduce)': '0s' },
-    animationFillMode: 'backwards',
-    animationName: rise,
-    animationTimingFunction: 'cubic-bezier(0.2, 0.8, 0.3, 1)',
-  },
-  stemAt: (delay: string) => ({ animationDelay: delay }),
-  // The bit of Circuits, unseen at rest, travelling once through the gate as its segment is chosen; never where the person asks for less motion.
-  bit: {
-    fill: 'currentColor',
-    stroke: 'none',
-    opacity: 0,
-  },
-  bitTravelling: {
-    animationDuration: '520ms',
-    animationName: { default: travel, '@media (prefers-reduced-motion: reduce)': 'none' },
-    animationTimingFunction: 'ease-in-out',
-  },
   // The line of the sources under the row, centred, the last and quietest thing in the column.
   others: {
     display: 'flex',
@@ -709,7 +545,7 @@ const styles = stylex.create({
     maxWidth: '100%',
     marginBlockStart: space.sources * unit,
   },
-  // A part of the start screen as it arrives, rising 8 pixels, the question first over 200 milliseconds, then the slider, the cards of the row 40 milliseconds apart and the line of the sources, the whole sequence within 500 milliseconds; a text fades in as it rises, and a surface, the slider or a card, rises solid, so that no frame shows the grid through it; at once where the person asks for less motion.
+  // A part of the start screen as it arrives, rising 8 pixels, the question first over 200 milliseconds, then the cards of the row about 40 milliseconds apart and the line of the sources, the whole sequence within 500 milliseconds; a text fades in as it rises, and a card rises solid, so that no frame shows the grid through it; at once where the person asks for less motion.
   arriving: {
     animationDuration: { default: '180ms', '@media (prefers-reduced-motion: reduce)': '0s' },
     animationFillMode: 'backwards',
@@ -730,16 +566,10 @@ const styles = stylex.create({
   after5: { animationDelay: { default: '240ms', '@media (prefers-reduced-motion: reduce)': '0s' } },
   after6: { animationDelay: { default: '280ms', '@media (prefers-reduced-motion: reduce)': '0s' } },
   after7: { animationDelay: { default: '300ms', '@media (prefers-reduced-motion: reduce)': '0s' } },
-  // The group of the row, as wide as its cards, so that it is centred on the axis of the column, 4 units under the slider.
-  examplesGroup: {
-    display: 'flex',
-    flexDirection: 'column',
-    flexShrink: 0,
-    marginBlockStart: space.row * unit,
-  },
-  // The cards of the row side by side, Blank and Package first, 2 units apart, centred where the mode has fewer examples.
+  // The cards of the row side by side, Blank and Package first, 2 units apart, as wide as the cards, so that the row is centred on the axis of the column.
   examples: {
     display: 'flex',
+    flexShrink: 0,
     justifyContent: 'center',
     gap: card.gap * unit,
   },
@@ -966,7 +796,7 @@ const styles = stylex.create({
   },
 });
 
-/** The delays of the parts of the start screen in the order they arrive: the question, the slider, the sentence, the cards of the row, and last the line of the sources. */
+/** The delays of the parts of the start screen in the order they arrive: the question, the cards of the row, and last the line of the sources. */
 const after = [
   styles.after0,
   styles.after1,
@@ -977,88 +807,6 @@ const after = [
   styles.after6,
   styles.after7,
 ];
-
-/** The glyph of a mode, drawn on a square of sixteen and shown at 28 pixels, which plays once as its segment is chosen: the stems of Signals rise from the left, and a bit travels through the gate of Circuits. */
-const modeGlyph = EditorDef.fragment((h, option: Palette.Mode, chosen: boolean) =>
-  styled(
-    h.svg.attrs({ viewBox: '0 0 16 16', width: '28', height: '28', 'aria-hidden': 'true' }),
-    styles.modeGlyph,
-  ).children(
-    modeGlyphs[option].map((path, index) =>
-      option === 'signals' && index > 0
-        ? styled(
-            h.path.key(`${index}`).attr('d', path),
-            styles.stem,
-            chosen && styles.stemRising,
-            chosen && styles.stemAt(`${(index - 1) * 60}ms`),
-          )
-        : h.path.key(`${index}`).attr('d', path),
-    ),
-    option === 'circuits'
-      ? [
-          styled(
-            h.circle.key('bit').attrs({ cx: '1', cy: '8', r: '1.4' }),
-            styles.bit,
-            chosen && styles.bitTravelling,
-          ),
-        ]
-      : [],
-  ),
-);
-
-/** The mode as the answer to the question: a slider over the radio group of the kit, over the mode of the palette, so that the two always agree and its arrows change the mode, and one thumb under the chosen segment that slides as the mode changes while nothing else moves. Each segment explains itself, so that both modes are compared at once: its glyph, its name in the serif of the question, and under it what the mode is, which a window too narrow for it drops; its sentence is its title for the pointer and its accessible description. */
-const modeSlider = EditorDef.fragment(
-  (h, mode: Palette.Mode, summaries: boolean, arriving: boolean) => {
-    const index = Math.max(
-      0,
-      Palette.modes.findIndex((entry) => entry.mode === mode),
-    );
-    return ModeRadioGroup(h, {
-      key: 'startMode',
-      props: { value: mode, items: Palette.modes.map(({ mode }) => ({ value: mode })) },
-      onEmit: { Picked: ({ value }) => EditorMessage.ChoseMode({ mode: value }) },
-      view: (radioGroup) =>
-        styled(
-          radioGroup.root(h.div.attr('aria-label', 'Mode')),
-          styles.modes,
-          !summaries && styles.modesCompact,
-          arriving && styles.arriving,
-          arriving && styles.arrivingSurface,
-          arriving && styles.after1,
-        ).children(
-          styled(
-            h.span.key('thumb').attr('aria-hidden', 'true'),
-            styles.thumb,
-            styles.thumbAt(`translateX(calc(${index} * (100% + 4px)))`),
-          ),
-          Palette.modes.map(({ mode: option, title, summary, description }) =>
-            styled(
-              radioGroup
-                .radio({ element: h.button, value: option })
-                .attrs({ 'aria-label': title, title: description }),
-              styles.mode,
-              mode === option && styles.chosen,
-              segmentMarker,
-            ).children(
-              modeGlyph(h, option, mode === option),
-              styled(h.span, styles.lines).children(
-                styled(h.span, styles.name).children(title),
-                summaries
-                  ? [
-                      styled(
-                        h.span,
-                        styles.modeSummary,
-                        mode === option && styles.modeSummaryChosen,
-                      ).children(summary),
-                    ]
-                  : [],
-              ),
-            ),
-          ),
-        ),
-    });
-  },
-);
 
 /** The size of the marks "in" and "out" of a miniature, in CSS pixels at the full window of a card, and the inner size of that window, by which the drawing is scaled into it. */
 const markSize = 9;
@@ -1180,7 +928,7 @@ const rowCard = EditorDef.fragment(
       cardMarker,
       arriving && styles.arriving,
       arriving && styles.arrivingSurface,
-      arriving && (after[Math.min(number + 3, after.length - 2)] ?? null),
+      arriving && (after[Math.min(number + 1, after.length - 2)] ?? null),
     ).children(
       styled(
         h.span,
@@ -1215,13 +963,13 @@ const rowCard = EditorDef.fragment(
     ),
 );
 
-/** The card Blank, first in the row: the empty grid in its window with the ghost of one box and a plus at its centre, whose dashes march under the pointer or focus, and under its title an invitation on the two lines the examples give their words and their runs; it leaves the start screen for a blank canvas in the mode, as Escape does. */
-const blankCard = EditorDef.fragment((h, mode: string, shown: Layout, arriving: boolean) =>
+/** The card Blank, first in the row: the empty grid in its window with the ghost of one box and a plus at its centre, whose dashes march under the pointer or focus, and under its title an invitation on the two lines the examples give their words and their runs; it leaves the start screen for a blank canvas, as Escape does. */
+const blankCard = EditorDef.fragment((h, shown: Layout, arriving: boolean) =>
   rowCard(
     h,
     {
       key: 'blank',
-      label: `Blank: An empty canvas in ${mode}`,
+      label: 'Blank: An empty canvas',
       title: undefined,
       press: EditorMessage.ClickedStartOwn(),
       window: styled(
@@ -1328,29 +1076,21 @@ const exampleCard = EditorDef.fragment(
     ),
 );
 
-/** Left and Right on a control of the start screen other than the slider, as a card, which keep the mode it is in, so that the document, which changes the mode by them where nothing has focus, hears them handled and leaves them alone; every other key is left to the control. */
-const kept =
-  (mode: Palette.Mode) =>
-  ({ key }: { readonly key: string }) =>
-    key === 'ArrowLeft' || key === 'ArrowRight' ? EditorMessage.ChoseMode({ mode }) : undefined;
-
 /**
- * The start screen, while the editor starts with no design and after New design: the whole window over the editor, whose panels and clusters wait under it, with the living background and the grid, a quiet top row, the name of the editor and its buttons, and one column centred across the window, 66 units wide at most whatever the window, starting a fifth of the way down where the height allows, laid out on the grid. The question, What are you building?, the largest thing on the screen, its baseline on a row of dots; its answer, the slider of the mode, whose segments explain themselves. Then one row of cards, Blank first, Package beside it, and the examples of the mode after them; and last the sources to open a design from. Nothing on it scrolls: a window short of height shrinks the windows of the cards and then sheds the lines of the examples, `layoutOf`; a narrow one shows the cards as rows. As it appears its parts arrive one after another, the question first, and a mode chosen brings its cards in anew. As it is left, its grid glides to where the grid of the canvas lies.
+ * The start screen, while the editor starts with no design and after New design: the whole window over the editor, whose panels and clusters wait under it, with the living background and the grid, a quiet top row, the name of the editor and its buttons, and one column centred across the window, 82 units wide at most whatever the window, starting a fifth of the way down where the height allows, laid out on the grid. The question, What are you building?, the largest thing on the screen, its baseline on a row of dots. Then one row of cards, Blank first, Package beside it, and the examples after them; and last the sources to open a design from. Nothing on it scrolls: a window short of height shrinks the windows of the cards and then sheds the lines of the examples, `layoutOf`; a narrow one shows the cards as rows. As it appears its parts arrive one after another, the question first. As it is left, its grid glides to where the grid of the canvas lies.
  *
- * The buttons of the top row, the mode, Blank, Package, every example and the sources are the stops of the order of focus, in that order. The column hears its own presses, double clicks and keys, and so does the top row, so that Left and Right change the mode only on the slider or where nothing has focus, as `src/Editor.ts` hears them on the document. Left, it fades out, inert and hidden from assistive technology, and comes back as New design brings it back.
+ * The buttons of the top row, Blank, Package, every example and the sources are the stops of the order of focus, in that order. The column hears its own presses and double clicks. Left, it fades out, inert and hidden from assistive technology, and comes back as New design brings it back.
  *
  * @param away Whether the start screen is left: the person started, or a box is being placed from the palette.
  */
 export const start = EditorDef.fragment((h, model: EditorModel, away: boolean) => {
-  const mode = Palette.modes.find((entry) => entry.mode === model.mode);
-  const examples = Examples.ofMode(model.mode);
   // The room of the window, as wide and as high as the browser gives it, or as all of the column needs before it is measured.
   const room = model.viewport ?? {
     width: Number.POSITIVE_INFINITY,
     height: Number.POSITIVE_INFINITY,
   };
-  // The cards of the row: Blank, Package, and the examples of the mode.
-  const cards = examples.length + 2;
+  // The cards of the row: Blank, Package, and the examples.
+  const cards = Examples.examples.length + 2;
   const shown = layoutOf(room.width, room.height, cards);
   // The groups arrive while the start screen shows; left, they wait, so that they arrive anew as it shows again.
   const arriving = !away;
@@ -1364,7 +1104,7 @@ export const start = EditorDef.fragment((h, model: EditorModel, away: boolean) =
     styles.start,
     away && styles.startAway,
   ).children(
-    Backdrop(h, { key: 'backdrop', props: { active: !away, mode: model.mode } }),
+    Backdrop(h, { key: 'backdrop', props: { active: !away } }),
     styled(
       h.div.attr('aria-hidden', 'true'),
       styles.grid,
@@ -1376,7 +1116,7 @@ export const start = EditorDef.fragment((h, model: EditorModel, away: boolean) =
           `${spacing}px`,
         ),
     ),
-    styled(h.div.on('keydown', kept(model.mode), { preventDefault: true }), styles.top).children(
+    styled(h.div, styles.top).children(
       styled(h.p, styles.brand).children(
         styled(h.span, styles.wordmark).children(
           'Falkara ',
@@ -1388,34 +1128,26 @@ export const start = EditorDef.fragment((h, model: EditorModel, away: boolean) =
     ),
     styled(h.div, styles.room).children(
       styled(
-        h.div
-          .on('keydown', kept(model.mode), { preventDefault: true })
-          .on('pointerdown', () => undefined)
-          .on('dblclick', () => undefined),
+        h.div.on('pointerdown', () => undefined).on('dblclick', () => undefined),
         styles.column,
       ).children(
-        styled(h.div, styles.group).children(
-          styled(
-            h.h2,
-            styles.headline,
-            arriving && styles.arriving,
-            arriving && styles.arrivingFirst,
-            arriving && styles.after0,
-          ).children('What are you ', styled(h.em, styles.emphasis).children('building'), '?'),
-          modeSlider(h, model.mode, shown.summaries, arriving),
-        ),
-        styled(h.div, styles.examplesGroup).children(
-          // Keyed by the mode, so that the cards of a mode chosen arrive anew; named for assistive technology alone, as the slider above it says the mode.
-          styled(
-            h.div
-              .key(`examples:${model.mode}`)
-              .attrs({ role: 'group', 'aria-label': `Starting points in ${mode?.title ?? ''}` }),
-            styles.examples,
-            shown.narrow && styles.examplesNarrow,
-          ).children(
-            blankCard(h, mode?.title ?? '', shown, arriving),
-            packageCard(h, shown, arriving),
-            examples.map((example, number) => exampleCard(h, example, number, shown, arriving)),
+        styled(
+          h.h2,
+          styles.headline,
+          arriving && styles.arriving,
+          arriving && styles.arrivingFirst,
+          arriving && styles.after0,
+        ).children('What are you ', styled(h.em, styles.emphasis).children('building'), '?'),
+        // Named for assistive technology alone, as the question above it says what it is for.
+        styled(
+          h.div.attrs({ role: 'group', 'aria-label': 'Starting points' }),
+          styles.examples,
+          shown.narrow && styles.examplesNarrow,
+        ).children(
+          blankCard(h, shown, arriving),
+          packageCard(h, shown, arriving),
+          Examples.examples.map((example, number) =>
+            exampleCard(h, example, number, shown, arriving),
           ),
         ),
         styled(

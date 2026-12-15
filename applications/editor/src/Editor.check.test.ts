@@ -39,6 +39,9 @@ const production: Capabilities.Offer = { ...development, expert: false };
 const answered = (offer: Capabilities.Offer | null) =>
   EditorMessage.AnsweredCapabilities({ offer });
 
+/** A box of a primitive placed, by its name, whether the palette offers it or not, which a Scene gives as a Subscription gives a message. */
+const placed = (primitive: string) => EditorMessage.ClickedPrimitive({ primitive, pointer: false });
+
 /** The status of the canvas, which counts the boxes and the wires and says how the last check of the design stands. */
 const canvasStatus = Locator.inside(
   HtmlLocator.role('region', { name: 'Canvas' }),
@@ -369,7 +372,7 @@ describe('view', () => {
 
         scene
           .subscription('capabilities', answered(development))
-          .click(HtmlLocator.role('button', { name: 'Series' }))
+          .subscription('capabilities', placed('MealyMachine.series'))
           .expect(HtmlLocator.role('group', { name: 'Definition of Series in Lean' }))
           .toHaveText(/^def MealyMachine\.series \{Input Middle Output : Type u\}/)
           .expect(HtmlLocator.role('group', { name: 'Signature of Series in Effect' }))
@@ -401,7 +404,7 @@ describe('view', () => {
 
         scene
           .subscription('capabilities', answered(production))
-          .click(HtmlLocator.role('button', { name: 'Output' }))
+          .subscription('capabilities', placed('Wiring.output'))
           .click(HtmlLocator.role('button', { name: 'Add' }))
           .click(HtmlLocator.role('button', { name: 'Run' }))
           .resolve(CheckDesign, message)
@@ -439,8 +442,8 @@ describe('view', () => {
         );
         scene
           .subscription('capabilities', answered(development))
-          .click(HtmlLocator.role('button', { name: 'Mealy machine' }))
-          .click(HtmlLocator.role('button', { name: 'Map output' }))
+          .subscription('capabilities', placed('MealyMachine.make'))
+          .subscription('capabilities', placed('MealyMachine.mapOutput'))
           .click(HtmlLocator.role('button', { name: 'Output machine of Mealy machine 1' }))
           .click(HtmlLocator.role('button', { name: 'Input machine of Map output 2' }));
 
@@ -485,8 +488,8 @@ describe('view', () => {
         const message = yield* checkedWith(accepted);
         scene
           .subscription('capabilities', answered(development))
-          .click(HtmlLocator.role('button', { name: 'Mealy machine' }))
-          .click(HtmlLocator.role('button', { name: 'Map output' }))
+          .subscription('capabilities', placed('MealyMachine.make'))
+          .subscription('capabilities', placed('MealyMachine.mapOutput'))
           .click(HtmlLocator.role('button', { name: 'Output machine of Mealy machine 1' }))
           .click(HtmlLocator.role('button', { name: 'Input machine of Map output 2' }));
 
@@ -524,8 +527,8 @@ describe('view', () => {
         const message = yield* checkedWith(accepted);
         scene
           .subscription('capabilities', answered(development))
-          .click(HtmlLocator.role('button', { name: 'Mealy machine' }))
-          .click(HtmlLocator.role('button', { name: 'Map output' }))
+          .subscription('capabilities', placed('MealyMachine.make'))
+          .subscription('capabilities', placed('MealyMachine.mapOutput'))
           .click(HtmlLocator.role('button', { name: 'Output machine of Mealy machine 1' }))
           .click(HtmlLocator.role('button', { name: 'Input machine of Map output 2' }))
           .click(HtmlLocator.role('button', { name: 'Check' }))
@@ -563,9 +566,9 @@ describe('view', () => {
         const refusal = wireMismatch.refusals[0]?.message ?? '';
         scene
           .subscription('capabilities', answered(development))
-          .click(HtmlLocator.role('button', { name: 'Mealy machine' }))
-          .click(HtmlLocator.role('button', { name: 'Mealy machine' }))
-          .click(HtmlLocator.role('button', { name: 'Series' }))
+          .subscription('capabilities', placed('MealyMachine.make'))
+          .subscription('capabilities', placed('MealyMachine.make'))
+          .subscription('capabilities', placed('MealyMachine.series'))
           .click(HtmlLocator.role('button', { name: 'Output machine of Mealy machine 1' }))
           .click(HtmlLocator.role('button', { name: 'Input first of Series 3' }))
           .click(HtmlLocator.role('button', { name: 'Output machine of Mealy machine 2' }))
@@ -593,7 +596,7 @@ describe('view', () => {
       const refusal = parameterType.refusals[0]?.message ?? '';
       scene
         .subscription('capabilities', answered(development))
-        .click(HtmlLocator.role('button', { name: 'Mealy machine' }))
+        .subscription('capabilities', placed('MealyMachine.make'))
         .type(HtmlLocator.role('textbox', { name: 'structure' }), 'fun x => x');
 
       scene
@@ -617,7 +620,7 @@ describe('view', () => {
       const refusal = missingInput.refusals[0]?.message ?? '';
       scene
         .subscription('capabilities', answered(development))
-        .click(HtmlLocator.role('button', { name: 'Map output' }));
+        .subscription('capabilities', placed('MealyMachine.mapOutput'));
 
       scene
         .click(HtmlLocator.role('button', { name: 'Check' }))
@@ -1109,10 +1112,8 @@ describe('color scheme', () => {
         scheme,
         kind: 'wireMismatch',
         diagnostics: wireMismatch,
-        clicks: [
-          'Mealy machine',
-          'Mealy machine',
-          'Series',
+        primitives: ['MealyMachine.make', 'MealyMachine.make', 'MealyMachine.series'],
+        ports: [
           'Output machine of Mealy machine 1',
           'Input first of Series 3',
           'Output machine of Mealy machine 2',
@@ -1125,7 +1126,8 @@ describe('color scheme', () => {
         scheme,
         kind: 'parameterType',
         diagnostics: parameterType,
-        clicks: ['Mealy machine'],
+        primitives: ['MealyMachine.make'],
+        ports: [],
         refused: 'Mealy machine 1',
         status: 'Lean refuses the design: 1 refusal.',
       },
@@ -1133,14 +1135,15 @@ describe('color scheme', () => {
         scheme,
         kind: 'missingInput',
         diagnostics: missingInput,
-        clicks: ['Map output'],
+        primitives: ['MealyMachine.mapOutput'],
+        ports: [],
         refused: 'Map output 1',
         status: 'Lean refuses the design: 1 refusal.',
       },
     ]),
   )(
     'draws what Lean refuses of a design, $kind, in the $scheme scheme',
-    ({ scheme, diagnostics, clicks, refused, status }) =>
+    ({ scheme, diagnostics, primitives, ports, refused, status }) =>
       Effect.gen(function* () {
         globalThis.localStorage.setItem(schemeKey, scheme);
         const rendered = yield* ssr(
@@ -1177,7 +1180,9 @@ describe('color scheme', () => {
             yield* TestHost.settle;
           });
 
-        yield* Effect.forEach([...clicks, 'Check'], click, { discard: true });
+        for (const primitive of primitives) rendered.root.send(placed(primitive));
+        yield* TestHost.settle;
+        yield* Effect.forEach([...ports, 'Check'], click, { discard: true });
         // The box Lean refuses, which a click selects, so that the inspector shows it.
         const box = rendered.container.querySelector<HTMLElement>(
           `[role="group"][aria-label="${refused}"]`,
@@ -1202,7 +1207,7 @@ describe('color scheme', () => {
               ),
             ].map((drawn) => drawn.getAttribute('class')),
           ).size,
-        ).toBe(clicks.length === 1 ? 1 : 2);
+        ).toBe(ports.length === 0 ? 1 : 2);
         expect(
           new Set(
             [
@@ -1211,7 +1216,7 @@ describe('color scheme', () => {
               ),
             ].map((wire) => wire.getAttribute('class')),
           ).size,
-        ).toBe(clicks.length === 1 ? 0 : 3);
+        ).toBe(ports.length === 0 ? 0 : 3);
       }).pipe(Effect.provide(TestHost.layer())),
   );
 
@@ -1223,7 +1228,6 @@ describe('color scheme', () => {
         offer: Option.none(),
         controls: [],
         notice: false,
-        expert: false,
       },
       {
         scheme,
@@ -1231,7 +1235,6 @@ describe('color scheme', () => {
         offer: Option.some({ ...production, image: 'another' }),
         controls: [],
         notice: true,
-        expert: false,
       },
       {
         scheme,
@@ -1239,7 +1242,6 @@ describe('color scheme', () => {
         offer: Option.some(production),
         controls: ['Check', 'Run'],
         notice: false,
-        expert: false,
       },
       {
         scheme,
@@ -1247,53 +1249,47 @@ describe('color scheme', () => {
         offer: Option.some(development),
         controls: ['Check', 'Run'],
         notice: false,
-        expert: true,
       },
     ]),
-  )(
-    'offers what $kind offers, in the $scheme scheme',
-    ({ scheme, offer, controls, notice, expert }) =>
-      Effect.gen(function* () {
-        globalThis.localStorage.setItem(schemeKey, scheme);
-        const rendered = yield* ssr(
-          EditorNoDeps.pipe(
-            Component.provide(
-              Layer.mergeAll(
-                CheckDesign.layerTest(accepted),
-                ExportProgram.layerTest(EditorMessage.ExportedProgram({ files: [] })),
-                PreviewPackage.layerTest(EditorMessage.ClosedPreview()),
-                Capabilities.Capabilities.layerTest(offer),
-                Layer.mergeAll(CopyDesign.layer, CopyFile.layer).pipe(
-                  Layer.provide(Clipboard.layer),
-                ),
-                localStorage,
-                sourceLayer.pipe(Layer.provideMerge(Repositories.layerNone)),
-                Stars.layerTest([]),
-              ),
+  )('offers what $kind offers, in the $scheme scheme', ({ scheme, offer, controls, notice }) =>
+    Effect.gen(function* () {
+      globalThis.localStorage.setItem(schemeKey, scheme);
+      const rendered = yield* ssr(
+        EditorNoDeps.pipe(
+          Component.provide(
+            Layer.mergeAll(
+              CheckDesign.layerTest(accepted),
+              ExportProgram.layerTest(EditorMessage.ExportedProgram({ files: [] })),
+              PreviewPackage.layerTest(EditorMessage.ClosedPreview()),
+              Capabilities.Capabilities.layerTest(offer),
+              Layer.mergeAll(CopyDesign.layer, CopyFile.layer).pipe(Layer.provide(Clipboard.layer)),
+              localStorage,
+              sourceLayer.pipe(Layer.provideMerge(Repositories.layerNone)),
+              Stars.layerTest([]),
             ),
           ),
-          {},
-          { static: true },
-        );
-        yield* TestHost.settle;
-        // The texts of the buttons of the document.
-        const buttons = [...rendered.container.querySelectorAll<HTMLElement>('button')].map(
-          (button) => button.textContent,
-        );
+        ),
+        {},
+        { static: true },
+      );
+      yield* TestHost.settle;
+      // The texts of the buttons of the document.
+      const buttons = [...rendered.container.querySelectorAll<HTMLElement>('button')].map(
+        (button) => button.textContent,
+      );
 
-        expect(rendered.document.documentElement.getAttribute('data-scheme')).toBe(scheme);
-        expect(buttons.filter((text) => text === 'Check' || text === 'Run')).toStrictEqual(
-          controls,
-        );
-        expect(
-          rendered.container
-            .querySelector('[aria-label="Notifications"]')
-            ?.textContent?.includes('The checker holds another image of the theory') ?? false,
-        ).toBe(notice);
-        // The palette offers the plumbing and the boxes the checker of production takes everywhere, and every primitive where the checker elaborates Lean.
-        expect([buttons.includes('Add'), buttons.includes('Delay')]).toStrictEqual([true, true]);
-        expect(buttons.includes('Mealy machine')).toBe(expert);
-      }).pipe(Effect.provide(TestHost.layer())),
+      expect(rendered.document.documentElement.getAttribute('data-scheme')).toBe(scheme);
+      expect(buttons.filter((text) => text === 'Check' || text === 'Run')).toStrictEqual(controls);
+      expect(
+        rendered.container
+          .querySelector('[aria-label="Notifications"]')
+          ?.textContent?.includes('The checker holds another image of the theory') ?? false,
+      ).toBe(notice);
+      // The palette offers the catalog, whatever the checker does.
+      expect(
+        ['Add', 'Delay', 'Mealy machine'].filter((title) => buttons.includes(title)),
+      ).toStrictEqual(['Add']);
+    }).pipe(Effect.provide(TestHost.layer())),
   );
 
   it.effect.each([
@@ -1331,11 +1327,8 @@ describe('color scheme', () => {
           { static: true },
         );
         yield* TestHost.settle;
-        ['Delay', 'Add'].forEach((title) =>
-          [...rendered.container.querySelectorAll<HTMLElement>('button')]
-            .find((button) => button.textContent === title)
-            ?.click(),
-        );
+        rendered.root.send(placed('Wiring.delay'));
+        rendered.root.send(placed('Operation.add'));
         yield* TestHost.settle;
         // The wire from the delay into the sum gives the delay its type, and the delay is selected again.
         rendered.container
@@ -1367,20 +1360,30 @@ describe('color scheme', () => {
     {
       scheme: 'light',
       offer: production,
-      title: 'Add',
+      primitive: 'Operation.add',
       ports: ['Input first', 'Input second', 'Output output'],
     },
     {
       scheme: 'dark',
       offer: production,
-      title: 'Add',
+      primitive: 'Operation.add',
       ports: ['Input first', 'Input second', 'Output output'],
     },
-    { scheme: 'light', offer: development, title: 'Of function', ports: ['Output machine'] },
-    { scheme: 'dark', offer: development, title: 'Of function', ports: ['Output machine'] },
+    {
+      scheme: 'light',
+      offer: development,
+      primitive: 'MealyMachine.ofFunction',
+      ports: ['Output machine'],
+    },
+    {
+      scheme: 'dark',
+      offer: development,
+      primitive: 'MealyMachine.ofFunction',
+      ports: ['Output machine'],
+    },
   ] as const)(
-    'gives a box placed before any box of the plumbing the ports of a box of signals where every design is a diagram of signals, and a box of a machine its machine where the checker elaborates Lean, in the $scheme scheme: $title, $ports',
-    ({ scheme, offer, title, ports }) =>
+    'gives a box placed before any box of the plumbing the ports of a box of signals where every design is a diagram of signals, and a box of a machine its machine where the checker elaborates Lean, in the $scheme scheme: $primitive, $ports',
+    ({ scheme, offer, primitive, ports }) =>
       Effect.gen(function* () {
         globalThis.localStorage.setItem(schemeKey, scheme);
         const rendered = yield* ssr(
@@ -1404,9 +1407,7 @@ describe('color scheme', () => {
           { static: true },
         );
         yield* TestHost.settle;
-        [...rendered.container.querySelectorAll<HTMLElement>('button')]
-          .find((button) => button.textContent === title)
-          ?.click();
+        rendered.root.send(placed(primitive));
         yield* TestHost.settle;
         // The ports of the selected box, as the inspector lists them, each by its side and its name.
         const inspector = rendered.container.querySelector('[aria-label="Inspector"]');

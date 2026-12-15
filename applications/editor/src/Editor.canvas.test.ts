@@ -9,10 +9,13 @@ import { EditorMessage, aimedOf, pointerOf, selectedBoxesOf } from '#src/EditorD
 import * as Geometry from '#src/Geometry';
 import * as Palette from '#src/Palette';
 
-/** The answer of the development server to the editor as it starts, which a Story and a Scene give in place of the Subscription that asks for it: it checks and runs a design and elaborates the texts of Lean, so that the palette offers every primitive. */
+/** The answer of the development server to the editor as it starts, which a Story and a Scene give in place of the Subscription that asks for it: it checks and runs a design and elaborates the texts of Lean. */
 const development = EditorMessage.AnsweredCapabilities({
   offer: { check: true, run: true, expert: true, image: Palette.image },
 });
+
+/** A box of a primitive placed, by its name, whether the palette offers it or not, which a Scene gives as a Subscription gives a message. */
+const placed = (primitive: string) => EditorMessage.ClickedPrimitive({ primitive, pointer: false });
 
 /** The status of the canvas, which counts the boxes and the wires or says what wire is being drawn; the inspector has a status of its own, for the copy of the design file. */
 const canvasStatus = Locator.inside(
@@ -421,7 +424,7 @@ describe('view', () => {
         const scene = (yield* HtmlScene.make(Editor, {}))
           .fireDocument('keydown', { key: 'Escape' })
           .subscription('capabilities', development);
-        scene.click(HtmlLocator.role('button', { name: 'Mealy machine' }));
+        scene.subscription('capabilities', placed('MealyMachine.make'));
         const region = HtmlLocator.role('region', { name: 'Canvas' });
         const box = HtmlLocator.role('group', { name: 'Mealy machine 1' });
 
@@ -537,7 +540,7 @@ describe('view', () => {
           .expect(region)
           .toHaveAttribute('style', /--x-backgroundPosition:-3008px 2992px/)
           // The clusters come in with the first box.
-          .click(HtmlLocator.role('button', { name: 'Mealy machine' }));
+          .subscription('capabilities', placed('MealyMachine.make'));
         // Seven levels lie below the size of the canvas itself.
         Array.from({ length: 7 }).forEach(() => {
           scene
@@ -555,8 +558,8 @@ describe('view', () => {
         .fireDocument('keydown', { key: 'Escape' })
         .subscription('capabilities', development);
       scene
-        .click(HtmlLocator.role('button', { name: 'Mealy machine' }))
-        .click(HtmlLocator.role('button', { name: 'Map output' }))
+        .subscription('capabilities', placed('MealyMachine.make'))
+        .subscription('capabilities', placed('MealyMachine.mapOutput'))
         .click(HtmlLocator.role('button', { name: 'Output machine of Mealy machine 1' }))
         .click(HtmlLocator.role('button', { name: 'Input machine of Map output 2' }));
 

@@ -421,10 +421,7 @@ export const marked = EditorDef.fragment((h, title: string, search: string) => {
 export const tallyOf = (boxes: number, wires: number): string =>
   `${boxes} ${boxes === 1 ? 'box' : 'boxes'}, ${wires} ${wires === 1 ? 'wire' : 'wires'}`;
 
-/** The radio group of the kit typed by the modes of the editor, made once, as every call makes a component, which a test names to stand in for its events. */
-export const ModeRadioGroup = makeRadioGroup({ value: Palette.Mode });
-
-/** The cards of the start screen, which float over the canvas: the mode, Start your own and the examples. */
+/** The cards of the start screen, which float over the canvas: Blank, Package and the examples. */
 export const cardStyles = stylex.create({
   // A card lifted off the canvas, on the raised surface with no edge at rest: in the light scheme by a soft, wide shadow, and in the dark by its lighter fill, a faint wide shadow and a highlight of a pixel along its top. Under the pointer it rises 2 pixels more, its shadow widens and its edge takes the accent, in 120 milliseconds, and pressed it settles back; it does not move where the person asks for less motion. Focus rings it in the accent.
   card: {
@@ -455,19 +452,12 @@ export const cardStyles = stylex.create({
     outlineStyle: { default: 'none', ':focus-visible': 'solid' },
     outlineWidth: 2,
   },
-  // The chosen mode: the tint of the accent as its surface, edged in the accent, still lifted.
-  chosen: {
-    backgroundColor: stylex.env.color.tint,
-    boxShadow: {
-      default: `0 10px 30px -12px light-dark(rgb(0 0 0 / 0.2), rgb(0 0 0 / 0.5)), inset 0 0 0 1px ${stylex.env.color.accent}`,
-      ':hover': `0 16px 40px -12px light-dark(rgb(0 0 0 / 0.26), rgb(0 0 0 / 0.6)), inset 0 0 0 1px ${stylex.env.color.accent}`,
-    },
-  },
 });
 
-const modeStyles = stylex.create({
-  // The slider of the palette, the compact one-line form of the slider of the start screen: its segments side by side, each of an equal share of the width, on a solid track a step off the panel within a faint hairline.
-  modes: {
+/** The styles of the tabs of the palette of a library. */
+const tabStyles = stylex.create({
+  // The tabs side by side, each of an equal share of the width, on a solid track a step off the panel within a faint hairline.
+  tabs: {
     position: 'relative',
     display: 'grid',
     flexShrink: 0,
@@ -495,8 +485,8 @@ const modeStyles = stylex.create({
   thumbAt: (index: number) => ({
     transform: `translateX(${index * 100}%)`,
   }),
-  // A segment of the palette, its name quiet until it is chosen and rising to ink under the pointer, over the thumb; selection is the thumb and ink against quiet, never an edge or a weight. The ring of the accent lies around the whole slider under the keyboard's focus.
-  mode: {
+  // A tab, its name quiet until it is chosen and rising to ink under the pointer, over the thumb; selection is the thumb and ink against quiet, never an edge or a weight. The ring of the accent lies around it under the keyboard's focus.
+  tab: {
     position: 'relative',
     minHeight: 28,
     paddingInline: stylex.env.space.one,
@@ -514,73 +504,33 @@ const modeStyles = stylex.create({
     transitionDuration: { default: '150ms', '@media (prefers-reduced-motion: reduce)': '0s' },
     transitionProperty: 'color',
   },
-  // The chosen mode, its name in ink over the thumb.
+  // The chosen tab, its name in ink over the thumb.
   chosen: {
     color: { default: stylex.env.color.text, ':hover': stylex.env.color.text },
   },
-  // The slider as the child of a choice above it, as the mode is of the tab of the boxes of a library: lower and quieter, its track barely off the panel, so that it reads as a choice within the one above.
-  nestedModes: {
-    backgroundColor: 'transparent',
-  },
-  nestedMode: {
-    minHeight: 22,
-  },
 });
 
-/**
- * The switch of the mode in the palette, the compact one-line form of the slider of the start screen, the radio group of the kit, so that it is one stop of the order of focus whose arrows change the mode. The start screen draws the same radio group over the same mode of the model, `src/StartView.ts`, so that the two always agree, and both show the chosen mode by a thumb that slides under it and ink against quiet; the chosen one is drawn from the model, as StyleX selects no state the kit writes in data attributes.
- *
- * @param mode The mode of the editor.
- */
-export const modeSwitch = EditorDef.fragment((h, mode: Palette.Mode, nested: boolean = false) =>
-  ModeRadioGroup(h, {
-    key: 'mode',
-    props: { value: mode, items: Palette.modes.map(({ mode }) => ({ value: mode })) },
-    onEmit: { Picked: ({ value }) => EditorMessage.ChoseMode({ mode: value }) },
-    view: (radioGroup) =>
-      styled(
-        radioGroup.root(h.div.attr('aria-label', 'Mode')),
-        modeStyles.modes,
-        nested && modeStyles.nestedModes,
-      ).children(
-        styled(
-          h.span.key('thumb').attr('aria-hidden', 'true'),
-          modeStyles.thumb,
-          modeStyles.thumbAt(Palette.modes.findIndex((each) => each.mode === mode)),
-        ),
-        Palette.modes.map(({ mode: option, title }) =>
-          styled(
-            radioGroup.radio({ element: h.button, value: option }),
-            modeStyles.mode,
-            nested && modeStyles.nestedMode,
-            mode === option && modeStyles.chosen,
-          ).children(title),
-        ),
-      ),
-  }),
-);
-
-/** The radio group of the tabs of the palette of a library, a component of the kit over the tab of the model. */
+/** The radio group of the tabs of the palette of a library, a component of the kit over the tab of the model, made once, as every call makes a component, which a test names to stand in for its events. */
 export const PaletteTabRadioGroup = makeRadioGroup({ value: PaletteTab });
 
-/** The tabs of the palette of a library, Boxes and Declarations, drawn as the switch of the mode is, a thumb sliding under the tab chosen, so that the two switches read as one family; a radio group named Show, as the tab chosen is what the palette lists. */
+/** The tabs of the palette of a library, Boxes and Declarations, a thumb sliding under the tab chosen, which is drawn from the model, as StyleX selects no state the kit writes in data attributes; a radio group named Show, as the tab chosen is what the palette lists, so that it is one stop of the order of focus whose arrows change the tab. */
 export const tabSwitch = EditorDef.fragment((h, tab: PaletteTab) =>
   PaletteTabRadioGroup(h, {
     key: 'palette-tab',
     props: { value: tab, items: paletteTabs.map(({ tab }) => ({ value: tab })) },
     onEmit: { Picked: ({ value }) => EditorMessage.ChosePaletteTab({ tab: value }) },
     view: (radioGroup) =>
-      styled(radioGroup.root(h.div.attr('aria-label', 'Show')), modeStyles.modes).children(
+      styled(radioGroup.root(h.div.attr('aria-label', 'Show')), tabStyles.tabs).children(
         styled(
           h.span.key('thumb').attr('aria-hidden', 'true'),
-          modeStyles.thumb,
-          modeStyles.thumbAt(paletteTabs.findIndex((each) => each.tab === tab)),
+          tabStyles.thumb,
+          tabStyles.thumbAt(paletteTabs.findIndex((each) => each.tab === tab)),
         ),
         paletteTabs.map(({ tab: option, title }) =>
           styled(
             radioGroup.radio({ element: h.button, value: option }),
-            modeStyles.mode,
-            tab === option && modeStyles.chosen,
+            tabStyles.tab,
+            tab === option && tabStyles.chosen,
           ).children(title),
         ),
       ),

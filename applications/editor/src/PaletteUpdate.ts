@@ -170,13 +170,6 @@ export const paletteUpdate = {
   ChosePaletteTab: EditorDef.update('ChosePaletteTab', ($, { tab }) =>
     $.evolve({ paletteTab: tab }),
   ),
-  // The laws of a module unfold under their row, or fold back into it.
-  ToggledPaletteLaws: EditorDef.update('ToggledPaletteLaws', ($, { path }) =>
-    $.evolve({
-      lawsOpen: (open) =>
-        open.includes(path) ? open.filter((each) => each !== path) : [...open, path],
-    }),
-  ),
   // The press may become a drag that places a box.
   PressedPrimitive: EditorDef.update('PressedPrimitive', ($, { primitive, x, y }) =>
     $.evolve({
@@ -234,8 +227,6 @@ export const paletteUpdate = {
   CancelledPrimitive: EditorDef.update('CancelledPrimitive', ($) =>
     $.evolve({ placing: null, dragged: false }),
   ),
-  // The palette offers the boxes of the mode chosen from then on, and the design keeps every box it holds, of whatever mode, as nothing placed is taken away by a choice of the palette.
-  ChoseMode: EditorDef.update('ChoseMode', ($, { mode }) => $.evolve({ mode })),
   UpdatedSearch: EditorDef.update('UpdatedSearch', ($, { search }) => $.evolve({ search })),
   PressedSearchKey: EditorDef.update('PressedSearchKey', ($) =>
     $.run(HtmlCommand.Focus.make({ ref: searchField }).pipe(Command.asNoop)),
