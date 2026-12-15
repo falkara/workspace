@@ -47,15 +47,16 @@ signals. -/
 def constantPrimitive : String := "Wiring.constant"
 
 /-- Gives the checked box of a constant box by the name of its binding, its value with its type, or
-refuses with the reason where it takes no value or a value that is neither a rational number nor a
-boolean. -/
+refuses with the reason where it takes no value or a value that is no rational number, no integer,
+no boolean and no ordering. -/
 def constantOf (literals : Wiring.Literals) (box : Design.Box) (name : String) :
     ExceptT DesignRefusal Lean.MetaM Checked := do
   let some value := box.values.lookup "value"
     | throwThe DesignRefusal (.missingParameter box.id "value")
   match literals.valueOf value with
   | .error reason =>
-    throwThe DesignRefusal (.parameterType box.id "value" "a rational number or a boolean" reason)
+    throwThe DesignRefusal (.parameterType box.id "value"
+      "a rational number, an integer, a boolean or an ordering" reason)
   | .ok (term, type) =>
     return {
       box := box.id, name, outputs := ["output"], function := term, arguments := [], type
@@ -149,8 +150,8 @@ def operandTermOf (literals : Wiring.Literals) (operations : List Palette.Operat
   | .value value => match literals.valueOf value with
     | .ok term => return term
     | .error reason => throwThe DesignRefusal (.untranslatable id
-        s!"A property of `{id}` takes a value that is neither a rational number nor a boolean: \
-          {reason}")
+        s!"A property of `{id}` takes a value that is no rational number, no integer, no boolean \
+          and no ordering: {reason}")
   | .exported module name => do
     let some bound := locals.lookup (module, name)
       | throwThe DesignRefusal (.untranslatable id

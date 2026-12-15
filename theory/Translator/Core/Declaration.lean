@@ -114,6 +114,8 @@ inductive Value where
   | natural (value : Nat)
   /-- An integer. -/
   | integer (value : Int)
+  /-- An ordering. -/
+  | ordering (value : Ordering)
   /-- A character. -/
   | character (value : Char)
   /-- A string. -/

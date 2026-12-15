@@ -1,4 +1,4 @@
-import { Array, Option, type Rational, Schema } from 'effect';
+import { Array, Option, type Ordering, type Rational, Schema } from 'effect';
 
 import { Declaration as Exported } from '#src/Design.theory';
 import * as Theory from '#src/Palette.theory';
@@ -12,7 +12,9 @@ export type Type =
       readonly name: string;
     }
   | { readonly _tag: 'Rational' }
+  | { readonly _tag: 'Integer' }
   | { readonly _tag: 'Boolean' }
+  | { readonly _tag: 'Ordering' }
   | { readonly _tag: 'String' }
   | { readonly _tag: 'Unit' }
   | {
@@ -63,7 +65,9 @@ export type Type =
 export const Type: Schema.Codec<Type> = Schema.Union([
   Schema.TaggedStruct('Variable', { name: Schema.String }),
   Schema.TaggedStruct('Rational', {}),
+  Schema.TaggedStruct('Integer', {}),
   Schema.TaggedStruct('Boolean', {}),
+  Schema.TaggedStruct('Ordering', {}),
   Schema.TaggedStruct('String', {}),
   Schema.TaggedStruct('Unit', {}),
   Schema.TaggedStruct('Product', {
@@ -150,7 +154,9 @@ export const Declaration = Schema.Struct({
   declaration: Schema.String,
   /** The path of the module of the package that the binding places the declaration in, such as `Coalgebra/MealyMachine`. */
   module: Schema.String,
-  /** The title of the declaration, the name its package gives it where the binding gives one, else the last part of its name in Lean. */
+  /** The place of the declaration in the catalog of the theory, the namespace of its item, such as `System`, for a declaration the catalog holds. */
+  catalog: Schema.optionalKey(Schema.String),
+  /** The title of the declaration, the name of its item where the catalog holds it, else the name its package gives it where the binding gives one, else the last part of its name in Lean. */
   title: Schema.String,
   /** The comment its package gives the declaration, as the binding states it. */
   description: Schema.String,
@@ -183,10 +189,11 @@ export const Declaration = Schema.Struct({
 /** A declaration of the theory that a library may export, as the palette offers it. */
 export type Declaration = typeof Declaration.Type;
 
-/** A schema of the structures of Mathlib that the operations belong to, which the palette groups them by: the field of the rational numbers, their linear order and decided equality, the Boolean algebra of the booleans, and the choice of a value by a boolean. */
+/** A schema of the categories that the operations belong to, which the palette groups them by: the arithmetic of the rational numbers, the operations of their field, their linear order, their decided relations, the Boolean algebra of the booleans, and the choice of a value by a boolean. */
 export const OperationCategory = Schema.Literals([
   'field',
   'order',
+  'relation',
   'booleanAlgebra',
   'conditional',
 ]);
@@ -201,7 +208,9 @@ export type Operation = {
   /** The structure of Mathlib the operation belongs to, which the program `palette` writes from the theory. */
   readonly category: OperationCategory;
   /** The value of the operation at its operands, one to each input port of its primitive, in their order, each of the type of its port; the type takes every function the program `palette` writes, so a caller checks the operands against the ports. */
-  readonly operate: (...operands: never) => Rational.Rational | boolean;
+  readonly operate: (
+    ...operands: never
+  ) => Rational.Rational | bigint | boolean | Ordering.Ordering;
 };
 
 /**
@@ -217,7 +226,7 @@ export { primitives } from '#src/Palette.theory';
 export { plumbing } from '#src/Palette.theory';
 
 /**
- * The operations upon signals: of the field of the rational numbers, the addition, the subtraction, the multiplication and the division, and of their order, the minimum and the maximum, each the function of Mathlib at the rational numbers, the division 0 where the divisor is 0, as Mathlib states it; the comparisons of two rational numbers, less than, at most and equal, each a boolean; of the Boolean algebra of the booleans, the conjunction, the disjunction and the negation, and the material implication, the exclusive or and the equivalence, the Heyting implication, the symmetric difference and the bi-implication of Mathlib; and If, which gives the first of two rational numbers where a boolean holds and the second where it does not. A box of an operation takes its operands at its input ports, `first` and `second` for two, and gives the value at `output`, and the checker compiles it into the machine of the function that applies the operation to them, `theory/Design/Wiring.lean`; its text in Lean is the operation at the operands, and its text in Effect the function that the target Effect writes for it, which a run computes it by.
+ * The operations upon signals: of the field of the rational numbers, the addition, the subtraction, the multiplication and the division, and of their order, the minimum, the maximum and the comparison, which gives whether the first is less than, equal to, or greater than the second as an ordering, each the function of Mathlib at the rational numbers, the division 0 where the divisor is 0, as Mathlib states it; the power to an integer exponent, the operand `exponent`, 0 where the base is 0 and the exponent negative; the root of a degree, rounded down to a number of decimal places, and the logarithm to an integer base, rounded down to an integer; the modulo of two integers; the relations of two rational numbers, equal to, not equal to, less than, less than or equal to, greater than, and greater than or equal to, each a boolean; of the Boolean algebra of the booleans, the conjunction, the disjunction and the negation, and the material implication, the exclusive or and the equivalence, the Heyting implication, the symmetric difference and the bi-implication of Mathlib; and If, which gives the first of two rational numbers where a boolean holds and the second where it does not. A box of an operation takes its operands at its input ports, `first` and `second` for two, and gives the value at `output`, and the checker compiles it into the machine of the function that applies the operation to them, `theory/Design/Wiring.lean`; its text in Lean is the operation at the operands, and its text in Effect the function that the target Effect writes for it, which a run computes it by.
  */
 export { operations } from '#src/Palette.theory';
 
@@ -246,7 +255,7 @@ export { derived } from '#src/Palette.theory';
 /**
  * The declarations of the theory that a library may export, in the order of the exports of their binding, which the palette offers while the design is a library.
  *
- * The program `palette` writes them from the binding of the theory, `Palette.declarationsOf`, with the declarations each needs first.
+ * The program `palette` writes them from the binding of the theory, `Palette.declarationsOf`, with the declarations each needs first, and gives a declaration that the catalog of the theory holds the name and the place of its item.
  */
 export { declarations } from '#src/Palette.theory';
 
@@ -424,8 +433,9 @@ export type Category = typeof Category.Type;
 
 /** The categories in the order the palette shows them, each with its title. */
 export const categories: ReadonlyArray<{ readonly category: Category; readonly title: string }> = [
-  { category: 'field', title: 'Field' },
+  { category: 'field', title: 'Arithmetic' },
   { category: 'order', title: 'Order' },
+  { category: 'relation', title: 'Relation' },
   { category: 'booleanAlgebra', title: 'Boolean algebra' },
   { category: 'conditional', title: 'Conditional' },
   { category: 'derived', title: 'Derived' },

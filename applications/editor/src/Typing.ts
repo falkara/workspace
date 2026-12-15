@@ -30,7 +30,9 @@ const children = (type: Palette.Type): ReadonlyArray<Palette.Type> =>
   Match.valueTags(type, {
     Variable: (): ReadonlyArray<Palette.Type> => [],
     Rational: () => [],
+    Integer: () => [],
     Boolean: () => [],
+    Ordering: () => [],
     String: () => [],
     Unit: () => [],
     Product: ({ first, second }) => [first, second],
@@ -53,7 +55,9 @@ const isSameConstructor = (left: Palette.Type, right: Palette.Type): boolean =>
   Match.valueTags(left, {
     Variable: ({ name }) => right._tag === 'Variable' && right.name === name,
     Rational: () => right._tag === 'Rational',
+    Integer: () => right._tag === 'Integer',
     Boolean: () => right._tag === 'Boolean',
+    Ordering: () => right._tag === 'Ordering',
     String: () => right._tag === 'String',
     Unit: () => right._tag === 'Unit',
     Product: () => right._tag === 'Product',
@@ -76,7 +80,9 @@ export const apply = (substitution: Substitution, type: Palette.Type): Palette.T
     Variable: (variable): Palette.Type =>
       Option.getOrElse(HashMap.get(substitution, variable.name), () => variable),
     Rational: (rational) => rational,
+    Integer: (integer) => integer,
     Boolean: (boolean) => boolean,
+    Ordering: (ordering) => ordering,
     String: (string) => string,
     Unit: (unit) => unit,
     Product: ({ first, second }): Palette.Type => ({
@@ -277,7 +283,9 @@ export const format = (type: Palette.Type): string =>
   Match.valueTags(type, {
     Variable: ({ name }) => `?${name}`,
     Rational: () => 'Rational',
+    Integer: () => 'Integer',
     Boolean: () => 'Boolean',
+    Ordering: () => 'Ordering',
     String: () => 'String',
     Unit: () => 'Unit',
     Product: ({ first, second }) => `${formatOperand(first)} × ${formatOperand(second)}`,

@@ -6,18 +6,17 @@ Authors: Filip Falcon
 module
 
 import Translator.Export.Command
-import Mathlib.CategoryTheory.Endofunctor.Algebra
+import all Catalog.System.Coalgebra
 
 /-!
 # Coalgebra
 
-The module gives the coalgebras of {module}`Mathlib.CategoryTheory.Endofunctor.Algebra`, which the
-translator writes as TypeScript, their name and their comments there, as a module of the package of
-the systems.
+The module gives the coalgebras of the catalog, which the translator writes as TypeScript with the
+comment of their item, the names of their parameters and of their field there, as a module of the
+package of the systems.
 -/
 
-export_api CategoryTheory.Endofunctor.Coalgebra
-  r"A system that gives from every state its next step, in the shape that its endofunctor sets."
+export_api Catalog.System.Coalgebra
   (F → "Endofunctor")
   (V → "State")
   (str → "structure"

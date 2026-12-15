@@ -43,10 +43,14 @@ export const kinds = {
   theorem: ['M3 8.5l3 3 7-7'],
 } as const;
 
-/** The glyph of every category, which a primitive with no glyph of its own takes: of the operations, each in the circle of an operation, the dot of a value of the field, the angle of the order, the wedge of the Boolean algebra and the fork of the conditional; a square of three boxes in one for a derived form; a square that holds its state, the arrow that maps a value to another, two squares joined, values that flow on, two wires that join into one for the product, and two wires that cross. */
+/** The glyph of every category, which a primitive with no glyph of its own takes: of the operations, each in the circle of an operation, the dot of a value of the field, the angle of the order, the tilde of a relation, the wedge of the Boolean algebra and the fork of the conditional; a square of three boxes in one for a derived form; a square that holds its state, the arrow that maps a value to another, two squares joined, values that flow on, two wires that join into one for the product, and two wires that cross. */
 const categories: Record<Palette.Category, ReadonlyArray<string>> = {
   field: ['M8 3.5a4.5 4.5 0 1 0 0 9a4.5 4.5 0 1 0 0-9', 'M8 8h.01'],
   order: ['M8 3.5a4.5 4.5 0 1 0 0 9a4.5 4.5 0 1 0 0-9', 'M9.5 6l-3 2 3 2'],
+  relation: [
+    'M8 3.5a4.5 4.5 0 1 0 0 9a4.5 4.5 0 1 0 0-9',
+    'M5.75 8.75c.75-1.75 1.75-1.5 2.25-.75s1.5 1 2.25-.75',
+  ],
   booleanAlgebra: ['M8 3.5a4.5 4.5 0 1 0 0 9a4.5 4.5 0 1 0 0-9', 'M6 10l2-4 2 4'],
   conditional: [
     'M8 3.5a4.5 4.5 0 1 0 0 9a4.5 4.5 0 1 0 0-9',
@@ -100,20 +104,60 @@ const primitives: Record<string, ReadonlyArray<string>> = {
   ],
   // The division: the slash in a circle, as a quotient of signals is drawn.
   'Operation.divide': ['M8 3.5a4.5 4.5 0 1 0 0 9a4.5 4.5 0 1 0 0-9', 'M9.75 6.25l-3.5 3.5'],
+  // The power: the caret in a circle, as a power is written in a line of text.
+  'Operation.power': ['M8 3.5a4.5 4.5 0 1 0 0 9a4.5 4.5 0 1 0 0-9', 'M6 8.75l2-2.5 2 2.5'],
+  // The root: the radical sign in a circle, `√`.
+  'Operation.root': [
+    'M8 3.5a4.5 4.5 0 1 0 0 9a4.5 4.5 0 1 0 0-9',
+    'M5.75 8.25h1l1 2 1.25-4.25h1.5',
+  ],
+  // The logarithm: its curve in a circle, steep at first and flat after.
+  'Operation.logarithm': [
+    'M8 3.5a4.5 4.5 0 1 0 0 9a4.5 4.5 0 1 0 0-9',
+    'M6.25 10.25c.25-2.5 1.25-3.75 4-4',
+  ],
+  // The modulo: the slash between two dots in a circle, as the percent sign that Lean writes, `%`.
+  'Operation.modulo': [
+    'M8 3.5a4.5 4.5 0 1 0 0 9a4.5 4.5 0 1 0 0-9',
+    'M9.75 6.25l-3.5 3.5',
+    'M6.5 6.5h.01',
+    'M9.5 9.5h.01',
+  ],
   // The minimum: the meet in a circle, as Mathlib writes the minimum of an order, `⊓`.
   'Operation.minimum': ['M8 3.5a4.5 4.5 0 1 0 0 9a4.5 4.5 0 1 0 0-9', 'M6 10V6.25h4V10'],
   // The maximum: the join in a circle, as Mathlib writes the maximum of an order, `⊔`.
   'Operation.maximum': ['M8 3.5a4.5 4.5 0 1 0 0 9a4.5 4.5 0 1 0 0-9', 'M6 6v3.75h4V6'],
+  // Compare: the less-than and the greater-than sign side by side in a circle, as the ordering is one of the two or neither.
+  'Operation.compare': [
+    'M8 3.5a4.5 4.5 0 1 0 0 9a4.5 4.5 0 1 0 0-9',
+    'M7 6.25l-1.75 1.75 1.75 1.75',
+    'M9 6.25l1.75 1.75-1.75 1.75',
+  ],
   // Less than: the less-than sign in a circle, as the order of two signals is written, `<`.
   'Operation.lessThan': ['M8 3.5a4.5 4.5 0 1 0 0 9a4.5 4.5 0 1 0 0-9', 'M9.5 6l-3 2 3 2'],
-  // At most: the less-than sign over a bar in a circle, as Mathlib writes the order, `≤`.
-  'Operation.atMost': [
+  // Less than or equal to: the less-than sign over a bar in a circle, as Mathlib writes the order, `≤`.
+  'Operation.lessThanOrEqualTo': [
     'M8 3.5a4.5 4.5 0 1 0 0 9a4.5 4.5 0 1 0 0-9',
     'M9.5 5.5l-3 1.75 3 1.75',
     'M6.5 10.5h3',
   ],
-  // Equal: the two bars of the equality in a circle, `=`.
-  'Operation.equal': ['M8 3.5a4.5 4.5 0 1 0 0 9a4.5 4.5 0 1 0 0-9', 'M6 7h4', 'M6 9h4'],
+  // Greater than: the greater-than sign in a circle, `>`.
+  'Operation.greaterThan': ['M8 3.5a4.5 4.5 0 1 0 0 9a4.5 4.5 0 1 0 0-9', 'M6.5 6l3 2-3 2'],
+  // Greater than or equal to: the greater-than sign over a bar in a circle, `≥`.
+  'Operation.greaterThanOrEqualTo': [
+    'M8 3.5a4.5 4.5 0 1 0 0 9a4.5 4.5 0 1 0 0-9',
+    'M6.5 5.5l3 1.75-3 1.75',
+    'M6.5 10.5h3',
+  ],
+  // Equal to: the two bars of the equality in a circle, `=`.
+  'Operation.equalTo': ['M8 3.5a4.5 4.5 0 1 0 0 9a4.5 4.5 0 1 0 0-9', 'M6 7h4', 'M6 9h4'],
+  // Not equal to: the two bars of the equality struck through in a circle, `≠`.
+  'Operation.notEqualTo': [
+    'M8 3.5a4.5 4.5 0 1 0 0 9a4.5 4.5 0 1 0 0-9',
+    'M6 7h4',
+    'M6 9h4',
+    'M9 5.5l-2 5',
+  ],
   // And: the wedge of the conjunction in a circle, as logic writes it, `∧`.
   'Operation.and': ['M8 3.5a4.5 4.5 0 1 0 0 9a4.5 4.5 0 1 0 0-9', 'M6 10l2-4 2 4'],
   // Or: the vee of the disjunction in a circle, as logic writes it, `∨`.

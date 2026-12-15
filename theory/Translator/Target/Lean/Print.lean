@@ -86,6 +86,7 @@ def TypeTerm.toLean (context : Context) : Core.TypeTerm → Except String String
   | .character => constantOf context (.type .character)
   | .natural => constantOf context (.type .natural)
   | .integer => constantOf context (.type .integer)
+  | .ordering => constantOf context (.type .ordering)
   | .parameter name => pure ((context.parameters.lookup name).getD name)
   | .lambdaParameter => pure context.lambdaParameter
   | .option element => do
@@ -259,6 +260,9 @@ def Value.toLean (context : Context) : Core.Value → Except String String
   | .boolean value => pure (toString value)
   | .natural value => return s!"({value} : {← constantOf context (.type .natural)})"
   | .integer value => return s!"({value} : {← constantOf context (.type .integer)})"
+  | .ordering .lt => constantOf context (.primitive .orderingLess)
+  | .ordering .eq => constantOf context (.primitive .orderingEqual)
+  | .ordering .gt => constantOf context (.primitive .orderingGreater)
   | .character value => pure value.quote
   | .string value => pure value.quote
 where

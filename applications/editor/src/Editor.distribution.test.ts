@@ -1197,6 +1197,31 @@ describe('view', () => {
       }),
   );
 
+  it.effect('offers every item of the catalog once, in the group of its place there', () =>
+    Effect.gen(function* () {
+      const scene = (yield* HtmlScene.make(Editor, {}))
+        .click(
+          HtmlLocator.role('button', {
+            name: 'Package: A library or an application to publish, with one module to fill',
+          }),
+        )
+        .resolve(NamePackage, named(true))
+        .resolve(HtmlCommand.Focus, { found: true });
+      const items = Palette.declarations.flatMap(({ catalog, declaration, description }) =>
+        catalog === undefined ? [] : [{ place: catalog, name: `${declaration}: ${description}` }],
+      );
+      expect(items.length).toBeGreaterThan(0);
+      items.forEach(({ place, name }) => {
+        const row = HtmlLocator.role('button', { name });
+        scene
+          .expect(row)
+          .toHaveCount(1)
+          .expect(Locator.inside(HtmlLocator.role('group', { name: place }), row))
+          .toHaveCount(1);
+      });
+    }),
+  );
+
   it.effect(
     'shows what a declaration names and what the translator derives from it in the inspector, as the design states them',
     () =>

@@ -61,12 +61,19 @@ input: Rat, output: Rat, inputs: box-1, delays: none
     natural := .const `natural []
     negate := .const `negate []
     fraction := .const `fraction []
+    integer := .const `Int []
+    integerNatural := .const `integerNatural []
+    integerNegate := .const `integerNegate []
     stream := .const `Stream' []
     cons := .const `Stream'.cons []
     constant := .const `Stream'.const []
     boolean := .const `Bool []
     booleanTrue := .const `Bool.true []
-    booleanFalse := .const `Bool.false [] }
+    booleanFalse := .const `Bool.false []
+    ordering := .const `Ordering []
+    orderingLess := .const `Ordering.lt []
+    orderingEqual := .const `Ordering.eq []
+    orderingGreater := .const `Ordering.gt [] }
   let boxOf := fun (id primitive : String) ↦ ({ id, primitive, parameters := [] } : Design.Box)
   let wireOf := fun (source sourcePort target targetPort : String) ↦ ({
     «from» := { box := source, port := sourcePort }
@@ -156,12 +163,19 @@ The wire into `input` of `leaf` carries `Rat`, and the port takes `Rat × Rat`.
     natural := .const `natural []
     negate := .const `negate []
     fraction := .const `fraction []
+    integer := .const `Int []
+    integerNatural := .const `integerNatural []
+    integerNegate := .const `integerNegate []
     stream := .const `Stream' []
     cons := .const `Stream'.cons []
     constant := .const `Stream'.const []
     boolean := .const `Bool []
     booleanTrue := .const `Bool.true []
-    booleanFalse := .const `Bool.false [] }
+    booleanFalse := .const `Bool.false []
+    ordering := .const `Ordering []
+    orderingLess := .const `Ordering.lt []
+    orderingEqual := .const `Ordering.eq []
+    orderingGreater := .const `Ordering.gt [] }
   let leaf : Leaf :=
     { input := Lean.mkApp2 product rational rational, output := rational, state := rational }
   let leaves : Leaves := { machines := [("leaf", leaf)], inputs := [("box-1", rational)] }

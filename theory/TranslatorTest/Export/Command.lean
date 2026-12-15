@@ -11,8 +11,9 @@ declaration that takes an export and leaves every other declaration unmarked,
 exports a declaration of another module, under the name that it gives after {lit}`as` or else under
 none, gives the declaration the comment that the command requires, names the binder and the field that a clause names and gives the field its comment, keeps
 the name of a field whose clause names none, and gives the fields of a structure through the
-declaration that labels it. It refuses a name that
-names no declaration, a name that is neither a binder nor a field of the declaration, a clause with
+declaration that labels it. Given a forward without a comment, it exports the declaration that the
+forward names with the first paragraph of the documentation of the forward. It refuses a name that
+names no declaration, a declaration without a comment that forwards none, a name that is neither a binder nor a field of the declaration, a clause with
 neither a name nor a comment, two clauses of one field, and a second export. The
 command records the comment that a function the translator derives from the declaration takes under
 each of the roles {lit}`schema`, {lit}`constructor`, {lit}`primitiveConstructor`, {lit}`guard`,
@@ -52,6 +53,25 @@ export_api Nat.pred as "predecessor"
     Export.isExported environment ``Nat.succ,
     Export.exportedNameOf? environment .effect ``Nat.succ,
     Export.exportedNameOf? environment .effect ``Nat.pred)
+
+/-- A number that another
+module declares.
+
+{name}`Nat.zero` -/
+abbrev forwardOfZero := @Nat.zero
+
+export_api forwardOfZero
+
+/-- info: (some "A number that another module declares.", false) -/
+#guard_msgs in
+#eval show Lean.CoreM (Option String × Bool) from do
+  let environment ← Lean.getEnv
+  return (Export.commentOf? environment ``Nat.zero,
+    Export.isExported environment ``forwardOfZero)
+
+/-- error: `unmarkedDeclaration` takes a comment, as it forwards no declaration. -/
+#guard_msgs in
+export_api unmarkedDeclaration
 
 /-- error: `markedDeclaration` has an export already. -/
 #guard_msgs in

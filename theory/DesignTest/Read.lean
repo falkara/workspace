@@ -80,7 +80,7 @@ The file is no design: two wires enter one input port, while an input takes one 
 info: box-1 inputs: Design.Value.stream
   [Design.Value.rational 1 1]
   (Design.Value.pair (Design.Value.rational (-3) 2) (Design.Value.rational 0 1))
-The file is no design: the value of `factor` of the box `a` is no value: a value is a rational number, a boolean, a pair, or a stream.
+The file is no design: the value of `factor` of the box `a` is no value: a value is a rational number, an integer, a boolean, an ordering, a pair, or a stream.
 The file is no design: the value of `factor` of the box `a` is no value: a rational number takes an integer numerator and a positive denominator, each as a string of decimal digits.
 -/
 #guard_msgs in

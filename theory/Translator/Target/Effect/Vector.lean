@@ -75,7 +75,7 @@ def vectorTestOf (context : TermContext) (name : String) (documentation : Core.D
     | .prefixes results =>
       -- The prefix of every count runs the stream anew, as a stream of Effect describes its
       -- effects rather than holds them.
-      (.call (.member (.array ((List.range results.length).map fun count ↦
+      (.call (.member (.array ((List.range results.length).map fun (count : Nat) ↦
           .literal (.number count))) "map")
           [.arrow [] [.mk (.identifier "count") none] .inline none
             (.expression (.call (.symbol (Harness.symbol .effectRunSync))
@@ -92,7 +92,7 @@ def vectorTestOf (context : TermContext) (name : String) (documentation : Core.D
       -- The outputs and then the result are the elements of one stream, the outputs as successes
       -- and the result as a failure, so that the prefix of a count of steps is the prefix of the
       -- stream of the count.
-      (.call (.member (.array ((List.range results.length).map fun count ↦
+      (.call (.member (.array ((List.range results.length).map fun (count : Nat) ↦
           .literal (.number count))) "map")
           [.arrow [] [.mk (.identifier "count") none] .inline none
             (.expression (.call (.symbol (Harness.symbol .effectRunSync))

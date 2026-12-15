@@ -1,4 +1,4 @@
-import { Array, Option, Predicate, Schema, Struct } from 'effect';
+import { Array, Option, Schema, Struct } from 'effect';
 import { Command } from 'effect/ui';
 import { HtmlCommand } from 'effect/ui/html';
 
@@ -178,7 +178,7 @@ export const propertiesUpdate = {
                   () => Value.initialOf(type),
                 ),
                 (stream) =>
-                  !Predicate.isBoolean(stream) && 'opening' in stream
+                  Value.isStream(stream)
                     ? { opening: [...stream.opening, element], rest: stream.rest }
                     : stream,
               ),
@@ -203,7 +203,7 @@ export const propertiesUpdate = {
       {
         onNone: () => $.model,
         onSome: (stream) =>
-          !Predicate.isBoolean(stream) && 'opening' in stream
+          Value.isStream(stream)
             ? $.evolve({
                 ...recorded($.model, null),
                 design: Design.setValue(box, parameter, {

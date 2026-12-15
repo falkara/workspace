@@ -878,7 +878,7 @@ theorem keeps_primitive {environment : Environment} {context : Context}
     obtain ⟨secondMeaning, secondDenoted, denoted⟩ := Option.bind_eq_some_iff.mp denoted
     cases denoted
     exact assumed environment _ _ _ _ _ (first _ _ firstDenoted) (second _ _ secondDenoted) writes
-  case rationalQuotient | rationalMinimum | rationalMaximum =>
+  case rationalQuotient | rationalPower | rationalMinimum | rationalMaximum | rationalCompare =>
     rcases keeps with _ | ⟨first, _ | ⟨second, _ | ⟨_, _⟩⟩⟩ <;> try cases denoted
     cases type <;> try cases denoted
     obtain ⟨firstMeaning, firstDenoted, denoted⟩ := Option.bind_eq_some_iff.mp denoted
@@ -987,7 +987,7 @@ theorem keeps_primitive {environment : Environment} {context : Context}
     rcases keeps with _ | ⟨_, _⟩ <;> try cases denoted
     cases type <;> cases denoted
     exact assumed environment _ writes
-  case booleanFalse =>
+  case booleanFalse | orderingLess | orderingEqual | orderingGreater =>
     rcases keeps with _ | ⟨_, _⟩ <;> try cases denoted
     cases type <;> cases denoted
     exact assumed environment _ writes
@@ -1273,21 +1273,31 @@ theorem keeps_primitive {environment : Environment} {context : Context}
       (second _ _ secondDenoted) (third _ _ thirdDenoted) writes
   case integerLiteral => exact absurd rfl integer
   case integerOfNatural | integerNegate | rationalOfInteger | rationalFloor | rationalCeil
-    | integerSize =>
+    | integerSize | integerToNatural =>
     rcases keeps with _ | ⟨first, _ | ⟨_, _⟩⟩ <;> try cases denoted
     cases type <;> try cases denoted
     obtain ⟨firstMeaning, firstDenoted, denoted⟩ := Option.bind_eq_some_iff.mp denoted
     cases denoted
     exact assumed environment _ _ _ (first _ _ firstDenoted) writes
-  case integerAdd | integerSubtract | integerMultiply | integerFloorDivide | integerShiftLeft
+  case integerAdd | integerSubtract | integerMultiply | integerFloorDivide | integerModulo
+    | integerShiftLeft
     | integerLessThan | integerLessEqual | integerEquals | naturalAdd | naturalSubtract
-    | naturalMultiply | integerNthRoot =>
+    | naturalMultiply | integerNthRoot | rationalLogarithm =>
     rcases keeps with _ | ⟨first, _ | ⟨second, _ | ⟨_, _⟩⟩⟩ <;> try cases denoted
     cases type <;> try cases denoted
     obtain ⟨firstMeaning, firstDenoted, denoted⟩ := Option.bind_eq_some_iff.mp denoted
     obtain ⟨secondMeaning, secondDenoted, denoted⟩ := Option.bind_eq_some_iff.mp denoted
     cases denoted
     exact assumed environment _ _ _ _ _ (first _ _ firstDenoted) (second _ _ secondDenoted) writes
+  case rationalNthRoot =>
+    rcases keeps with _ | ⟨first, _ | ⟨second, _ | ⟨third, _ | ⟨_, _⟩⟩⟩⟩ <;> try cases denoted
+    cases type <;> try cases denoted
+    obtain ⟨firstMeaning, firstDenoted, denoted⟩ := Option.bind_eq_some_iff.mp denoted
+    obtain ⟨secondMeaning, secondDenoted, denoted⟩ := Option.bind_eq_some_iff.mp denoted
+    obtain ⟨thirdMeaning, thirdDenoted, denoted⟩ := Option.bind_eq_some_iff.mp denoted
+    cases denoted
+    exact assumed environment _ _ _ _ _ _ _ (first _ _ firstDenoted) (second _ _ secondDenoted)
+      (third _ _ thirdDenoted) writes
   case sequenceDestruct => exact absurd writes not_writes_sequenceDestruct
   case computationFail => exact False.elim assumed
 

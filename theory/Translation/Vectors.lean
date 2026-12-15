@@ -7,9 +7,9 @@ module
 
 public import Falkara.Mathlib.Init.Data.Rat.Basic
 public import Falkara.Mathlib.Mathlib.Data.Int.Bitwise
-public import Falkara.Mathlib.Mathlib.Data.Int.NthRoot.Defs
+public import Falkara.Mathlib.Mathlib.Data.Rat.NthRoot.Defs
 public import Falkara.Simulation.MonadicResumption
-public import Mathlib.Data.Rat.Floor
+public import Mathlib.Data.Int.Log
 
 import Translator.Rule.Command
 
@@ -233,6 +233,18 @@ def rationalQuotient : Rat := 4 / -6
 /-- The quotient by 0 by the division of Mathlib, which is 0. -/
 def rationalQuotientZero : Rat := 4 / 0
 
+/-- The power of a negative fraction to an odd exponent, which keeps the sign. -/
+def rationalPower : Rat := (-2 / 3) ^ (3 : ℤ)
+
+/-- The power of a negative fraction to a negative exponent, the power of its inverse. -/
+def rationalPowerNegative : Rat := (-2 / 3) ^ (-3 : ℤ)
+
+/-- The power of 0 to the exponent 0, which is 1. -/
+def rationalPowerZero : Rat := 0 ^ (0 : ℤ)
+
+/-- The power of 0 to a negative exponent, which is 0. -/
+def rationalPowerZeroNegative : Rat := 0 ^ (-1 : ℤ)
+
 /-- The lesser of two rational numbers, the second. -/
 def rationalMinimum : Rat := min 2 (-3)
 
@@ -253,6 +265,18 @@ def rationalLessEqual : List Bool := [(1 : Rat), 2, 3].map fun x ↦ decide (x �
 
 /-- Whether 1, 2, and 3 are each equal to 2. -/
 def rationalEquals : List Bool := [(1 : Rat), 2, 3].map fun x ↦ decide (x = 2)
+
+/-- The ordering less than. -/
+def orderingLess : Ordering := .lt
+
+/-- The ordering equal to. -/
+def orderingEqual : Ordering := .eq
+
+/-- The ordering greater than. -/
+def orderingGreater : Ordering := .gt
+
+/-- The orderings of 1/3, 1/2, and 2/3 relative to 1/2. -/
+def rationalCompare : List Ordering := [(1 / 3 : Rat), 1 / 2, 2 / 3].map fun x ↦ compare x (1 / 2)
 
 /-- The disjunction of every pair of booleans. -/
 def booleanOr : List Bool :=
@@ -524,6 +548,11 @@ infinity, of 6 by 3, which is exact, and of 7 by 0, which is 0. -/
 def integerFloorDivide : List ℤ :=
   [(7, 2), (-7, 2), (7, -2), (-7, -2), (6, 3), (7, 0)].map fun ((x, y) : ℤ × ℤ) ↦ Int.fdiv x y
 
+/-- The remainders of 7 and of its negation by 3 and by its negation, none of which is negative, of
+its negation by 7, which divides it, and of 7 by 0, which is 7. -/
+def integerModulo : List ℤ :=
+  [(7, 3), (-7, 3), (7, -3), (-7, -3), (-7, 7), (7, 0)].map fun ((x, y) : ℤ × ℤ) ↦ x % y
+
 /-- An integer times 2 to the power of 70, beyond the integers that a number holds exactly, and of
 its negation. -/
 def integerShiftLeft : List ℤ := [(3 : ℤ), -3].map fun (x : ℤ) ↦ x <<< (70 : ℕ)
@@ -567,6 +596,25 @@ def integerNthRoot : List ℤ :=
   [((0 : ℕ), (1000000000000000000000000000000 : ℤ)), (1, 1000000000000000000000000000000),
     (2, 1000000000000000000000000000000), (5, 1000000000000000000000000000000), (3, 30),
     (3, -8)].map fun ((n, x) : ℕ × ℤ) ↦ Int.nthRoot n x
+
+/-- The natural numbers of 42, of 0, and of -42, which is 0. -/
+def integerToNatural : List ℕ := [(42 : ℤ), 0, -42].map fun (x : ℤ) ↦ x.toNat
+
+/-- The square roots of 2 to 3 and to 30 decimal places, the cube root of 27/8, which is exact, the
+square roots of 12345 to the tens and of 0, and of -8, of the degree 0, and of the degree -2, each
+0. -/
+def rationalNthRoot : List ℚ :=
+  [Rat.nthRoot 2 3 2, Rat.nthRoot 2 30 2, Rat.nthRoot 3 5 (27 / 8), Rat.nthRoot 2 (-1) 12345,
+    Rat.nthRoot 2 2 0, Rat.nthRoot 3 2 (-8), Rat.nthRoot 0 2 8, Rat.nthRoot (-2) 2 8]
+
+/-- The floors of the logarithms to the base 2 of 7, of 8, which is a power of it, of 1, of 1/3, of
+1/4, which is a power of it, and of 2 to the power of 70, beyond the integers that a number holds
+exactly, of 1/1000 to the base 10, and of 0, of -5, of 5 to the base 1, and of 1/5 to the base 0,
+each 0. -/
+def rationalLogarithm : List ℤ :=
+  [((2 : ℕ), (7 : ℚ)), (2, 8), (2, 1), (2, 1 / 3), (2, 1 / 4), (2, 1180591620717411303424),
+    (10, 1 / 1000), (2, 0), (2, -5), (1, 5), (0, 1 / 5)].map
+    fun ((b, q) : ℕ × ℚ) ↦ Int.log b q
 
 /-- The reciprocal of 2, and none, read as -1, for 0, which has none, and for none. -/
 def optionBind : List ℚ :=
@@ -627,6 +675,10 @@ translation_vector rationalDivide Translation.Vectors.rationalDivide
 translation_vector rationalDivide Translation.Vectors.rationalDivideZero
 translation_vector rationalQuotient Translation.Vectors.rationalQuotient
 translation_vector rationalQuotient Translation.Vectors.rationalQuotientZero
+translation_vector rationalPower Translation.Vectors.rationalPower
+translation_vector rationalPower Translation.Vectors.rationalPowerNegative
+translation_vector rationalPower Translation.Vectors.rationalPowerZero
+translation_vector rationalPower Translation.Vectors.rationalPowerZeroNegative
 translation_vector rationalMinimum Translation.Vectors.rationalMinimum
 translation_vector rationalMinimum Translation.Vectors.rationalMinimumFirst
 translation_vector rationalMaximum Translation.Vectors.rationalMaximum
@@ -675,6 +727,7 @@ translation_vector integerAdd Translation.Vectors.integerAdd
 translation_vector integerSubtract Translation.Vectors.integerSubtract
 translation_vector integerMultiply Translation.Vectors.integerMultiply
 translation_vector integerFloorDivide Translation.Vectors.integerFloorDivide
+translation_vector integerModulo Translation.Vectors.integerModulo
 translation_vector integerShiftLeft Translation.Vectors.integerShiftLeft
 translation_vector integerLessThan Translation.Vectors.integerLessThan
 translation_vector integerLessEqual Translation.Vectors.integerLessEqual
@@ -687,5 +740,12 @@ translation_vector rationalFloor Translation.Vectors.rationalFloor
 translation_vector rationalCeil Translation.Vectors.rationalCeil
 translation_vector integerSize Translation.Vectors.integerSize
 translation_vector integerNthRoot Translation.Vectors.integerNthRoot
+translation_vector integerToNatural Translation.Vectors.integerToNatural
+translation_vector rationalNthRoot Translation.Vectors.rationalNthRoot
+translation_vector rationalLogarithm Translation.Vectors.rationalLogarithm
 translation_vector optionBind Translation.Vectors.optionBind
 translation_vector naturalIterate Translation.Vectors.naturalIterate
+translation_vector orderingLess Translation.Vectors.orderingLess
+translation_vector orderingEqual Translation.Vectors.orderingEqual
+translation_vector orderingGreater Translation.Vectors.orderingGreater
+translation_vector rationalCompare Translation.Vectors.rationalCompare

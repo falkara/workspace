@@ -78,8 +78,8 @@ inductive Value where
   | undefined
   /-- A boolean. -/
   | boolean (value : Bool)
-  /-- A number, a natural number. -/
-  | number (value : ℕ)
+  /-- A number, an integer. -/
+  | number (value : ℤ)
   /-- An integer of arbitrary size. -/
   | bigInt (value : ℤ)
   /-- A string by its code points. -/

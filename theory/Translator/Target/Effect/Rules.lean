@@ -326,6 +326,16 @@ def rule : Core.Primitive → Realization
             [.call (.symbol (.effect "Rational" "fromBigInt")) [.literal (.bigInt 0)]]])
       (.assumption "`Option.getOrElse(Rational.divide(x, y), Function.constant(\
         Rational.fromBigInt(0n)))` is `x / y`, and 0 where `y` is 0")
+  | .rationalPower =>
+    .implemented
+      (.call (.symbol (.effect "Option" "getOrElse"))
+        [.call (.symbol (.effect "Rational" "pow"))
+            [.argument 0, .call (.symbol (.global "Number")) [.argument 1]],
+          .call (.symbol (.effect "Function" "constant"))
+            [.call (.symbol (.effect "Rational" "fromBigInt")) [.literal (.bigInt 0)]]])
+      (.assumption "`Option.getOrElse(Rational.pow(x, globalThis.Number(n)), \
+        Function.constant(Rational.fromBigInt(0n)))` is `x ^ n` for an integer `n` that a number \
+        holds exactly, and 0 where `x` is 0 and `n` is negative")
   | .rationalMinimum =>
     .implemented (.call (.symbol (.effect "Rational" "min")) [.argument 0, .argument 1])
       (.assumption "`Rational.min(x, y)` is the lesser of `x` and `y`")
@@ -462,6 +472,18 @@ def rule : Core.Primitive → Realization
             (.literal (.bigInt 1)) (.literal (.bigInt 0)))))
       (.assumption "`b === 0n ? 0n : a / b - (a % b !== 0n && (a < 0n) !== (b < 0n) ? 1n : 0n)` \
         is the quotient of `a` and `b` rounded toward negative infinity, and `0` where `b` is `0`")
+  | .integerModulo =>
+    .implemented
+      (.conditional (.binary .strictEquals (.argument 1) (.literal (.bigInt 0))) (.argument 0)
+        (.conditional
+          (.binary .lessThan (.binary .remainder (.argument 0) (.argument 1)) (.literal (.bigInt 0)))
+          (.binary .add (.binary .remainder (.argument 0) (.argument 1))
+            (.conditional (.binary .lessThan (.argument 1) (.literal (.bigInt 0)))
+              (.binary .subtract (.literal (.bigInt 0)) (.argument 1)) (.argument 1)))
+          (.binary .remainder (.argument 0) (.argument 1))))
+      (.assumption "`b === 0n ? a : (a % b < 0n ? a % b + (b < 0n ? 0n - b : b) : a % b)` is the \
+        remainder of the division of `a` by `b`, at least `0` and less than the absolute value of \
+        `b`, and `a` where `b` is `0`")
   | .integerShiftLeft =>
     .implemented
       (.binary .shiftLeft (.argument 0) (.call (.symbol (.global "BigInt")) [.argument 1]))
@@ -536,6 +558,25 @@ def rule : Core.Primitive → Realization
           (.call (.symbol (.effect "BigInt" "nthRootUnsafe")) [.argument 1, .argument 0])))
       (.assumption "`n === 0 ? 1n : x < 0n ? 0n : BigInt.nthRootUnsafe(x, n)` is the floor of the \
         `n`-th root of `x`, `0` where `x` is below `0`, and `1` at the degree `0`")
+  | .integerToNatural =>
+    .implemented
+      (.call (.symbol (.global "Number")) [.conditional
+        (.binary .lessThan (.argument 0) (.literal (.bigInt 0))) (.literal (.bigInt 0))
+        (.argument 0)])
+      (.assumption "`globalThis.Number(a < 0n ? 0n : a)` is the natural number of `a`, and `0` \
+        where `a` is below `0`, as far as a number holds it exactly")
+  | .rationalNthRoot =>
+    .implemented
+      (.call (.closed (.parenthesized rootOf)) [.argument 0, .argument 1, .argument 2])
+      (.assumption "`BigInt.nthRootUnsafe` of the quotient of the numerator of `q * 10 ** (n * p)` \
+        by its denominator, which is its floor, times `10 ** -p` is the `n`-th root of `q` rounded \
+        down to `p` decimal places, and `0` stands where `n` is at most `0` or `q` below `0`")
+  | .rationalLogarithm =>
+    .implemented (.call (.closed (.parenthesized logarithmOf)) [.argument 0, .argument 1])
+      (.assumption "The last integer `exponent` of those from `-m` to `n`, where `m` and `n` are \
+        the lengths of the denominator and the numerator of `q` in binary digits, such that `b` to \
+        the power of `exponent` is at most `q`, is the floor of the logarithm of `q` to the base \
+        `b`, and `0n` stands where `b` is at most `1` or no such integer is, as `q` is at most `0`")
   | .optionBind =>
     .implemented (.call (.symbol (.effect "Option" "flatMap")) [.argument 0, .argument 1])
       (.assumption "`Option.flatMap(o, f)` is `f` of the value of `o`, and none where `o` holds \
@@ -551,7 +592,68 @@ def rule : Core.Primitive → Realization
       (.assumption "`n === 0 ? x : Iterable.reduce(Iterable.replicate(f, n), x, (value, step) => \
         step(value))` is `f` applied to `x` `n` times, as `Iterable.replicate` repeats `f` \
         `n` times from 1")
+  | .orderingLess => .implemented (.literal (.ofOrdering .lt)) .structural
+  | .orderingEqual => .implemented (.literal (.ofOrdering .eq)) .structural
+  | .orderingGreater => .implemented (.literal (.ofOrdering .gt)) .structural
+  | .rationalCompare =>
+    .implemented (.call (.symbol (.effect "Rational" "Order")) [.argument 0, .argument 1])
+      (.assumption "`Rational.Order(x, y)` is `-1` where `x` is less than `y`, `0` where they are \
+        equal, and `1` where `x` is greater than `y`")
 where
+  /-- The type of the rational numbers of Effect. -/
+  rationalType : TypeScript.TypeExpression :=
+    .reference (.symbol (.effect "Rational" "Rational")) []
+  /-- The function that gives the root of a rational number of a degree, rounded down to a number of
+  decimal places. -/
+  rootOf : TypeScript.Expression :=
+    let rational := fun (name : String) (arguments : List TypeScript.Expression) ↦
+      TypeScript.Expression.call (.symbol (.effect "Rational" name)) arguments
+    let number := fun (value : TypeScript.Expression) ↦
+      TypeScript.Expression.call (.symbol (.global "Number")) [value]
+    let scale := fun (exponent : TypeScript.Expression) ↦
+      rational "powUnsafe" [rational "fromBigInt" [.literal (.bigInt 10)], number exponent]
+    let floorOf := TypeScript.Expression.parenthesized
+      (.arrow [] [.mk (.identifier "scaled") (some rationalType)] .inline none
+        (.expression (.binary .divide (.member (.identifier "scaled") "numerator")
+          (.member (.identifier "scaled") "denominator"))))
+    .arrow [] [.mk (.identifier "degree") (some (.keyword .bigint)),
+        .mk (.identifier "places") (some (.keyword .bigint)),
+        .mk (.identifier "value") (some rationalType)]
+      .inline none
+      (.expression (.conditional
+        (.binary .or (.binary .lessEqual (.identifier "degree") (.literal (.bigInt 0)))
+          (rational "isNegative" [.identifier "value"]))
+        (rational "fromBigInt" [.literal (.bigInt 0)])
+        (rational "multiply"
+          [rational "fromBigInt" [.call (.symbol (.effect "BigInt" "nthRootUnsafe"))
+            [.call floorOf [rational "multiply" [.identifier "value",
+                scale (.binary .multiply (.identifier "degree") (.identifier "places"))]],
+              number (.identifier "degree")]],
+            scale (.binary .subtract (.literal (.bigInt 0)) (.identifier "places"))])))
+  /-- The function that gives the floor of the logarithm of a rational number to a base, which looks
+  for the last exponent whose power is at most the rational number. -/
+  logarithmOf : TypeScript.Expression :=
+    let digitsOf := fun (part : String) ↦ TypeScript.Expression.member
+      (.call (.member (.member (.identifier "value") part) "toString") [.literal (.number 2)])
+      "length"
+    .arrow [] [.mk (.identifier "base") (some (.keyword .number)),
+        .mk (.identifier "value") (some rationalType)]
+      .inline none
+      (.expression (.conditional
+        (.binary .lessEqual (.identifier "base") (.literal (.number 1))) (.literal (.bigInt 0))
+        (.call (.symbol (.global "BigInt")) [.call (.symbol (.effect "Option" "getOrElse"))
+          [.call (.symbol (.effect "Array" "findLast"))
+            [.call (.symbol (.effect "Array" "range"))
+              [.binary .subtract (.literal (.number 0)) (digitsOf "denominator"),
+                digitsOf "numerator"],
+              .arrow [] [.mk (.identifier "exponent") none] .inline none
+                (.expression (.call (.symbol (.effect "Rational" "isLessThanOrEqualTo"))
+                  [.call (.symbol (.effect "Rational" "powUnsafe"))
+                    [.call (.symbol (.effect "Rational" "fromBigInt"))
+                      [.call (.symbol (.global "BigInt")) [.identifier "base"]],
+                      .identifier "exponent"],
+                    .identifier "value"]))],
+            .call (.symbol (.effect "Function" "constant")) [.literal (.number 0)]]])))
   /-- The page of {lit}`Stream.paginate` that a step of a resumption takes: the {lit}`Take` of its
   output, or of the exit of its result, and its next state where it goes on. -/
   pageOf : TypeScript.Expression :=

@@ -30,15 +30,23 @@ import all Operation.Box.BooleanAlgebra.ExclusiveOr
 import all Operation.Box.BooleanAlgebra.Implies
 import all Operation.Box.BooleanAlgebra.Not
 import all Operation.Box.BooleanAlgebra.Or
-import all Operation.Box.Field.Add
-import all Operation.Box.Field.Divide
-import all Operation.Box.Field.Multiply
-import all Operation.Box.Field.Subtract
-import all Operation.Box.LinearOrder.AtMost
-import all Operation.Box.LinearOrder.Equal
-import all Operation.Box.LinearOrder.LessThan
-import all Operation.Box.LinearOrder.Maximum
-import all Operation.Box.LinearOrder.Minimum
+import all Catalog.Arithmetic.Add
+import all Catalog.Arithmetic.Divide
+import all Catalog.Arithmetic.Logarithm
+import all Catalog.Arithmetic.Modulo
+import all Catalog.Arithmetic.Multiply
+import all Catalog.Arithmetic.Power
+import all Catalog.Arithmetic.Root
+import all Catalog.Arithmetic.Subtract
+import all Catalog.Order.Compare
+import all Catalog.Order.Maximum
+import all Catalog.Order.Minimum
+import all Catalog.Relation.EqualTo
+import all Catalog.Relation.GreaterThan
+import all Catalog.Relation.GreaterThanOrEqualTo
+import all Catalog.Relation.LessThan
+import all Catalog.Relation.LessThanOrEqualTo
+import all Catalog.Relation.NotEqualTo
 
 /-!
 # Design
@@ -324,44 +332,47 @@ def designCertificatesOf (name text : String) :
 end
 
 /--
-info: [("Twice",
-  Except.ok [("box3",
-    "certified by the assumptions [rationalAdd] and the declarations [Falkara.Simulation.MealyMachine.ofFunction/1]"),
-   ("box5",
-    "certified by the assumptions [rationalAdd] and the declarations [Falkara.Simulation.MealyMachine.ofFunction/1]"),
-   ("box6",
-    "certified by the assumptions [rationalMultiply] and the declarations [Falkara.Simulation.MealyMachine.ofFunction/1]"),
-   ("machine",
-    "certified by the assumptions [rationalLiteral] and the declarations [Falkara.Simulation.MealyMachine.feedback/1, Falkara.Simulation.MealyMachine.series/2, Falkara.Simulation.MealyMachine.ofFunction/1, Falkara.Simulation.MealyMachine.parallel/2, Falkara.Simulation.MealyMachine.identity()]"),
-   ("state", "certified by the assumptions [rationalLiteral] and the declarations []"),
-   ("inputs", "certified by the assumptions [streamCons, rationalLiteral, streamConst] and the declarations []"),
-   ("outputs", "certified by the assumptions [] and the declarations [Falkara.Simulation.MealyMachine.behavior/3]")]),
- ("Accumulator",
-  Except.ok [("box3",
-    "certified by the assumptions [rationalAdd] and the declarations [Falkara.Simulation.MealyMachine.ofFunction/1]"),
-   ("machine",
-    "certified by the assumptions [] and the declarations [Falkara.Simulation.MealyMachine.feedback/1, Falkara.Simulation.MealyMachine.series/2, Falkara.Simulation.MealyMachine.ofFunction/1]"),
-   ("state", "certified by the assumptions [rationalLiteral] and the declarations []"),
-   ("inputs", "certified by the assumptions [streamCons, rationalLiteral, streamConst] and the declarations []"),
-   ("outputs", "certified by the assumptions [] and the declarations [Falkara.Simulation.MealyMachine.behavior/3]")]),
- ("Threshold",
-  Except.ok [("box3",
-    "certified by the assumptions [rationalAdd] and the declarations [Falkara.Simulation.MealyMachine.ofFunction/1]"),
-   ("box5",
-    "certified by the assumptions [rationalLessThan] and the declarations [Falkara.Simulation.MealyMachine.ofFunction/1]"),
-   ("box7", "certified by the assumptions [] and the declarations [Falkara.Simulation.MealyMachine.ofFunction/1]"),
-   ("machine",
-    "certified by the assumptions [rationalLiteral] and the declarations [Falkara.Simulation.MealyMachine.feedback/1, Falkara.Simulation.MealyMachine.series/2, Falkara.Simulation.MealyMachine.ofFunction/1, Falkara.Simulation.MealyMachine.parallel/2, Falkara.Simulation.MealyMachine.identity()]"),
-   ("state", "certified by the assumptions [rationalLiteral] and the declarations []"),
-   ("inputs", "certified by the assumptions [streamCons, rationalLiteral, streamConst] and the declarations []"),
-   ("outputs", "certified by the assumptions [] and the declarations [Falkara.Simulation.MealyMachine.behavior/3]")])]
+info: Except.ok [("box3",
+  "certified by the assumptions [rationalAdd] and the declarations [Falkara.Simulation.MealyMachine.ofFunction/1]"),
+ ("box5",
+  "certified by the assumptions [rationalAdd] and the declarations [Falkara.Simulation.MealyMachine.ofFunction/1]"),
+ ("box6",
+  "certified by the assumptions [rationalMultiply] and the declarations [Falkara.Simulation.MealyMachine.ofFunction/1]"),
+ ("machine",
+  "certified by the assumptions [rationalLiteral] and the declarations [Falkara.Simulation.MealyMachine.feedback/1, Falkara.Simulation.MealyMachine.series/2, Falkara.Simulation.MealyMachine.ofFunction/1, Falkara.Simulation.MealyMachine.parallel/2, Falkara.Simulation.MealyMachine.identity()]"),
+ ("state", "certified by the assumptions [rationalLiteral] and the declarations []"),
+ ("inputs", "certified by the assumptions [streamCons, rationalLiteral, streamConst] and the declarations []"),
+ ("outputs", "certified by the assumptions [] and the declarations [Falkara.Simulation.MealyMachine.behavior/3]")]
 -/
 #guard_msgs in
-#eval show Lean.Elab.TermElabM (List (String × Except String (List (String × String)))) from do
-  return [
-    ("Twice", ← designCertificatesOf "Twice"
-      (include_str "../../applications/editor/designs/Twice.wiring.json")),
-    ("Accumulator", ← designCertificatesOf "Accumulator"
-      (include_str "../../applications/editor/designs/Accumulator.wiring.json")),
-    ("Threshold", ← designCertificatesOf "Threshold"
-      (include_str "../../applications/editor/designs/Threshold.wiring.json"))]
+#eval designCertificatesOf "Twice"
+  (include_str "../../applications/editor/designs/Twice.wiring.json")
+
+/--
+info: Except.ok [("box3",
+  "certified by the assumptions [rationalAdd] and the declarations [Falkara.Simulation.MealyMachine.ofFunction/1]"),
+ ("machine",
+  "certified by the assumptions [] and the declarations [Falkara.Simulation.MealyMachine.feedback/1, Falkara.Simulation.MealyMachine.series/2, Falkara.Simulation.MealyMachine.ofFunction/1]"),
+ ("state", "certified by the assumptions [rationalLiteral] and the declarations []"),
+ ("inputs", "certified by the assumptions [streamCons, rationalLiteral, streamConst] and the declarations []"),
+ ("outputs", "certified by the assumptions [] and the declarations [Falkara.Simulation.MealyMachine.behavior/3]")]
+-/
+#guard_msgs in
+#eval designCertificatesOf "Accumulator"
+  (include_str "../../applications/editor/designs/Accumulator.wiring.json")
+
+/--
+info: Except.ok [("box3",
+  "certified by the assumptions [rationalAdd] and the declarations [Falkara.Simulation.MealyMachine.ofFunction/1]"),
+ ("box5",
+  "certified by the assumptions [rationalLessThan] and the declarations [Falkara.Simulation.MealyMachine.ofFunction/1]"),
+ ("box7", "certified by the assumptions [] and the declarations [Falkara.Simulation.MealyMachine.ofFunction/1]"),
+ ("machine",
+  "certified by the assumptions [rationalLiteral] and the declarations [Falkara.Simulation.MealyMachine.feedback/1, Falkara.Simulation.MealyMachine.series/2, Falkara.Simulation.MealyMachine.ofFunction/1, Falkara.Simulation.MealyMachine.parallel/2, Falkara.Simulation.MealyMachine.identity()]"),
+ ("state", "certified by the assumptions [rationalLiteral] and the declarations []"),
+ ("inputs", "certified by the assumptions [streamCons, rationalLiteral, streamConst] and the declarations []"),
+ ("outputs", "certified by the assumptions [] and the declarations [Falkara.Simulation.MealyMachine.behavior/3]")]
+-/
+#guard_msgs in
+#eval designCertificatesOf "Threshold"
+  (include_str "../../applications/editor/designs/Threshold.wiring.json")

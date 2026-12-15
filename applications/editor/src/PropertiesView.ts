@@ -1,5 +1,15 @@
 import * as stylex from '@stylexjs/stylex';
-import { Array, Function, HashMap, Option, Predicate, Rational, Record, Result } from 'effect';
+import {
+  Array,
+  Function,
+  HashMap,
+  Option,
+  type Ordering,
+  Predicate,
+  Rational,
+  Record,
+  Result,
+} from 'effect';
 import { Button, Checkbox, Field, Input } from 'effect/ui/kit';
 
 import * as Design from '#src/Design';
@@ -19,6 +29,7 @@ import {
 import * as Geometry from '#src/Geometry';
 import * as Glyph from '#src/Glyph';
 import * as Palette from '#src/Palette';
+import * as Run from '#src/Run';
 import { type Style, styled } from '#src/Styled';
 import * as Typing from '#src/Typing';
 import * as Value from '#src/Value';
@@ -615,13 +626,19 @@ export const boxActions = EditorDef.fragment((h, count: number) =>
   ),
 );
 
-/** A part of the fields of a value: a rational number, by the path of its parts in the value, the label of its fields and the number where the value has one; a boolean, by its path, the label of its checkbox and the boolean where the value has one; the removal of a value of the opening of a stream, by its index; or the addition of one. */
+/** A part of the fields of a value: a rational number, by the path of its parts in the value, the label of its fields and the number where the value has one; an integer or an ordering, by its path, the label of its field and the integer or the ordering where the value has one; a boolean, by its path, the label of its checkbox and the boolean where the value has one; the removal of a value of the opening of a stream, by its index; or the addition of one. */
 type Part =
   | {
       readonly _tag: 'Rational';
       readonly path: ReadonlyArray<string>;
       readonly label: string;
       readonly value: Option.Option<Rational.Rational>;
+    }
+  | {
+      readonly _tag: 'Integer' | 'Ordering';
+      readonly path: ReadonlyArray<string>;
+      readonly label: string;
+      readonly value: Option.Option<bigint | Ordering.Ordering>;
     }
   | {
       readonly _tag: 'Boolean';
@@ -632,7 +649,7 @@ type Part =
   | { readonly _tag: 'Remove'; readonly index: number }
   | { readonly _tag: 'Add' };
 
-/** The parts of the fields of a value of a type, in the order they are shown, from the value where the box has one, at a path of the parts and under a label: a rational number is one part, and so is a boolean; a pair the parts of its first component and then of its second; and a stream every value of its opening, each with its removal, then the value it goes on with, labelled After, then the addition of a value to its opening. A type of no value has none. */
+/** The parts of the fields of a value of a type, in the order they are shown, from the value where the box has one, at a path of the parts and under a label: a rational number is one part, and so are an integer, a boolean and an ordering; a pair the parts of its first component and then of its second; and a stream every value of its opening, each with its removal, then the value it goes on with, labelled After, then the addition of a value to its opening. A type of no value has none. */
 const partsOf = (
   type: Palette.Type,
   value: Option.Option<Value.Value>,
@@ -641,62 +658,65 @@ const partsOf = (
 ): ReadonlyArray<Part> =>
   type._tag === 'Rational'
     ? [{ _tag: 'Rational', path, label, value: Option.filter(value, Rational.isRational) }]
-    : type._tag === 'Boolean'
-      ? [{ _tag: 'Boolean', path, label, value: Option.filter(value, Predicate.isBoolean) }]
-      : type._tag === 'Product'
-        ? [
-            ...partsOf(
-              type.first,
-              Option.flatMap(value, (pair) =>
-                !Predicate.isBoolean(pair) && 'first' in pair
-                  ? Option.some(pair.first)
-                  : Option.none(),
-              ),
-              [...path, 'first'],
-              `${label} first`,
-            ),
-            ...partsOf(
-              type.second,
-              Option.flatMap(value, (pair) =>
-                !Predicate.isBoolean(pair) && 'second' in pair
-                  ? Option.some(pair.second)
-                  : Option.none(),
-              ),
-              [...path, 'second'],
-              `${label} second`,
-            ),
-          ]
-        : type._tag === 'Stream'
+    : type._tag === 'Integer'
+      ? [{ _tag: 'Integer', path, label, value: Option.filter(value, Predicate.isBigInt) }]
+      : type._tag === 'Boolean'
+        ? [{ _tag: 'Boolean', path, label, value: Option.filter(value, Predicate.isBoolean) }]
+        : type._tag === 'Ordering'
           ? [
-              ...Option.match(
-                Option.flatMap(value, (stream) =>
-                  !Predicate.isBoolean(stream) && 'opening' in stream
-                    ? Option.some(stream.opening)
-                    : Option.none(),
-                ),
-                { onNone: () => [], onSome: (opening) => opening },
-              ).flatMap((element, index): ReadonlyArray<Part> => [
-                { _tag: 'Remove', index },
-                ...partsOf(
-                  type.element,
-                  Option.some(element),
-                  [...path, 'opening', `${index}`],
-                  `value ${index + 1}`,
-                ),
-              ]),
-              ...partsOf(
-                type.element,
-                Option.flatMap(value, (stream) =>
-                  !Predicate.isBoolean(stream) && 'rest' in stream
-                    ? Option.some(stream.rest)
-                    : Option.none(),
-                ),
-                [...path, 'rest'],
-                'after',
-              ),
-              { _tag: 'Add' },
+              {
+                _tag: 'Ordering',
+                path,
+                label,
+                value: Option.filter(value, (given) => Predicate.isNumber(given)),
+              },
             ]
-          : [];
+          : type._tag === 'Product'
+            ? [
+                ...partsOf(
+                  type.first,
+                  Option.flatMap(value, (pair) =>
+                    Value.isPair(pair) ? Option.some(pair.first) : Option.none(),
+                  ),
+                  [...path, 'first'],
+                  `${label} first`,
+                ),
+                ...partsOf(
+                  type.second,
+                  Option.flatMap(value, (pair) =>
+                    Value.isPair(pair) ? Option.some(pair.second) : Option.none(),
+                  ),
+                  [...path, 'second'],
+                  `${label} second`,
+                ),
+              ]
+            : type._tag === 'Stream'
+              ? [
+                  ...Option.match(
+                    Option.flatMap(value, (stream) =>
+                      Value.isStream(stream) ? Option.some(stream.opening) : Option.none(),
+                    ),
+                    { onNone: () => [], onSome: (opening) => opening },
+                  ).flatMap((element, index): ReadonlyArray<Part> => [
+                    { _tag: 'Remove', index },
+                    ...partsOf(
+                      type.element,
+                      Option.some(element),
+                      [...path, 'opening', `${index}`],
+                      `value ${index + 1}`,
+                    ),
+                  ]),
+                  ...partsOf(
+                    type.element,
+                    Option.flatMap(value, (stream) =>
+                      Value.isStream(stream) ? Option.some(stream.rest) : Option.none(),
+                    ),
+                    [...path, 'rest'],
+                    'after',
+                  ),
+                  { _tag: 'Add' },
+                ]
+              : [];
 
 /** The properties of the selected box: its chip and its name to write, the primitive it is in quieter text with what it makes, what Lean refuses of it in full, its settings, the parameters of its primitive, each in the fields of its type, and where it lies, each a field of its own, its ports, each with its type and what it is wired to, which a click selects, its texts in Lean and Effect, and its actions. */
 export const boxProperties = EditorDef.fragment((h, model: EditorModel, found: Placed) => {
@@ -779,74 +799,92 @@ export const boxProperties = EditorDef.fragment((h, model: EditorModel, found: P
                           ),
                         ),
                       )
-                    : part._tag === 'Boolean'
-                      ? Field(h, {
-                          key: `check:${box.id}:${parameter}:${part.path.join('.')}`,
-                          props: {},
-                          view: (field) =>
-                            styled(field.root(h.div), styles.checkField).children(
-                              Checkbox(h, {
-                                props: { checked: Option.getOrElse(part.value, () => false) },
-                                onEmit: {
-                                  Toggled: ({ checked }) =>
-                                    EditorMessage.ToggledValue({
-                                      box: box.id,
-                                      parameter,
-                                      path: part.path,
-                                      checked,
-                                    }),
-                                },
-                                view: (checkbox) =>
-                                  styled(
-                                    // Named by its label by id as well, as the locators of Effect UI name a button by no `for` of a label.
-                                    checkbox
-                                      .root(field.control(h.button))
-                                      .attr(
-                                        'aria-labelledby',
-                                        `check:${box.id}:${parameter}:${part.path.join('.')}:label`,
-                                      ),
-                                    styles.checkbox,
-                                  ).children(checkbox.checked ? icon(h, Glyph.controls.check) : []),
-                              }),
-                              styled(
-                                field
-                                  .label(h.label)
-                                  .attr(
-                                    'id',
-                                    `check:${box.id}:${parameter}:${part.path.join('.')}:label`,
-                                  ),
-                                styles.fieldLabel,
-                                styles.checkLabel,
-                              ).children(
-                                (part.label.trim() === '' ? parameter : part.label.trim()).replace(
-                                  /^./,
-                                  (first) => first.toUpperCase(),
+                    : part._tag === 'Integer' || part._tag === 'Ordering'
+                      ? draftField(
+                          h,
+                          model,
+                          `value:${box.id}:${parameter}:${[...part.path, part._tag.toLowerCase()].join('.')}`,
+                          `${part.label} ${part._tag.toLowerCase()}`
+                            .trim()
+                            .replace(/^./, (first) => first.toUpperCase()),
+                          Option.match(part.value, { onNone: () => '', onSome: Run.textOf }),
+                          {
+                            refused:
+                              index === parts.findIndex(({ _tag }) => _tag === part._tag)
+                                ? refused
+                                : [],
+                          },
+                        )
+                      : part._tag === 'Boolean'
+                        ? Field(h, {
+                            key: `check:${box.id}:${parameter}:${part.path.join('.')}`,
+                            props: {},
+                            view: (field) =>
+                              styled(field.root(h.div), styles.checkField).children(
+                                Checkbox(h, {
+                                  props: { checked: Option.getOrElse(part.value, () => false) },
+                                  onEmit: {
+                                    Toggled: ({ checked }) =>
+                                      EditorMessage.ToggledValue({
+                                        box: box.id,
+                                        parameter,
+                                        path: part.path,
+                                        checked,
+                                      }),
+                                  },
+                                  view: (checkbox) =>
+                                    styled(
+                                      // Named by its label by id as well, as the locators of Effect UI name a button by no `for` of a label.
+                                      checkbox
+                                        .root(field.control(h.button))
+                                        .attr(
+                                          'aria-labelledby',
+                                          `check:${box.id}:${parameter}:${part.path.join('.')}:label`,
+                                        ),
+                                      styles.checkbox,
+                                    ).children(
+                                      checkbox.checked ? icon(h, Glyph.controls.check) : [],
+                                    ),
+                                }),
+                                styled(
+                                  field
+                                    .label(h.label)
+                                    .attr(
+                                      'id',
+                                      `check:${box.id}:${parameter}:${part.path.join('.')}:label`,
+                                    ),
+                                  styles.fieldLabel,
+                                  styles.checkLabel,
+                                ).children(
+                                  (part.label.trim() === ''
+                                    ? parameter
+                                    : part.label.trim()
+                                  ).replace(/^./, (first) => first.toUpperCase()),
                                 ),
                               ),
-                            ),
-                        })
-                      : part._tag === 'Remove'
-                        ? styled(
-                            Button(h, {
-                              element: h.button.key(`remove:${part.index}`),
-                              onPress: EditorMessage.ClickedRemoveValue({
-                                box: box.id,
-                                parameter,
-                                index: part.index,
+                          })
+                        : part._tag === 'Remove'
+                          ? styled(
+                              Button(h, {
+                                element: h.button.key(`remove:${part.index}`),
+                                onPress: EditorMessage.ClickedRemoveValue({
+                                  box: box.id,
+                                  parameter,
+                                  index: part.index,
+                                }),
                               }),
-                            }),
-                            common.button,
-                            common.flat,
-                            styles.valueAction,
-                          ).children(`Remove value ${part.index + 1}`)
-                        : styled(
-                            Button(h, {
-                              element: h.button.key('add'),
-                              onPress: EditorMessage.ClickedAddValue({ box: box.id, parameter }),
-                            }),
-                            common.button,
-                            styles.valueAction,
-                          ).children('Add value'),
+                              common.button,
+                              common.flat,
+                              styles.valueAction,
+                            ).children(`Remove value ${part.index + 1}`)
+                          : styled(
+                              Button(h, {
+                                element: h.button.key('add'),
+                                onPress: EditorMessage.ClickedAddValue({ box: box.id, parameter }),
+                              }),
+                              common.button,
+                              styles.valueAction,
+                            ).children('Add value'),
                 ),
               ),
             ]

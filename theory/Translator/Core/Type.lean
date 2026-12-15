@@ -63,6 +63,8 @@ inductive TypeTerm where
   | natural
   /-- The integers. -/
   | integer
+  /-- The orderings, less than, equal to, and greater than. -/
+  | ordering
   /-- A type parameter by its name. -/
   | parameter (name : String)
   /-- The parameter of a type lambda, the type that the lambda maps. -/

@@ -2,7 +2,7 @@
 import { Function, type HKT } from 'effect';
 
 /**
- * An endofunctor, with its action on objects as its type parameter and its action on morphisms.
+ * A functor, with its action on objects as its type parameter and its action on morphisms.
  *
  * @see https://leanprover-community.github.io/mathlib4_docs/find/#doc/CategoryTheory.Functor
  */

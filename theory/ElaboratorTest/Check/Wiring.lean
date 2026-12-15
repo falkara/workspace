@@ -1,6 +1,7 @@
 module
 
 meta import Checker.Image
+meta import Checker.Program
 meta import Elaborator.Check
 import Binding.Simulation.Coalgebra
 import Binding.Simulation.Coalgebra.MealyMachine
@@ -21,15 +22,23 @@ import all Operation.Box.BooleanAlgebra.ExclusiveOr
 import all Operation.Box.BooleanAlgebra.Implies
 import all Operation.Box.BooleanAlgebra.Not
 import all Operation.Box.BooleanAlgebra.Or
-import all Operation.Box.Field.Add
-import all Operation.Box.Field.Divide
-import all Operation.Box.Field.Multiply
-import all Operation.Box.Field.Subtract
-import all Operation.Box.LinearOrder.AtMost
-import all Operation.Box.LinearOrder.Equal
-import all Operation.Box.LinearOrder.LessThan
-import all Operation.Box.LinearOrder.Maximum
-import all Operation.Box.LinearOrder.Minimum
+import all Catalog.Arithmetic.Add
+import all Catalog.Arithmetic.Divide
+import all Catalog.Arithmetic.Logarithm
+import all Catalog.Arithmetic.Modulo
+import all Catalog.Arithmetic.Multiply
+import all Catalog.Arithmetic.Power
+import all Catalog.Arithmetic.Root
+import all Catalog.Arithmetic.Subtract
+import all Catalog.Order.Compare
+import all Catalog.Order.Maximum
+import all Catalog.Order.Minimum
+import all Catalog.Relation.EqualTo
+import all Catalog.Relation.GreaterThan
+import all Catalog.Relation.GreaterThanOrEqualTo
+import all Catalog.Relation.LessThan
+import all Catalog.Relation.LessThanOrEqualTo
+import all Catalog.Relation.NotEqualTo
 
 /-!
 # Wiring
@@ -260,6 +269,86 @@ info: {
       "Refused" text
     IO.print diagnostics
     if program.isSome then IO.println "a program"
+
+/--
+info: power: export const box2 = MealyMachine.ofFunction((operands: readonly [Rational.Rational, bigint]) => Option.getOrElse(Rational.pow(operands[0], globalThis.Number(operands[1])), Function.constant(Rational.fromBigInt(0n))));
+power: the same program of both: true
+power to a rational number: wireMismatch, wireMismatch
+power without an exponent: missingInput, missingInput
+root: export const box2 = MealyMachine.ofFunction((operands: readonly [Rational.Rational, readonly [bigint, bigint]]) => ((degree: bigint, places: bigint, value: Rational.Rational) => degree <= 0n || Rational.isNegative(value) ? Rational.fromBigInt(0n) : Rational.multiply(Rational.fromBigInt(BigInt.nthRootUnsafe(((scaled: Rational.Rational) => scaled.numerator / scaled.denominator)(Rational.multiply(value, Rational.powUnsafe(Rational.fromBigInt(10n), globalThis.Number(degree * places)))), globalThis.Number(degree))), Rational.powUnsafe(Rational.fromBigInt(10n), globalThis.Number(0n - places))))(operands[1][0], operands[1][1], operands[0]));
+root: the same program of both: true
+logarithm: export const box2 = MealyMachine.ofFunction((operands: readonly [bigint, Rational.Rational]) => ((base: number, value: Rational.Rational) => base <= 1 ? 0n : globalThis.BigInt(Option.getOrElse(Array.findLast(Array.range(0 - value.denominator.toString(2).length, value.numerator.toString(2).length), (exponent) => Rational.isLessThanOrEqualTo(Rational.powUnsafe(Rational.fromBigInt(globalThis.BigInt(base)), exponent), value)), Function.constant(0))))(globalThis.Number(operands[0] < 0n ? 0n : operands[0]), operands[1]));
+logarithm: the same program of both: true
+modulo: export const box2 = MealyMachine.ofFunction((operands: readonly [bigint, bigint]) => operands[1] === 0n ? operands[0] : (operands[0] % operands[1] < 0n ? operands[0] % operands[1] + (operands[1] < 0n ? 0n - operands[1] : operands[1]) : operands[0] % operands[1]));
+modulo: the same program of both: true
+equalTo: export const box2 = MealyMachine.ofFunction((operands: readonly [Rational.Rational, Rational.Rational]) => Rational.equals(operands[0], operands[1]));
+equalTo: the same program of both: true
+notEqualTo: export const box2 = MealyMachine.ofFunction((operands: readonly [Rational.Rational, Rational.Rational]) => !Rational.equals(operands[0], operands[1]));
+notEqualTo: the same program of both: true
+lessThan: export const box2 = MealyMachine.ofFunction((operands: readonly [Rational.Rational, Rational.Rational]) => Rational.isLessThan(operands[0], operands[1]));
+lessThan: the same program of both: true
+lessThanOrEqualTo: export const box2 = MealyMachine.ofFunction((operands: readonly [Rational.Rational, Rational.Rational]) => Rational.isLessThanOrEqualTo(operands[0], operands[1]));
+lessThanOrEqualTo: the same program of both: true
+greaterThan: export const box2 = MealyMachine.ofFunction((operands: readonly [Rational.Rational, Rational.Rational]) => Rational.isLessThan(operands[1], operands[0]));
+greaterThan: the same program of both: true
+greaterThanOrEqualTo: export const box2 = MealyMachine.ofFunction((operands: readonly [Rational.Rational, Rational.Rational]) => Rational.isLessThanOrEqualTo(operands[1], operands[0]));
+greaterThanOrEqualTo: the same program of both: true
+compare: export const box2 = MealyMachine.ofFunction((operands: readonly [Rational.Rational, Rational.Rational]) => Rational.Order(operands[0], operands[1]));
+compare: the same program of both: true
+-/
+#guard_msgs in
+#eval show Lean.MetaM Unit from do
+  let bytes ← IO.FS.readBinFile "../applications/checker/assets/Simulation.export"
+  let .ok image ← Checker.Image.load bytes | IO.println "the image is refused"
+  let rational := fun (numerator denominator : String) ↦
+    s!"\{\"numerator\":\"{numerator}\",\"denominator\":\"{denominator}\"}"
+  let integer := fun (value : String) ↦ s!"\{\"integer\":\"{value}\"}"
+  -- An operation of two inputs, each a stream that opens with one value and goes on with another.
+  let diagramOf := fun (operation : String) (inputs : List (String × String × String)) ↦
+    let boxOf := fun (id primitive values : String) ↦
+      s!"\{\"id\":\"{id}\",\"primitive\":\"{primitive}\",\"position\":\{\"x\":0,\"y\":0},\
+        \"parameters\":\{},\"values\":\{{values}}}"
+    let wireOf := fun (source sourcePort box port : String) ↦
+      s!"\{\"from\":\{\"box\":\"{source}\",\"port\":\"{sourcePort}\"},\
+        \"to\":\{\"box\":\"{box}\",\"port\":\"{port}\"}}"
+    let boxes := inputs.map fun input ↦ boxOf s!"box-{input.1}" "Wiring.input"
+      s!"\"inputs\":\{\"opening\":[{input.2.1}],\"rest\":{input.2.2}}"
+    let wires := inputs.map fun input ↦ wireOf s!"box-{input.1}" "signal" "box-2" input.1
+    s!"\{\"boxes\":[{",".intercalate (boxes ++
+      [boxOf "box-2" operation "", boxOf "box-3" "Wiring.output" ""])}],\"wires\":[\
+      {",".intercalate (wires ++ [wireOf "box-2" "output" "box-3" "signal"])}]}"
+  let base := ("base", rational "-2" "3", rational "2" "1")
+  let kindOf := fun (text : String) ↦ (((Lean.Json.parse text).toOption.bind fun json ↦
+    ((((json.getObjValD "refusals").getArrVal? 0).toOption.map
+      (·.getObjValD "kind")).bind (·.getStr?.toOption))).getD "accepted")
+  for (label, text) in [
+      ("power", diagramOf "Operation.power" [base, ("exponent", integer "-3", integer "101")]),
+      ("power to a rational number", diagramOf "Operation.power"
+        [base, ("exponent", rational "3" "1", rational "3" "1")]),
+      ("power without an exponent", diagramOf "Operation.power" [base]),
+      ("root", diagramOf "Operation.root" [("value", rational "2" "1", rational "27" "8"),
+        ("degree", integer "2", integer "3"), ("places", integer "3", integer "-1")]),
+      ("logarithm", diagramOf "Operation.logarithm"
+        [("base", integer "10", integer "2"), ("value", rational "1" "100", rational "10" "1")]),
+      ("modulo", diagramOf "Operation.modulo"
+        [("first", integer "-7", integer "7"), ("second", integer "3", integer "0")])] ++
+      ["equalTo", "notEqualTo", "lessThan", "lessThanOrEqualTo", "greaterThan",
+        "greaterThanOrEqualTo", "compare"].map fun (relation : String) ↦
+          (relation, diagramOf s!"Operation.{relation}"
+            [("first", rational "1" "2", rational "2" "1"),
+              ("second", rational "1" "2", rational "1" "1")]) do
+    let (diagnostics, program) ← Elaborator.wiringOf `Falkara.Simulation "@falkara/simulation"
+      [(`Falkara.Simulation.Coalgebra.MealyMachine,
+        include_str "../../Falkara/Simulation/Coalgebra/MealyMachine.lean")] "Power" text
+    if let some (program, test) := program then
+      IO.println s!"{label}: {((program.splitOn "\n").find?
+        (·.startsWith "export const box2")).getD "no term of the box"}"
+      let same ← match ← Checker.Program.programOf image "Power" text with
+        | .ok (checked, checkedTest) => pure (checked == program && some checkedTest == test)
+        | .error _ => pure false
+      IO.println s!"{label}: the same program of both: {same}"
+    else
+      IO.println s!"{label}: {kindOf diagnostics}, {kindOf (image.check "Power" text).render}"
 
 /--
 info: Accumulator: accepted by both, the same run: true

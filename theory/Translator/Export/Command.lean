@@ -6,6 +6,7 @@ Authors: Filip Falcon
 module
 
 public meta import Translator.Export.Basic
+public meta import Lean.DocString
 public meta import Lean.Elab.Command
 public import Lean.Meta.Basic
 
@@ -52,7 +53,7 @@ after {lit}`omit`, as {lit}`for effect as "exponent"` or {lit}`for effect omit i
 the command takes the form
 
 ```
-export_api <declaration> [as <name>] <comment>
+export_api <declaration> [as <name>] [<comment>]
   (<binder> [→ <name>] [<comment>])*
   (<role> <comment>)*
   (for <target> [as <name>] [omit <role>+])*
@@ -87,15 +88,18 @@ binder or the field.
 
 A declaration of Mathlib that a package takes, such as {lit}`CategoryTheory.Functor`, is exported
 under its own name, and the module of the binding that exports it places it in the package, so the
-theory forwards no declaration of Mathlib to give it a counterpart. Its name in the package keeps
+theory forwards no declaration of Mathlib to give it a counterpart. A command that gives no comment
+names a forward instead, an item of the catalog such as {lit}`Catalog.System.Coalgebra`, and exports
+the declaration that the item forwards, with the first paragraph of the documentation of the item as
+its comment, so the item states the comment once, for the editor and for every target. Its name in the package keeps
 the words of its name from the word that names the module of the binding, such as {lit}`comp` of
 {lit}`CategoryTheory.Functor.comp` in the module {lit}`Functor`, and takes the name after
 {lit}`as` where Mathlib names it otherwise than the work that the package follows, as
 {lit}`exponentFunctor` for {lit}`CategoryTheory.coyoneda`, the functor of Mathlib that maps every
 type to the functions from a type.
 
-Every declaration and every field that a package writes takes its comment from the command, which
-requires the comment of the declaration, and never from the documentation comment of the theory, as
+Every other declaration and every field that a package writes takes its comment from the command,
+which requires the comment, and never from the documentation comment of the theory, as
 the theory speaks of mathematics and a package to the developers who use it, even where the two
 comments say the same. The comment is one for every target, written in the terms of a developer of
 any language, TypeScript the first that the translator writes, and the editor shows it as what the
@@ -241,11 +245,25 @@ syntax targetClause := "for " ident (&" as " str)? (" omit" (ppSpace derivedRole
 
 /-- The syntax of the export of a declaration: the declaration, the name that it takes in its
 package where it is another than its own, the documentation comment that it takes in TypeScript,
-the clauses of its binders and fields, the comments of the functions that the translator derives
+left out where the declaration is a forward, whose documentation gives the comment, the clauses of its binders and fields, the comments of the functions that the translator derives
 from it, and the clauses that hold for one target alone. -/
-syntax (name := exportApi) "export_api " ident (&" as " str)? ppSpace
-  typeScriptComment (ppSpace typeScriptClause)* (ppSpace derivedComment)*
+syntax (name := exportApi) "export_api " ident (&" as " str)?
+  (ppSpace typeScriptComment)? (ppSpace typeScriptClause)* (ppSpace derivedComment)*
   (ppSpace targetClause)* : command
+
+/-- Gives the declaration that a forward names, an abbreviation whose value is the declaration, and
+the first paragraph of the documentation of the forward on one line, or fails where the name is no
+forward or its documentation is not in the environment. -/
+def forwardedOf (identifier : Lean.Ident) (forward : Lean.Name) :
+    Lean.MetaM (Lean.Name × String) := do
+  let some (.const declaration _) := (← Lean.getConstInfo forward).value?
+    | Lean.throwErrorAt identifier m!"`{forward}` takes a comment, as it forwards no declaration."
+  let some documentation ← Lean.findDocString? (← Lean.getEnv) forward
+    | Lean.throwErrorAt identifier m!"`{forward}` has no documentation in this environment, which \
+        a module reads by `import all`."
+  let paragraph := (documentation.trimAscii.toString.splitOn "\n\n").headD ""
+  return (declaration,
+    " ".intercalate ((paragraph.splitOn "\n").map (·.trimAscii.toString)))
 
 /-- Gives the text of a documentation comment in TypeScript, the contents of its raw string
 literal. -/
@@ -278,19 +296,23 @@ def targetClauseOf (clause : Lean.TSyntax ``targetClause) : Lean.MetaM TargetCla
   return { target, name := name?.map (·.getString), omitted }
 
 /-- The command that gives a declaration its export, refusing a name that names no declaration, a
-declaration that the binding exports already, a name that the declaration does not bind, a clause
+declaration without a comment that forwards none, a declaration that the binding exports already, a name that the declaration does not bind, a clause
 with neither a name nor a comment, a second clause of one binder or field, a second comment of one
 role, a comment out of the order of the roles, and a second clause of one target. -/
 @[command_elab exportApi]
 def elaborateExport : Lean.Elab.Command.CommandElab := fun command ↦ do
-  let `(export_api $identifier:ident $[as $name?]? $comment:typeScriptComment $clauses*
+  let `(export_api $identifier:ident $[as $name?]? $[$comment?:typeScriptComment]? $clauses*
       $derivedComments:derivedComment* $targetClauses:targetClause*) := command
     | Lean.Elab.throwUnsupportedSyntax
   -- The export records the name of its declaration alone, so no public declaration depends on it.
   Lean.Elab.Command.liftTermElabM <| Lean.withoutExporting do
-  let declaration ← Lean.Elab.realizeGlobalConstNoOverloadWithInfo identifier
+  let named ← Lean.Elab.realizeGlobalConstNoOverloadWithInfo identifier
   -- An export records the name of its declaration alone, which `lake shake` sees in no constant.
-  Lean.recordExtraModUseFromDecl declaration (isMeta := false)
+  Lean.recordExtraModUseFromDecl named (isMeta := false)
+  -- A forward exports the declaration that it names, so the export keeps the name of Mathlib.
+  let (declaration, comment) ← match comment? with
+    | some comment => pure (named, textOf comment)
+    | none => forwardedOf identifier named
   if isExported (← Lean.getEnv) declaration then
     Lean.throwErrorAt identifier m!"`{declaration}` has an export already."
   let binders ← bindersOf declaration
@@ -334,7 +356,7 @@ def elaborateExport : Lean.Elab.Command.CommandElab := fun command ↦ do
   Lean.modifyEnv (exportExtension.addEntry · {
     declaration
     exportedName := name?.map (·.getString)
-    comment := textOf comment
+    comment
     clauses
     derived := derived.map fun (_, role, text) ↦ (role, text)
     targetClauses })

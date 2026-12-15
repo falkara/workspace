@@ -117,8 +117,14 @@ inductive Variant where
   integer exactly only up to {lit}`2 ^ 53`, which the editor holds as a rational number of
   Effect. -/
   | rational
+  /-- An integer, an object of the integer as a string of decimal digits after its sign, which the
+  editor holds as a bigint. -/
+  | integer
   /-- A boolean, {lit}`true` or {lit}`false` of JSON, which the editor holds as a boolean. -/
   | boolean
+  /-- An ordering, the number {lit}`-1`, {lit}`0` or {lit}`1` of JSON, which the editor holds as an
+  ordering of Effect. -/
+  | ordering
   /-- An object of fields, none of which it leaves out. -/
   | object (fields : List Field)
   deriving Repr, BEq
@@ -179,7 +185,8 @@ def design : Form where
     .union "Operand" "An operand of a property of a library: a value, the value that a module of \
         the library exports, or an operation of the palette applied to operands."
       [{ tag := "Value", fields := [
-          { name := "value", documentation := "The value, a rational number or a boolean.",
+          { name := "value", documentation := "The value, a rational number, an integer, a \
+              boolean or an ordering.",
             shape := .value }] },
         { tag := "Export", fields := [
           { name := "module", documentation := "The path of the module that exports the value.",
@@ -438,9 +445,12 @@ def diagnostics : Form where
           { name := "id", documentation := "The id of the constant box whose value the selection \
               gives.", shape := .string }] }],
     .union "ValueType" "A type of the values of a signal, as a target writes it apart from Lean: \
-        a rational number, a boolean, the one value, or the pair of the values of two types."
+        a rational number, an integer, a boolean, an ordering, the one value, or the pair of the \
+        values of two types."
       [{ tag := "Rational", fields := [] },
+        { tag := "Integer", fields := [] },
         { tag := "Boolean", fields := [] },
+        { tag := "Ordering", fields := [] },
         { tag := "Unit", fields := [] },
         { tag := "Pair", fields := [
           { name := "first", documentation := "The type of the first component of the pair.",
@@ -558,9 +568,9 @@ def value : Form where
   name := "Value"
   definitions := [
     .variants "Value" "A value of a parameter of a box or of an output of a diagram of signals: a \
-        rational number, a boolean, a pair of two values, or a stream, which opens with values and \
-        goes on with one value forever."
-      [.rational, .boolean,
+        rational number, an integer, a boolean, an ordering, a pair of two values, or a stream, \
+        which opens with values and goes on with one value forever."
+      [.rational, .integer, .boolean, .ordering,
         .object [
           { name := "first", documentation := "The first component of the pair.",
             shape := .named "Value" },
@@ -703,6 +713,19 @@ def rationalSchema : TypeScript.Expression :=
             .mk none "numerator" (.member rational "numerator"),
             .mk none "denominator" (.member rational "denominator")]))))]]]]
 
+/-- Gives the schema of an integer, the object of the integer as a string of decimal digits after its
+sign, decoded into a bigint and encoded back from it. -/
+def integerSchema : TypeScript.Expression :=
+  let integer := TypeScript.Expression.identifier "integer"
+  .call (.member (.call (schemaMember "Struct") [.object [
+      .mk (documentationOf "The integer.") "integer" (schemaMember "BigIntFromString")]]) "pipe")
+    [.call (schemaMember "decodeTo") [schemaMember "BigInt",
+      .call (.symbol (.effect "SchemaTransformation" "transform")) [.object [
+        .mk none "decode" (.arrow [] [.mk (.object [("integer", .identifier "integer")]) none] .inline none
+          (.expression integer)),
+        .mk none "encode" (.arrow [] [.mk (.identifier "integer") none] .inline none
+          (.expression (.parenthesized (.object [.mk none "integer" integer]))))]]]]
+
 /-- Gives the statements of a definition of a form, given the names of the definitions before it:
 the schema of an object, every field by its documentation and every optional one by
 {lit}`Schema.optionalKey`, checked by the filter of every invariant that it holds, and its type,
@@ -749,7 +772,13 @@ def Definition.statementsOf (form : Form) (before : List String) :
           .property (documentationOf "The denominator, a positive integer, in decimal digits.")
             "denominator" (.keyword .string)]
         else .reference (.symbol (.effect "Rational" "Rational")) []
+      | .integer =>
+        if encoded then .object [
+          .property (documentationOf "The integer, in decimal digits after its sign.") "integer"
+            (.keyword .string)]
+        else .keyword .bigint
       | .boolean => .keyword .boolean
+      | .ordering => .reference (.symbol (.effect "Ordering" "Ordering")) []
       | .object fields => .object (fields.map fun field ↦
         .property (documentationOf field.documentation) field.name
           (field.shape.typeOf encoded form.isEncodedApart)))
@@ -759,7 +788,10 @@ def Definition.statementsOf (form : Form) (before : List String) :
       .constant (documentationOf documentation) true name (some (form.codecOf name))
         (.call (schemaMember "Union") [.array (cases.map fun
           | .rational => rationalSchema
+          | .integer => integerSchema
           | .boolean => schemaMember "Boolean"
+          | .ordering => .call (schemaMember "Literals")
+            [.array ([Ordering.lt, .eq, .gt].map (.literal <| .ofOrdering ·))]
           | .object fields => .call (schemaMember "Struct") [.object (fields.map fun field ↦
             .mk none field.name (field.shape.schemaOf form.codecOf (!before.contains ·)))])])]
   | .literals name documentation values => [

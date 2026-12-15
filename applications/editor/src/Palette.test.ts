@@ -162,11 +162,19 @@ describe('offered', () => {
       'Operation.subtract',
       'Operation.multiply',
       'Operation.divide',
+      'Operation.power',
+      'Operation.root',
+      'Operation.logarithm',
+      'Operation.modulo',
       'Operation.minimum',
       'Operation.maximum',
+      'Operation.compare',
+      'Operation.equalTo',
+      'Operation.notEqualTo',
       'Operation.lessThan',
-      'Operation.atMost',
-      'Operation.equal',
+      'Operation.lessThanOrEqualTo',
+      'Operation.greaterThan',
+      'Operation.greaterThanOrEqualTo',
       'Operation.and',
       'Operation.or',
       'Operation.not',
@@ -192,6 +200,9 @@ describe('offered', () => {
     expect(
       Option.map(Palette.find('Operation.add'), (primitive) => Palette.categoryOf(primitive)),
     ).toStrictEqual(Option.some('field'));
+    expect(
+      Option.map(Palette.find('Operation.equalTo'), (primitive) => Palette.categoryOf(primitive)),
+    ).toStrictEqual(Option.some('relation'));
     expect(
       Option.map(Palette.find('Operation.exclusiveOr'), (primitive) =>
         Palette.categoryOf(primitive),

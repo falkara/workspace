@@ -15,15 +15,23 @@ import all Operation.Box.BooleanAlgebra.ExclusiveOr
 import all Operation.Box.BooleanAlgebra.Implies
 import all Operation.Box.BooleanAlgebra.Not
 import all Operation.Box.BooleanAlgebra.Or
-import all Operation.Box.Field.Add
-import all Operation.Box.Field.Divide
-import all Operation.Box.Field.Multiply
-import all Operation.Box.Field.Subtract
-import all Operation.Box.LinearOrder.AtMost
-import all Operation.Box.LinearOrder.Equal
-import all Operation.Box.LinearOrder.LessThan
-import all Operation.Box.LinearOrder.Maximum
-import all Operation.Box.LinearOrder.Minimum
+import all Catalog.Arithmetic.Add
+import all Catalog.Arithmetic.Divide
+import all Catalog.Arithmetic.Logarithm
+import all Catalog.Arithmetic.Modulo
+import all Catalog.Arithmetic.Multiply
+import all Catalog.Arithmetic.Power
+import all Catalog.Arithmetic.Root
+import all Catalog.Arithmetic.Subtract
+import all Catalog.Order.Compare
+import all Catalog.Order.Maximum
+import all Catalog.Order.Minimum
+import all Catalog.Relation.EqualTo
+import all Catalog.Relation.GreaterThan
+import all Catalog.Relation.GreaterThanOrEqualTo
+import all Catalog.Relation.LessThan
+import all Catalog.Relation.LessThanOrEqualTo
+import all Catalog.Relation.NotEqualTo
 
 /-!
 # Library

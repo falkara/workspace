@@ -21,8 +21,9 @@ import Translator.TypeScript.Print
 
 The module defines what an operation of the palette of the editor is, a box of a diagram of signals
 that takes its operands at its input ports and gives the value of the operation at its output port:
-the type of its operands, the structure of Mathlib that it belongs to, which the palette groups the
-operations by, the operation of a box of {lit}`Operation.Box`, which takes its name, its category,
+the type of its operands, the category that it belongs to, which the palette groups the operations
+by, the operation of a box, an item of the catalog such as {lit}`Catalog.Arithmetic.add` or a
+declaration of {lit}`Operation.Box`, which takes its name, its category,
 its ports, the type of its value, its description, and its term from the declaration of the box,
 and the primitive of the palette that every operation takes, with the function of TypeScript that
 the target Effect writes for the operation. The module {lit}`Palette.Operations` lists the
@@ -33,7 +34,7 @@ operations.
 An operation is a term of Lean, the definition of its box at its operands with every box and every
 notion unfolded, a function of its operands that applies a function of Mathlib or of the core of
 Lean to them, its instance found as Lean finds it, so the palette declares no operation of its own,
-and the division is that of Mathlib, which is 0 where the divisor is 0. The binders of the term
+and the division is that of the core of Lean, which is 0 where the divisor is 0. The binders of the term
 take the names of the input ports of its box, so the checker reads the ports from the term that
 its image holds.
 
@@ -54,33 +55,46 @@ open Translator
 inductive Operand where
   /-- A rational number. -/
   | rational
+  /-- An integer. -/
+  | integer
   /-- A boolean. -/
   | boolean
+  /-- An ordering. -/
+  | ordering
   deriving Repr, BEq
 
 /-- Gives the type of Lean of an operand, given the types of the rational numbers and of the
 booleans. -/
 def Operand.typeOf (rational boolean : Lean.Expr) : Operand → Lean.Expr
   | .rational => rational
+  | .integer => Lean.mkConst ``Int
   | .boolean => boolean
+  | .ordering => Lean.mkConst ``Ordering
 
 /-- Gives the type of the palette of an operand. -/
 def Operand.termOf : Operand → TypeTerm
   | .rational => .rational
+  | .integer => .integer
   | .boolean => .boolean
+  | .ordering => .ordering
 
 /-- Gives the type of TypeScript of an operand, as the target Effect holds it. -/
 def Operand.typeScriptOf : Operand → TypeScript.TypeExpression
   | .rational => .reference (.symbol (.effect "Rational" "Rational")) []
+  | .integer => .keyword .bigint
   | .boolean => .keyword .boolean
+  | .ordering => .reference (.symbol (.effect "Ordering" "Ordering")) []
 
-/-- The structure of Mathlib that an operation belongs to, which the palette groups the operations
-by. -/
+/-- The category that an operation belongs to, which the palette groups the operations by: the
+namespace of its item in the catalog, or the structure of Mathlib that holds its box. -/
 inductive Category where
-  /-- The field of the rational numbers, {lit}`Field`. -/
+  /-- The arithmetic of the rational numbers, {lit}`Catalog.Arithmetic`, the operations of their
+  field. -/
   | field
-  /-- The linear order of the rational numbers, {lit}`LinearOrder`, and their decided equality. -/
+  /-- The linear order of the rational numbers, {lit}`Catalog.Order`. -/
   | order
+  /-- The decided relations of two rational numbers, {lit}`Catalog.Relation`. -/
+  | relation
   /-- The Boolean algebra of the booleans, {lit}`BooleanAlgebra`. -/
   | booleanAlgebra
   /-- The choice of a value by a boolean, {name}`cond`. -/
@@ -91,6 +105,7 @@ inductive Category where
 def Category.word : Category → String
   | .field => "field"
   | .order => "order"
+  | .relation => "relation"
   | .booleanAlgebra => "booleanAlgebra"
   | .conditional => "conditional"
 
@@ -99,7 +114,7 @@ structure Operation where
   /-- The name of the operation, which its primitive takes after {lit}`Operation.`, such as
   {lit}`add`. -/
   name : String
-  /-- The structure of Mathlib that the operation belongs to. -/
+  /-- The category that the operation belongs to. -/
   category : Category
   /-- The input ports of its box, each by its name and the type of its operand, in order. -/
   ports : List (String × Operand)
@@ -117,36 +132,39 @@ as Lean finds them. -/
 def Operation.applied (function : Lean.Name) (operands : List Lean.Expr) : Lean.MetaM Lean.Expr :=
   Lean.Meta.mkAppM function operands.toArray
 
-/-- Gives the type of an operand that a type of Lean is, the rational numbers or the booleans, or
-none for another type. -/
+/-- Gives the type of an operand that a type of Lean is, the rational numbers, the integers, the
+booleans or the orderings, or none for another type. -/
 def Operand.of? (type : Lean.Expr) : Option Operand :=
   if type.isConstOf `Rat then some .rational
+  else if type.isConstOf `Int then some .integer
   else if type.isConstOf `Bool then some .boolean
+  else if type.isConstOf `Ordering then some .ordering
   else none
 
-/-- Gives the category of a box by the name of the structure of Mathlib that holds it after
-{lit}`Operation.Box`, such as {lit}`BooleanAlgebra`, or none for another name. -/
-def Category.ofStructure? : String → Option Category
-  | "Field" => some .field
-  | "LinearOrder" => some .order
-  | "BooleanAlgebra" => some .booleanAlgebra
+/-- Gives the category of a box by the namespace that holds it, such as {lit}`Catalog.Arithmetic` or
+{lit}`Operation.Box.BooleanAlgebra`, or none for another namespace. -/
+def Category.ofNamespace? : Lean.Name → Option Category
+  | `Catalog.Arithmetic => some .field
+  | `Catalog.Order => some .order
+  | `Catalog.Relation => some .relation
+  | `Operation.Box.BooleanAlgebra => some .booleanAlgebra
   -- The choice of a value by a boolean, which no structure of Mathlib holds.
-  | "Bool" => some .conditional
+  | `Operation.Box.Bool => some .conditional
   | _ => none
 
-/-- Gives the operation of a box, a declaration {lit}`Operation.Box.<Structure>.<name>` in a module
-of its own, such as {lit}`Operation.Box.BooleanAlgebra.not`, read from the declaration alone: its
-name by the last word of the declaration, its category by the structure that holds it, its ports
-by the names and the types of its parameters, the type of its value by the type that it gives, its
-description by the first paragraph of the comment of the declaration, and its body by the
-definition of the declaration at its operands, every box and notion unfolded. Fails where the declaration lies under no structure
-of a category, is missing, has no comment in the environment, or takes or gives a type that is no
-operand. -/
+/-- Gives the operation of a box, a declaration in a module of its own, such as
+{lit}`Catalog.Arithmetic.add` or {lit}`Operation.Box.BooleanAlgebra.not`, read from the declaration
+alone: its name by the last word of the declaration, its category by the namespace that holds it,
+its ports by the names and the types of its parameters, the type of its value by the type that it
+gives, its description by the first paragraph of the comment of the declaration, and its body by
+the definition of the declaration at its operands, every box and notion unfolded. Fails where the
+declaration lies under no namespace of a category, is missing, has no comment in the environment,
+or takes or gives a type that is no operand. -/
 def Operation.ofBox (box : Lean.Name) : Lean.MetaM Operation := do
-  let .str (.str container holder) name := box
-    | Lean.throwError m!"`{box}` is no box, a declaration `Operation.Box.<Structure>.<name>`."
-  let some category := if container == `Operation.Box then Category.ofStructure? holder else none
-    | Lean.throwError m!"`{box}` lies under no structure of a category of the palette."
+  let .str holder name := box
+    | Lean.throwError m!"`{box}` is no box, a declaration under the namespace of a category."
+  let some category := Category.ofNamespace? holder
+    | Lean.throwError m!"`{box}` lies under no namespace of a category of the palette."
   let (ports, value) ← Lean.Meta.forallTelescope (← Lean.getConstInfo box).type
     fun binders result ↦ do
       let ports ← binders.toList.mapM fun binder ↦ do
@@ -165,10 +183,10 @@ def Operation.ofBox (box : Lean.Name) : Lean.MetaM Operation := do
              ((((comment.splitOn "\n\n").headD "").splitOn "\n").map (·.trimAscii.toString))
                |>.trimAscii.toString
            -- The definition of the box with every box and notion unfolded, the declarations of
-           -- Mathlib that the notions name, which the reading of the core reads.
+           -- Mathlib and of the core of Lean, which the reading of the core reads.
            body := fun operands ↦ do
-             Lean.Meta.deltaExpand (← Operation.applied box operands)
-               (`Operation).isPrefixOf }
+             Lean.Meta.deltaExpand (← Operation.applied box operands) fun name ↦
+               (`Operation).isPrefixOf name || (`Catalog).isPrefixOf name }
 
 /-- Gives the locals of the operands of an operation, each by the name of its port at the type of
 its operand, given the types of the rational numbers and of the booleans. -/
@@ -185,6 +203,39 @@ def Operation.termOf (operation : Operation) (rational boolean : Lean.Expr) :
     Lean.Meta.mkLambdaFVars locals
       (← Lean.instantiateMVars (← operation.body locals.toList))
 
+/-- Gives the expression that the target Effect writes for a term of the body of an operation, given
+the rules of the translator and the operands: an operand by the name of its port, and any other term
+by the rule of the function that it applies at the expressions of its explicit arguments, a decided
+proposition as the proposition, as the translator reads it. Fails where the rules give a function no
+primitive of the target, or the terms lie deeper than the fuel allows. -/
+def Operation.expressionOf (operation : Operation) (rules : List Translator.Rule)
+    (locals : List Lean.Expr) : Nat → Lean.Expr → Lean.MetaM TypeScript.Expression
+  | 0, _ => Lean.throwError m!"The terms of `{operation.name}` lie too deep."
+  | fuel + 1, term => do
+    if let some index := locals.findIdx? (· == term) then
+      return .identifier ((operation.ports[index]?.map (·.1)).getD "")
+    if term.isAppOfArity ``Decidable.decide 2 then
+      return ← operation.expressionOf rules locals fuel (term.getArg! 0)
+    let some function := term.getAppFn.constName?
+      | Lean.throwError m!"`{operation.name}` applies no constant."
+    let arguments := term.getAppArgs
+    let domain := match arguments[0]?.bind (·.getAppFn.constName?) with
+      | some name => Rule.Domain.constant name
+      | none => .every
+    let some (Rule.Action.primitive primitive) :=
+        (Rule.ruleOf? rules function arguments.size domain).map (·.action)
+      | Lean.throwError m!"No rule of the translator gives `{function}` at {arguments.size} \
+          arguments a primitive."
+    let .implemented template _ := Effect.rule primitive
+      | Lean.throwError m!"The target Effect implements no primitive of `{function}`."
+    let information ← Lean.Meta.getFunInfoNArgs term.getAppFn arguments.size
+    let explicit := (arguments.toList.zip information.paramInfo.toList).filterMap fun
+      | (argument, parameter) => if parameter.isExplicit then some argument else none
+    let expressions ← explicit.mapM (operation.expressionOf rules locals fuel)
+    let .ok expression := template.instantiate expressions
+      | Lean.throwError m!"The rule of `{function}` takes other arguments."
+    return expression
+
 /-- Gives the primitive of an operation, given the rules of the translator and the types of the
 rational numbers and of the booleans, with the function of TypeScript that the target Effect writes
 for the operation, or fails where the rules give the function that it applies no primitive of the
@@ -196,30 +247,7 @@ def Operation.primitiveOf (operation : Operation) (rules : List Translator.Rule)
       (operation.localsOf rational boolean) fun locals ↦ do
     let locals := locals.toList
     let body ← Lean.instantiateMVars (← operation.body locals)
-    -- A decided proposition is the proposition, as the translator reads it.
-    let applied := if body.isAppOf ``Decidable.decide then body.getArg! 0 else body
-    let some function := applied.getAppFn.constName?
-      | Lean.throwError m!"`{operation.name}` applies no constant."
-    let arguments := applied.getAppArgs
-    let domain := match arguments[0]?.bind (·.getAppFn.constName?) with
-      | some name => Rule.Domain.constant name
-      | none => .every
-    let some (Rule.Action.primitive primitive) :=
-        (Rule.ruleOf? rules function arguments.size domain).map (·.action)
-      | Lean.throwError m!"No rule of the translator gives `{function}` at {arguments.size} \
-          arguments a primitive."
-    let .implemented template _ := Effect.rule primitive
-      | Lean.throwError m!"The target Effect implements no primitive of `{function}`."
-    -- The explicit arguments, every operand by the name of its port.
-    let information ← Lean.Meta.getFunInfoNArgs applied.getAppFn arguments.size
-    let explicit := (arguments.toList.zip information.paramInfo.toList).filterMap fun
-      | (argument, parameter) => if parameter.isExplicit then some argument else none
-    let names ← explicit.mapM fun argument ↦ match locals.findIdx? (· == argument) with
-      | some index => pure (TypeScript.Expression.identifier
-          ((operation.ports[index]?.map (·.1)).getD ""))
-      | none => Lean.throwError m!"`{operation.name}` applies its function to no operand."
-    let .ok expression := template.instantiate names
-      | Lean.throwError m!"The rule of `{function}` takes other arguments."
+    let expression ← operation.expressionOf rules locals 8 body
     return some (toString (← Lean.Meta.ppExpr body), expression, operation.box) :
       Lean.MetaM (Option (String × TypeScript.Expression × Lean.Name)))
     | Lean.throwError m!"`{operation.name}` has no term."

@@ -49,7 +49,7 @@ def _root_.Translator.Core.Primitive.status : Primitive → Status
   | .booleanTrue | .booleanFalse | .booleanAnd | .booleanNot | .naturalLessEqual
   | .characterEquals | .characterNotEquals | .booleanOr | .booleanCond | .booleanImplies
   | .booleanExclusiveOr | .booleanEquivalent | .booleanDifference
-  | .sequenceDestruct => .proved
+  | .sequenceDestruct | .orderingLess | .orderingEqual | .orderingGreater => .proved
   | .computationFail => .unstated
   | .sequenceMap | .streamZip | .streamCons | .streamTail | .streamConst | .sequenceNil
   | .sequenceCons | .resumptionOutputs | .monadicResumptionOutputs | .rationalLiteral
@@ -63,10 +63,12 @@ def _root_.Translator.Core.Primitive.status : Primitive → Status
   | .optionMap₂ | .monadMap₂ | .stringCharacters | .stringOfCharacters | .arrayLength
   | .arrayEvery | .arrayContains | .arrayHead | .arrayLast | .optionAny | .arrayTakeWhile
   | .arrayMap | .characterToUpper | .integerLiteral | .integerOfNatural | .integerNegate
-  | .integerAdd | .integerSubtract | .integerMultiply | .integerFloorDivide | .integerShiftLeft
+  | .integerAdd | .integerSubtract | .integerMultiply | .integerFloorDivide | .integerModulo
+  | .integerShiftLeft
   | .integerLessThan | .integerLessEqual | .integerEquals | .naturalAdd | .naturalSubtract
   | .naturalMultiply | .rationalOfInteger | .rationalFloor | .rationalCeil | .integerSize
-  | .integerNthRoot | .optionBind | .naturalIterate => .assumed
+  | .integerNthRoot | .integerToNatural | .rationalLogarithm | .optionBind | .naturalIterate
+  | .rationalPower | .rationalNthRoot | .rationalCompare => .assumed
 
 /-- Gives the primitives of a status, in the order of their declaration. -/
 def primitivesOf (status : Status) : List Primitive :=
@@ -88,7 +90,9 @@ theorem assumption_of_status_proved {primitive : Primitive} (proved : primitive.
     assumption_booleanEquivalent host representation,
     assumption_booleanDifference host representation,
     assumption_characterEquals host representation,
-    assumption_characterNotEquals host representation]
+    assumption_characterNotEquals host representation,
+    assumption_orderingLess host representation, assumption_orderingEqual host representation,
+    assumption_orderingGreater host representation]
 
 /-- The assumption of every primitive whose assumption the certificate does not state is the
 proposition that is false. -/

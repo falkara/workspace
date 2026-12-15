@@ -229,6 +229,12 @@ const styles = stylex.create({
     textOverflow: 'ellipsis',
     whiteSpace: 'nowrap',
   },
+  // The title of a place of the catalog, which folds nothing, so it answers no pointer.
+  placeTitle: {
+    backgroundColor: { default: 'transparent', ':hover': 'transparent' },
+    color: { default: stylex.env.color.mutedText, ':hover': stylex.env.color.mutedText },
+    cursor: 'default',
+  },
   // The row that starts the package of a design that has none, apart from the list of the boxes by a hairline under it.
   packageRow: {
     display: 'grid',
@@ -674,12 +680,17 @@ export const palette = EditorDef.fragment((h, model: EditorModel) => {
   const query = model.search.trim();
   const groups = groupsOf(model);
   const active = activeOf(model);
-  // The declarations of the theory that a library may export, while the palette of a library shows their tab, as the search finds them, grouped by the modules their binding places them in, in the order of their paths.
+  // The declarations of the theory that a library may export, while the palette of a library shows their tab, as the search finds them: those the catalog holds grouped by their places in it, and every other grouped by the module its binding places it in, each in the order of their paths.
   const offered = isDeclarationsTab(model)
     ? Palette.declarations.filter((declaration) => Palette.declarationMatches(declaration, query))
     : [];
+  const places = Array.sort(
+    Array.dedupe(offered.flatMap(({ catalog }) => (catalog === undefined ? [] : [catalog]))),
+    Order.String,
+  );
+  const uncataloged = offered.filter(({ catalog }) => catalog === undefined);
   const modules = Array.sort(
-    Array.dedupe(offered.map((declaration) => declaration.module)),
+    Array.dedupe(uncataloged.map((declaration) => declaration.module)),
     Order.String,
   );
   // The row of a declaration, a button that exports it from its module, ticked and quiet once the library exports it, with the badge of its kind, its title, and its card: the heading of its group, a row under the heading, or a law unfolded under the row of the laws.
@@ -1058,9 +1069,26 @@ export const palette = EditorDef.fragment((h, model: EditorModel) => {
               ),
             );
         }),
-        // The declarations a library may export, a group for every module, as a module is one thing and what is done with it: the type of the module as the heading of its group, or the first declaration of a module that holds no type; under it every function of the module; and last the row of its laws, the theorems of the module, folded under it until it is clicked, unfolded while a search shows them, so that the laws never bury the functions. The rows keep their keys from the list of the primitives, as Tab and Enter reach them.
+        // The declarations the catalog holds, a group for every place in it, such as System, titled by the place, with every item a row under it.
+        places.map((place) =>
+          styled(
+            h.div.key(`catalog:${place}`).attrs({ role: 'group', 'aria-label': place }),
+            styles.group,
+            styles.fitted,
+          ).children(
+            styled(h.div, styles.summary, styles.placeTitle).children(
+              styled(h.span, styles.groupTitle).children(place),
+            ),
+            styled(h.ul, styles.tiles).children(
+              offered
+                .filter(({ catalog }) => catalog === place)
+                .map((declaration) => declarationRow(declaration, 'row')),
+            ),
+          ),
+        ),
+        // Every other declaration a library may export, a group for every module, as a module is one thing and what is done with it: the type of the module as the heading of its group, or the first declaration of a module that holds no type; under it every function of the module; and last the row of its laws, the theorems of the module, folded under it until it is clicked, unfolded while a search shows them, so that the laws never bury the functions. The rows keep their keys from the list of the primitives, as Tab and Enter reach them.
         modules.map((path) => {
-          const declared = offered.filter((declaration) => declaration.module === path);
+          const declared = uncataloged.filter((declaration) => declaration.module === path);
           const heading = declared.find(({ kind }) => kind === 'type') ?? declared[0];
           const functions = declared.filter(
             (declaration) => declaration !== heading && declaration.kind !== 'theorem',

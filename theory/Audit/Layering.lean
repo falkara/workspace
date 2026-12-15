@@ -13,8 +13,8 @@ import ImportGraph.Imports.ImportGraph
 # Layering
 
 The module defines the layers of the package and what each may import: the table of the layers of
-the core, the theory, the boxes, the translation, the binding, the syntax of TypeScript, the
-checker, the translator, the palette, the design, the export, the semantics, the correctness of
+the core, the theory, the catalog, the boxes, the translation, the binding, the syntax of
+TypeScript, the checker, the translator, the palette, the design, the export, the semantics, the correctness of
 the lowering, the audit, and the sample theory, each with the layers whose modules a module of it may import, and the
 violations of a table in an environment, which the module {lit}`Layering` of every library of
 checks holds empty for the table of the package: every module of a library of the package lies in
@@ -78,6 +78,7 @@ def layers : List Layer := [
   ⟨"Presentation", [`Falkara.Presentation], ["Linter", "Mathlib"]⟩,
   ⟨"Cli", [`Falkara.Cli], []⟩,
   ⟨"Examples", [`Examples], ["Linter"]⟩,
+  ⟨"Catalog", [`Catalog], ["Mathlib"]⟩,
   ⟨"Notion", [`Operation.Notion], []⟩,
   ⟨"Box", [`Operation.Box], ["Notion"]⟩,
   ⟨"Rule", [`Translator.Rule], ["Core"]⟩,
@@ -86,7 +87,7 @@ def layers : List Layer := [
   ⟨"Export", [`Translator.Export.Basic], []⟩,
   ⟨"ExportCommand", [`Translator.Export.Command], ["Export"]⟩,
   ⟨"Binding", [`Binding],
-    ["Cli", "ExportCommand", "Mathlib", "Model", "Presentation", "Simulation"]⟩,
+    ["Catalog", "Cli", "ExportCommand", "Mathlib", "Model", "Presentation", "Simulation"]⟩,
   ⟨"TypeScript", [`Translator.TypeScript], []⟩,
   ⟨"Design", [`Design], []⟩,
   ⟨"DesignSchema", [`Design.Schema], ["Design", "Export", "TypeScript"]⟩,
@@ -135,6 +136,8 @@ def layers : List Layer := [
 /-- The edges along which a layer may import the whole of a module of another layer, its proofs
 included, each with its reason. -/
 def wholeImports : List ((String × String) × String) := [
+  (("Binding", "Catalog"), "The binding takes the comment of an item from its documentation, \
+    which a module reads of a declaration that it imports whole alone."),
   (("Translation", "Presentation"), "The values of the translation take the equations of the whites \
     with their proofs, as a theorem imported without its proof is an axiom, which the command \
     `translation_value` refuses."),
@@ -147,8 +150,8 @@ def wholeImports : List ((String × String) × String) := [
 /-- The root modules of the libraries of the package, each of which imports every module of its
 library. -/
 def roots : List Name :=
-  [`Falkara, `Examples, `Operation, `Translator, `Translation, `Binding, `Semantics, `Correctness,
-    `Design, `Checker, `Palette, `Elaborator, `Audit, `Fixture]
+  [`Falkara, `Examples, `Catalog, `Operation, `Translator, `Translation, `Binding, `Semantics,
+    `Correctness, `Design, `Checker, `Palette, `Elaborator, `Audit, `Fixture]
 
 /-- Gives the layer of a module of a library of the package, the layer of its longest prefix in
 a table, or none where it is a root module or no prefix of the table names it. -/

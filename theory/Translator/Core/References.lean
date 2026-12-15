@@ -23,8 +23,8 @@ mutual
 
 /-- Gives the declarations that a type names, in order. -/
 def TypeTerm.references : TypeTerm → List Lean.Name
-  | .rational | .string | .boolean | .unit | .character | .natural | .integer | .parameter _
-  | .lambdaParameter => []
+  | .rational | .string | .boolean | .unit | .character | .natural | .integer | .ordering
+  | .parameter _ | .lambdaParameter => []
   | .option element | .array element | .stream element | .sequence element => element.references
   | .record functor fields => functor :: fields.flatMap NamedType.references
   | .product left right | .sum left right => left.references ++ right.references
@@ -60,7 +60,8 @@ mutual
 
 /-- Gives the declarations that a value names, the structures it builds, in order. -/
 def Value.references : Value → List Lean.Name
-  | .rational .. | .boolean _ | .natural _ | .integer _ | .character _ | .string _ => []
+  | .rational .. | .boolean _ | .natural _ | .integer _ | .ordering _ | .character _
+  | .string _ => []
   | .structure declaration fields => declaration :: Value.fieldReferences fields
   | .pair first second => first.references ++ second.references
   | .array elements => Value.elementReferences elements

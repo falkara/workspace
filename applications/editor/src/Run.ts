@@ -1,14 +1,30 @@
 import { type EffectFunctor, MealyMachine } from '@falkara/simulation';
 import * as Simulation from '@falkara/simulation';
-import { Array, Data, Effect, Option, Predicate, Rational, Record, Stream } from 'effect';
+import {
+  Array,
+  Data,
+  Effect,
+  Option,
+  type Ordering,
+  Predicate,
+  Rational,
+  Record,
+  Stream,
+} from 'effect';
 
 import * as Design from '#src/Design';
 import type * as Diagnostics from '#src/Diagnostics';
 import * as Palette from '#src/Palette';
-import type * as Value from '#src/Value';
+import * as Value from '#src/Value';
 
-/** A signal of a diagram as Falkara Simulation holds it: a rational number, a boolean, a pair of signals as a tuple, or the one value of the unit, `undefined`. */
-export type Signal = Rational.Rational | boolean | readonly [Signal, Signal] | undefined;
+/** A signal of a diagram as Falkara Simulation holds it: a rational number, an integer, a boolean, an ordering, a pair of signals as a tuple, or the one value of the unit, `undefined`. */
+export type Signal =
+  | Rational.Rational
+  | bigint
+  | boolean
+  | Ordering.Ordering
+  | readonly [Signal, Signal]
+  | undefined;
 
 /** Why a run of the term of a diagram gives no outputs: a fault of the program, as the checker checked the term with the kernel of Lean, which a run never shows as output. */
 export class Fault extends Data.TaggedError('Fault')<{
@@ -31,6 +47,10 @@ const isPair = (signal: Signal): signal is readonly [Signal, Signal] => Array.is
 const isSignal = (value: unknown): value is Signal =>
   value === undefined ||
   Predicate.isBoolean(value) ||
+  Predicate.isBigInt(value) ||
+  value === -1 ||
+  value === 0 ||
+  value === 1 ||
   Rational.isRational(value) ||
   (Array.isArray(value) && value.length === 2 && isSignal(value[0]) && isSignal(value[1]));
 
@@ -40,11 +60,14 @@ const memberOf = (container: unknown, name: string): Option.Option<unknown> =>
     ? Option.some(container[name])
     : Option.none();
 
-/** The signal of a value of a parameter of a box: a rational number, a boolean, or a pair of signals; a stream is no signal. */
+/** The signal of a value of a parameter of a box: a rational number, an integer, a boolean, an ordering, or a pair of signals; a stream is no signal. */
 const signalOf = (value: Value.Value): Option.Option<Signal> =>
-  Rational.isRational(value) || Predicate.isBoolean(value)
+  Rational.isRational(value) ||
+  Predicate.isBigInt(value) ||
+  Predicate.isBoolean(value) ||
+  Predicate.isNumber(value)
     ? Option.some(value)
-    : 'first' in value
+    : Value.isPair(value)
       ? Option.zipWith(
           signalOf(value.first),
           signalOf(value.second),
@@ -170,30 +193,38 @@ const operandsOf = (signal: Signal, count: number): Option.Option<ReadonlyArray<
       ? Option.map(operandsOf(signal[1], count - 1), (rest) => [signal[0], ...rest])
       : Option.none();
 
-/** The machine of a box of an operation: every step gives the value of the function that the palette gives the operation at the operands of its input, one to each input port, each of the type of its port, a rational number or a boolean, upon the one value of the unit, and fails with a fault upon a signal of another shape or a value that is no signal. */
+/** Whether a signal is an operand of a type of a port of an operation, a rational number, an integer, a boolean or an ordering. */
+const isOperandOf = (type: Palette.Type, operand: Signal): boolean =>
+  (type._tag === 'Rational' && Rational.isRational(operand)) ||
+  (type._tag === 'Integer' && Predicate.isBigInt(operand)) ||
+  (type._tag === 'Boolean' && Predicate.isBoolean(operand)) ||
+  (type._tag === 'Ordering' && Predicate.isNumber(operand));
+
+/** The machine of a box of an operation: every step gives the value of the function that the palette gives the operation at the operands of its input, one to each input port, each of the type of its port, a rational number, an integer, a boolean or an ordering, upon the one value of the unit, and fails with a fault upon a signal of another shape, a value that is no signal, or an operand that the function throws upon, as the power does upon an exponent that no number of JavaScript holds exactly. */
 const operationOf = (operation: Palette.Operation): Machine =>
   MealyMachine.makeEffect<Signal, Signal, Signal, Fault, never>({
     structure: () => (input: Signal) =>
       Option.match(
         Option.filter(operandsOf(input, operation.primitive.inputs.length), (operands) =>
           Array.zip(operation.primitive.inputs, operands).every(([port, operand]) =>
-            port.type._tag === 'Rational'
-              ? Rational.isRational(operand)
-              : port.type._tag === 'Boolean' && Predicate.isBoolean(operand),
+            isOperandOf(port.type, operand),
           ),
         ),
         {
           onNone: () => Effect.fail(shapeFault),
           onSome: (operands) =>
-            Option.match(
-              Option.filter(
-                Option.some<unknown>(Reflect.apply(operation.operate, undefined, operands)),
-                isSignal,
+            Effect.try({
+              try: (): unknown => Reflect.apply(operation.operate, undefined, operands),
+              catch: () =>
+                new Fault({
+                  reason: `The program cannot compute \`${operation.primitive.title}\` at its operands.`,
+                }),
+            }).pipe(
+              Effect.flatMap((output) =>
+                isSignal(output)
+                  ? Effect.succeed({ output, next: undefined })
+                  : Effect.fail(shapeFault),
               ),
-              {
-                onNone: () => Effect.fail(shapeFault),
-                onSome: (output) => Effect.succeed({ output, next: undefined }),
-              },
             ),
         },
       ),
@@ -311,7 +342,7 @@ const inputsOf = (
           Array.findFirst(design.boxes, (box) => box.id === id),
           (box) =>
             Option.flatMap(Record.get(box.values ?? {}, 'inputs'), (stream) =>
-              !Predicate.isBoolean(stream) && 'opening' in stream
+              Value.isStream(stream)
                 ? Option.all(
                     Array.makeBy(count, (step) => signalOf(stream.opening[step] ?? stream.rest)),
                   )
@@ -336,13 +367,17 @@ const inputsOf = (
       }),
   );
 
-/** Whether two signals are the same: the same rational number, the same boolean, the same unit, or pairs of the same signals. */
+/** Whether two signals are the same: the same rational number, the same integer, the same boolean, the same ordering, the same unit, or pairs of the same signals. */
 const isSame = (first: Signal, second: Signal): boolean =>
   Rational.isRational(first) && Rational.isRational(second)
     ? Rational.equals(first, second)
     : isPair(first) && isPair(second)
       ? isSame(first[0], second[0]) && isSame(first[1], second[1])
-      : (Predicate.isBoolean(first) || first === undefined) && first === second;
+      : (Predicate.isBoolean(first) ||
+          Predicate.isBigInt(first) ||
+          Predicate.isNumber(first) ||
+          first === undefined) &&
+        first === second;
 
 /**
  * The first outputs of the run of a diagram that Lean accepts: its term run by the combinators of Falkara Simulation from the state of the run upon as many inputs as the kernel of Lean gave outputs, every leaf the function of Falkara Simulation its primitive names, and checked against the outputs of the kernel in the same answer. The run fails with a fault where it gives no outputs or other outputs than the kernel, as a run that differs from the kernel is a fault of the program, which the editor never shows as output.
@@ -390,17 +425,23 @@ export const run = (
     );
   });
 
-/** The text of a signal as Lean writes a value: a whole number as it is, a fraction by its numerator and its denominator, a boolean as `true` or `false`, a pair between parentheses, and the unit as `()`. */
+/** The text of a signal as Lean writes a value: a whole number as it is, a fraction by its numerator and its denominator, a boolean as `true` or `false`, a pair between parentheses, and the unit as `()`, save an ordering, which is the sign of the relation it stands for, `<`, `=` or `>`. */
 export const textOf = (signal: Signal): string =>
   Rational.isRational(signal)
     ? signal.denominator === 1n
       ? `${signal.numerator}`
       : `${signal.numerator}/${signal.denominator}`
-    : Predicate.isBoolean(signal)
+    : Predicate.isBoolean(signal) || Predicate.isBigInt(signal)
       ? `${signal}`
-      : isPair(signal)
-        ? `(${textOf(signal[0])}, ${textOf(signal[1])})`
-        : '()';
+      : Predicate.isNumber(signal)
+        ? signal === 0
+          ? '='
+          : signal < 0
+            ? '<'
+            : '>'
+        : isPair(signal)
+          ? `(${textOf(signal[0])}, ${textOf(signal[1])})`
+          : '()';
 
 /** The outputs of a run by the output boxes of the diagram, in the order of the design, each the component of every output that the right-nested pair of the outputs gives it, as text. */
 export const outputsOf = (

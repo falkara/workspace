@@ -1,5 +1,5 @@
 // Written by the palette program from `Falkara.Simulation.Coalgebra.MealyMachine`, so every change by hand is lost when the palette program runs.
-import { Function, Option, Rational } from 'effect';
+import { Array, BigInt, Function, Option, type Ordering, Rational } from 'effect';
 
 import type * as Palette from '#src/Palette';
 
@@ -736,9 +736,9 @@ export const operations: ReadonlyArray<Palette.Operation> = [
   {
     primitive: {
       name: 'Operation.add',
-      declaration: 'Operation.Box.Field.add',
+      declaration: 'Catalog.Arithmetic.add',
       title: 'Add',
-      description: 'The sum of two rational numbers, the addition of their field.',
+      description: 'The sum of two rational numbers.',
       typeParameters: [],
       inputs: [
         { name: 'first', type: { _tag: 'Rational' } },
@@ -757,9 +757,9 @@ export const operations: ReadonlyArray<Palette.Operation> = [
   {
     primitive: {
       name: 'Operation.subtract',
-      declaration: 'Operation.Box.Field.subtract',
+      declaration: 'Catalog.Arithmetic.subtract',
       title: 'Subtract',
-      description: 'The difference of two rational numbers, the subtraction of their field.',
+      description: 'The difference of two rational numbers.',
       typeParameters: [],
       inputs: [
         { name: 'first', type: { _tag: 'Rational' } },
@@ -778,9 +778,9 @@ export const operations: ReadonlyArray<Palette.Operation> = [
   {
     primitive: {
       name: 'Operation.multiply',
-      declaration: 'Operation.Box.Field.multiply',
+      declaration: 'Catalog.Arithmetic.multiply',
       title: 'Multiply',
-      description: 'The product of two rational numbers, the multiplication of their field.',
+      description: 'The product of two rational numbers.',
       typeParameters: [],
       inputs: [
         { name: 'first', type: { _tag: 'Rational' } },
@@ -799,10 +799,9 @@ export const operations: ReadonlyArray<Palette.Operation> = [
   {
     primitive: {
       name: 'Operation.divide',
-      declaration: 'Operation.Box.Field.divide',
+      declaration: 'Catalog.Arithmetic.divide',
       title: 'Divide',
-      description:
-        'The quotient of two rational numbers, the division of their field, which is 0 where the divisor is 0.',
+      description: 'The quotient of two rational numbers, which is 0 where the divisor is 0.',
       typeParameters: [],
       inputs: [
         { name: 'first', type: { _tag: 'Rational' } },
@@ -823,8 +822,153 @@ export const operations: ReadonlyArray<Palette.Operation> = [
   },
   {
     primitive: {
+      name: 'Operation.power',
+      declaration: 'Catalog.Arithmetic.power',
+      title: 'Power',
+      description:
+        'The power of a rational number to an integer exponent, which is 1 where the exponent is 0, and 0 where the base is 0 and the exponent is negative.',
+      typeParameters: [],
+      inputs: [
+        { name: 'base', type: { _tag: 'Rational' } },
+        { name: 'exponent', type: { _tag: 'Integer' } },
+      ],
+      outputs: [{ name: 'output', type: { _tag: 'Rational' } }],
+      parameters: [],
+      leaf: false,
+      delay: false,
+      source: {
+        lean: `base ^ exponent`,
+        effect: `Option.getOrElse(Rational.pow(base, globalThis.Number(exponent)), Function.constant(Rational.fromBigInt(0n)))`,
+      },
+    },
+    category: 'field',
+    operate: (base: Rational.Rational, exponent: bigint): Rational.Rational =>
+      Option.getOrElse(
+        Rational.pow(base, globalThis.Number(exponent)),
+        Function.constant(Rational.fromBigInt(0n)),
+      ),
+  },
+  {
+    primitive: {
+      name: 'Operation.root',
+      declaration: 'Catalog.Arithmetic.root',
+      title: 'Root',
+      description:
+        'The root of a rational number of a degree, rounded down to a number of decimal places, which is 0 where the number is negative or the degree is not positive.',
+      typeParameters: [],
+      inputs: [
+        { name: 'value', type: { _tag: 'Rational' } },
+        { name: 'degree', type: { _tag: 'Integer' } },
+        { name: 'places', type: { _tag: 'Integer' } },
+      ],
+      outputs: [{ name: 'output', type: { _tag: 'Rational' } }],
+      parameters: [],
+      leaf: false,
+      delay: false,
+      source: {
+        lean: `Rat.nthRoot degree places value`,
+        effect: `((degree: bigint, places: bigint, value: Rational.Rational) => degree <= 0n || Rational.isNegative(value) ? Rational.fromBigInt(0n) : Rational.multiply(Rational.fromBigInt(BigInt.nthRootUnsafe(((scaled: Rational.Rational) => scaled.numerator / scaled.denominator)(Rational.multiply(value, Rational.powUnsafe(Rational.fromBigInt(10n), globalThis.Number(degree * places)))), globalThis.Number(degree))), Rational.powUnsafe(Rational.fromBigInt(10n), globalThis.Number(0n - places))))(degree, places, value)`,
+      },
+    },
+    category: 'field',
+    operate: (value: Rational.Rational, degree: bigint, places: bigint): Rational.Rational =>
+      ((degree: bigint, places: bigint, value: Rational.Rational) =>
+        degree <= 0n || Rational.isNegative(value)
+          ? Rational.fromBigInt(0n)
+          : Rational.multiply(
+              Rational.fromBigInt(
+                BigInt.nthRootUnsafe(
+                  ((scaled: Rational.Rational) => scaled.numerator / scaled.denominator)(
+                    Rational.multiply(
+                      value,
+                      Rational.powUnsafe(
+                        Rational.fromBigInt(10n),
+                        globalThis.Number(degree * places),
+                      ),
+                    ),
+                  ),
+                  globalThis.Number(degree),
+                ),
+              ),
+              Rational.powUnsafe(Rational.fromBigInt(10n), globalThis.Number(0n - places)),
+            ))(degree, places, value),
+  },
+  {
+    primitive: {
+      name: 'Operation.logarithm',
+      declaration: 'Catalog.Arithmetic.logarithm',
+      title: 'Logarithm',
+      description:
+        'The logarithm of a rational number to an integer base, rounded down to an integer, which is 0 where the number is not positive or the base is less than 2.',
+      typeParameters: [],
+      inputs: [
+        { name: 'base', type: { _tag: 'Integer' } },
+        { name: 'value', type: { _tag: 'Rational' } },
+      ],
+      outputs: [{ name: 'output', type: { _tag: 'Integer' } }],
+      parameters: [],
+      leaf: false,
+      delay: false,
+      source: {
+        lean: `Int.log base.toNat value`,
+        effect: `((base: number, value: Rational.Rational) => base <= 1 ? 0n : globalThis.BigInt(Option.getOrElse(Array.findLast(Array.range(0 - value.denominator.toString(2).length, value.numerator.toString(2).length), (exponent) => Rational.isLessThanOrEqualTo(Rational.powUnsafe(Rational.fromBigInt(globalThis.BigInt(base)), exponent), value)), Function.constant(0))))(globalThis.Number(base < 0n ? 0n : base), value)`,
+      },
+    },
+    category: 'field',
+    operate: (base: bigint, value: Rational.Rational): bigint =>
+      ((base: number, value: Rational.Rational) =>
+        base <= 1
+          ? 0n
+          : globalThis.BigInt(
+              Option.getOrElse(
+                Array.findLast(
+                  Array.range(
+                    0 - value.denominator.toString(2).length,
+                    value.numerator.toString(2).length,
+                  ),
+                  (exponent) =>
+                    Rational.isLessThanOrEqualTo(
+                      Rational.powUnsafe(Rational.fromBigInt(globalThis.BigInt(base)), exponent),
+                      value,
+                    ),
+                ),
+                Function.constant(0),
+              ),
+            ))(globalThis.Number(base < 0n ? 0n : base), value),
+  },
+  {
+    primitive: {
+      name: 'Operation.modulo',
+      declaration: 'Catalog.Arithmetic.modulo',
+      title: 'Modulo',
+      description:
+        'The remainder of the division of two integers, at least 0 and less than the absolute value of the divisor, and the dividend where the divisor is 0.',
+      typeParameters: [],
+      inputs: [
+        { name: 'first', type: { _tag: 'Integer' } },
+        { name: 'second', type: { _tag: 'Integer' } },
+      ],
+      outputs: [{ name: 'output', type: { _tag: 'Integer' } }],
+      parameters: [],
+      leaf: false,
+      delay: false,
+      source: {
+        lean: `first % second`,
+        effect: `second === 0n ? first : (first % second < 0n ? first % second + (second < 0n ? 0n - second : second) : first % second)`,
+      },
+    },
+    category: 'field',
+    operate: (first: bigint, second: bigint): bigint =>
+      second === 0n
+        ? first
+        : first % second < 0n
+          ? (first % second) + (second < 0n ? 0n - second : second)
+          : first % second,
+  },
+  {
+    primitive: {
       name: 'Operation.minimum',
-      declaration: 'Operation.Box.LinearOrder.minimum',
+      declaration: 'Catalog.Order.minimum',
       title: 'Minimum',
       description: 'The lesser of two rational numbers, the minimum of their order.',
       typeParameters: [],
@@ -845,7 +989,7 @@ export const operations: ReadonlyArray<Palette.Operation> = [
   {
     primitive: {
       name: 'Operation.maximum',
-      declaration: 'Operation.Box.LinearOrder.maximum',
+      declaration: 'Catalog.Order.maximum',
       title: 'Maximum',
       description: 'The greater of two rational numbers, the maximum of their order.',
       typeParameters: [],
@@ -865,8 +1009,72 @@ export const operations: ReadonlyArray<Palette.Operation> = [
   },
   {
     primitive: {
+      name: 'Operation.compare',
+      declaration: 'Catalog.Order.compare',
+      title: 'Compare',
+      description:
+        'The ordering of two rational numbers, whether the first is less than, equal to, or greater than the second.',
+      typeParameters: [],
+      inputs: [
+        { name: 'first', type: { _tag: 'Rational' } },
+        { name: 'second', type: { _tag: 'Rational' } },
+      ],
+      outputs: [{ name: 'output', type: { _tag: 'Ordering' } }],
+      parameters: [],
+      leaf: false,
+      delay: false,
+      source: { lean: `compare first second`, effect: `Rational.Order(first, second)` },
+    },
+    category: 'order',
+    operate: (first: Rational.Rational, second: Rational.Rational): Ordering.Ordering =>
+      Rational.Order(first, second),
+  },
+  {
+    primitive: {
+      name: 'Operation.equalTo',
+      declaration: 'Catalog.Relation.equalTo',
+      title: 'Equal to',
+      description: 'Whether the first rational number is equal to the second.',
+      typeParameters: [],
+      inputs: [
+        { name: 'first', type: { _tag: 'Rational' } },
+        { name: 'second', type: { _tag: 'Rational' } },
+      ],
+      outputs: [{ name: 'output', type: { _tag: 'Boolean' } }],
+      parameters: [],
+      leaf: false,
+      delay: false,
+      source: { lean: `decide (first = second)`, effect: `Rational.equals(first, second)` },
+    },
+    category: 'relation',
+    operate: (first: Rational.Rational, second: Rational.Rational): boolean =>
+      Rational.equals(first, second),
+  },
+  {
+    primitive: {
+      name: 'Operation.notEqualTo',
+      declaration: 'Catalog.Relation.notEqualTo',
+      title: 'Not equal to',
+      description: 'Whether the first rational number is not equal to the second.',
+      typeParameters: [],
+      inputs: [
+        { name: 'first', type: { _tag: 'Rational' } },
+        { name: 'second', type: { _tag: 'Rational' } },
+      ],
+      outputs: [{ name: 'output', type: { _tag: 'Boolean' } }],
+      parameters: [],
+      leaf: false,
+      delay: false,
+      source: { lean: `!decide (first = second)`, effect: `!Rational.equals(first, second)` },
+    },
+    category: 'relation',
+    operate: (first: Rational.Rational, second: Rational.Rational): boolean =>
+      !Rational.equals(first, second),
+  },
+  {
+    primitive: {
       name: 'Operation.lessThan',
-      declaration: 'Operation.Box.LinearOrder.lessThan',
+      declaration: 'Catalog.Relation.lessThan',
       title: 'Less than',
       description: 'Whether the first rational number is less than the second.',
       typeParameters: [],
@@ -880,16 +1088,16 @@ export const operations: ReadonlyArray<Palette.Operation> = [
       delay: false,
       source: { lean: `decide (first < second)`, effect: `Rational.isLessThan(first, second)` },
     },
-    category: 'order',
+    category: 'relation',
     operate: (first: Rational.Rational, second: Rational.Rational): boolean =>
       Rational.isLessThan(first, second),
   },
   {
     primitive: {
-      name: 'Operation.atMost',
-      declaration: 'Operation.Box.LinearOrder.atMost',
-      title: 'At most',
-      description: 'Whether the first rational number is at most the second.',
+      name: 'Operation.lessThanOrEqualTo',
+      declaration: 'Catalog.Relation.lessThanOrEqualTo',
+      title: 'Less than or equal to',
+      description: 'Whether the first rational number is less than or equal to the second.',
       typeParameters: [],
       inputs: [
         { name: 'first', type: { _tag: 'Rational' } },
@@ -904,16 +1112,16 @@ export const operations: ReadonlyArray<Palette.Operation> = [
         effect: `Rational.isLessThanOrEqualTo(first, second)`,
       },
     },
-    category: 'order',
+    category: 'relation',
     operate: (first: Rational.Rational, second: Rational.Rational): boolean =>
       Rational.isLessThanOrEqualTo(first, second),
   },
   {
     primitive: {
-      name: 'Operation.equal',
-      declaration: 'Operation.Box.LinearOrder.equal',
-      title: 'Equal',
-      description: 'Whether two rational numbers are equal.',
+      name: 'Operation.greaterThan',
+      declaration: 'Catalog.Relation.greaterThan',
+      title: 'Greater than',
+      description: 'Whether the first rational number is greater than the second.',
       typeParameters: [],
       inputs: [
         { name: 'first', type: { _tag: 'Rational' } },
@@ -923,11 +1131,35 @@ export const operations: ReadonlyArray<Palette.Operation> = [
       parameters: [],
       leaf: false,
       delay: false,
-      source: { lean: `decide (first = second)`, effect: `Rational.equals(first, second)` },
+      source: { lean: `decide (second < first)`, effect: `Rational.isLessThan(second, first)` },
     },
-    category: 'order',
+    category: 'relation',
     operate: (first: Rational.Rational, second: Rational.Rational): boolean =>
-      Rational.equals(first, second),
+      Rational.isLessThan(second, first),
+  },
+  {
+    primitive: {
+      name: 'Operation.greaterThanOrEqualTo',
+      declaration: 'Catalog.Relation.greaterThanOrEqualTo',
+      title: 'Greater than or equal to',
+      description: 'Whether the first rational number is greater than or equal to the second.',
+      typeParameters: [],
+      inputs: [
+        { name: 'first', type: { _tag: 'Rational' } },
+        { name: 'second', type: { _tag: 'Rational' } },
+      ],
+      outputs: [{ name: 'output', type: { _tag: 'Boolean' } }],
+      parameters: [],
+      leaf: false,
+      delay: false,
+      source: {
+        lean: `decide (second ≤ first)`,
+        effect: `Rational.isLessThanOrEqualTo(second, first)`,
+      },
+    },
+    category: 'relation',
+    operate: (first: Rational.Rational, second: Rational.Rational): boolean =>
+      Rational.isLessThanOrEqualTo(second, first),
   },
   {
     primitive: {
@@ -1425,6 +1657,7 @@ export const declarations: ReadonlyArray<Palette.Declaration> = [
   {
     declaration: 'CategoryTheory.Endofunctor.Coalgebra',
     module: 'Coalgebra',
+    catalog: 'System',
     title: 'Coalgebra',
     description:
       'A system that gives from every state its next step, in the shape that its endofunctor sets.',
@@ -3006,9 +3239,10 @@ export const declarations: ReadonlyArray<Palette.Declaration> = [
   {
     declaration: 'CategoryTheory.Functor',
     module: 'Functor',
+    catalog: 'Category',
     title: 'Functor',
     description:
-      'An endofunctor, with its action on objects as its type parameter and its action on morphisms.',
+      'A functor, with its action on objects as its type parameter and its action on morphisms.',
     mathlib:
       '`Functor C D` represents a functor between categories `C` and `D`.\n\nTo apply a functor `F` to an object use `F.obj X`, and to a morphism use `F.map f`.\n\nThe axiom `map_id` expresses preservation of identities, and\n`map_comp` expresses functoriality.',
     source: 'Mathlib',
@@ -3018,7 +3252,7 @@ export const declarations: ReadonlyArray<Palette.Declaration> = [
     design: {
       declaration: 'CategoryTheory.Functor',
       documentation:
-        'An endofunctor, with its action on objects as its type parameter and its action on morphisms.',
+        'A functor, with its action on objects as its type parameter and its action on morphisms.',
       clauses: [
         { binder: 'obj', name: 'Endofunctor' },
         { binder: 'map', documentation: 'The action of a functor on morphisms.' },
@@ -3103,4 +3337,4 @@ export const declarations: ReadonlyArray<Palette.Declaration> = [
 ];
 
 /** The identity of the image of the checker that the primitives go with, which the checker gives on `/design/capabilities`. */
-export const image = 'd418f35f0e68c73e';
+export const image = '55d6e43f3bf91869';

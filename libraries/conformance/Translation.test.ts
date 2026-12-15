@@ -1065,6 +1065,58 @@ describe('Translation', () => {
     expect(actual).toEqual(expected);
   });
 
+  /** Checks that `Option.getOrElse(Rational.pow(x, globalThis.Number(n)), Function.constant(Rational.fromBigInt(0n)))` is `x ^ n` for an integer `n` that a number holds exactly, and 0 where `x` is 0 and `n` is negative. */
+  it('rationalPower', () => {
+    const actual = Option.getOrElse(
+      Rational.pow(
+        Option.getOrElse(
+          Rational.divide(Rational.negate(Rational.fromBigInt(2n)), Rational.fromBigInt(3n)),
+          Function.constant(Rational.fromBigInt(0n)),
+        ),
+        globalThis.Number(3n),
+      ),
+      Function.constant(Rational.fromBigInt(0n)),
+    );
+    const expected = Rational.makeUnsafe(-8n, 27n);
+    expect(actual).toEqual(expected);
+  });
+
+  /** Checks that `Option.getOrElse(Rational.pow(x, globalThis.Number(n)), Function.constant(Rational.fromBigInt(0n)))` is `x ^ n` for an integer `n` that a number holds exactly, and 0 where `x` is 0 and `n` is negative. */
+  it('rationalPower', () => {
+    const actual = Option.getOrElse(
+      Rational.pow(
+        Option.getOrElse(
+          Rational.divide(Rational.negate(Rational.fromBigInt(2n)), Rational.fromBigInt(3n)),
+          Function.constant(Rational.fromBigInt(0n)),
+        ),
+        globalThis.Number(0n - 3n),
+      ),
+      Function.constant(Rational.fromBigInt(0n)),
+    );
+    const expected = Rational.makeUnsafe(-27n, 8n);
+    expect(actual).toEqual(expected);
+  });
+
+  /** Checks that `Option.getOrElse(Rational.pow(x, globalThis.Number(n)), Function.constant(Rational.fromBigInt(0n)))` is `x ^ n` for an integer `n` that a number holds exactly, and 0 where `x` is 0 and `n` is negative. */
+  it('rationalPower', () => {
+    const actual = Option.getOrElse(
+      Rational.pow(Rational.fromBigInt(0n), globalThis.Number(0n)),
+      Function.constant(Rational.fromBigInt(0n)),
+    );
+    const expected = Rational.fromBigInt(1n);
+    expect(actual).toEqual(expected);
+  });
+
+  /** Checks that `Option.getOrElse(Rational.pow(x, globalThis.Number(n)), Function.constant(Rational.fromBigInt(0n)))` is `x ^ n` for an integer `n` that a number holds exactly, and 0 where `x` is 0 and `n` is negative. */
+  it('rationalPower', () => {
+    const actual = Option.getOrElse(
+      Rational.pow(Rational.fromBigInt(0n), globalThis.Number(0n - 1n)),
+      Function.constant(Rational.fromBigInt(0n)),
+    );
+    const expected = Rational.fromBigInt(0n);
+    expect(actual).toEqual(expected);
+  });
+
   /** Checks that `Rational.min(x, y)` is the lesser of `x` and `y`. */
   it('rationalMinimum', () => {
     const actual = Rational.min(Rational.fromBigInt(2n), Rational.negate(Rational.fromBigInt(3n)));
@@ -1734,6 +1786,24 @@ describe('Translation', () => {
     expect(actual).toEqual(expected);
   });
 
+  /** Checks that `b === 0n ? a : (a % b < 0n ? a % b + (b < 0n ? 0n - b : b) : a % b)` is the remainder of the division of `a` by `b`, at least `0` and less than the absolute value of `b`, and `a` where `b` is `0`. */
+  it('integerModulo', () => {
+    const actual = Array.map(
+      [
+        [7n, 3n] as const,
+        [0n - 7n, 3n] as const,
+        [7n, 0n - 3n] as const,
+        [0n - 7n, 0n - 3n] as const,
+        [0n - 7n, 7n] as const,
+        [7n, 0n] as const,
+      ],
+      ([x, y]: readonly [bigint, bigint]) =>
+        y === 0n ? x : x % y < 0n ? (x % y) + (y < 0n ? 0n - y : y) : x % y,
+    );
+    const expected = [1n, 2n, 1n, 2n, 0n, 7n];
+    expect(actual).toEqual(expected);
+  });
+
   /** Checks that `a << globalThis.BigInt(n)` is `a` times 2 to the power of `n`. */
   it('integerShiftLeft', () => {
     const actual = Array.map([3n, 0n - 3n], (x: bigint) => x << globalThis.BigInt(70));
@@ -1856,6 +1926,233 @@ describe('Translation', () => {
     expect(actual).toEqual(expected);
   });
 
+  /** Checks that `globalThis.Number(a < 0n ? 0n : a)` is the natural number of `a`, and `0` where `a` is below `0`, as far as a number holds it exactly. */
+  it('integerToNatural', () => {
+    const actual = Array.map([42n, 0n, 0n - 42n], (x: bigint) =>
+      globalThis.Number(x < 0n ? 0n : x),
+    );
+    const expected = [42, 0, 0];
+    expect(actual).toEqual(expected);
+  });
+
+  /** Checks that `BigInt.nthRootUnsafe` of the quotient of the numerator of `q * 10 ** (n * p)` by its denominator, which is its floor, times `10 ** -p` is the `n`-th root of `q` rounded down to `p` decimal places, and `0` stands where `n` is at most `0` or `q` below `0`. */
+  it('rationalNthRoot', () => {
+    const actual = [
+      ((degree: bigint, places: bigint, value: Rational.Rational) =>
+        degree <= 0n || Rational.isNegative(value)
+          ? Rational.fromBigInt(0n)
+          : Rational.multiply(
+              Rational.fromBigInt(
+                BigInt.nthRootUnsafe(
+                  ((scaled: Rational.Rational) => scaled.numerator / scaled.denominator)(
+                    Rational.multiply(
+                      value,
+                      Rational.powUnsafe(
+                        Rational.fromBigInt(10n),
+                        globalThis.Number(degree * places),
+                      ),
+                    ),
+                  ),
+                  globalThis.Number(degree),
+                ),
+              ),
+              Rational.powUnsafe(Rational.fromBigInt(10n), globalThis.Number(0n - places)),
+            ))(2n, 3n, Rational.fromBigInt(2n)),
+      ((degree: bigint, places: bigint, value: Rational.Rational) =>
+        degree <= 0n || Rational.isNegative(value)
+          ? Rational.fromBigInt(0n)
+          : Rational.multiply(
+              Rational.fromBigInt(
+                BigInt.nthRootUnsafe(
+                  ((scaled: Rational.Rational) => scaled.numerator / scaled.denominator)(
+                    Rational.multiply(
+                      value,
+                      Rational.powUnsafe(
+                        Rational.fromBigInt(10n),
+                        globalThis.Number(degree * places),
+                      ),
+                    ),
+                  ),
+                  globalThis.Number(degree),
+                ),
+              ),
+              Rational.powUnsafe(Rational.fromBigInt(10n), globalThis.Number(0n - places)),
+            ))(2n, 30n, Rational.fromBigInt(2n)),
+      ((degree: bigint, places: bigint, value: Rational.Rational) =>
+        degree <= 0n || Rational.isNegative(value)
+          ? Rational.fromBigInt(0n)
+          : Rational.multiply(
+              Rational.fromBigInt(
+                BigInt.nthRootUnsafe(
+                  ((scaled: Rational.Rational) => scaled.numerator / scaled.denominator)(
+                    Rational.multiply(
+                      value,
+                      Rational.powUnsafe(
+                        Rational.fromBigInt(10n),
+                        globalThis.Number(degree * places),
+                      ),
+                    ),
+                  ),
+                  globalThis.Number(degree),
+                ),
+              ),
+              Rational.powUnsafe(Rational.fromBigInt(10n), globalThis.Number(0n - places)),
+            ))(3n, 5n, Rational.makeUnsafe(27n, 8n)),
+      ((degree: bigint, places: bigint, value: Rational.Rational) =>
+        degree <= 0n || Rational.isNegative(value)
+          ? Rational.fromBigInt(0n)
+          : Rational.multiply(
+              Rational.fromBigInt(
+                BigInt.nthRootUnsafe(
+                  ((scaled: Rational.Rational) => scaled.numerator / scaled.denominator)(
+                    Rational.multiply(
+                      value,
+                      Rational.powUnsafe(
+                        Rational.fromBigInt(10n),
+                        globalThis.Number(degree * places),
+                      ),
+                    ),
+                  ),
+                  globalThis.Number(degree),
+                ),
+              ),
+              Rational.powUnsafe(Rational.fromBigInt(10n), globalThis.Number(0n - places)),
+            ))(2n, 0n - 1n, Rational.fromBigInt(12345n)),
+      ((degree: bigint, places: bigint, value: Rational.Rational) =>
+        degree <= 0n || Rational.isNegative(value)
+          ? Rational.fromBigInt(0n)
+          : Rational.multiply(
+              Rational.fromBigInt(
+                BigInt.nthRootUnsafe(
+                  ((scaled: Rational.Rational) => scaled.numerator / scaled.denominator)(
+                    Rational.multiply(
+                      value,
+                      Rational.powUnsafe(
+                        Rational.fromBigInt(10n),
+                        globalThis.Number(degree * places),
+                      ),
+                    ),
+                  ),
+                  globalThis.Number(degree),
+                ),
+              ),
+              Rational.powUnsafe(Rational.fromBigInt(10n), globalThis.Number(0n - places)),
+            ))(2n, 2n, Rational.fromBigInt(0n)),
+      ((degree: bigint, places: bigint, value: Rational.Rational) =>
+        degree <= 0n || Rational.isNegative(value)
+          ? Rational.fromBigInt(0n)
+          : Rational.multiply(
+              Rational.fromBigInt(
+                BigInt.nthRootUnsafe(
+                  ((scaled: Rational.Rational) => scaled.numerator / scaled.denominator)(
+                    Rational.multiply(
+                      value,
+                      Rational.powUnsafe(
+                        Rational.fromBigInt(10n),
+                        globalThis.Number(degree * places),
+                      ),
+                    ),
+                  ),
+                  globalThis.Number(degree),
+                ),
+              ),
+              Rational.powUnsafe(Rational.fromBigInt(10n), globalThis.Number(0n - places)),
+            ))(3n, 2n, Rational.negate(Rational.fromBigInt(8n))),
+      ((degree: bigint, places: bigint, value: Rational.Rational) =>
+        degree <= 0n || Rational.isNegative(value)
+          ? Rational.fromBigInt(0n)
+          : Rational.multiply(
+              Rational.fromBigInt(
+                BigInt.nthRootUnsafe(
+                  ((scaled: Rational.Rational) => scaled.numerator / scaled.denominator)(
+                    Rational.multiply(
+                      value,
+                      Rational.powUnsafe(
+                        Rational.fromBigInt(10n),
+                        globalThis.Number(degree * places),
+                      ),
+                    ),
+                  ),
+                  globalThis.Number(degree),
+                ),
+              ),
+              Rational.powUnsafe(Rational.fromBigInt(10n), globalThis.Number(0n - places)),
+            ))(0n, 2n, Rational.fromBigInt(8n)),
+      ((degree: bigint, places: bigint, value: Rational.Rational) =>
+        degree <= 0n || Rational.isNegative(value)
+          ? Rational.fromBigInt(0n)
+          : Rational.multiply(
+              Rational.fromBigInt(
+                BigInt.nthRootUnsafe(
+                  ((scaled: Rational.Rational) => scaled.numerator / scaled.denominator)(
+                    Rational.multiply(
+                      value,
+                      Rational.powUnsafe(
+                        Rational.fromBigInt(10n),
+                        globalThis.Number(degree * places),
+                      ),
+                    ),
+                  ),
+                  globalThis.Number(degree),
+                ),
+              ),
+              Rational.powUnsafe(Rational.fromBigInt(10n), globalThis.Number(0n - places)),
+            ))(0n - 2n, 2n, Rational.fromBigInt(8n)),
+    ];
+    const expected = [
+      Rational.makeUnsafe(707n, 500n),
+      Rational.makeUnsafe(1414213562373095048801688724209n, 1000000000000000000000000000000n),
+      Rational.makeUnsafe(3n, 2n),
+      Rational.fromBigInt(110n),
+      Rational.fromBigInt(0n),
+      Rational.fromBigInt(0n),
+      Rational.fromBigInt(0n),
+      Rational.fromBigInt(0n),
+    ];
+    expect(actual).toEqual(expected);
+  });
+
+  /** Checks that The last integer `exponent` of those from `-m` to `n`, where `m` and `n` are the lengths of the denominator and the numerator of `q` in binary digits, such that `b` to the power of `exponent` is at most `q`, is the floor of the logarithm of `q` to the base `b`, and `0n` stands where `b` is at most `1` or no such integer is, as `q` is at most `0`. */
+  it('rationalLogarithm', () => {
+    const actual = Array.map(
+      [
+        [2, Rational.fromBigInt(7n)] as const,
+        [2, Rational.fromBigInt(8n)] as const,
+        [2, Rational.fromBigInt(1n)] as const,
+        [2, Rational.makeUnsafe(1n, 3n)] as const,
+        [2, Rational.makeUnsafe(1n, 4n)] as const,
+        [2, Rational.fromBigInt(1180591620717411303424n)] as const,
+        [10, Rational.makeUnsafe(1n, 1000n)] as const,
+        [2, Rational.fromBigInt(0n)] as const,
+        [2, Rational.negate(Rational.fromBigInt(5n))] as const,
+        [1, Rational.fromBigInt(5n)] as const,
+        [0, Rational.makeUnsafe(1n, 5n)] as const,
+      ],
+      ([b, q]: readonly [number, Rational.Rational]) =>
+        ((base: number, value: Rational.Rational) =>
+          base <= 1
+            ? 0n
+            : globalThis.BigInt(
+                Option.getOrElse(
+                  Array.findLast(
+                    Array.range(
+                      0 - value.denominator.toString(2).length,
+                      value.numerator.toString(2).length,
+                    ),
+                    (exponent) =>
+                      Rational.isLessThanOrEqualTo(
+                        Rational.powUnsafe(Rational.fromBigInt(globalThis.BigInt(base)), exponent),
+                        value,
+                      ),
+                  ),
+                  Function.constant(0),
+                ),
+              ))(b, q),
+    );
+    const expected = [2n, 3n, 0n, -2n, -2n, 70n, -3n, 0n, 0n, 0n, 0n];
+    expect(actual).toEqual(expected);
+  });
+
   /** Checks that `Option.flatMap(o, f)` is `f` of the value of `o`, and none where `o` holds none. */
   it('optionBind', () => {
     const actual = Array.map(
@@ -1886,6 +2183,37 @@ describe('Translation', () => {
           ),
     );
     const expected = [3n, 6n, 3541774862152233910272n];
+    expect(actual).toEqual(expected);
+  });
+
+  /** Checks that orderingLess. */
+  it('orderingLess', () => {
+    const actual = -1;
+    const expected = -1;
+    expect(actual).toEqual(expected);
+  });
+
+  /** Checks that orderingEqual. */
+  it('orderingEqual', () => {
+    const actual = 0;
+    const expected = 0;
+    expect(actual).toEqual(expected);
+  });
+
+  /** Checks that orderingGreater. */
+  it('orderingGreater', () => {
+    const actual = 1;
+    const expected = 1;
+    expect(actual).toEqual(expected);
+  });
+
+  /** Checks that `Rational.Order(x, y)` is `-1` where `x` is less than `y`, `0` where they are equal, and `1` where `x` is greater than `y`. */
+  it('rationalCompare', () => {
+    const actual = Array.map(
+      [Rational.makeUnsafe(1n, 3n), Rational.makeUnsafe(1n, 2n), Rational.makeUnsafe(2n, 3n)],
+      (x: Rational.Rational) => Rational.Order(x, Rational.makeUnsafe(1n, 2n)),
+    );
+    const expected = [-1, 0, 1];
     expect(actual).toEqual(expected);
   });
 });

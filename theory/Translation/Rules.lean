@@ -8,11 +8,11 @@ module
 import Aesop.BuiltinRules
 import Falkara.Mathlib.Init.Data.Rat.Basic
 import Falkara.Mathlib.Mathlib.Data.Int.Bitwise
-import Falkara.Mathlib.Mathlib.Data.Int.NthRoot.Defs
+import Falkara.Mathlib.Mathlib.Data.Rat.NthRoot.Defs
 import Falkara.Simulation.Coalgebra.MealyMachine
 import Falkara.Simulation.MonadicResumption
 import Translator.Rule.Command
-import Mathlib.Data.Rat.Floor
+import Mathlib.Data.Int.Log
 
 /-!
 # Rules
@@ -101,6 +101,7 @@ translation_rule Id 1 type identity
 translation_rule Char 0 type character
 translation_rule Nat 0 type natural
 translation_rule Int 0 type integer
+translation_rule Ordering 0 type ordering
 
 -- The structural parts of the categories and the functors.
 translation_rule CategoryTheory.Functor 4 structural functor
@@ -141,6 +142,7 @@ translation_rule HAdd.hAdd 6 at Rat primitive rationalAdd
 translation_rule HSub.hSub 6 at Rat primitive rationalSubtract
 translation_rule HMul.hMul 6 at Rat primitive rationalMultiply
 translation_rule HDiv.hDiv 6 at Rat primitive rationalQuotient
+translation_rule HPow.hPow 6 at Rat primitive rationalPower
 translation_rule Min.min 4 at Rat primitive rationalMinimum
 translation_rule Max.max 4 at Rat primitive rationalMaximum
 translation_rule Option.some 2 primitive optionSome
@@ -240,6 +242,7 @@ translation_rule HAdd.hAdd 6 at Int primitive integerAdd
 translation_rule HSub.hSub 6 at Int primitive integerSubtract
 translation_rule HMul.hMul 6 at Int primitive integerMultiply
 translation_rule Int.fdiv 2 primitive integerFloorDivide
+translation_rule HMod.hMod 6 at Int primitive integerModulo
 translation_rule HShiftLeft.hShiftLeft 6 at Int primitive integerShiftLeft
 translation_rule LT.lt 4 at Int primitive integerLessThan
 translation_rule LE.le 4 at Int primitive integerLessEqual
@@ -249,8 +252,17 @@ translation_rule Int.floor 5 at Rat primitive rationalFloor
 translation_rule Int.ceil 5 at Rat primitive rationalCeil
 translation_rule Int.size 1 primitive integerSize
 translation_rule Int.nthRoot 2 primitive integerNthRoot
+translation_rule Int.toNat 1 primitive integerToNatural
+translation_rule Rat.nthRoot 3 primitive rationalNthRoot
+translation_rule Int.log 6 at Rat primitive rationalLogarithm
 translation_rule Option.bind 4 primitive optionBind
 translation_rule Nat.iterate 4 primitive naturalIterate
+
+-- The orderings.
+translation_rule Ordering.lt 0 primitive orderingLess
+translation_rule Ordering.eq 0 primitive orderingEqual
+translation_rule Ordering.gt 0 primitive orderingGreater
+translation_rule Ord.compare 4 at Rat primitive rationalCompare
 
 -- The arithmetic of the natural numbers.
 translation_rule HAdd.hAdd 6 at Nat primitive naturalAdd

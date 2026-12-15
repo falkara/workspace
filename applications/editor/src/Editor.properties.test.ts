@@ -279,6 +279,82 @@ describe('view', () => {
   );
 
   it.effect(
+    'writes a constant wired to the exponent of a power as one integer and marks a text that is none',
+    () =>
+      Effect.gen(function* () {
+        const scene = (yield* HtmlScene.make(Editor, {}))
+          .fireDocument('keydown', { key: 'Escape' })
+          .subscription(
+            'capabilities',
+            EditorMessage.AnsweredCapabilities({
+              offer: { check: true, run: true, expert: false, image: Palette.image },
+            }),
+          );
+        const integer = HtmlLocator.role('textbox', { name: 'Integer' });
+
+        scene
+          .click(HtmlLocator.role('button', { name: 'Constant' }))
+          .click(HtmlLocator.role('button', { name: 'Power' }))
+          .click(HtmlLocator.role('button', { name: 'Output output of Constant 1' }))
+          .click(HtmlLocator.role('button', { name: 'Input exponent of Power 2' }))
+          .fireDocument('keydown', { key: 'Escape' })
+          .click(Locator.inside(inspector, HtmlLocator.role('treeitem', { name: /^Constant 1/ })))
+          .resolve(HtmlCommand.Measure, Option.some(canvasAt(300, 100)))
+          .type(integer, '-3')
+          .keydown(integer, 'Enter')
+          .expect(integer)
+          .toHaveValue('-3')
+          .type(integer, '1/2')
+          .expect(Locator.inside(inspector, Locator.text('Write an integer, such as -3.')))
+          .toExist()
+          .keydown(integer, 'Escape')
+          .click(HtmlLocator.role('button', { name: 'File' }))
+          .resolve(HtmlCommand.Focus, { found: true })
+          .click(HtmlLocator.role('menuitem', { name: 'View JSON' }))
+          .expect(HtmlLocator.role('group', { name: 'Design file' }))
+          .toHaveText(/"value": \{\d+ "integer": "-3"/);
+      }),
+  );
+
+  it.effect(
+    'writes the value a delay wired to a comparison starts from as one ordering and marks a text that is none',
+    () =>
+      Effect.gen(function* () {
+        const scene = (yield* HtmlScene.make(Editor, {}))
+          .fireDocument('keydown', { key: 'Escape' })
+          .subscription(
+            'capabilities',
+            EditorMessage.AnsweredCapabilities({
+              offer: { check: true, run: true, expert: false, image: Palette.image },
+            }),
+          );
+        const ordering = HtmlLocator.role('textbox', { name: 'Ordering' });
+
+        scene
+          .click(HtmlLocator.role('button', { name: 'Compare' }))
+          .click(HtmlLocator.role('button', { name: 'Delay' }))
+          .click(HtmlLocator.role('button', { name: 'Output output of Compare 1' }))
+          .click(HtmlLocator.role('button', { name: 'Input input of Delay 2' }))
+          .fireDocument('keydown', { key: 'Escape' })
+          .click(Locator.inside(inspector, HtmlLocator.role('treeitem', { name: /^Delay 2/ })))
+          .resolve(HtmlCommand.Measure, Option.some(canvasAt(300, 100)))
+          .type(ordering, '<')
+          .keydown(ordering, 'Enter')
+          .expect(ordering)
+          .toHaveValue('<')
+          .type(ordering, '1')
+          .expect(Locator.inside(inspector, Locator.text('Write <, = or >.')))
+          .toExist()
+          .keydown(ordering, 'Escape')
+          .click(HtmlLocator.role('button', { name: 'File' }))
+          .resolve(HtmlCommand.Focus, { found: true })
+          .click(HtmlLocator.role('menuitem', { name: 'View JSON' }))
+          .expect(HtmlLocator.role('group', { name: 'Design file' }))
+          .toHaveText(/"initial": -1/);
+      }),
+  );
+
+  it.effect(
     'writes a boolean of a parameter with a checkbox, ticked or unticked at once, and shows it in the text of the design file',
     () =>
       Effect.gen(function* () {

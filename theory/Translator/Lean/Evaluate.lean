@@ -93,10 +93,9 @@ def rationalOf (environment : Lean.Environment) (fuel : Nat) (expression : Lean.
     (← naturalOf environment fuel (Lean.mkApp (Lean.mkConst ``Rat.den) expression))
 
 /-- Gives the value of an expression of a type of the theory for a declaration: a rational number
-by its numerator and its denominator, a natural number, an integer, a boolean, a character, a
-string, and a
-structure that the binding exports by the value of every field, or refuses with the reason where
-the type has no value or the fuel runs out. -/
+by its numerator and its denominator, a natural number, an integer, a boolean, an ordering, a
+character, a string, and a structure that the binding exports by the value of every field, or
+refuses with the reason where the type has no value or the fuel runs out. -/
 def literalOf (environment : Lean.Environment) (name : Lean.Name) :
     Nat → Lean.Expr → Lean.Expr → Except Refusal Core.Value
   | 0, _, expression => throw (.fuel expression)
@@ -114,6 +113,12 @@ def literalOf (environment : Lean.Environment) (name : Lean.Name) :
       | .const ``Bool.true _ => return .boolean true
       | .const ``Bool.false _ => return .boolean false
       | reduced => throw (.noBoolean expression reduced)
+    | _, some .ordering => do
+      match ← headOf environment expression with
+      | .const ``Ordering.lt _ => return .ordering .lt
+      | .const ``Ordering.eq _ => return .ordering .eq
+      | .const ``Ordering.gt _ => return .ordering .gt
+      | reduced => throw (.noOrdering expression reduced)
     | _, some .string => do
       let characters ← literalOf environment name fuel
         (Lean.mkApp (Lean.mkConst ``List [.zero]) (Lean.mkConst ``Char))
@@ -305,7 +310,8 @@ def foreignStructureOf? (moduleOf : Lean.Name → Lean.Name) (module : Lean.Name
   | .pair first second =>
     foreignStructureOf? moduleOf module first <|> foreignStructureOf? moduleOf module second
   | .array elements => elementsOf elements
-  | .rational .. | .boolean _ | .natural _ | .integer _ | .character _ | .string _ => none
+  | .rational .. | .boolean _ | .natural _ | .integer _ | .ordering _ | .character _
+  | .string _ => none
 where
   /-- Gives a structure in another module that the value of a field holds. -/
   fieldsOf : List (String × Core.Value) → Option Lean.Name

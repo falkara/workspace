@@ -73,7 +73,7 @@ variable {interpretation : Interpretation} (host : Host)
 a function that, called with as many arguments as the number and any value of {lit}`this`, gives
 what the function gives. -/
 def Dual : Prop :=
-  ∀ arity function, ∃ dual,
+  ∀ (arity : ℕ) function, ∃ dual,
     Calls host (host.symbol (.effect "Function" "dual")) .undefined [.number arity, function] dual ∧
       ∀ this arguments result, arguments.length = arity →
         Calls host function this arguments result → Calls host dual this arguments result

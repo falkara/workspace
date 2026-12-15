@@ -66,7 +66,8 @@ def jsonOf {α : Type} [Lean.FromJson α] (image : Image) (name : Lean.Name) : E
   Lean.fromJson? (← Lean.Json.parse text)
 
 /-- Gives the term of the core of a value, a rational number as the literal of a natural number or
-the fraction of two, in lowest terms, negated where it is negative, as the reading of the theory
+the fraction of two, in lowest terms, negated where it is negative, and an integer as the literal of
+a natural number, negated where it is negative, as the reading of the theory
 gives the term of Lean of the value, or refuses with the reason where a denominator is zero. -/
 def valueTermOf : Value → Except String Core.Term
   | .rational numerator denominator =>
@@ -79,7 +80,13 @@ def valueTermOf : Value → Except String Core.Term
         | reduced => .primitive .rationalFraction
           [.natural (numerator.natAbs / divisor), .natural reduced]
       pure (if numerator < 0 then .primitive .rationalNegate [magnitude] else magnitude)
+  | .integer value =>
+    let magnitude := Core.Term.primitive .integerLiteral [.natural value.natAbs]
+    pure (if value < 0 then .primitive .integerNegate [magnitude] else magnitude)
   | .boolean value => pure (.primitive (if value then .booleanTrue else .booleanFalse) [])
+  | .ordering .lt => pure (.primitive .orderingLess [])
+  | .ordering .eq => pure (.primitive .orderingEqual [])
+  | .ordering .gt => pure (.primitive .orderingGreater [])
   | .pair first second => return .pair none (← valueTermOf first) (← valueTermOf second)
   | .stream opening rest => do
     let rest ← valueTermOf rest
@@ -91,7 +98,9 @@ def valueTermOf : Value → Except String Core.Term
 refuses with the reason where it is a stream. -/
 def coreValueOf : Value → Except String Core.Value
   | .rational numerator denominator => pure (.rational numerator denominator)
+  | .integer value => pure (.integer value)
   | .boolean value => pure (.boolean value)
+  | .ordering value => pure (.ordering value)
   | .pair first second => return .pair (← coreValueOf first) (← coreValueOf second)
   | .stream .. => throw "A value of a signal is no stream."
 
@@ -99,7 +108,9 @@ def coreValueOf : Value → Except String Core.Value
 its two components by the fields {lit}`fst` and {lit}`snd`. -/
 def typeTermOf : Wiring.ValueType → Core.TypeTerm
   | .rational => .rational
+  | .integer => .integer
   | .boolean => .boolean
+  | .ordering => .ordering
   | .unit => .unit
   | .pair first second => .product (typeTermOf first) (typeTermOf second)
 
@@ -122,7 +133,9 @@ def selectionTermOf (constants : List (String × Core.Term)) (value : Core.Term)
 stream, which no constant gives. -/
 def valueTypeOf : Value → Option Wiring.ValueType
   | .rational .. => some .rational
+  | .integer _ => some .integer
   | .boolean _ => some .boolean
+  | .ordering _ => some .ordering
   | .pair first second => return .pair (← valueTypeOf first) (← valueTypeOf second)
   | .stream .. => none
 
@@ -145,13 +158,15 @@ def selectionTypeOf (constantTypes : List (String × Wiring.ValueType)) (type : 
 
 /-- Gives the type of the core of a closed type that a combinator takes, a type of the values of a
 signal or a carrier as {name}`Translator.Core.reducedCarrierOf` reduces it: the rational numbers,
-the booleans, the type of one value, which the carrier of a machine of a function takes as
-{name}`PUnit`, and the product of two such types, or refuses with the reason. -/
+the integers, the booleans, the orderings, the type of one value, which the carrier of a machine of
+a function takes as {name}`PUnit`, and the product of two such types, or refuses with the reason. -/
 def closedTypeTermOf (grammar : Wiring.Grammar) : Nat → Lean.Expr → Except String Core.TypeTerm
   | 0, type => throw s!"`{type}` takes no type of the core within the fuel."
   | fuel + 1, type =>
     if type == grammar.rational then pure .rational
+    else if type == grammar.integer then pure .integer
     else if type == grammar.boolean then pure .boolean
+    else if type == grammar.ordering then pure .ordering
     else if type == grammar.unit || type.isConstOf ``PUnit then pure .unit
     else match type.getAppArgs with
       | #[first, second] =>

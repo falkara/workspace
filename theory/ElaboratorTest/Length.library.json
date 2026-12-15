@@ -16,7 +16,7 @@
             "statement": "is 1/64 rendered pixels",
             "holds": {
               "_tag": "Operation",
-              "operation": "Operation.equal",
+              "operation": "Operation.equalTo",
               "arguments": [
                 { "_tag": "Export", "module": "Length", "name": "finestLayoutUnit" },
                 { "_tag": "Value", "value": { "numerator": "1", "denominator": "64" } }
@@ -42,7 +42,7 @@
             "statement": "is at least the finest layout unit",
             "holds": {
               "_tag": "Operation",
-              "operation": "Operation.atMost",
+              "operation": "Operation.lessThanOrEqualTo",
               "arguments": [
                 { "_tag": "Export", "module": "Length", "name": "finestLayoutUnit" },
                 { "_tag": "Export", "module": "Length", "name": "coarsestLayoutUnit" }
@@ -106,7 +106,7 @@
             "statement": "is 4/3 CSS pixels",
             "holds": {
               "_tag": "Operation",
-              "operation": "Operation.equal",
+              "operation": "Operation.equalTo",
               "arguments": [
                 { "_tag": "Export", "module": "Length", "name": "point" },
                 { "_tag": "Value", "value": { "numerator": "4", "denominator": "3" } }

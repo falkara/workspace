@@ -31,18 +31,18 @@ A rational number, an option, a sum, and a structure are values of the host, as 
 and the model never looks into them, so what they represent is a relation that the representation
 gives, the option and the sum by the values that they hold, and every other type of the covered
 fragment is represented by the values of JavaScript that the translator writes for it: a boolean, a
-natural number as a number, an integer as a bigint, a string, a character as the string of its code
-point, the one value
-of the type of one value as {lit}`undefined`, a list as an array, and a pair without names as an
-array of two elements. A pair that names its fields and a record are represented by every value
-whose properties of those names represent the fields, whatever else it holds, as the lowering writes
-them as objects and a constructor of a kind of system may give a value of its own. A type parameter
-and a computation are represented as the representation gives, a computation by a relation that
-lifts what represents its values, as the model of JavaScript holds no runtime of Effect. A stream, a
-sequence, a resumption, and a stream or a resumption in a monad are values of the host that the
-host observes by their prefixes alone: every prefix that the host takes of the value, or that a
-computation of the host collects, represents the prefix of the meaning, as a value of the host is
-observed and never compared whole. What represents a stream and a sequence is a value of the host by
+natural number as a number, an integer as a bigint, an ordering as the number that Effect holds it
+as, a string, a character as the string of its code point, the one value of the type of one value as
+{lit}`undefined`, a list as an array, and a pair without names as an array of two elements. A pair
+that names its fields and a record are represented by every value whose properties of those names
+represent the fields, whatever else it holds, as the lowering writes them as objects and a
+constructor of a kind of system may give a value of its own. A type parameter and a computation are
+represented as the representation gives, a computation by a relation that lifts what represents its
+values, as the model of JavaScript holds no runtime of Effect. A stream, a sequence, a resumption,
+and a stream or a resumption in a monad are values of the host that the host observes by their
+prefixes alone: every prefix that the host takes of the value, or that a computation of the host
+collects, represents the prefix of the meaning, as a value of the host is observed and never
+compared whole. What represents a stream and a sequence is a value of the host by
 the relation as well, as a function that a stream pipes into tells the stream apart from
 {lit}`undefined`.
 
@@ -112,8 +112,9 @@ def Represents : (type : SemanticType) → Value → type.Denotation interpretat
   | .boolean, value, x => value = .boolean x
   | .unit, value, _ => value = .undefined
   | .character, value, x => value = .string (String.singleton x)
-  | .natural, value, x => value = .number x
+  | .natural, value, x => value = .number (Int.ofNat x)
   | .integer, value, x => value = .bigInt x
+  | .ordering, value, x => value = .ofLiteral (.ofOrdering x)
   | .declared reference, value, x => representation.structures reference value x
   | .option item, value, x =>
     ∃ inner, representation.option value inner ∧ Option.Rel (Represents item) inner x
@@ -254,6 +255,12 @@ def Assumption : Primitive → Prop
     Writes .rationalQuotient [left, right] expression →
     Computes host representation environment expression .rational
       ((Primitive.denote.{0} .rationalQuotient).down x y)
+  | .rationalPower => ∀ environment base exponent x n expression,
+    Computes host representation environment base .rational x →
+    Computes host representation environment exponent .integer n →
+    Writes .rationalPower [base, exponent] expression →
+    Computes host representation environment expression .rational
+      ((Primitive.denote.{0} .rationalPower).down x n)
   | .rationalMinimum => ∀ environment left right x y expression,
     Computes host representation environment left .rational x →
     Computes host representation environment right .rational y →
@@ -467,6 +474,12 @@ def Assumption : Primitive → Prop
     Writes .integerFloorDivide [left, right] expression →
     Computes host representation environment expression .integer
       ((Primitive.denote.{0} .integerFloorDivide).down x y)
+  | .integerModulo => ∀ environment left right x y expression,
+    Computes host representation environment left .integer x →
+    Computes host representation environment right .integer y →
+    Writes .integerModulo [left, right] expression →
+    Computes host representation environment expression .integer
+      ((Primitive.denote.{0} .integerModulo).down x y)
   | .integerShiftLeft => ∀ environment integer count x n expression,
     Computes host representation environment integer .integer x →
     Computes host representation environment count .natural n →
@@ -535,6 +548,24 @@ def Assumption : Primitive → Prop
     Writes .integerNthRoot [degree, integer] expression →
     Computes host representation environment expression .integer
       ((Primitive.denote.{0} .integerNthRoot).down n x)
+  | .integerToNatural => ∀ environment integer x expression,
+    Computes host representation environment integer .integer x →
+    Writes .integerToNatural [integer] expression →
+    Computes host representation environment expression .natural
+      ((Primitive.denote.{0} .integerToNatural).down x)
+  | .rationalNthRoot => ∀ environment degree places rational n p q expression,
+    Computes host representation environment degree .integer n →
+    Computes host representation environment places .integer p →
+    Computes host representation environment rational .rational q →
+    Writes .rationalNthRoot [degree, places, rational] expression →
+    Computes host representation environment expression .rational
+      ((Primitive.denote.{0} .rationalNthRoot).down n p q)
+  | .rationalLogarithm => ∀ environment base rational b q expression,
+    Computes host representation environment base .natural b →
+    Computes host representation environment rational .rational q →
+    Writes .rationalLogarithm [base, rational] expression →
+    Computes host representation environment expression .integer
+      ((Primitive.denote.{0} .rationalLogarithm).down b q)
   | .optionBind => ∀ domain codomain environment option function o f expression,
     Computes host representation environment option (.option domain) o →
     Computes host representation environment function (.function domain (.option codomain)) f →
@@ -548,6 +579,24 @@ def Assumption : Primitive → Prop
     Writes .naturalIterate [function, count, initial] expression →
     Computes host representation environment expression type
       (Primitive.denote.{0} .naturalIterate _ f n x)
+  | .orderingLess => ∀ environment expression,
+    Writes .orderingLess [] expression →
+    Computes host representation environment expression .ordering
+      (Primitive.denote.{0} .orderingLess).down
+  | .orderingEqual => ∀ environment expression,
+    Writes .orderingEqual [] expression →
+    Computes host representation environment expression .ordering
+      (Primitive.denote.{0} .orderingEqual).down
+  | .orderingGreater => ∀ environment expression,
+    Writes .orderingGreater [] expression →
+    Computes host representation environment expression .ordering
+      (Primitive.denote.{0} .orderingGreater).down
+  | .rationalCompare => ∀ environment left right x y expression,
+    Computes host representation environment left .rational x →
+    Computes host representation environment right .rational y →
+    Writes .rationalCompare [left, right] expression →
+    Computes host representation environment expression .ordering
+      ((Primitive.denote.{0} .rationalCompare).down x y)
   | .arrayLength => ∀ item environment list xs expression,
     Computes host representation environment list (.array item) xs →
     Writes .arrayLength [list] expression →
@@ -789,6 +838,33 @@ theorem assumption_booleanFalse : Assumption host representation .booleanFalse :
   cases instantiated
   exact ⟨_, .literal, rfl⟩
 
+/-- The rule of the ordering less than writes the literal {lit}`-1`, so its assumption holds in the
+model. -/
+theorem assumption_orderingLess : Assumption host representation .orderingLess := by
+  intro environment expression ⟨template, trust, ruled, instantiated⟩
+  simp only [Effect.rule, Target.Realization.implemented.injEq] at ruled
+  obtain ⟨rfl, rfl⟩ := ruled
+  cases instantiated
+  exact ⟨_, .literal, rfl⟩
+
+/-- The rule of the ordering equal to writes the literal {lit}`0`, so its assumption holds in the
+model. -/
+theorem assumption_orderingEqual : Assumption host representation .orderingEqual := by
+  intro environment expression ⟨template, trust, ruled, instantiated⟩
+  simp only [Effect.rule, Target.Realization.implemented.injEq] at ruled
+  obtain ⟨rfl, rfl⟩ := ruled
+  cases instantiated
+  exact ⟨_, .literal, rfl⟩
+
+/-- The rule of the ordering greater than writes the literal {lit}`1`, so its assumption holds in
+the model. -/
+theorem assumption_orderingGreater : Assumption host representation .orderingGreater := by
+  intro environment expression ⟨template, trust, ruled, instantiated⟩
+  simp only [Effect.rule, Target.Realization.implemented.injEq] at ruled
+  obtain ⟨rfl, rfl⟩ := ruled
+  cases instantiated
+  exact ⟨_, .literal, rfl⟩
+
 /-- The rule of the conjunction of two booleans writes {lit}`&&`, so its assumption holds in the
 model. -/
 theorem assumption_booleanAnd : Assumption host representation .booleanAnd := by
@@ -906,9 +982,10 @@ theorem assumption_naturalLessEqual : Assumption host representation .naturalLes
   simp only [Effect.rule, Target.Realization.implemented.injEq] at ruled
   obtain ⟨rfl, rfl⟩ := ruled
   cases instantiated
-  obtain rfl : leftValue = .number x := leftRepresents
-  obtain rfl : rightValue = .number y := rightRepresents
-  exact ⟨_, .compare leftEvaluates rightEvaluates rfl, rfl⟩
+  obtain rfl : leftValue = .number (Int.ofNat x) := leftRepresents
+  obtain rfl : rightValue = .number (Int.ofNat y) := rightRepresents
+  exact ⟨_, .compare leftEvaluates rightEvaluates rfl,
+    congrArg JavaScript.Value.boolean (decide_eq_decide.mpr Int.ofNat_le)⟩
 
 /-- The rule of the equality of two characters writes {lit}`===`, so its assumption holds in the
 model. -/

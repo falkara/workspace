@@ -75,6 +75,7 @@ def Tree.toType (context : ToCore.Context) : Tree → Except Refusal Core.TypeTe
     | some .character, [] => pure .character
     | some .natural, [] => pure .natural
     | some .integer, [] => pure .integer
+    | some .ordering, [] => pure .ordering
     | some .option, [element] => return .option (← element.toType context)
     | some .array, [element] => return .array (← element.toType context)
     | some .stream, [element] => return .stream (← element.toType context)

@@ -6,9 +6,10 @@
     "plugins": [
       {
         "name": "@effect/language-service",
-        // The modules Effect still marks unstable that the editor builds on by choice: the rational numbers the values of the design language are worked out in and a value of a parameter holds, with their schema, the HTTP router and response the prerendered document is answered with and the HTTP client the design is posted to the translator with, the clipboard of the browser the design file is copied to, the key-value store the chosen color scheme is kept in, and Effect UI with its kit, which the editor is built with.
+        // The modules Effect still marks unstable that the editor builds on by choice: the rational numbers the values of the design language are worked out in and a value of a parameter holds, with their schema, the integer roots the root of the palette is taken with, the HTTP router and response the prerendered document is answered with and the HTTP client the design is posted to the translator with, the clipboard of the browser the design file is copied to, the key-value store the chosen color scheme is kept in, and Effect UI with its kit, which the editor is built with.
         "allowedUnstableApis": [
           "effect/Rational",
+          "effect/BigInt#nthRootUnsafe",
           "effect/Schema#Rational",
           "effect/http",
           "@effect/platform-browser",

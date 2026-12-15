@@ -116,7 +116,8 @@ def kindOf (functor : String) (object : TypeScript.TypeExpression) : TypeScript.
 {lit}`Rational.fromBigInt` or {lit}`Rational.makeUnsafe`, a structure by its constructor with a
 value for every field, the constructor of the module being written unless a constructor is given,
 as a test names it in the module of the package, a pair as a tuple, a list as an array, a boolean,
-a natural number, and an integer as their literals, and a character and a string as a string. -/
+a natural number, an integer, and an ordering as their literals, and a character and a string as a
+string. -/
 def initializerOf (value : Core.Value) (constructorOf : Lean.Name → TypeScript.Expression) :
     TypeScript.Expression :=
   match value with
@@ -133,6 +134,7 @@ def initializerOf (value : Core.Value) (constructorOf : Lean.Name → TypeScript
   | .boolean value => .literal (.boolean value)
   | .natural value => .literal (.number value)
   | .integer value => .literal (.bigInt value)
+  | .ordering value => .literal (.ofOrdering value)
   | .character value => .literal (.string (String.singleton value))
   | .string value => .literal (.string value)
 where

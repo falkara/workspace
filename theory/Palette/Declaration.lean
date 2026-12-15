@@ -36,6 +36,11 @@ not the functors that the kind applies.
 
 The palette offers the declarations that the binding exports today, as the translator writes them
 alone, so that every declaration the palette offers is one that a package can export.
+
+The catalog names and places the declarations that it holds: the editor offers such a declaration
+under the namespace of its item, by the name of the item. Every other declaration keeps the module
+and the name that the binding gives it until its item moves into the catalog. The palette finds the
+items in the environment that it runs in and imports no module of the catalog.
 -/
 
 public section
@@ -106,8 +111,12 @@ structure Declaration where
   /-- The path of the module of the package that the binding places the declaration in, such as
   {lit}`Coalgebra/MealyMachine`. -/
   module : String
-  /-- The title of the declaration, the name that its package gives it where the binding gives
-  one, and else the last part of its name in Lean. -/
+  /-- The path of the namespace of the item of the catalog that forwards the declaration, such as
+  {lit}`System`, for a declaration that the catalog holds. -/
+  catalog : Option String
+  /-- The title of the declaration, the name of its item where the catalog holds it, else the name
+  that its package gives it where the binding gives one, and else the last part of its name in
+  Lean. -/
   title : String
   /-- The comment that the binding gives the declaration in its package, on one line. -/
   description : String
@@ -150,6 +159,30 @@ def namedOf (name : Lean.Name) : Lean.MetaM (List Lean.Name) := do
   | some info => return info.type.getUsedConstants.toList
   | none => return []
 
+/-- An item of the catalog, the place that the editor offers a declaration in. -/
+structure Item where
+  /-- The declaration that the item forwards, by its name in Lean. -/
+  declaration : Lean.Name
+  /-- The path of the namespace of the item in the catalog, such as {lit}`System`. -/
+  place : String
+  /-- The name of the item in its namespace, such as {lit}`Coalgebra`. -/
+  title : String
+  deriving Repr, BEq
+
+/-- Gives every item of the catalog of an environment that forwards a declaration, in the order of
+the modules of the catalog, given the namespace of the catalog. -/
+def itemsOf (environment : Lean.Environment) (catalog : Lean.Name := `Catalog) : List Item :=
+  let modules := environment.header.moduleNames.toList.zip environment.header.moduleData.toList
+  (modules.filter fun (module, _) ↦ catalog.isPrefixOf module).flatMap fun (_, data) ↦
+    data.constNames.toList.filterMap fun name ↦ do
+      let .const declaration _ ← (← environment.find? name).value? | none
+      if name.isInternalDetail || !catalog.isPrefixOf name then none
+      else some {
+        declaration
+        place := "/".intercalate
+          ((name.getPrefix.components.drop catalog.getNumParts).map (·.toString))
+        title := (name.componentsRev.headD .anonymous).toString }
+
 /-- Gives every declaration that the binding of a package exports, as the palette offers it, in the
 order of the exports, given the namespace of the theory of the package, such as
 {lit}`Falkara.Simulation`, whose binding lies under {lit}`Binding.Simulation`, and what gives the
@@ -177,14 +210,17 @@ def declarationsOf (theory : Lean.Name)
       let next := (names ++ names.flatMap fun name ↦
         ((direct.find? (·.1 == name)).map (·.2)).getD []).eraseDups
       if next.length == names.length then names else reach fuel next
+  let items := itemsOf environment
   exported.mapM fun (module, declared) ↦ do
-    let named := ((direct.find? (·.1 == declared.declaration)).map (·.2)).getD []
+    let item? := items.find? (·.declaration == declared.declaration)
+    let named :=((direct.find? (·.1 == declared.declaration)).map (·.2)).getD []
     let kind ← kindOf declared.declaration
     return {
       name := declared.declaration
       module
-      title := declared.exportedName.getD
-        (declared.declaration.componentsRev.headD .anonymous).toString
+      catalog := item?.map (·.place)
+      title := (item?.map (·.title)).getD (declared.exportedName.getD
+        (declared.declaration.componentsRev.headD .anonymous).toString)
       description := flatOf declared.comment
       mathlib := ← mathlibDocOf declared.declaration
       source := ← sourceOf declared.declaration
@@ -231,7 +267,10 @@ exports it. -/
 def declarationExpressionOf (declaration : Declaration) : Translator.TypeScript.Expression :=
   .object ([
     .mk none "declaration" (.literal (.string declaration.name.toString)),
-    .mk none "module" (.literal (.string declaration.module)),
+    .mk none "module" (.literal (.string declaration.module))] ++
+    -- The place of its item, where the catalog holds the declaration.
+    (declaration.catalog.map fun place ↦ [.mk none "catalog" (.literal (.string place))]).getD []
+    ++ [
     .mk none "title" (.literal (.string declaration.title)),
     .mk none "description" (.literal (.string declaration.description))] ++
     -- The docstring of Mathlib, where the declaration is one of Mathlib that has one.

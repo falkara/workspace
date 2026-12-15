@@ -207,20 +207,25 @@ def Term.type? (context : Context) : Term → Option SemanticType
   | .primitive .rationalNegate _ | .primitive .rationalAdd _
   | .primitive .rationalSubtract _ | .primitive .rationalMultiply _
   | .primitive .rationalQuotient _ | .primitive .rationalMinimum _
-  | .primitive .rationalMaximum _ => some .rational
+  | .primitive .rationalMaximum _ | .primitive .rationalPower _
+  | .primitive .rationalNthRoot _ => some .rational
   | .primitive .rationalDivide _ => some (.option .rational)
   | .primitive .integerLiteral _ | .primitive .integerOfNatural _ | .primitive .integerNegate _
   | .primitive .integerAdd _ | .primitive .integerSubtract _ | .primitive .integerMultiply _
-  | .primitive .integerFloorDivide _ | .primitive .integerShiftLeft _
+  | .primitive .integerFloorDivide _ | .primitive .integerModulo _ | .primitive .integerShiftLeft _
   | .primitive .rationalFloor _ | .primitive .rationalCeil _ => some .integer
   | .primitive .naturalAdd _ | .primitive .naturalSubtract _
-  | .primitive .naturalMultiply _ | .primitive .integerSize _ => some .natural
+  | .primitive .naturalMultiply _ | .primitive .integerSize _
+  | .primitive .integerToNatural _ => some .natural
+  | .primitive .rationalLogarithm _ => some .integer
   | .primitive .integerNthRoot _ => some .integer
   | .primitive .optionBind [_, function] => do
     let .function _ codomain ← Term.type? context function | none
     return codomain
   | .primitive .naturalIterate [_, _, initial] => Term.type? context initial
   | .primitive .rationalOfInteger _ => some .rational
+  | .primitive .orderingLess _ | .primitive .orderingEqual _ | .primitive .orderingGreater _
+  | .primitive .rationalCompare _ => some .ordering
   | .primitive .integerLessThan _ | .primitive .integerLessEqual _
   | .primitive .integerEquals _ => some .boolean
   | .primitive .booleanTrue _ | .primitive .booleanFalse _ | .primitive .booleanAnd _
@@ -411,6 +416,11 @@ def Term.denote (context : Context) : Term → (type : SemanticType) →
     let rightValue ← Term.denote context right .rational
     return fun values ↦
       (Primitive.denote.{0} .rationalQuotient).down (leftValue values) (rightValue values)
+  | .primitive .rationalPower [base, exponent], .rational => do
+    let baseValue ← Term.denote context base .rational
+    let exponentValue ← Term.denote context exponent .integer
+    return fun values ↦
+      (Primitive.denote.{0} .rationalPower).down (baseValue values) (exponentValue values)
   | .primitive .rationalMinimum [left, right], .rational => do
     let leftValue ← Term.denote context left .rational
     let rightValue ← Term.denote context right .rational
@@ -564,6 +574,11 @@ def Term.denote (context : Context) : Term → (type : SemanticType) →
     let rightValue ← Term.denote context right .integer
     return fun values ↦
       (Primitive.denote.{0} .integerFloorDivide).down (leftValue values) (rightValue values)
+  | .primitive .integerModulo [left, right], .integer => do
+    let leftValue ← Term.denote context left .integer
+    let rightValue ← Term.denote context right .integer
+    return fun values ↦
+      (Primitive.denote.{0} .integerModulo).down (leftValue values) (rightValue values)
   | .primitive .integerShiftLeft [integer, count], .integer => do
     let integerValue ← Term.denote context integer .integer
     let naturalValue ← Term.denote context count .natural
@@ -614,6 +629,21 @@ def Term.denote (context : Context) : Term → (type : SemanticType) →
   | .primitive .integerSize [integer], .natural => do
     let integerValue ← Term.denote context integer .integer
     return fun values ↦ (Primitive.denote.{0} .integerSize).down (integerValue values)
+  | .primitive .integerToNatural [integer], .natural => do
+    let integerValue ← Term.denote context integer .integer
+    return fun values ↦ (Primitive.denote.{0} .integerToNatural).down (integerValue values)
+  | .primitive .rationalNthRoot [degree, places, rational], .rational => do
+    let degreeValue ← Term.denote context degree .integer
+    let placesValue ← Term.denote context places .integer
+    let rationalValue ← Term.denote context rational .rational
+    return fun values ↦
+      (Primitive.denote.{0} .rationalNthRoot).down (degreeValue values) (placesValue values)
+        (rationalValue values)
+  | .primitive .rationalLogarithm [base, rational], .integer => do
+    let baseValue ← Term.denote context base .natural
+    let rationalValue ← Term.denote context rational .rational
+    return fun values ↦
+      (Primitive.denote.{0} .rationalLogarithm).down (baseValue values) (rationalValue values)
   | .primitive .integerNthRoot [degree, integer], .integer => do
     let degreeValue ← Term.denote context degree .natural
     let integerValue ← Term.denote context integer .integer
@@ -631,6 +661,17 @@ def Term.denote (context : Context) : Term → (type : SemanticType) →
     let initialValue ← Term.denote context initial type
     return fun values ↦ Primitive.denote.{0} .naturalIterate _ (functionValue values)
       (countValue values) (initialValue values)
+  | .primitive .orderingLess [], .ordering =>
+    some fun _ ↦ (Primitive.denote.{0} .orderingLess).down
+  | .primitive .orderingEqual [], .ordering =>
+    some fun _ ↦ (Primitive.denote.{0} .orderingEqual).down
+  | .primitive .orderingGreater [], .ordering =>
+    some fun _ ↦ (Primitive.denote.{0} .orderingGreater).down
+  | .primitive .rationalCompare [left, right], .ordering => do
+    let leftValue ← Term.denote context left .rational
+    let rightValue ← Term.denote context right .rational
+    return fun values ↦
+      (Primitive.denote.{0} .rationalCompare).down (leftValue values) (rightValue values)
   | .primitive .stringCharacters [string], .array .character => do
     let stringValue ← Term.denote context string .string
     return fun values ↦ (Primitive.denote.{0} .stringCharacters).down (stringValue values)

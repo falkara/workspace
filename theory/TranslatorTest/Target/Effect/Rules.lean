@@ -69,6 +69,7 @@ resumptionUnfold: Channel.flattenTake(Channel.flattenArray(Stream.toChannel(Stre
 monadicResumptionUnfold: Channel.flattenTake(Channel.flattenArray(Stream.toChannel(Stream.paginate(b, Function.flow(a, Effect.map((step) => [[Result.match(step, { onFailure: Exit.succeed, onSuccess: (pair) => Array.of(pair[0]) })], Option.map(Result.getSuccess(step), (pair) => pair[1])] as const)))))) (assumption)
 rationalDivide: Rational.divide(a, b) (assumption)
 rationalQuotient: Option.getOrElse(Rational.divide(a, b), Function.constant(Rational.fromBigInt(0n))) (assumption)
+rationalPower: Option.getOrElse(Rational.pow(a, globalThis.Number(b)), Function.constant(Rational.fromBigInt(0n))) (assumption)
 rationalMinimum: Rational.min(a, b) (assumption)
 rationalMaximum: Rational.max(a, b) (assumption)
 rationalLessThan: Rational.isLessThan(a, b) (assumption)
@@ -109,6 +110,7 @@ integerAdd: a + b (assumption)
 integerSubtract: a - b (assumption)
 integerMultiply: a * b (assumption)
 integerFloorDivide: b === 0n ? 0n : a / b - (a % b !== 0n && a < 0n !== b < 0n ? 1n : 0n) (assumption)
+integerModulo: b === 0n ? a : (a % b < 0n ? a % b + (b < 0n ? 0n - b : b) : a % b) (assumption)
 integerShiftLeft: a << globalThis.BigInt(b) (assumption)
 integerLessThan: a < b (assumption)
 integerLessEqual: a <= b (assumption)
@@ -121,8 +123,15 @@ rationalFloor: a.numerator / a.denominator - (a.numerator % a.denominator < 0n ?
 rationalCeil: a.numerator / a.denominator + (0n < a.numerator % a.denominator ? 1n : 0n) (assumption)
 integerSize: a === 0n ? 0 : (a < 0n ? 0n - a : a).toString(2).length (assumption)
 integerNthRoot: a === 0 ? 1n : (b < 0n ? 0n : BigInt.nthRootUnsafe(b, a)) (assumption)
+integerToNatural: globalThis.Number(a < 0n ? 0n : a) (assumption)
+rationalNthRoot: ((degree: bigint, places: bigint, value: Rational.Rational) => degree <= 0n || Rational.isNegative(value) ? Rational.fromBigInt(0n) : Rational.multiply(Rational.fromBigInt(BigInt.nthRootUnsafe(((scaled: Rational.Rational) => scaled.numerator / scaled.denominator)(Rational.multiply(value, Rational.powUnsafe(Rational.fromBigInt(10n), globalThis.Number(degree * places)))), globalThis.Number(degree))), Rational.powUnsafe(Rational.fromBigInt(10n), globalThis.Number(0n - places))))(a, b, c) (assumption)
+rationalLogarithm: ((base: number, value: Rational.Rational) => base <= 1 ? 0n : globalThis.BigInt(Option.getOrElse(Array.findLast(Array.range(0 - value.denominator.toString(2).length, value.numerator.toString(2).length), (exponent) => Rational.isLessThanOrEqualTo(Rational.powUnsafe(Rational.fromBigInt(globalThis.BigInt(base)), exponent), value)), Function.constant(0))))(a, b) (assumption)
 optionBind: Option.flatMap(a, b) (assumption)
 naturalIterate: b === 0 ? c : Iterable.reduce(Iterable.replicate(a, b), c, (value, step) => step(value)) (assumption)
+orderingLess: -1 (structural)
+orderingEqual: 0 (structural)
+orderingGreater: 1 (structural)
+rationalCompare: Rational.Order(a, b) (assumption)
 -/
 #guard_msgs in
 #eval IO.print (String.join (Translator.Core.Primitive.all.map fun primitive ↦
@@ -136,7 +145,8 @@ naturalIterate: b === 0 ? c : Iterable.reduce(Iterable.replicate(a, b), c, (valu
           (.expression (.arrow [] [.mk (.identifier "input") none] .inline none
             (.expression (.identifier "step")))),
         .identifier "b", .identifier "c"]
-    | .booleanCond | .naturalIterate => [.identifier "a", .identifier "b", .identifier "c"]
+    | .booleanCond | .naturalIterate | .rationalNthRoot =>
+      [.identifier "a", .identifier "b", .identifier "c"]
     | _ => [.identifier "a", .identifier "b"]
   let written := match Effect.rule primitive with
     | .implemented template trust =>

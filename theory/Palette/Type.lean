@@ -13,11 +13,12 @@ public import Translator.Target.Effect.Parameter
 
 The module defines the types of the palette of the editor, which type every port and every
 parameter of a primitive, and the type of the palette that a type of the core takes, one to one: a
-type parameter as a variable, the rational numbers, the booleans, the strings, the type of one
-value, a product without a presentation as a pair, a product with a presentation as a record named
-after the declaration that presents it, an infinite stream, a sequence, a declaration of the theory
-with its arguments, and a function, for a function and for a morphism of the category of types,
-while every other type of the core refuses with the kind of the type.
+type parameter as a variable, the rational numbers, the integers, the booleans, the orderings, the
+strings, the type of one value, a product without a presentation as a pair, a product with a
+presentation as a record named after the declaration that presents it, an infinite stream, a
+sequence, a declaration of the theory with its arguments, and a function, for a function and for a
+morphism of the category of types, while every other type of the core refuses with the kind of the
+type.
 
 ## Implementation Notes
 
@@ -42,8 +43,12 @@ inductive TypeTerm where
   | variable (name : String)
   /-- The rational numbers. -/
   | rational
+  /-- The integers. -/
+  | integer
   /-- The booleans. -/
   | boolean
+  /-- The orderings. -/
+  | ordering
   /-- The strings. -/
   | string
   /-- The type of one value. -/
@@ -75,7 +80,9 @@ def typeOf (nameOf : Lean.Name → String) (name : Lean.Name) (identities : List
     Core.TypeTerm → Except PaletteRefusal TypeTerm
   | .parameter parameter => pure (.variable parameter)
   | .rational => pure .rational
+  | .integer => pure .integer
   | .boolean => pure .boolean
+  | .ordering => pure .ordering
   | .string => pure .string
   | .unit => pure .unit
   | .product first second =>
@@ -107,7 +114,6 @@ def typeOf (nameOf : Lean.Name → String) (name : Lean.Name) (identities : List
   | .lambdaParameter => throw (.paletteType name "the object of a type lambda")
   | .character => throw (.paletteType name "a character")
   | .natural => throw (.paletteType name "a natural number")
-  | .integer => throw (.paletteType name "an integer")
   | .option _ => throw (.paletteType name "an option")
   | .array _ => throw (.paletteType name "an array")
   | .sum .. => throw (.paletteType name "a sum")

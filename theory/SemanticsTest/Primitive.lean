@@ -210,6 +210,11 @@ is 0. -/
 theorem denote_rationalQuotient : (denote.{u} .rationalQuotient).down = fun x y : Rat ↦ x / y :=
   rfl
 
+/-- The power of a rational number to an integer exponent is the power of Mathlib. -/
+theorem denote_rationalPower :
+    (denote.{u} .rationalPower).down = fun (x : Rat) (n : ℤ) ↦ x ^ n :=
+  rfl
+
 /-- The lesser of two rational numbers is the minimum of Mathlib. -/
 theorem denote_rationalMinimum : (denote.{u} .rationalMinimum).down = fun x y : Rat ↦ min x y :=
   rfl
@@ -437,6 +442,11 @@ theorem denote_integerSubtract : (denote.{u} .integerSubtract).down = fun x y : 
 theorem denote_integerMultiply : (denote.{u} .integerMultiply).down = fun x y : ℤ ↦ x * y :=
   rfl
 
+/-- The remainder of the division of two integers is the Euclidean remainder of Lean, which is
+$`x` where $`y = 0`. -/
+theorem denote_integerModulo : (denote.{u} .integerModulo).down = fun x y : ℤ ↦ x % y :=
+  rfl
+
 /-- The quotient of two integers rounded toward negative infinity is the floor division of Lean,
 $`\lfloor x / y \rfloor`, which is 0 where $`y = 0`. -/
 theorem denote_integerFloorDivide :
@@ -478,6 +488,23 @@ theorem denote_naturalMultiply : (denote.{u} .naturalMultiply).down = fun a b : 
 theorem denote_rationalOfInteger : (denote.{u} .rationalOfInteger).down = fun x : ℤ ↦ (x : ℚ) :=
   rfl
 
+/-- The natural number of an integer is its natural number, $`\max(x, 0)`. -/
+theorem denote_integerToNatural :
+    (denote.{u} .integerToNatural).down = fun x : ℤ ↦ Int.toNat x :=
+  rfl
+
+/-- The root of a rational number rounded down to decimal places is the root that the theory adds to
+Mathlib. -/
+theorem denote_rationalNthRoot :
+    (denote.{u} .rationalNthRoot).down = fun (n p : ℤ) (q : ℚ) ↦ Rat.nthRoot n p q :=
+  rfl
+
+/-- The floor of the logarithm of a rational number is the logarithm of Mathlib,
+$`\lfloor \log_b q \rfloor`, which is 0 where $`q \le 0` or $`b \le 1`. -/
+theorem denote_rationalLogarithm :
+    (denote.{u} .rationalLogarithm).down = fun (b : ℕ) (q : ℚ) ↦ Int.log b q :=
+  rfl
+
 /-- The floor of a rational number is its floor, $`\lfloor q \rfloor`. -/
 theorem denote_rationalFloor : (denote.{u} .rationalFloor).down = fun q : ℚ ↦ ⌊q⌋ :=
   rfl
@@ -503,6 +530,23 @@ theorem denote_optionBind (α β : Type u) :
 /-- A function applied a natural number of times is its iterate, $`f^n(x)`. -/
 theorem denote_naturalIterate (α : Type u) :
     denote .naturalIterate α = fun f n x ↦ f^[n] x :=
+  rfl
+
+/-- The ordering less than is that of Lean. -/
+theorem denote_orderingLess : (denote.{u} .orderingLess).down = Ordering.lt :=
+  rfl
+
+/-- The ordering equal to is that of Lean. -/
+theorem denote_orderingEqual : (denote.{u} .orderingEqual).down = Ordering.eq :=
+  rfl
+
+/-- The ordering greater than is that of Lean. -/
+theorem denote_orderingGreater : (denote.{u} .orderingGreater).down = Ordering.gt :=
+  rfl
+
+/-- The ordering of two rational numbers is their comparison in the order of Mathlib. -/
+theorem denote_rationalCompare :
+    (denote.{u} .rationalCompare).down = fun x y : Rat ↦ compare x y :=
   rfl
 
 end Translator.Core.Primitive

@@ -40,7 +40,7 @@ export type Port = typeof Port.Type;
 export type Operand =
   | {
       readonly _tag: 'Value';
-      /** The value, a rational number or a boolean. */
+      /** The value, a rational number, an integer, a boolean or an ordering. */
       readonly value: Value.Value;
     }
   | {
@@ -62,7 +62,7 @@ export type Operand =
 export type OperandEncoded =
   | {
       readonly _tag: 'Value';
-      /** The value, a rational number or a boolean. */
+      /** The value, a rational number, an integer, a boolean or an ordering. */
       readonly value: Value.ValueEncoded;
     }
   | {

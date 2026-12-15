@@ -51,7 +51,9 @@ def typeExpressionOf : TypeTerm → TypeScript.Expression
     .object [.mk none "_tag" (.literal (.string "Variable")),
       .mk none "name" (.literal (.string name))]
   | .rational => .object [.mk none "_tag" (.literal (.string "Rational"))]
+  | .integer => .object [.mk none "_tag" (.literal (.string "Integer"))]
   | .boolean => .object [.mk none "_tag" (.literal (.string "Boolean"))]
+  | .ordering => .object [.mk none "_tag" (.literal (.string "Ordering"))]
   | .string => .object [.mk none "_tag" (.literal (.string "String"))]
   | .unit => .object [.mk none "_tag" (.literal (.string "Unit"))]
   | .product first second =>
@@ -127,13 +129,16 @@ def primitiveExpressionOf (primitive : Primitive) : TypeScript.Expression :=
 mutual
 
 /-- Gives the expression of TypeScript that a value takes, as the schema {lit}`Value` of the editor
-encodes it: a rational number by the decimal digits of its numerator and its denominator, a boolean,
-a pair by its components, and a stream by its opening values and the value that goes on. -/
+encodes it: a rational number by the decimal digits of its numerator and its denominator, an
+integer by its decimal digits, a boolean, an ordering by the number that Effect holds it as, a
+pair by its components, and a stream by its opening values and the value that goes on. -/
 def valueExpressionOf : Value → TypeScript.Expression
   | .rational numerator denominator =>
     .object [.mk none "numerator" (.literal (.string (toString numerator))),
       .mk none "denominator" (.literal (.string (toString denominator)))]
+  | .integer value => .object [.mk none "integer" (.literal (.string (toString value)))]
   | .boolean value => .literal (.boolean value)
+  | .ordering value => .literal (.ofOrdering value)
   | .pair first second =>
     .object [.mk none "first" (valueExpressionOf first),
       .mk none "second" (valueExpressionOf second)]

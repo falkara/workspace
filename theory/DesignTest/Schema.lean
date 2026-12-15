@@ -81,8 +81,12 @@ open Design Design.Schema Translator
             (numerator.bind String.toInt?).isSome && (denominator.bind String.toNat?).any (0 < ·)
           let isObject := cases.any fun case ↦ match case with
             | .object fields => (fieldsOf (fields.map ({ toField := · })) keys).isEmpty
-            | .rational | .boolean => false
-          if cases.contains .rational && isRational || isObject then []
+            | .rational | .integer | .boolean | .ordering => false
+          -- An integer holds itself, a string of decimal digits, and nothing else.
+          let integer := (json.getObjVal? "integer" >>= Lean.Json.getStr?).toOption
+          let isInteger := keys == ["integer"] && (integer.bind String.toInt?).isSome
+          if cases.contains .rational && isRational || cases.contains .integer && isInteger ||
+            isObject then []
           else [s!"`{json.compress}` is no case of `{name}`"]
         | some (.union _ _ cases) => match json.getObjVal? "_tag" with
           | .ok (.str tag) => match cases.find? (·.tag == tag) with
@@ -95,6 +99,12 @@ open Design Design.Schema Translator
       | .named name, .bool _ => match form.definitions.find? (·.name == name) with
         | some (.variants _ _ cases) =>
           if cases.contains .boolean then [] else [s!"`{json.compress}` is no case of `{name}`"]
+        | _ => [s!"`{json.compress}` is no value of its shape"]
+      -- An ordering, the number -1, 0 or 1, is a case of variants that hold the orderings.
+      | .named name, .num value => match form.definitions.find? (·.name == name) with
+        | some (.variants _ _ cases) =>
+          if cases.contains .ordering && (value == -1 || value == 0 || value == 1) then []
+          else [s!"`{json.compress}` is no case of `{name}`"]
         | _ => [s!"`{json.compress}` is no value of its shape"]
       | _, _ => [s!"`{json.compress}` is no value of its shape"]
   -- Every object that a value of JSON of a shape holds, each by the path to it, a field or an index
@@ -208,9 +218,10 @@ open Design Design.Schema Translator
     match Lean.Json.parse diagnostics.render with
     | .error reason => [reason]
     | .ok json => violationsOf Schema.diagnostics 64 (.named "Diagnostics") json
-  -- A rational number, a pair, and a stream that Lean writes take the form of a value, and each
-  -- without one of its fields refuses to read.
-  let values : List Value := [.rational (-3) 2,
+  -- A rational number, an integer, every ordering, a pair, and a stream that Lean writes take the
+  -- form of a value, and each without one of its fields refuses to read.
+  let values : List Value := [.rational (-3) 2, .integer (-3), .ordering .lt, .ordering .eq,
+    .ordering .gt,
     .pair (.rational 1 1) (.pair (.rational 0 1) (.rational 5 7)),
     .stream [.rational 1 1, .rational 2 3] (.rational 0 1)]
   let unvalued := values.flatMap fun value ↦

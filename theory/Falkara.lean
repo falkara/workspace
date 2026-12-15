@@ -8,6 +8,7 @@ public import Falkara.Mathlib.Mathlib.CategoryTheory.Types.Basic
 public import Falkara.Mathlib.Mathlib.Control.Applicative
 public import Falkara.Mathlib.Mathlib.Data.Int.Bitwise
 public import Falkara.Mathlib.Mathlib.Data.Int.NthRoot.Defs
+public import Falkara.Mathlib.Mathlib.Data.Rat.NthRoot.Defs
 public import Falkara.Mathlib.Mathlib.Data.Stream.Defs
 public import Falkara.Presentation.Colorimetry.Chromaticity
 public import Falkara.Presentation.Colorimetry.Illuminant

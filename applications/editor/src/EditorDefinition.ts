@@ -572,7 +572,7 @@ export const outlineActiveOf = (model: EditorModel): string | null => {
     : (rows[0]?.key ?? null);
 };
 
-/** Why the text of a field of the inspector is no value the design can take, if it is none: a coordinate of a box is a number of CSS pixels, the numerator of a rational number an integer, and its denominator a positive integer. */
+/** Why the text of a field of the inspector is no value the design can take, if it is none: a coordinate of a box is a number of CSS pixels, the numerator of a rational number an integer, its denominator a positive integer, an integer itself one, and an ordering one of the signs `<`, `=` and `>`. */
 export const invalidOf = (key: string, value: string): Option.Option<string> =>
   (key.startsWith('x:') || key.startsWith('y:')) && !/^\s*-?\d+(\.\d+)?\s*$/.test(value)
     ? Option.some('Write a number of pixels, such as 32.')
@@ -580,14 +580,18 @@ export const invalidOf = (key: string, value: string): Option.Option<string> =>
       ? Option.some('Write an integer, such as -3.')
       : key.startsWith('value:') && key.endsWith('denominator') && !/^\s*0*[1-9]\d*\s*$/.test(value)
         ? Option.some('Write a positive integer, such as 2.')
-        : key.startsWith('module:') && !isModulePath(value.trim())
-          ? Option.some(
-              'Write names that start with a letter, apart by /, such as Coalgebra/Mealy.',
-            )
-          : // The name of the package is the name of its node, of any words, as what a registry takes for a name is a rule of its target.
-            key === 'package:name' && value.trim() === ''
-            ? Option.some('Write a name.')
-            : Option.none();
+        : key.startsWith('value:') && key.endsWith('integer') && !/^\s*-?\d+\s*$/.test(value)
+          ? Option.some('Write an integer, such as -3.')
+          : key.startsWith('value:') && key.endsWith('ordering') && !/^\s*[<=>]\s*$/.test(value)
+            ? Option.some('Write <, = or >.')
+            : key.startsWith('module:') && !isModulePath(value.trim())
+              ? Option.some(
+                  'Write names that start with a letter, apart by /, such as Coalgebra/Mealy.',
+                )
+              : // The name of the package is the name of its node, of any words, as what a registry takes for a name is a rule of its target.
+                key === 'package:name' && value.trim() === ''
+                ? Option.some('Write a name.')
+                : Option.none();
 
 /** Whether the checker beside the editor elaborates the texts of Lean, as the program `elaborator` does in development, so that the palette offers every primitive and a parameter may be written in Lean. */
 export const isExpert = (model: EditorModel): boolean => model.capabilities?.expert === true;

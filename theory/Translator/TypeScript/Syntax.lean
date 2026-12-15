@@ -79,13 +79,20 @@ inductive Literal where
   | string (value : String)
   /-- A string of lines, written between backticks with its line breaks as they stand. -/
   | template (value : String)
-  /-- A natural number. -/
-  | number (value : Nat)
+  /-- A number, an integer, negative after the sign {lit}`-`. -/
+  | number (value : Int)
   /-- An integer of arbitrary size, written with the suffix {lit}`n`. -/
   | bigInt (value : Int)
   /-- A boolean, {lit}`true` or {lit}`false`. -/
   | boolean (value : Bool)
   deriving Repr, DecidableEq
+
+/-- Gives the literal of an ordering, the number that Effect holds it as: {lit}`-1` for less than,
+{lit}`0` for equal to, and {lit}`1` for greater than. -/
+def Literal.ofOrdering : Ordering → Literal
+  | .lt => .number (-1)
+  | .eq => .number 0
+  | .gt => .number 1
 
 /-- An operator of two operands. -/
 inductive BinaryOperator where

@@ -75,13 +75,15 @@ inductive Former where
   | natural
   /-- The integers. -/
   | integer
+  /-- The orderings, less than, equal to, and greater than. -/
+  | ordering
   deriving Repr, DecidableEq
 
 /-- Every former, in the order of its declaration. -/
 def Former.all : List Former :=
   [.rational, .string, .boolean, .unit, .option, .array, .stream, .sequence, .product, .sum,
     .reader, .except, .identity, .monadicStream, .resumption, .monadicResumption, .character,
-    .natural, .integer]
+    .natural, .integer, .ordering]
 
 /-- Gives the word that names a former in a rule. -/
 def Former.word : Former → String
@@ -104,6 +106,7 @@ def Former.word : Former → String
   | .character => "character"
   | .natural => "natural"
   | .integer => "integer"
+  | .ordering => "ordering"
 
 /-- A structural part of a type or a term that a reading takes apart by a reading of its own. -/
 inductive Structural where
@@ -293,6 +296,9 @@ inductive Primitive where
   | rationalDivide
   /-- The quotient of two rational numbers, and 0 where the divisor is 0. -/
   | rationalQuotient
+  /-- The power of a rational number to an integer exponent, and 0 where the base is 0 and the
+  exponent is negative. -/
+  | rationalPower
   /-- The lesser of two rational numbers. -/
   | rationalMinimum
   /-- The greater of two rational numbers. -/
@@ -377,6 +383,9 @@ inductive Primitive where
   /-- The quotient of two integers rounded toward negative infinity, and 0 where the divisor is
   0. -/
   | integerFloorDivide
+  /-- The remainder of the division of two integers, at least 0 and less than the absolute value of
+  the divisor, and the dividend where the divisor is 0. -/
+  | integerModulo
   /-- An integer times 2 to the power of a natural number. -/
   | integerShiftLeft
   /-- Whether an integer is less than another. -/
@@ -402,11 +411,27 @@ inductive Primitive where
   /-- The floor of the root of an integer of a degree, 0 for an integer below 0, and 1 at the degree
   0. -/
   | integerNthRoot
+  /-- The natural number of an integer, and 0 for an integer below 0. -/
+  | integerToNatural
+  /-- The root of a rational number of a degree, rounded down to a number of decimal places, and 0
+  where the rational number is below 0 or the degree is not positive. -/
+  | rationalNthRoot
+  /-- The floor of the logarithm of a rational number to a natural base, and 0 where the rational
+  number is at most 0 or the base at most 1. -/
+  | rationalLogarithm
   /-- The option of a function that gives an option at the value of an option, and none where the
   option holds none. -/
   | optionBind
   /-- A function applied to a value a natural number of times. -/
   | naturalIterate
+  /-- The ordering of a value less than another. -/
+  | orderingLess
+  /-- The ordering of a value equal to another. -/
+  | orderingEqual
+  /-- The ordering of a value greater than another. -/
+  | orderingGreater
+  /-- The ordering of two rational numbers, the first relative to the second. -/
+  | rationalCompare
   deriving Repr, DecidableEq
 
 /-- Every primitive, in the order of its declaration. -/
@@ -418,8 +443,8 @@ def Primitive.all : List Primitive :=
     .streamScan, .monadPure, .monadMap, .monadBind, .computationFail, .monadicStreamUnfold,
     .monadicStreamUnfoldOption, .monadicStreamMapAccum, .monadicStreamScan, .monadicStreamMap,
     .optionGetD, .sumMap, .sumLeft, .resumptionUnfold, .monadicResumptionUnfold, .rationalDivide,
-    .rationalQuotient, .rationalMinimum, .rationalMaximum, .rationalLessThan, .rationalLessEqual,
-    .rationalEquals, .booleanOr, .booleanCond, .optionMap₂, .monadMap₂,
+    .rationalQuotient, .rationalPower, .rationalMinimum, .rationalMaximum, .rationalLessThan,
+    .rationalLessEqual, .rationalEquals, .booleanOr, .booleanCond, .optionMap₂, .monadMap₂,
     .resumptionOutputs, .monadicResumptionOutputs, .booleanTrue, .booleanFalse,
     .stringCharacters, .stringOfCharacters, .arrayLength, .naturalLessEqual, .booleanAnd,
     .booleanNot, .booleanImplies, .booleanExclusiveOr, .booleanEquivalent, .booleanDifference,
@@ -427,9 +452,12 @@ def Primitive.all : List Primitive :=
     .arrayContains, .arrayHead, .arrayLast, .optionAny, .arrayTakeWhile, .arrayMap,
     .characterToUpper, .characterEquals, .characterNotEquals, .integerLiteral, .integerOfNatural,
     .integerNegate, .integerAdd, .integerSubtract, .integerMultiply, .integerFloorDivide,
+    .integerModulo,
     .integerShiftLeft, .integerLessThan, .integerLessEqual, .integerEquals, .naturalAdd,
     .naturalSubtract, .naturalMultiply, .rationalOfInteger, .rationalFloor, .rationalCeil,
-    .integerSize, .integerNthRoot, .optionBind, .naturalIterate]
+    .integerSize, .integerNthRoot, .integerToNatural, .rationalNthRoot, .rationalLogarithm,
+    .optionBind, .naturalIterate, .orderingLess, .orderingEqual, .orderingGreater,
+    .rationalCompare]
 
 /-- Every primitive lies in the list of every primitive, so a function over the list sees every
 primitive that the vocabulary declares. -/
@@ -490,6 +518,7 @@ def Primitive.word : Primitive → String
   | .monadicResumptionUnfold => "monadicResumptionUnfold"
   | .rationalDivide => "rationalDivide"
   | .rationalQuotient => "rationalQuotient"
+  | .rationalPower => "rationalPower"
   | .rationalMinimum => "rationalMinimum"
   | .rationalMaximum => "rationalMaximum"
   | .rationalLessThan => "rationalLessThan"
@@ -530,6 +559,7 @@ def Primitive.word : Primitive → String
   | .integerSubtract => "integerSubtract"
   | .integerMultiply => "integerMultiply"
   | .integerFloorDivide => "integerFloorDivide"
+  | .integerModulo => "integerModulo"
   | .integerShiftLeft => "integerShiftLeft"
   | .integerLessThan => "integerLessThan"
   | .integerLessEqual => "integerLessEqual"
@@ -542,8 +572,15 @@ def Primitive.word : Primitive → String
   | .rationalCeil => "rationalCeil"
   | .integerSize => "integerSize"
   | .integerNthRoot => "integerNthRoot"
+  | .integerToNatural => "integerToNatural"
+  | .rationalNthRoot => "rationalNthRoot"
+  | .rationalLogarithm => "rationalLogarithm"
   | .optionBind => "optionBind"
   | .naturalIterate => "naturalIterate"
+  | .orderingLess => "orderingLess"
+  | .orderingEqual => "orderingEqual"
+  | .orderingGreater => "orderingGreater"
+  | .rationalCompare => "rationalCompare"
 
 /-- A combinator of the wiring of machines, a function of the theory that the compiler of a diagram
 of signals applies to build the machine of the diagram. -/

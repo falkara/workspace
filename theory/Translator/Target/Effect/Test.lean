@@ -88,7 +88,7 @@ def schemaOf (theory : Lean.Name) (namingOf : Lean.Name → Naming) :
       [schemaOf theory namingOf value, schemaOf theory namingOf failure]
   | .count =>
     .call (.symbol (Harness.symbol .schemaLiterals))
-      [.array ((List.range 5).map fun count ↦ .literal (.number count))]
+      [.array ((List.range 5).map fun (count : Nat) ↦ .literal (.number count))]
 
 /-- Gives the properties of the schema of a record that the schemas of its fields take. -/
 def fieldSchemasOf (theory : Lean.Name) (namingOf : Lean.Name → Naming) :

@@ -7,11 +7,12 @@ module
 
 import Translator.Export.Command
 import Mathlib.CategoryTheory.Functor.Const
+import all Catalog.Category.Functor
 
 /-!
 # Functor
 
-The module gives the functors of {module}`Mathlib.CategoryTheory.Functor.Basic`, the identity
+The module gives the functors of the catalog, with the comment of their item, the identity
 functor, the composition of functors, and the curried functor of constant functors of
 {module}`Mathlib.CategoryTheory.Functor.Const`, which the translator writes as TypeScript, their
 names and their comments there, as a module of the package of the systems.
@@ -22,10 +23,9 @@ The action of a functor on objects takes the type parameter {lit}`Endofunctor` i
 functor on types is an endofunctor, which Jacobs writes as a mapping of sets to sets, and the type
 lambda stands for the functor as it does in a coalgebra.
 
-The functor and its axioms take documentation comments of their own in TypeScript. The functor is
-an endofunctor there, whose action on objects is its type parameter, whereas the comment of Mathlib
-states a functor between categories with both actions, and each axiom takes a predicate that tells
-whether an instance keeps it, whereas the comments of Mathlib state the axioms of a functor.
+The axioms of the functor take documentation comments of their own in TypeScript, where each axiom
+takes a predicate that tells whether an instance keeps it, whereas the comments of Mathlib state
+the axioms of a functor.
 
 The identity functor takes in TypeScript the type lambda {lit}`Functor.Id`, which every kind of
 system takes as the default of its monad, as the functor of the identity monad {name}`Id` of Lean
@@ -40,8 +40,7 @@ comments of their own in TypeScript, which writes them as types, whose comments 
 article and name the endofunctors and the constant as the type parameters do.
 -/
 
-export_api CategoryTheory.Functor
-  r"An endofunctor, with its action on objects as its type parameter and its action on morphisms."
+export_api Catalog.Category.Functor
   (obj → "Endofunctor")
   (map
     r"The action of a functor on morphisms.")

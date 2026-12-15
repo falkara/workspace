@@ -8,9 +8,9 @@ module
 public import Translator.Core.Vocabulary
 public import Falkara.Mathlib.Init.Data.Rat.Basic
 public import Falkara.Mathlib.Mathlib.Data.Int.Bitwise
-public import Falkara.Mathlib.Mathlib.Data.Int.NthRoot.Defs
+public import Falkara.Mathlib.Mathlib.Data.Rat.NthRoot.Defs
 public import Falkara.Simulation.MonadicResumption
-public import Mathlib.Data.Rat.Floor
+public import Mathlib.Data.Int.Log
 
 /-!
 # Primitive
@@ -107,6 +107,7 @@ def Primitive.Denotation : Primitive → Type (u + 1)
     (σ → m (β ⊕ (α × σ))) → σ → Falkara.Simulation.MonadicResumption m α β
   | .rationalDivide => ULift (Rat → Rat → Option Rat)
   | .rationalQuotient => ULift (Rat → Rat → Rat)
+  | .rationalPower => ULift (Rat → ℤ → Rat)
   | .rationalMinimum => ULift (Rat → Rat → Rat)
   | .rationalMaximum => ULift (Rat → Rat → Rat)
   | .rationalLessThan => ULift (Rat → Rat → Prop)
@@ -149,6 +150,7 @@ def Primitive.Denotation : Primitive → Type (u + 1)
   | .integerSubtract => ULift (ℤ → ℤ → ℤ)
   | .integerMultiply => ULift (ℤ → ℤ → ℤ)
   | .integerFloorDivide => ULift (ℤ → ℤ → ℤ)
+  | .integerModulo => ULift (ℤ → ℤ → ℤ)
   | .integerShiftLeft => ULift (ℤ → ℕ → ℤ)
   | .integerLessThan => ULift (ℤ → ℤ → Prop)
   | .integerLessEqual => ULift (ℤ → ℤ → Prop)
@@ -161,8 +163,13 @@ def Primitive.Denotation : Primitive → Type (u + 1)
   | .rationalCeil => ULift (ℚ → ℤ)
   | .integerSize => ULift (ℤ → ℕ)
   | .integerNthRoot => ULift (ℕ → ℤ → ℤ)
+  | .integerToNatural => ULift (ℤ → ℕ)
+  | .rationalNthRoot => ULift (ℤ → ℤ → ℚ → ℚ)
+  | .rationalLogarithm => ULift (ℕ → ℚ → ℤ)
   | .optionBind => (α β : Type u) → Option α → (α → Option β) → Option β
   | .naturalIterate => (α : Type u) → (α → α) → ℕ → α → α
+  | .orderingLess | .orderingEqual | .orderingGreater => ULift Ordering
+  | .rationalCompare => ULift (Rat → Rat → Ordering)
 
 /-- Gives the value of Lean that a primitive stands for. -/
 def Primitive.denote : (primitive : Primitive) → primitive.Denotation.{u}
@@ -206,6 +213,7 @@ def Primitive.denote : (primitive : Primitive) → primitive.Denotation.{u}
   | .monadicResumptionUnfold => @Falkara.Simulation.MonadicResumption.unfold
   | .rationalDivide => ULift.up Rat.div?
   | .rationalQuotient => ULift.up fun x y ↦ x / y
+  | .rationalPower => ULift.up fun x n ↦ x ^ n
   | .rationalMinimum => ULift.up fun x y ↦ min x y
   | .rationalMaximum => ULift.up fun x y ↦ max x y
   | .rationalLessThan => ULift.up fun x y ↦ x < y
@@ -246,6 +254,7 @@ def Primitive.denote : (primitive : Primitive) → primitive.Denotation.{u}
   | .integerSubtract => ULift.up fun x y ↦ x - y
   | .integerMultiply => ULift.up fun x y ↦ x * y
   | .integerFloorDivide => ULift.up fun x y ↦ Int.fdiv x y
+  | .integerModulo => ULift.up fun x y ↦ x % y
   | .integerShiftLeft => ULift.up fun x n ↦ x <<< n
   | .integerLessThan => ULift.up fun x y ↦ x < y
   | .integerLessEqual => ULift.up fun x y ↦ x ≤ y
@@ -258,8 +267,15 @@ def Primitive.denote : (primitive : Primitive) → primitive.Denotation.{u}
   | .rationalCeil => ULift.up fun q ↦ ⌈q⌉
   | .integerSize => ULift.up Int.size
   | .integerNthRoot => ULift.up Int.nthRoot
+  | .integerToNatural => ULift.up Int.toNat
+  | .rationalNthRoot => ULift.up Rat.nthRoot
+  | .rationalLogarithm => ULift.up fun b q ↦ Int.log b q
   | .optionBind => @Option.bind
   | .naturalIterate => @Nat.iterate
+  | .orderingLess => ULift.up .lt
+  | .orderingEqual => ULift.up .eq
+  | .orderingGreater => ULift.up .gt
+  | .rationalCompare => ULift.up fun x y ↦ compare x y
 
 /-- The fraction of two natural number literals is the quotient of their rational numbers, which
 the reading of Lean gives the fraction in place of, as {name}`Primitive.readFrom?` names it. -/

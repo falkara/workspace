@@ -94,10 +94,12 @@ export const Selection: Schema.Codec<Selection> = Schema.Union([
   Schema.TaggedStruct('Constant', { id: Schema.String }),
 ]);
 
-/** A type of the values of a signal, as a target writes it apart from Lean: a rational number, a boolean, the one value, or the pair of the values of two types. */
+/** A type of the values of a signal, as a target writes it apart from Lean: a rational number, an integer, a boolean, an ordering, the one value, or the pair of the values of two types. */
 export type ValueType =
   | { readonly _tag: 'Rational' }
+  | { readonly _tag: 'Integer' }
   | { readonly _tag: 'Boolean' }
+  | { readonly _tag: 'Ordering' }
   | { readonly _tag: 'Unit' }
   | {
       readonly _tag: 'Pair';
@@ -107,10 +109,12 @@ export type ValueType =
       readonly second: ValueType;
     };
 
-/** A type of the values of a signal, as a target writes it apart from Lean: a rational number, a boolean, the one value, or the pair of the values of two types. */
+/** A type of the values of a signal, as a target writes it apart from Lean: a rational number, an integer, a boolean, an ordering, the one value, or the pair of the values of two types. */
 export const ValueType: Schema.Codec<ValueType> = Schema.Union([
   Schema.TaggedStruct('Rational', {}),
+  Schema.TaggedStruct('Integer', {}),
   Schema.TaggedStruct('Boolean', {}),
+  Schema.TaggedStruct('Ordering', {}),
   Schema.TaggedStruct('Unit', {}),
   Schema.TaggedStruct('Pair', {
     first: Schema.suspend((): Schema.Codec<ValueType> => ValueType),

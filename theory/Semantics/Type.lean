@@ -102,6 +102,8 @@ inductive SemanticType where
   | natural
   /-- The integers. -/
   | integer
+  /-- The orderings. -/
+  | ordering
   /-- A structure of the theory by its declaration. -/
   | declared (reference : Lean.Name)
   /-- A type parameter by its name. -/
@@ -157,6 +159,7 @@ def SemanticType.Denotation (types : Types) : SemanticType → Type
   | .character => Char
   | .natural => ℕ
   | .integer => ℤ
+  | .ordering => Ordering
   | .declared reference => types.declared reference
   | .parameter name => types.parameters name
   | .option element => Option (element.Denotation types)
@@ -179,7 +182,7 @@ def SemanticType.Denotation (types : Types) : SemanticType → Type
   | .recordCons _ type rest => type.Denotation types × rest.Denotation types
 
 /-- Gives the equality of Lean of a rational number, a string, a boolean, a character, a natural
-number, or an integer, or none for every other semantic type. -/
+number, an integer, or an ordering, or none for every other semantic type. -/
 def SemanticType.equality? (types : Types) :
     (type : SemanticType) → Option (BEq (type.Denotation types))
   | .rational => some (inferInstanceAs (BEq Rat))
@@ -188,6 +191,7 @@ def SemanticType.equality? (types : Types) :
   | .character => some (inferInstanceAs (BEq Char))
   | .natural => some (inferInstanceAs (BEq ℕ))
   | .integer => some (inferInstanceAs (BEq ℤ))
+  | .ordering => some (inferInstanceAs (BEq Ordering))
   | _ => none
 
 /-- Gives the type of a field of a product that names its fields or of a record by its name, and
@@ -237,6 +241,7 @@ def TypeTerm.semantic? (reading : TypeReading) : TypeTerm → Option SemanticTyp
   | .character => some .character
   | .natural => some .natural
   | .integer => some .integer
+  | .ordering => some .ordering
   | .parameter name => some ((reading.parameters.lookup name).getD (.parameter name))
   | .lambdaParameter => reading.lambdaParameter
   | .declared reference [] => some (.declared reference)

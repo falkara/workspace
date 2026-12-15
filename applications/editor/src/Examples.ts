@@ -5,7 +5,7 @@ import * as Diagnostics from '#src/Diagnostics';
 import type * as Palette from '#src/Palette';
 import * as Run from '#src/Run';
 import { type Thumbnail, thumbnailOf } from '#src/Thumbnail';
-import type * as Value from '#src/Value';
+import * as Value from '#src/Value';
 
 import accumulatorDiagnostics from '../designs/Accumulator.wiring.diagnostics.json?raw';
 import accumulator from '../designs/Accumulator.wiring.json?raw';
@@ -51,17 +51,15 @@ const textOf = (value: Value.Value): string =>
     ? value
       ? '1'
       : '0'
-    : Rational.isRational(value)
+    : Rational.isRational(value) || Predicate.isBigInt(value) || Predicate.isNumber(value)
       ? Run.textOf(value)
-      : 'first' in value
+      : Value.isPair(value)
         ? `(${textOf(value.first)}, ${textOf(value.second)})`
         : textOf(value.opening[0] ?? value.rest);
 
 /** The first component of a right-nested pair of outputs, the output of the first output box, or the value itself where the design has one output box. */
 const firstOutput = (value: Value.Value, count: number): Value.Value =>
-  count > 1 && !Predicate.isBoolean(value) && !Rational.isRational(value) && 'first' in value
-    ? value.first
-    : value;
+  count > 1 && Value.isPair(value) ? value.first : value;
 
 /**
  * The run line of a design from the run the kernel of Lean computed for it: the first values of its first input box, from the stream of that box, and of its first output box, from the outputs of the kernel, each labelled by the name of its box only where the design has more than one input or output box.
@@ -75,10 +73,7 @@ export const lineOf = (design: Design.Design, run: Diagnostics.Run): Option.Opti
       Array.findFirst(design.boxes, (box) => box.id === id),
       (box) => {
         const stream = box.values?.['inputs'];
-        return stream !== undefined &&
-          !Predicate.isBoolean(stream) &&
-          !Rational.isRational(stream) &&
-          'opening' in stream
+        return stream !== undefined && Value.isStream(stream)
           ? Option.some({
               input: {
                 label: labelOf(box.name, run.inputs.length),

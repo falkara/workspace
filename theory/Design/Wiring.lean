@@ -136,8 +136,9 @@ structure Leaves where
 the product, the pair and its components, the zip of two streams, every combinator at the monad of
 the diagram with its instances, as a function of the type parameters of the combinator in the order
 of its binders, the behavior of a machine, and the constants of the values: the rational numbers,
-the numeral, the negation and the fraction of natural numbers, the streams, the stream that opens
-with a value and the stream of one value forever, and the booleans and their two values. -/
+the numeral, the negation and the fraction of natural numbers, the integers with their numeral and
+their negation, the streams, the stream that opens with a value and the stream of one value forever,
+the booleans and their two values, and the orderings and their three values. -/
 structure Grammar where
   /-- The type of one value. -/
   unit : Lean.Expr
@@ -173,6 +174,12 @@ structure Grammar where
   negate : Lean.Expr
   /-- The fraction of two natural numbers, as a function of the numerator and the denominator. -/
   fraction : Lean.Expr
+  /-- The type of the integers. -/
+  integer : Lean.Expr
+  /-- The integer of a natural number, as a function of the natural number. -/
+  integerNatural : Lean.Expr
+  /-- The negation of an integer, as a function of the integer. -/
+  integerNegate : Lean.Expr
   /-- The type of the streams, as a function of the type of the elements. -/
   stream : Lean.Expr
   /-- The stream that opens with a value, by the type of the elements. -/
@@ -185,13 +192,22 @@ structure Grammar where
   booleanTrue : Lean.Expr
   /-- The boolean that does not hold. -/
   booleanFalse : Lean.Expr
+  /-- The type of the orderings. -/
+  ordering : Lean.Expr
+  /-- The ordering less than. -/
+  orderingLess : Lean.Expr
+  /-- The ordering equal to. -/
+  orderingEqual : Lean.Expr
+  /-- The ordering greater than. -/
+  orderingGreater : Lean.Expr
   deriving Repr, BEq
 
 /-- The names of the fields of the grammar, in the order of the structure. -/
 def Grammar.fields : List String :=
   ["unit", "unitValue", "product", "pair", "first", "second", "zip", "identity", "ofFunction",
     "series", "parallel", "feedback", "behavior", "rational", "natural", "negate", "fraction",
-    "stream", "cons", "constant", "boolean", "booleanTrue", "booleanFalse"]
+    "integer", "integerNatural", "integerNegate", "stream", "cons", "constant", "boolean",
+    "booleanTrue", "booleanFalse", "ordering", "orderingLess", "orderingEqual", "orderingGreater"]
 
 /-- Gives the value of every field of the grammar by its name, in the order of
 {name}`Grammar.fields`. -/
@@ -199,8 +215,10 @@ def Grammar.entries (grammar : Grammar) : List (String × Lean.Expr) :=
   Grammar.fields.zip [grammar.unit, grammar.unitValue, grammar.product, grammar.pair,
     grammar.first, grammar.second, grammar.zip, grammar.identity, grammar.ofFunction,
     grammar.series, grammar.parallel, grammar.feedback, grammar.behavior, grammar.rational,
-    grammar.natural, grammar.negate, grammar.fraction, grammar.stream, grammar.cons,
-    grammar.constant, grammar.boolean, grammar.booleanTrue, grammar.booleanFalse]
+    grammar.natural, grammar.negate, grammar.fraction, grammar.integer, grammar.integerNatural,
+    grammar.integerNegate, grammar.stream, grammar.cons, grammar.constant, grammar.boolean,
+    grammar.booleanTrue, grammar.booleanFalse, grammar.ordering, grammar.orderingLess,
+    grammar.orderingEqual, grammar.orderingGreater]
 
 /-- Gives the grammar whose every field takes the value that a function gives at its name, or none
 where it gives none for a field. -/
@@ -212,9 +230,13 @@ def Grammar.ofEntries (valueOf : String → Option Lean.Expr) : Option Grammar :
     series := ← valueOf "series", parallel := ← valueOf "parallel"
     feedback := ← valueOf "feedback", behavior := ← valueOf "behavior"
     rational := ← valueOf "rational", natural := ← valueOf "natural"
-    negate := ← valueOf "negate", fraction := ← valueOf "fraction", stream := ← valueOf "stream"
+    negate := ← valueOf "negate", fraction := ← valueOf "fraction"
+    integer := ← valueOf "integer", integerNatural := ← valueOf "integerNatural"
+    integerNegate := ← valueOf "integerNegate", stream := ← valueOf "stream"
     cons := ← valueOf "cons", constant := ← valueOf "constant", boolean := ← valueOf "boolean"
-    booleanTrue := ← valueOf "booleanTrue", booleanFalse := ← valueOf "booleanFalse" }
+    booleanTrue := ← valueOf "booleanTrue", booleanFalse := ← valueOf "booleanFalse"
+    ordering := ← valueOf "ordering", orderingLess := ← valueOf "orderingLess"
+    orderingEqual := ← valueOf "orderingEqual", orderingGreater := ← valueOf "orderingGreater" }
 
 /-- The grammar that its entries give is the grammar itself, so whatever holds the entries holds
 the whole grammar. -/
@@ -224,8 +246,9 @@ theorem Grammar.ofEntries_entries (grammar : Grammar) :
   rfl
 
 /-- The constants of the values that a box takes alone, each a closed term of Lean: the rational
-numbers, the numeral, the negation and the fraction of natural numbers, and the booleans and their
-two values. -/
+numbers, the numeral, the negation and the fraction of natural numbers, the integers with their
+numeral and their negation, the booleans and their two values, and the orderings and their three
+values. -/
 structure Literals where
   /-- The type of the rational numbers. -/
   rational : Lean.Expr
@@ -235,12 +258,26 @@ structure Literals where
   negate : Lean.Expr
   /-- The fraction of two natural numbers, as a function of the numerator and the denominator. -/
   fraction : Lean.Expr
+  /-- The type of the integers. -/
+  integer : Lean.Expr
+  /-- The integer of a natural number, as a function of the natural number. -/
+  integerNatural : Lean.Expr
+  /-- The negation of an integer, as a function of the integer. -/
+  integerNegate : Lean.Expr
   /-- The type of the booleans. -/
   boolean : Lean.Expr
   /-- The boolean that holds. -/
   booleanTrue : Lean.Expr
   /-- The boolean that does not hold. -/
   booleanFalse : Lean.Expr
+  /-- The type of the orderings. -/
+  ordering : Lean.Expr
+  /-- The ordering less than. -/
+  orderingLess : Lean.Expr
+  /-- The ordering equal to. -/
+  orderingEqual : Lean.Expr
+  /-- The ordering greater than. -/
+  orderingGreater : Lean.Expr
   deriving Repr, BEq
 
 /-- Gives the constants of the values that a box takes alone that the grammar holds. -/
@@ -249,14 +286,22 @@ def Grammar.literals (grammar : Grammar) : Literals where
   natural := grammar.natural
   negate := grammar.negate
   fraction := grammar.fraction
+  integer := grammar.integer
+  integerNatural := grammar.integerNatural
+  integerNegate := grammar.integerNegate
   boolean := grammar.boolean
   booleanTrue := grammar.booleanTrue
   booleanFalse := grammar.booleanFalse
+  ordering := grammar.ordering
+  orderingLess := grammar.orderingLess
+  orderingEqual := grammar.orderingEqual
+  orderingGreater := grammar.orderingGreater
 
 /-- Gives the term of Lean of a value that a box takes alone with its type, a rational number as the
 numeral of a natural number or the fraction of two, in lowest terms, negated where it is negative,
-and a boolean as one of the two values of the booleans, or refuses with the reason where a
-denominator is zero or the value is neither. -/
+an integer as the numeral of a natural number, negated where it is negative, a boolean as one of the
+two values of the booleans, and an ordering as one of the three values of the orderings, or refuses
+with the reason where a denominator is zero or the value is none of these. -/
 def Literals.valueOf (literals : Literals) : Value → Except String (Lean.Expr × Lean.Expr)
   | .rational numerator denominator =>
     if denominator == 0 then throw "a rational number takes a positive denominator" else
@@ -268,17 +313,32 @@ def Literals.valueOf (literals : Literals) : Value → Except String (Lean.Expr 
     let signed := if numerator < 0 then Lean.mkApp literals.negate magnitude.headBeta
       else magnitude
     pure (signed.headBeta, literals.rational)
+  | .integer value =>
+    let magnitude :=
+      (Lean.mkApp literals.integerNatural (Lean.mkRawNatLit value.natAbs)).headBeta
+    let signed := if value < 0 then (Lean.mkApp literals.integerNegate magnitude).headBeta
+      else magnitude
+    pure (signed, literals.integer)
   | .boolean value =>
     pure (if value then literals.booleanTrue else literals.booleanFalse, literals.boolean)
-  | .pair .. | .stream .. => throw "the value is neither a rational number nor a boolean"
+  | .ordering value =>
+    let term := match value with
+      | .lt => literals.orderingLess
+      | .eq => literals.orderingEqual
+      | .gt => literals.orderingGreater
+    pure (term, literals.ordering)
+  | .pair .. | .stream .. =>
+    throw "the value is no rational number, no integer, no boolean and no ordering"
 
-/-- Gives the term of Lean of a value with its type, a rational number and a boolean as
-{name}`Literals.valueOf` gives them, a pair as the pair of its components, and a stream as the
-stream that opens with its values and goes on with its last value forever, or refuses with the
-reason where a denominator is zero or the values of a stream take two types. -/
+/-- Gives the term of Lean of a value with its type, a rational number, an integer, a boolean and an
+ordering as {name}`Literals.valueOf` gives them, a pair as the pair of its components, and a stream
+as the stream that opens with its values and goes on with its last value forever, or refuses with
+the reason where a denominator is zero or the values of a stream take two types. -/
 def Grammar.valueOf (grammar : Grammar) : Value → Except String (Lean.Expr × Lean.Expr)
   | .rational numerator denominator => grammar.literals.valueOf (.rational numerator denominator)
+  | .integer value => grammar.literals.valueOf (.integer value)
   | .boolean value => grammar.literals.valueOf (.boolean value)
+  | .ordering value => grammar.literals.valueOf (.ordering value)
   | .pair first second => do
     let (firstValue, firstType) ← grammar.valueOf first
     let (secondValue, secondType) ← grammar.valueOf second
@@ -766,13 +826,17 @@ def Selection.toJson : Selection → Lean.Json
     .mkObj [("_tag", "Pair"), ("first", left.toJson), ("second", right.toJson)]
   | .constant id => .mkObj [("_tag", "Constant"), ("id", id)]
 
-/-- A type of the values of a signal, as a target writes it apart from Lean: a rational number, a
-boolean, the one value, or the pair of the values of two types. -/
+/-- A type of the values of a signal, as a target writes it apart from Lean: a rational number, an
+integer, a boolean, an ordering, the one value, or the pair of the values of two types. -/
 inductive ValueType where
   /-- The rational numbers. -/
   | rational
+  /-- The integers. -/
+  | integer
   /-- The booleans. -/
   | boolean
+  /-- The orderings. -/
+  | ordering
   /-- The type of one value. -/
   | unit
   /-- The pairs of the values of two types. -/
@@ -783,7 +847,9 @@ inductive ValueType where
 {lit}`_tag`. -/
 def ValueType.toJson : ValueType → Lean.Json
   | .rational => .mkObj [("_tag", "Rational")]
+  | .integer => .mkObj [("_tag", "Integer")]
   | .boolean => .mkObj [("_tag", "Boolean")]
+  | .ordering => .mkObj [("_tag", "Ordering")]
   | .unit => .mkObj [("_tag", "Unit")]
   | .pair first second =>
     .mkObj [("_tag", "Pair"), ("first", first.toJson), ("second", second.toJson)]
@@ -792,7 +858,9 @@ def ValueType.toJson : ValueType → Lean.Json
 grammar, where it is one. -/
 def Grammar.valueTypeOf? (grammar : Grammar) (type : Lean.Expr) : Option ValueType :=
   if type == grammar.rational then some .rational
+  else if type == grammar.integer then some .integer
   else if type == grammar.boolean then some .boolean
+  else if type == grammar.ordering then some .ordering
   else if type == grammar.unit then some .unit
   else match type with
     | .app (.app product first) second =>

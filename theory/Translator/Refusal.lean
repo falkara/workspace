@@ -122,6 +122,8 @@ inductive Refusal where
   | noInteger (expression reduced : Lean.Expr)
   /-- An expression reduces to no boolean. -/
   | noBoolean (expression reduced : Lean.Expr)
+  /-- An expression reduces to no ordering. -/
+  | noOrdering (expression reduced : Lean.Expr)
   /-- A computation reduces to no result. -/
   | noResult (expression reduced : Lean.Expr)
   /-- A value takes a structure that the theory never gives a counterpart. -/
@@ -347,6 +349,8 @@ def Refusal.render : Refusal → Lean.MessageData
       integer."
   | .noBoolean expression reduced => m!"`{expression}` reduces to `{reduced}`, which is no \
       boolean."
+  | .noOrdering expression reduced => m!"`{expression}` reduces to `{reduced}`, which is no \
+      ordering."
   | .noResult expression reduced => m!"`{expression}` reduces to `{reduced}`, which is no \
       result of a computation."
   | .unexportedStructureValue name structureName => m!"`{name}` has no value in TypeScript, as \

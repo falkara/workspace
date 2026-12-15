@@ -95,6 +95,29 @@ describe('write', () => {
     expect(Value.write(booleans, ['rest'], 'yes')).toStrictEqual(Option.none());
   });
 
+  it('writes an integer at its path, and nothing for a text that is none or another part', () => {
+    const integers: Value.Value = { opening: [2n], rest: 0n };
+
+    expect(Value.write(integers, ['opening', '0', 'integer'], ' -3 ')).toStrictEqual(
+      Option.some({ opening: [-3n], rest: 0n }),
+    );
+    expect(Value.write(integers, ['rest', 'integer'], '1/2')).toStrictEqual(Option.none());
+    expect(Value.write(integers, ['rest', 'numerator'], '1')).toStrictEqual(Option.none());
+  });
+
+  it('writes an ordering at its path by its sign, and nothing for any other text', () => {
+    const orderings: Value.Value = { opening: [0], rest: 0 };
+
+    expect(Value.write(orderings, ['opening', '0', 'ordering'], ' < ')).toStrictEqual(
+      Option.some({ opening: [-1], rest: 0 }),
+    );
+    expect(Value.write(orderings, ['rest', 'ordering'], '>')).toStrictEqual(
+      Option.some({ opening: [0], rest: 1 }),
+    );
+    expect(Value.write(orderings, ['rest', 'ordering'], '1')).toStrictEqual(Option.none());
+    expect(Value.write(orderings, ['rest', 'integer'], '<')).toStrictEqual(Option.none());
+  });
+
   it.each([
     ['a denominator of zero', ['rest', 'first', 'denominator'], '0'],
     ['a text that is no integer', ['rest', 'first', 'numerator'], '1.5'],

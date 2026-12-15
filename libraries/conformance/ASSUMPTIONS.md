@@ -262,6 +262,13 @@ An assumption states what an expression of Effect gives, and the audit of the ru
 - Assumes: `Option.getOrElse(Rational.divide(x, y), Function.constant(Rational.fromBigInt(0n)))` is `x / y`, and 0 where `y` is 0
 - Vectors: `Translation.Vectors.rationalQuotient`, `Translation.Vectors.rationalQuotientZero`
 
+### `rationalPower`
+
+- Read from: `HPow.hPow` at `Rat`
+- Written as: `Option.getOrElse(Rational.pow($0, globalThis.Number($1)), Function.constant(Rational.fromBigInt(0n)))`
+- Assumes: `Option.getOrElse(Rational.pow(x, globalThis.Number(n)), Function.constant(Rational.fromBigInt(0n)))` is `x ^ n` for an integer `n` that a number holds exactly, and 0 where `x` is 0 and `n` is negative
+- Vectors: `Translation.Vectors.rationalPower`, `Translation.Vectors.rationalPowerNegative`, `Translation.Vectors.rationalPowerZero`, `Translation.Vectors.rationalPowerZeroNegative`
+
 ### `rationalMinimum`
 
 - Read from: `Min.min` at `Rat`
@@ -528,6 +535,13 @@ An assumption states what an expression of Effect gives, and the audit of the ru
 - Assumes: `b === 0n ? 0n : a / b - (a % b !== 0n && (a < 0n) !== (b < 0n) ? 1n : 0n)` is the quotient of `a` and `b` rounded toward negative infinity, and `0` where `b` is `0`
 - Vectors: `Translation.Vectors.integerFloorDivide`
 
+### `integerModulo`
+
+- Read from: `HMod.hMod` at `Int`
+- Written as: `$1 === 0n ? $0 : ($0 % $1 < 0n ? $0 % $1 + ($1 < 0n ? 0n - $1 : $1) : $0 % $1)`
+- Assumes: `b === 0n ? a : (a % b < 0n ? a % b + (b < 0n ? 0n - b : b) : a % b)` is the remainder of the division of `a` by `b`, at least `0` and less than the absolute value of `b`, and `a` where `b` is `0`
+- Vectors: `Translation.Vectors.integerModulo`
+
 ### `integerShiftLeft`
 
 - Read from: `HShiftLeft.hShiftLeft` at `Int`
@@ -612,6 +626,27 @@ An assumption states what an expression of Effect gives, and the audit of the ru
 - Assumes: `n === 0 ? 1n : x < 0n ? 0n : BigInt.nthRootUnsafe(x, n)` is the floor of the `n`-th root of `x`, `0` where `x` is below `0`, and `1` at the degree `0`
 - Vectors: `Translation.Vectors.integerNthRoot`
 
+### `integerToNatural`
+
+- Read from: `Int.toNat`
+- Written as: `globalThis.Number($0 < 0n ? 0n : $0)`
+- Assumes: `globalThis.Number(a < 0n ? 0n : a)` is the natural number of `a`, and `0` where `a` is below `0`, as far as a number holds it exactly
+- Vectors: `Translation.Vectors.integerToNatural`
+
+### `rationalNthRoot`
+
+- Read from: `Rat.nthRoot`
+- Written as: `((degree: bigint, places: bigint, value: Rational.Rational) => degree <= 0n || Rational.isNegative(value) ? Rational.fromBigInt(0n) : Rational.multiply(Rational.fromBigInt(BigInt.nthRootUnsafe(((scaled: Rational.Rational) => scaled.numerator / scaled.denominator)(Rational.multiply(value, Rational.powUnsafe(Rational.fromBigInt(10n), globalThis.Number(degree * places)))), globalThis.Number(degree))), Rational.powUnsafe(Rational.fromBigInt(10n), globalThis.Number(0n - places))))($0, $1, $2)`
+- Assumes: `BigInt.nthRootUnsafe` of the quotient of the numerator of `q * 10 ** (n * p)` by its denominator, which is its floor, times `10 ** -p` is the `n`-th root of `q` rounded down to `p` decimal places, and `0` stands where `n` is at most `0` or `q` below `0`
+- Vectors: `Translation.Vectors.rationalNthRoot`
+
+### `rationalLogarithm`
+
+- Read from: `Int.log` at `Rat`
+- Written as: `((base: number, value: Rational.Rational) => base <= 1 ? 0n : globalThis.BigInt(Option.getOrElse(Array.findLast(Array.range(0 - value.denominator.toString(2).length, value.numerator.toString(2).length), (exponent) => Rational.isLessThanOrEqualTo(Rational.powUnsafe(Rational.fromBigInt(globalThis.BigInt(base)), exponent), value)), Function.constant(0))))($0, $1)`
+- Assumes: The last integer `exponent` of those from `-m` to `n`, where `m` and `n` are the lengths of the denominator and the numerator of `q` in binary digits, such that `b` to the power of `exponent` is at most `q`, is the floor of the logarithm of `q` to the base `b`, and `0n` stands where `b` is at most `1` or no such integer is, as `q` is at most `0`
+- Vectors: `Translation.Vectors.rationalLogarithm`
+
 ### `optionBind`
 
 - Read from: `Option.bind`
@@ -625,6 +660,13 @@ An assumption states what an expression of Effect gives, and the audit of the ru
 - Written as: `$1 === 0 ? $2 : Iterable.reduce(Iterable.replicate($0, $1), $2, (value, step) => step(value))`
 - Assumes: `n === 0 ? x : Iterable.reduce(Iterable.replicate(f, n), x, (value, step) => step(value))` is `f` applied to `x` `n` times, as `Iterable.replicate` repeats `f` `n` times from 1
 - Vectors: `Translation.Vectors.naturalIterate`
+
+### `rationalCompare`
+
+- Read from: `Ord.compare` at `Rat`
+- Written as: `Rational.Order($0, $1)`
+- Assumes: `Rational.Order(x, y)` is `-1` where `x` is less than `y`, `0` where they are equal, and `1` where `x` is greater than `y`
+- Vectors: `Translation.Vectors.rationalCompare`
 
 ## Structural rules
 
@@ -671,6 +713,24 @@ A structural rule maps a constructor of Lean to a constructor of Effect that hol
 - Read from: `Bool.false`
 - Written as: `false`
 - Vectors: none
+
+### `orderingLess`
+
+- Read from: `Ordering.lt`
+- Written as: `-1`
+- Vectors: `Translation.Vectors.orderingLess`
+
+### `orderingEqual`
+
+- Read from: `Ordering.eq`
+- Written as: `0`
+- Vectors: `Translation.Vectors.orderingEqual`
+
+### `orderingGreater`
+
+- Read from: `Ordering.gt`
+- Written as: `1`
+- Vectors: `Translation.Vectors.orderingGreater`
 
 ## Erasures
 
