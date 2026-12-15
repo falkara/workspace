@@ -104,7 +104,7 @@ def portExpressionOf (port : Port) : TypeScript.Expression :=
 def primitiveExpressionOf (primitive : Primitive) : TypeScript.Expression :=
   .object <| [
     .mk none "name" (.literal (.string primitive.name)),
-    -- The plumbing of a diagram of signals is no declaration of the theory, so its name is empty.
+    -- A primitive that no declaration of the theory states, such as the delay, has an empty name.
     .mk none "declaration" (.literal (.string
       (if primitive.declaration.isAnonymous then "" else primitive.declaration.toString))),
     .mk none "title" (.literal (.string primitive.title)),
@@ -178,7 +178,7 @@ imports as a type alone, the plumbing of a diagram of signals of the same type, 
 each its primitive with the word of its category and the function of TypeScript that computes it,
 the derived forms, the declarations that a library may export, and the identity of the image of the
 checker. -/
-def moduleOf (modules : List Lean.Name) (image : String) (primitives : List Primitive)
+def moduleOf (modules : List Lean.Name) (image : String) (primitives plumbing : List Primitive)
     (operations : List (Primitive × String × TypeScript.Expression))
     (derived : List (Primitive × Design.Derived)) (declarations : List Declaration) :
     TypeScript.Module :=

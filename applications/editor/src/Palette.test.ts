@@ -133,7 +133,11 @@ describe('find', () => {
     expect(Palette.find('MealyMachine.unknown')).toStrictEqual(Option.none());
   });
 
-  it('finds a box of the plumbing by its name, the product of the core in a group of its own', () => {
+  it('finds a box of the plumbing by its name, the interface and the product of the core in groups of their own', () => {
+    for (const name of ['Wiring.input', 'Wiring.output'])
+      expect(
+        Option.map(Palette.find(name), (primitive) => Palette.categoryOf(primitive)),
+      ).toStrictEqual(Option.some('interface'));
     expect(
       Option.map(Palette.find('Wiring.pair'), (primitive) => Palette.categoryOf(primitive)),
     ).toStrictEqual(Option.some('product'));
@@ -155,40 +159,43 @@ describe('plumbing', () => {
 describe('offered', () => {
   it('offers the items of the catalog alone, and finds every other primitive a design may hold', () => {
     expect(Palette.offered.map((primitive) => primitive.name)).toStrictEqual([
+      'Wiring.input',
+      'Wiring.output',
       'Operation.add',
-      'Operation.subtract',
-      'Operation.multiply',
       'Operation.divide',
-      'Operation.power',
-      'Operation.root',
       'Operation.logarithm',
       'Operation.modulo',
-      'Operation.minimum',
-      'Operation.maximum',
+      'Operation.multiply',
+      'Operation.power',
+      'Operation.root',
+      'Operation.subtract',
       'Operation.compare',
+      'Operation.maximum',
+      'Operation.minimum',
       'Operation.equalTo',
-      'Operation.notEqualTo',
-      'Operation.lessThan',
-      'Operation.lessThanOrEqualTo',
       'Operation.greaterThan',
       'Operation.greaterThanOrEqualTo',
+      'Operation.lessThan',
+      'Operation.lessThanOrEqualTo',
+      'Operation.notEqualTo',
       'Operation.and',
-      'Operation.or',
-      'Operation.not',
-      'Operation.implies',
-      'Operation.exclusiveOr',
-      'Operation.equivalent',
       'Operation.difference',
-      'Operation.if',
+      'Operation.equivalent',
+      'Operation.exclusiveOr',
+      'Operation.implies',
+      'Operation.not',
+      'Operation.or',
       'Operation.cases',
+      'Operation.if',
     ]);
-    for (const { declaration } of Palette.offered) expect(declaration).toMatch(/^Catalog\./);
-    for (const { name } of [
+    for (const { declaration, name } of [
       ...Palette.primitives,
       ...Palette.plumbing,
       ...Palette.derived.map((form) => form.primitive),
     ]) {
-      expect(Palette.offered.map((primitive) => primitive.name)).not.toContain(name);
+      expect(Palette.offered.some((primitive) => primitive.name === name)).toBe(
+        declaration.startsWith('Catalog.'),
+      );
       expect(Option.isSome(Palette.find(name))).toBe(true);
     }
     expect(

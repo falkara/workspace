@@ -12,7 +12,6 @@ import Elaborator.Elaborate.Library
 import Elaborator.Elaborate.Wiring
 import Design.Package
 import Design.Program
-import Palette.Operations
 import Palette.Theory
 import Translator.Path
 import Translator.Translate

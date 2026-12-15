@@ -221,7 +221,7 @@ export type Operation = {
 export { primitives } from '#src/Palette.theory';
 
 /**
- * The plumbing of a diagram of signals: its inputs and its outputs, the delay, marked as such, and the pair of two signals and its components, each with the ports and the parameters that the compiler of the checker gives its kind. A diagram of signals wires them with the boxes of machines that a machine of a box takes its inputs from and gives its outputs to, and the checker compiles it into one machine, `theory/Design/Wiring.lean`; no declaration of the theory states them, so they have no text in Lean or Effect.
+ * The plumbing of a diagram of signals: its inputs and its outputs, the delay, marked as such, and the pair of two signals and its components, each with the ports and the parameters that the compiler of the checker gives its kind. A diagram of signals wires them with the boxes of machines that a machine of a box takes its inputs from and gives its outputs to, and the checker compiles it into one machine, `theory/Design/Wiring.lean`. The inputs and the outputs are items of the catalog of the theory, `Catalog.Interface`, and the pair and its components declarations of Mathlib, while no declaration states the rest; the product alone has a text in Lean and Effect, as the compiler applies no function for the others.
  */
 export { plumbing } from '#src/Palette.theory';
 
@@ -313,10 +313,11 @@ export const find = (name: string): Option.Option<Primitive> =>
     (primitive) => primitive.name === name,
   );
 
-/** The primitives the palette offers: the items of the catalog of the theory, the operations, and nothing else. A design may hold a box of every other primitive, which `find` finds, though the palette offers none. */
-export const offered: ReadonlyArray<Primitive> = Theory.operations.map(
-  (operation) => operation.primitive,
-);
+/** The primitives the palette offers: the items of the catalog of the theory, the inputs and the outputs of a diagram and the operations, and nothing else. A design may hold a box of every other primitive, which `find` finds, though the palette offers none. */
+export const offered: ReadonlyArray<Primitive> = [
+  ...Theory.plumbing,
+  ...Theory.operations.map((operation) => operation.primitive),
+].filter(({ declaration }) => declaration.startsWith('Catalog.'));
 
 /** The declarations the palette offers while the design is a library: those the catalog of the theory holds, and nothing else. A library may export every other declaration, which `findDeclaration` finds, though the palette offers none. */
 export const offeredDeclarations: ReadonlyArray<Declaration> = Theory.declarations.filter(
@@ -358,8 +359,9 @@ export const ofBox = (
         },
   );
 
-/** A schema of the categories the palette groups the primitives in: first the operations upon the signals of a diagram, which a diagram takes most, by the structure of Mathlib they belong to, and the derived forms built of them, then in the order a design flows the machines made from nothing but their parameters, the machines one machine is transformed into, the machines two machines compose into, the runs of a machine, whose output is a stream, then the product of the core, the pair and its components, and the rest of the plumbing of the signals of a diagram. */
+/** A schema of the categories the palette groups the primitives in: first the interface of a diagram, its inputs and its outputs, which every diagram takes, then the operations upon the signals of a diagram, which a diagram takes most, by the structure of Mathlib they belong to, and the derived forms built of them, then in the order a design flows the machines made from nothing but their parameters, the machines one machine is transformed into, the machines two machines compose into, the runs of a machine, whose output is a stream, then the product of the core, the pair and its components, and the rest of the plumbing of the signals of a diagram. */
 export const Category = Schema.Literals([
+  'interface',
   ...OperationCategory.literals,
   'derived',
   'machines',
@@ -375,6 +377,7 @@ export type Category = typeof Category.Type;
 
 /** The categories in the order the palette shows them, each with its title. */
 export const categories: ReadonlyArray<{ readonly category: Category; readonly title: string }> = [
+  { category: 'interface', title: 'Interface' },
   { category: 'field', title: 'Arithmetic' },
   { category: 'order', title: 'Order' },
   { category: 'relation', title: 'Relation' },
@@ -399,15 +402,17 @@ export const matches = (primitive: Primitive, search: string): boolean =>
     text.toLowerCase().includes(search.trim().toLowerCase()),
   );
 
-/** The category of a primitive, as the theory states it, whatever ports a diagram of signals gives a box of it, so that no file of the editor names a primitive: of the plumbing, the product of the core where it is a declaration of the product of Mathlib, `Prod`, and the signals otherwise, the structure of Mathlib an operation belongs to, as the program `palette` writes it, the derived forms where it is one, else, read from the types of its ports, a run where an output is a stream, else by how many inputs it takes, a machine where none, a transformation where one, and a composition where more. */
+/** The category of a primitive, as the theory states it, whatever ports a diagram of signals gives a box of it, so that no file of the editor names a primitive: of the plumbing, the interface where it is an item of the catalog under `Catalog.Interface`, the product of the core where it is a declaration of the product of Mathlib, `Prod`, and the signals otherwise, the structure of Mathlib an operation belongs to, as the program `palette` writes it, the derived forms where it is one, else, read from the types of its ports, a run where an output is a stream, else by how many inputs it takes, a machine where none, a transformation where one, and a composition where more. */
 export const categoryOf = (primitive: Primitive): Category => {
   // The primitive as the theory states it, a primitive the palette lacks as it is.
   const stated = Option.getOrElse(find(primitive.name), () => primitive);
   const operation = Theory.operations.find((operation) => operation.primitive.name === stated.name);
   return Theory.plumbing.some((plumbing) => plumbing.name === stated.name)
-    ? stated.declaration.startsWith('Prod.')
-      ? 'product'
-      : 'signals'
+    ? stated.declaration.startsWith('Catalog.Interface.')
+      ? 'interface'
+      : stated.declaration.startsWith('Prod.')
+        ? 'product'
+        : 'signals'
     : operation !== undefined
       ? operation.category
       : Theory.derived.some((form) => form.primitive.name === stated.name)

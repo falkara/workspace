@@ -43,8 +43,9 @@ export const kinds = {
   theorem: ['M3 8.5l3 3 7-7'],
 } as const;
 
-/** The glyph of every category, which a primitive with no glyph of its own takes: of the operations, each in the circle of an operation, the dot of a value of the field, the angle of the order, the tilde of a relation, the wedge of the Boolean algebra and the fork of the conditional; a square of three boxes in one for a derived form; a square that holds its state, the arrow that maps a value to another, two squares joined, values that flow on, two wires that join into one for the product, and two wires that cross. */
+/** The glyph of every category, which a primitive with no glyph of its own takes: of the interface, a box with a wire into it and a wire out of it; of the operations, each in the circle of an operation, the dot of a value of the field, the angle of the order, the tilde of a relation, the wedge of the Boolean algebra and the fork of the conditional; a square of three boxes in one for a derived form; a square that holds its state, the arrow that maps a value to another, two squares joined, values that flow on, two wires that join into one for the product, and two wires that cross. */
 const categories: Record<Palette.Category, ReadonlyArray<string>> = {
+  interface: ['M4.5 3.5h7v9h-7z', 'M1.5 8h3', 'M11.5 8h3'],
   field: ['M8 3.5a4.5 4.5 0 1 0 0 9a4.5 4.5 0 1 0 0-9', 'M8 8h.01'],
   order: ['M8 3.5a4.5 4.5 0 1 0 0 9a4.5 4.5 0 1 0 0-9', 'M9.5 6l-3 2 3 2'],
   relation: [

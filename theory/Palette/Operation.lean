@@ -11,7 +11,6 @@ public import Translator.Rule.Basic
 public import Translator.TypeScript.Syntax
 
 import Translator.Target.Effect.Rules
-import Lean.DocString
 import Lean.Meta.FunInfo
 import Lean.Meta.Tactic.Delta
 import Translator.TypeScript.Name
@@ -26,10 +25,15 @@ the type of its operands, the category that it belongs to, which the palette gro
 by, the operation of a box, an item of the catalog such as {lit}`Catalog.Arithmetic.add`, which
 takes its name, its category, its ports, the type of its value, its description, and its term from
 the declaration of the box, and the primitive of the palette that every operation takes, with the
-function of TypeScript that the target Effect writes for the operation. The module
-{lit}`Palette.Operations` lists the operations.
+function of TypeScript that the target Effect writes for the operation. The operations of the palette
+are the items of the catalog under the namespaces of the categories.
 
 ## Implementation Notes
+
+The palette finds the operations in the environment that it runs in, which a program brings the
+catalog into, and imports no module of the catalog, so an item that enters the catalog under the
+namespace of a category enters the palette with it. The operations of a category follow their
+names, as no item of a category builds on another and the catalog states no order of its own.
 
 An operation is a term of Lean, the definition of its box at its operands unfolded, a function of
 its operands that applies a function of Mathlib or of the core of Lean to them, its instance found
@@ -99,7 +103,7 @@ inductive Category where
   | booleanAlgebra
   /-- The choice of a value by a boolean or an ordering, {lit}`Catalog.Conditional`. -/
   | conditional
-  deriving Repr, BEq
+  deriving Repr, BEq, Ord
 
 /-- Gives the word that names a category in the palette of the editor. -/
 def Category.word : Category → String
@@ -173,18 +177,26 @@ def Operation.ofBox (box : Lean.Name) : Lean.MetaM Operation := do
       let some value := Operand.of? result
         | Lean.throwError m!"The box `{box}` gives no operand."
       return (ports, value)
-  -- A module reads the comment of a declaration that it imports whole alone.
-  let some comment ← Lean.findDocString? (← Lean.getEnv) box
-    | Lean.throwError m!"The box `{box}` has no comment in this environment."
   return { name, category, ports, value, box
-           -- The first paragraph, its lines joined, as a comment wraps them.
-           description := " ".intercalate
-             ((((comment.splitOn "\n\n").headD "").splitOn "\n").map (·.trimAscii.toString))
-               |>.trimAscii.toString
+           description := ← descriptionOf box
            -- The definition of the box with every item unfolded, the declarations of Mathlib and
            -- of the core of Lean, which the reading of the core reads.
            body := fun operands ↦ do
              Lean.Meta.deltaExpand (← Operation.applied box operands) (`Catalog).isPrefixOf }
+
+/-- Gives the operations that the palette offers, every item of the catalog of the environment under
+the namespace of a category, in the order of the categories and within a category by their names, or
+fails where such an item is no operation. -/
+def operations : Lean.MetaM (List Operation) := do
+  let environment ← Lean.getEnv
+  let modules := environment.header.moduleNames.toList.zip environment.header.moduleData.toList
+  -- A theorem beside an item is no item.
+  let boxes := (modules.filter fun (module, _) ↦ (`Catalog).isPrefixOf module).flatMap
+    fun (_, data) ↦ data.constNames.toList.filter fun name ↦
+      !name.isInternalDetail && (Category.ofNamespace? name.getPrefix).isSome &&
+        (environment.find? name).any (·.isDefinition)
+  return (← boxes.mapM Operation.ofBox).mergeSort fun first second ↦
+    (compareLex (compareOn (·.category)) (compareOn (·.name)) first second).isLE
 
 /-- Gives the locals of the operands of an operation, each by the name of its port at the type of
 its operand, given the types of the rational numbers and of the booleans. -/

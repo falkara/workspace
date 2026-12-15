@@ -16,8 +16,7 @@ function whose type parameter occurs in the type of no parameter and a declarati
 definition refuse. In a diagram of signals, a primitive that takes no input and gives a machine
 alone takes the inputs of the machine at {lit}`input`, gives its outputs at {lit}`output`, and takes
 its state as the parameter {lit}`state` where the state holds more than the one value of the type of
-one value, while a primitive with an input takes no ports of signals, and of the plumbing the delay
-alone is marked as the delay.
+one value, while a primitive with an input takes no ports of signals.
 
 ## Implementation Notes
 
@@ -106,7 +105,7 @@ info: [("Walker.make",
   then Lean.throwError refusal.render
 
 /--
-info: ([some (["input"], ["output"], ["factor"]), some (["input"], ["output"], ["factor", "state"]), none], ["Wiring.delay"])
+info: [some (["input"], ["output"], ["factor"]), some (["input"], ["output"], ["factor", "state"]), none]
 -/
 #guard_msgs in
 #eval
@@ -120,9 +119,8 @@ info: ([some (["input"], ["output"], ["factor"]), some (["input"], ["output"], [
         source := { lean := "", effect := "" } } : Palette.Primitive)
   let namesOf := fun (signals : Palette.Signals) ↦
     (signals.inputs.map (·.name), signals.outputs.map (·.name), signals.parameters.map (·.name))
-  ([(primitiveOf [] .unit).signals?.map namesOf, (primitiveOf [] .rational).signals?.map namesOf,
-    (primitiveOf [machine .unit] .unit).signals?.map namesOf],
-    (Palette.plumbing.filter (·.delay)).map (·.name))
+  [primitiveOf [] .unit, primitiveOf [] .rational, primitiveOf [machine .unit] .unit].map
+    (·.signals?.map namesOf)
 
 /-- error: `Geometry.Walker.drift` has no primitive in the palette, as Lean holds no range of its source. -/
 #guard_msgs in

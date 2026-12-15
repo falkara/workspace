@@ -10,7 +10,6 @@ public import Palette.Operation
 
 import Design.Program
 import Palette.Grammar
-import Palette.Operations
 import Translator.Lean.Body
 
 /-!

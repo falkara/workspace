@@ -10,7 +10,7 @@ public import Lean.Meta.Basic
 import Checker.Image.Layout
 import Lean.AddDecl
 import Palette.Grammar
-import Palette.Operations
+import Palette.Operation
 import Palette.Theory
 import Translator.Target.Effect.Rules
 import Translator.Core.Json

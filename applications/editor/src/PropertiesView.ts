@@ -944,8 +944,8 @@ export const boxProperties = EditorDef.fragment((h, model: EditorModel, found: P
       onNone: () => [],
       onSome: (outputs) => runPanel(h, name, outputs),
     }),
-    // A box of the plumbing but the product has no text in Lean or Effect, as no declaration of the theory states it; the product is the one of Mathlib.
-    ...(Palette.categoryOf(primitive) === 'signals'
+    // A box of the plumbing but the product has no text in Lean or Effect, as the compiler of the checker applies no function for it; the product is the one of Mathlib.
+    ...(['interface', 'signals'].includes(Palette.categoryOf(primitive))
       ? []
       : [
           sourcePanel(

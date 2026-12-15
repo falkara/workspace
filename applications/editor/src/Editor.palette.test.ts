@@ -185,13 +185,13 @@ describe('update', () => {
           .send(development)
           .send(EditorMessage.UpdatedSearch({ search: ' IMUM ' }))
           .send(EditorMessage.SubmittedSearch())
-          .send(EditorMessage.ClickedPin({ primitive: 'Operation.maximum' }))
+          .send(EditorMessage.ClickedPin({ primitive: 'Operation.minimum' }))
           .send(EditorMessage.SubmittedSearch())
           .send(EditorMessage.UpdatedSearch({ search: 'nothing like a box' }))
           .send(EditorMessage.SubmittedSearch());
         expect(story.model.design.boxes.map((box) => box.primitive)).toStrictEqual([
-          'Operation.minimum',
           'Operation.maximum',
+          'Operation.minimum',
         ]);
 
         story
@@ -276,7 +276,7 @@ describe('update', () => {
         .send(EditorMessage.PressedSearchDown())
         .expectExact(HtmlCommand.Focus)
         .resolve(HtmlCommand.Focus, { found: true });
-      expect(story.model.active).toBe('row:order:Operation.minimum');
+      expect(story.model.active).toBe('row:order:Operation.maximum');
       story
         .send(EditorMessage.PressedSearchEscape())
         .expectExact(HtmlCommand.Focus)
@@ -336,7 +336,7 @@ describe('update', () => {
   it.effect('offers the catalog alone, in one list, whatever the checker does', () =>
     Effect.gen(function* () {
       const story = yield* Story.make(Editor, {});
-      const groups = ['field', 'order', 'relation', 'booleanAlgebra', 'conditional'];
+      const groups = ['interface', 'field', 'order', 'relation', 'booleanAlgebra', 'conditional'];
       expect(groupsOf(story.model).map(({ group }) => group)).toStrictEqual(groups);
 
       story.send(development);
@@ -440,24 +440,24 @@ describe('view', () => {
         };
         story.send(development);
 
-        expect(activeOf(story.model)).toBe('group:field');
+        expect(activeOf(story.model)).toBe('group:interface');
         press('ArrowDown');
-        expect(story.model.active).toBe('row:field:Operation.add');
+        expect(story.model.active).toBe('row:interface:Wiring.input');
         press('ArrowLeft');
+        expect(story.model.active).toBe('group:interface');
+        press('ArrowLeft');
+        expect(story.model.collapsed).toStrictEqual(['interface']);
+        press('ArrowDown');
         expect(story.model.active).toBe('group:field');
-        press('ArrowLeft');
-        expect(story.model.collapsed).toStrictEqual(['field']);
-        press('ArrowDown');
-        expect(story.model.active).toBe('group:order');
         press('ArrowUp');
         press('ArrowRight');
         expect(story.model.collapsed).toStrictEqual([]);
         press('End');
-        expect(story.model.active).toBe('row:conditional:Operation.cases');
+        expect(story.model.active).toBe('row:conditional:Operation.if');
         press('Home');
-        expect(story.model.active).toBe('group:field');
+        expect(story.model.active).toBe('group:interface');
         press('m');
-        expect(story.model.active).toBe('row:field:Operation.multiply');
+        expect(story.model.active).toBe('row:field:Operation.modulo');
         press('c');
         expect(story.model.active).toBe('row:order:Operation.compare');
         press('c');
@@ -469,6 +469,27 @@ describe('view', () => {
         press('Home');
         expect(story.model.active).toBe('group:pinned');
       }),
+  );
+
+  it.effect('places an input and an output from the palette and wires them', () =>
+    Effect.gen(function* () {
+      const scene = (yield* HtmlScene.make(Editor, {}))
+        .fireDocument('keydown', { key: 'Escape' })
+        .subscription('capabilities', development);
+      const palette = HtmlLocator.role('complementary', { name: 'Palette' });
+
+      scene
+        .click(Locator.inside(palette, HtmlLocator.role('button', { name: 'Input' })))
+        .click(Locator.inside(palette, HtmlLocator.role('button', { name: 'Output' })))
+        .click(HtmlLocator.role('button', { name: 'Output signal of Input 1' }))
+        .click(HtmlLocator.role('button', { name: 'Input signal of Output 2' }))
+        .expect(
+          HtmlLocator.role('button', {
+            name: 'Input signal of Output 2, wired from signal of Input 1',
+          }),
+        )
+        .toExist();
+    }),
   );
 
   it.effect('places a box from the palette and shows it in the inspector', () =>

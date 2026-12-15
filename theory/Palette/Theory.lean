@@ -10,7 +10,7 @@ public import Lean.Meta.Basic
 public import Palette.Primitive
 
 import Palette.Module
-import Palette.Operations
+import Palette.Operation
 import Translator.Translate
 import Translator.TypeScript.Print
 
@@ -102,11 +102,12 @@ def paletteOf (theory packageNamespace : Lean.Name) (modules : List (Lean.Name �
     do (← Palette.operations).mapM fun operation ↦ do
       let (primitive, operate) ← operation.primitiveOf rules rational boolean
       return (primitive, operation.category.word, operate)
+  let plumbing ← Palette.plumbing
   return (Palette.moduleOf (modules.map (·.1)) image (← modules.flatMapM fun (module, text) ↦
-      modulePrimitivesOf theory packageNamespace module text) operations
+      modulePrimitivesOf theory packageNamespace module text) plumbing operations
     -- A form may hold the boxes of a form before it, so every form knows the primitives of those.
     (← Design.derivedForms.foldlM (fun derived form ↦ do
-        let known := Palette.plumbing ++ operations.map (·.1) ++ derived.map (·.1)
+        let known := plumbing ++ operations.map (·.1) ++ derived.map (·.1)
         return derived ++ [← derivedPrimitiveOf known form])
       [])
     (← Palette.declarationsOf theory subkindWordOf?)).print

@@ -11,6 +11,8 @@ public import Catalog.Arithmetic.Subtract
 public import Catalog.Category.Functor
 public import Catalog.Conditional.Cases
 public import Catalog.Conditional.If
+public import Catalog.Interface.Input
+public import Catalog.Interface.Output
 public import Catalog.Logic.And
 public import Catalog.Logic.Difference
 public import Catalog.Logic.Equivalent

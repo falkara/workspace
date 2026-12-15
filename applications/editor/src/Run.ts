@@ -448,12 +448,9 @@ export const outputsOf = (
   design: Design.Design,
   outputs: ReadonlyArray<Signal>,
 ): Diagnostics.Outputs => {
-  // The output boxes are the plumbing that gives no output.
+  // The output boxes are those of the one primitive that gives no output.
   const boxes = design.boxes.filter((box) =>
-    Option.exists(
-      Palette.find(box.primitive),
-      (primitive) => primitive.declaration === '' && primitive.outputs.length === 0,
-    ),
+    Option.exists(Palette.find(box.primitive), (primitive) => primitive.outputs.length === 0),
   );
   const componentOf = (signal: Signal, index: number, count: number): Signal =>
     count === 1

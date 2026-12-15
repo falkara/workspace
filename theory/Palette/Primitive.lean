@@ -5,10 +5,12 @@ Authors: Filip Falcon
 -/
 module
 
+public import Lean.CoreM
 public import Palette.Type
 public import Translator.Target.Effect.Naming
 
 import Design.Wiring
+import Lean.DocString
 import Translator.Target.Effect.Declaration
 import Translator.Target.Effect.Declaration.Basic
 import Translator.Target.Effect.Shape
@@ -58,6 +60,13 @@ kind, the
 delay marked as such, and gives every primitive that takes no input and gives a machine alone the
 ports and the parameters of its box in a diagram of signals, those of a leaf of the compiler, so the
 editor names no port of the compiler and tells no delay by its shape.
+
+The input and the output are items of the catalog, {lit}`Catalog.Interface.input` and
+{lit}`Catalog.Interface.output`, whose documentation gives their descriptions. The palette names
+them rather than imports them, as it imports no mathematical module, so the plumbing reads the
+environment that a program brings the catalog into. An item states what a box does to its signal at
+every step, the identity, while the stream of the values of an input is a parameter that the
+compiler gives its kind.
 -/
 
 public section
@@ -158,20 +167,32 @@ def Primitive.signals? (primitive : Primitive) : Option Signals :=
         portsOf kind.parameters state }
   | _, _ => none
 
-/-- The plumbing of a diagram of signals, each with the ports and the parameters that the compiler
-gives its kind, the type of every port and every value of it a type parameter or a pair of type
-parameters: the input with the stream of its values, the constant with its value, the output, the
-delay with its initial value, which is marked as the delay; and the product of the core, the pair
-and its first and its second component, each the declaration of Mathlib that the compiler applies
-at every step, {name}`Prod.mk`, {name}`Prod.fst` and {name}`Prod.snd`, with its text in Lean and
-the text that the target Effect writes for it. -/
-def plumbing : List Primitive :=
+/-- Gives the description of an item of the catalog, the first paragraph of its documentation with
+its lines joined, or fails where the environment holds no documentation of the item. -/
+def descriptionOf (item : Lean.Name) : Lean.CoreM String := do
+  -- A module reads the documentation of a declaration that it imports whole alone.
+  let some documentation ← Lean.findDocString? (← Lean.getEnv) item
+    | Lean.throwError m!"The item `{item}` has no documentation in this environment."
+  let lines := ((documentation.splitOn "\n\n").headD "").splitOn "\n"
+  return (" ".intercalate (lines.map (·.trimAscii.toString))).trimAscii.toString
+
+/-- Gives the plumbing of a diagram of signals, each with the ports and the parameters that the
+compiler gives its kind, the type of every port and every value of it a type parameter or a pair of
+type parameters: the input with the stream of its values and the output, each an item of the catalog
+that its documentation describes, the constant with its value, the delay with its initial value,
+which is marked as the delay; and the product of the core, the pair and its first and its second
+component, each the declaration of Mathlib that the compiler applies at every step,
+{name}`Prod.mk`, {name}`Prod.fst` and {name}`Prod.snd`, with its text in Lean and the text that the
+target Effect writes for it. Fails where the environment holds no documentation of an item. -/
+def plumbing : Lean.CoreM (List Primitive) := do
   let value := TypeTerm.variable "Value"
   let first := TypeTerm.variable "First"
   let second := TypeTerm.variable "Second"
   let pair := TypeTerm.product first second
-  -- The kinds that no declaration states, which have no text.
-  let unstated : Lean.Name × Source := (.anonymous, { lean := "", effect := "" })
+  let input := `Catalog.Interface.input
+  let output := `Catalog.Interface.output
+  -- The kinds that the compiler applies no function for, which have no text.
+  let unwritten : Source := { lean := "", effect := "" }
   let primitiveOf := fun (name description : String) (kind : Wiring.Kind)
       (typeParameters : List String) (inputs outputs parameters : List TypeTerm)
       ((declaration, source) : Lean.Name × Source) ↦
@@ -181,15 +202,15 @@ def plumbing : List Primitive :=
        outputs := (kind.outputs.zip outputs).map fun (name, type) ↦ { name, type }
        parameters := (kind.parameters.zip parameters).map fun (name, type) ↦ { name, type } } :
       Primitive)
-  [primitiveOf "input" "An input of the diagram, the signal of a stream of values." .input
-      ["Value"] [] [value] [.stream value] unstated,
+  return [primitiveOf "input" (← descriptionOf input) .input ["Value"] [] [value] [.stream value]
+      (input, unwritten),
+    primitiveOf "output" (← descriptionOf output) .output ["Value"] [value] [] []
+      (output, unwritten),
     primitiveOf "constant" "A constant, which gives one value at every step." .constant ["Value"]
-      [] [value] [value] unstated,
-    primitiveOf "output" "An output of the diagram, the signal that it gives." .output ["Value"]
-      [value] [] [] unstated,
+      [] [value] [value] (.anonymous, unwritten),
     primitiveOf "delay"
       "A delay, which gives at every step the value that its input took at the step before." .delay
-      ["Value"] [value] [value] [value] unstated,
+      ["Value"] [value] [value] [value] (.anonymous, unwritten),
     primitiveOf "pair" "The pair of two signals, their product." .pair ["First", "Second"]
       [first, second] [pair] []
       (``Prod.mk, { lean := "(first, second)", effect := "[first, second] as const" }),
