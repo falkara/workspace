@@ -190,6 +190,13 @@ const primitives: Record<string, ReadonlyArray<string>> = {
     'M7.5 8l2.5-2',
     'M7.5 8l2.5 2',
   ],
+  // Cases: a fork in a circle, one line splitting in three, as the ordering chooses one of three values.
+  'Operation.cases': [
+    'M8 3.5a4.5 4.5 0 1 0 0 9a4.5 4.5 0 1 0 0-9',
+    'M5.5 8h5',
+    'M7.5 8l2.5-2.25',
+    'M7.5 8l2.5 2.25',
+  ],
   // An input of a diagram: a source, a ring the signal leaves to the right.
   'Wiring.input': ['M4 6a2 2 0 1 0 0 4a2 2 0 1 0 0-4', 'M6 8h7.5', 'M11.5 6l2 2-2 2'],
   // A constant: a level line, one value held at every step, leaving to the right.

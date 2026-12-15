@@ -183,6 +183,7 @@ describe('offered', () => {
       'Operation.equivalent',
       'Operation.difference',
       'Operation.if',
+      'Operation.cases',
       'Derived.accumulator',
       'Derived.nand',
       'Derived.nor',

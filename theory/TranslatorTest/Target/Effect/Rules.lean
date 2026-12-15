@@ -132,6 +132,7 @@ orderingLess: -1 (structural)
 orderingEqual: 0 (structural)
 orderingGreater: 1 (structural)
 rationalCompare: Rational.Order(a, b) (assumption)
+orderingCases: a === -1 ? b : (a === 0 ? c : d) (assumption)
 -/
 #guard_msgs in
 #eval IO.print (String.join (Translator.Core.Primitive.all.map fun primitive ↦
@@ -147,6 +148,7 @@ rationalCompare: Rational.Order(a, b) (assumption)
         .identifier "b", .identifier "c"]
     | .booleanCond | .naturalIterate | .rationalNthRoot =>
       [.identifier "a", .identifier "b", .identifier "c"]
+    | .orderingCases => [.identifier "a", .identifier "b", .identifier "c", .identifier "d"]
     | _ => [.identifier "a", .identifier "b"]
   let written := match Effect.rule primitive with
     | .implemented template trust =>

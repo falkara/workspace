@@ -49,7 +49,8 @@ def _root_.Translator.Core.Primitive.status : Primitive → Status
   | .booleanTrue | .booleanFalse | .booleanAnd | .booleanNot | .naturalLessEqual
   | .characterEquals | .characterNotEquals | .booleanOr | .booleanCond | .booleanImplies
   | .booleanExclusiveOr | .booleanEquivalent | .booleanDifference
-  | .sequenceDestruct | .orderingLess | .orderingEqual | .orderingGreater => .proved
+  | .sequenceDestruct | .orderingLess | .orderingEqual | .orderingGreater
+  | .orderingCases => .proved
   | .computationFail => .unstated
   | .sequenceMap | .streamZip | .streamCons | .streamTail | .streamConst | .sequenceNil
   | .sequenceCons | .resumptionOutputs | .monadicResumptionOutputs | .rationalLiteral
@@ -92,7 +93,8 @@ theorem assumption_of_status_proved {primitive : Primitive} (proved : primitive.
     assumption_characterEquals host representation,
     assumption_characterNotEquals host representation,
     assumption_orderingLess host representation, assumption_orderingEqual host representation,
-    assumption_orderingGreater host representation]
+    assumption_orderingGreater host representation,
+    assumption_orderingCases host representation]
 
 /-- The assumption of every primitive whose assumption the certificate does not state is the
 proposition that is false. -/

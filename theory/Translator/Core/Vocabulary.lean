@@ -432,6 +432,9 @@ inductive Primitive where
   | orderingGreater
   /-- The ordering of two rational numbers, the first relative to the second. -/
   | rationalCompare
+  /-- The first of three values where an ordering is less than, the second where it is equal to, and
+  the third where it is greater than. -/
+  | orderingCases
   deriving Repr, DecidableEq
 
 /-- Every primitive, in the order of its declaration. -/
@@ -457,7 +460,7 @@ def Primitive.all : List Primitive :=
     .naturalSubtract, .naturalMultiply, .rationalOfInteger, .rationalFloor, .rationalCeil,
     .integerSize, .integerNthRoot, .integerToNatural, .rationalNthRoot, .rationalLogarithm,
     .optionBind, .naturalIterate, .orderingLess, .orderingEqual, .orderingGreater,
-    .rationalCompare]
+    .rationalCompare, .orderingCases]
 
 /-- Every primitive lies in the list of every primitive, so a function over the list sees every
 primitive that the vocabulary declares. -/
@@ -581,6 +584,7 @@ def Primitive.word : Primitive → String
   | .orderingEqual => "orderingEqual"
   | .orderingGreater => "orderingGreater"
   | .rationalCompare => "rationalCompare"
+  | .orderingCases => "orderingCases"
 
 /-- A combinator of the wiring of machines, a function of the theory that the compiler of a diagram
 of signals applies to build the machine of the diagram. -/

@@ -278,6 +278,11 @@ def orderingGreater : Ordering := .gt
 /-- The orderings of 1/3, 1/2, and 2/3 relative to 1/2. -/
 def rationalCompare : List Ordering := [(1 / 3 : Rat), 1 / 2, 2 / 3].map fun x ↦ compare x (1 / 2)
 
+/-- The first of 1, 2, and 3 where the ordering of a rational number relative to 1/2 is less than,
+the second where it is equal to, and the third where it is greater than, at 1/3, 1/2, and 2/3. -/
+def orderingCases : List Rat :=
+  [(1 / 3 : Rat), 1 / 2, 2 / 3].map fun x ↦ Ordering.casesOn (compare x (1 / 2)) 1 2 3
+
 /-- The disjunction of every pair of booleans. -/
 def booleanOr : List Bool :=
   [(false, false), (false, true), (true, false), (true, true)].map fun (a, b) ↦ a || b
@@ -749,3 +754,4 @@ translation_vector orderingLess Translation.Vectors.orderingLess
 translation_vector orderingEqual Translation.Vectors.orderingEqual
 translation_vector orderingGreater Translation.Vectors.orderingGreater
 translation_vector rationalCompare Translation.Vectors.rationalCompare
+translation_vector orderingCases Translation.Vectors.orderingCases

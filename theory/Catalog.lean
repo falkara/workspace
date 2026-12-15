@@ -9,6 +9,15 @@ public import Catalog.Arithmetic.Power
 public import Catalog.Arithmetic.Root
 public import Catalog.Arithmetic.Subtract
 public import Catalog.Category.Functor
+public import Catalog.Conditional.Cases
+public import Catalog.Conditional.If
+public import Catalog.Logic.And
+public import Catalog.Logic.Difference
+public import Catalog.Logic.Equivalent
+public import Catalog.Logic.ExclusiveOr
+public import Catalog.Logic.Implies
+public import Catalog.Logic.Not
+public import Catalog.Logic.Or
 public import Catalog.Order.Compare
 public import Catalog.Order.Maximum
 public import Catalog.Order.Minimum

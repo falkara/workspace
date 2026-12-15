@@ -1164,7 +1164,7 @@ export const operations: ReadonlyArray<Palette.Operation> = [
   {
     primitive: {
       name: 'Operation.and',
-      declaration: 'Operation.Box.BooleanAlgebra.and',
+      declaration: 'Catalog.Logic.and',
       title: 'And',
       description: 'Whether both booleans hold, their conjunction.',
       typeParameters: [],
@@ -1184,7 +1184,7 @@ export const operations: ReadonlyArray<Palette.Operation> = [
   {
     primitive: {
       name: 'Operation.or',
-      declaration: 'Operation.Box.BooleanAlgebra.or',
+      declaration: 'Catalog.Logic.or',
       title: 'Or',
       description: 'Whether either boolean holds, their disjunction.',
       typeParameters: [],
@@ -1204,7 +1204,7 @@ export const operations: ReadonlyArray<Palette.Operation> = [
   {
     primitive: {
       name: 'Operation.not',
-      declaration: 'Operation.Box.BooleanAlgebra.not',
+      declaration: 'Catalog.Logic.not',
       title: 'Not',
       description: 'Whether a boolean does not hold, its negation.',
       typeParameters: [],
@@ -1221,7 +1221,7 @@ export const operations: ReadonlyArray<Palette.Operation> = [
   {
     primitive: {
       name: 'Operation.implies',
-      declaration: 'Operation.Box.BooleanAlgebra.implies',
+      declaration: 'Catalog.Logic.implies',
       title: 'Implies',
       description: 'Whether the first boolean implies the second, their material implication.',
       typeParameters: [],
@@ -1241,7 +1241,7 @@ export const operations: ReadonlyArray<Palette.Operation> = [
   {
     primitive: {
       name: 'Operation.exclusiveOr',
-      declaration: 'Operation.Box.BooleanAlgebra.exclusiveOr',
+      declaration: 'Catalog.Logic.exclusiveOr',
       title: 'Exclusive or',
       description: 'Whether exactly one of the booleans holds, their exclusive or.',
       typeParameters: [],
@@ -1261,7 +1261,7 @@ export const operations: ReadonlyArray<Palette.Operation> = [
   {
     primitive: {
       name: 'Operation.equivalent',
-      declaration: 'Operation.Box.BooleanAlgebra.equivalent',
+      declaration: 'Catalog.Logic.equivalent',
       title: 'Equivalent',
       description: 'Whether the booleans both hold or neither does, their equivalence.',
       typeParameters: [],
@@ -1281,7 +1281,7 @@ export const operations: ReadonlyArray<Palette.Operation> = [
   {
     primitive: {
       name: 'Operation.difference',
-      declaration: 'Operation.Box.BooleanAlgebra.difference',
+      declaration: 'Catalog.Logic.difference',
       title: 'Difference',
       description: 'Whether the first boolean holds and the second does not, their difference.',
       typeParameters: [],
@@ -1301,7 +1301,7 @@ export const operations: ReadonlyArray<Palette.Operation> = [
   {
     primitive: {
       name: 'Operation.if',
-      declaration: 'Operation.Box.Bool.if',
+      declaration: 'Catalog.Conditional.if',
       title: 'If',
       description:
         'The first of two rational numbers where a condition holds, and the second where it does not.',
@@ -1309,23 +1309,51 @@ export const operations: ReadonlyArray<Palette.Operation> = [
       inputs: [
         { name: 'condition', type: { _tag: 'Boolean' } },
         { name: 'then', type: { _tag: 'Rational' } },
-        { name: 'otherwise', type: { _tag: 'Rational' } },
+        { name: 'else', type: { _tag: 'Rational' } },
+      ],
+      outputs: [{ name: 'output', type: { _tag: 'Rational' } }],
+      parameters: [],
+      leaf: false,
+      delay: false,
+      source: { lean: `bif condition then «then» else «else»`, effect: `condition ? then : else_` },
+    },
+    category: 'conditional',
+    operate: (
+      condition: boolean,
+      then: Rational.Rational,
+      else_: Rational.Rational,
+    ): Rational.Rational => (condition ? then : else_),
+  },
+  {
+    primitive: {
+      name: 'Operation.cases',
+      declaration: 'Catalog.Conditional.cases',
+      title: 'Cases',
+      description:
+        'The first of three rational numbers where an ordering is less than, the second where it is equal to, and the third where it is greater than.',
+      typeParameters: [],
+      inputs: [
+        { name: 'ordering', type: { _tag: 'Ordering' } },
+        { name: 'less', type: { _tag: 'Rational' } },
+        { name: 'equal', type: { _tag: 'Rational' } },
+        { name: 'greater', type: { _tag: 'Rational' } },
       ],
       outputs: [{ name: 'output', type: { _tag: 'Rational' } }],
       parameters: [],
       leaf: false,
       delay: false,
       source: {
-        lean: `bif condition then «then» else otherwise`,
-        effect: `condition ? then : otherwise`,
+        lean: `Ordering.casesOn ordering less equal greater`,
+        effect: `ordering === -1 ? less : (ordering === 0 ? equal : greater)`,
       },
     },
     category: 'conditional',
     operate: (
-      condition: boolean,
-      then: Rational.Rational,
-      otherwise: Rational.Rational,
-    ): Rational.Rational => (condition ? then : otherwise),
+      ordering: Ordering.Ordering,
+      less: Rational.Rational,
+      equal: Rational.Rational,
+      greater: Rational.Rational,
+    ): Rational.Rational => (ordering === -1 ? less : ordering === 0 ? equal : greater),
   },
 ];
 
@@ -3337,4 +3365,4 @@ export const declarations: ReadonlyArray<Palette.Declaration> = [
 ];
 
 /** The identity of the image of the checker that the primitives go with, which the checker gives on `/design/capabilities`. */
-export const image = '55d6e43f3bf91869';
+export const image = '11844899fa8b5362';

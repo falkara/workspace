@@ -668,6 +668,13 @@ An assumption states what an expression of Effect gives, and the audit of the ru
 - Assumes: `Rational.Order(x, y)` is `-1` where `x` is less than `y`, `0` where they are equal, and `1` where `x` is greater than `y`
 - Vectors: `Translation.Vectors.rationalCompare`
 
+### `orderingCases`
+
+- Read from: `Ordering.casesOn`
+- Written as: `$0 === -1 ? $1 : ($0 === 0 ? $2 : $3)`
+- Assumes: `o === -1 ? a : o === 0 ? b : c` is `a` where the ordering `o` is less than, `b` where it is equal to, and `c` where it is greater than
+- Vectors: `Translation.Vectors.orderingCases`
+
 ## Structural rules
 
 A structural rule maps a constructor of Lean to a constructor of Effect that holds the same values, so it holds by its form.

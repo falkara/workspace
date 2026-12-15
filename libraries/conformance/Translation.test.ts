@@ -2216,4 +2216,19 @@ describe('Translation', () => {
     const expected = [-1, 0, 1];
     expect(actual).toEqual(expected);
   });
+
+  /** Checks that `o === -1 ? a : o === 0 ? b : c` is `a` where the ordering `o` is less than, `b` where it is equal to, and `c` where it is greater than. */
+  it('orderingCases', () => {
+    const actual = Array.map(
+      [Rational.makeUnsafe(1n, 3n), Rational.makeUnsafe(1n, 2n), Rational.makeUnsafe(2n, 3n)],
+      (x: Rational.Rational) =>
+        Rational.Order(x, Rational.makeUnsafe(1n, 2n)) === -1
+          ? Rational.fromBigInt(1n)
+          : Rational.Order(x, Rational.makeUnsafe(1n, 2n)) === 0
+            ? Rational.fromBigInt(2n)
+            : Rational.fromBigInt(3n),
+    );
+    const expected = [Rational.fromBigInt(1n), Rational.fromBigInt(2n), Rational.fromBigInt(3n)];
+    expect(actual).toEqual(expected);
+  });
 });

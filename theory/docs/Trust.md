@@ -10,7 +10,7 @@ Six layers make up the system. The table lists them from the bottom up, and the 
 | ----------- | ----------------------------------------------------- | ------------------------------------------------------------------------------------------------------------- |
 | Kernel      | The kernel of Lean                                    | Checks every definition and every proof.                                                                      |
 | Core        | `Translator/Core`, `Semantics`                        | States the language as data and gives every term a meaning in Lean.                                           |
-| Theory      | `Falkara`, `Examples`, `Operation`                    | States the mathematics of the packages, the circuits of the examples, and the boxes of the editor on Mathlib. |
+| Theory      | `Falkara`, `Examples`, `Catalog`                      | States the mathematics of the packages, the circuits of the examples, and the boxes of the editor on Mathlib. |
 | Translation | `Translator`, `Translation`, `Binding`, `Correctness` | Writes the theory as TypeScript and proves that the lowering keeps the meaning.                               |
 | Checking    | `Design`, `Palette`, `Elaborator`, `Checker`          | Compiles a diagram of signals into a term that the kernel checks.                                             |
 | Conformance | `libraries/conformance`                               | Checks the assumptions about Effect at vectors whose values the kernel of Lean computes.                      |

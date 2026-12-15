@@ -4,7 +4,6 @@ reservoir = false
 defaultTargets = [
   "Falkara",
   "Catalog",
-  "Operation",
   "Translator",
   "Translation",
   "Binding",
@@ -54,15 +53,8 @@ globs = ["CatalogTest.+"]
 leanOptions = { weak.linter.style.header = false }
 
 [[lean_lib]]
-name = "Operation"
-
-[[lean_lib]]
 name = "FalkaraTest"
 globs = ["FalkaraTest.+"]
-
-[[lean_lib]]
-name = "OperationTest"
-globs = ["OperationTest.+"]
 
 [[lean_lib]]
 name = "Translation"

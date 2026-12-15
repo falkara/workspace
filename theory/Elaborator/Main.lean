@@ -98,13 +98,12 @@ public def main (arguments : List String) : IO Unit := do
         ({ design := name, refusals := [.untranslatable name reason], types := [],
             terms := [] } : Design.Diagnostics).render
     let environment ← Lean.importModules
-      -- The boxes of Falkara Workspace, which the operations of the palette name, those of the
-      -- catalog among them, and the rules of the translator with the equations of the instances
-      -- and of the values, which the translation of the source takes. The whole binding gives the
-      -- declarations their names and their comments, as a design of any name places the
-      -- declarations of any theory.
+      -- The catalog, whose items the operations of the palette name, and the rules of the
+      -- translator with the equations of the instances and of the values, which the translation of
+      -- the source takes. The whole binding gives the declarations their names and their comments,
+      -- as a design of any name places the declarations of any theory.
       ((modules ++ (← Translator.Lean.Source.bindingModules) ++
-          [`Translation.Rules, `Translation.Instances, `Translation.Values, `Operation,
+          [`Translation.Rules, `Translation.Instances, `Translation.Values,
             `Catalog]).map ({ module := · })).toArray {}
       (loadExts := true)
     -- The declarations that the design of the library states in its modules, which are its
@@ -161,9 +160,8 @@ public def main (arguments : List String) : IO Unit := do
   Translator.Lean.Source.enableInitializers
   let modules ← Translator.Lean.Source.modulesOf directoryOfTheory
   let environment ← Lean.importModules
-    -- The boxes of Falkara Workspace, which the operations of the palette name, those of the
-    -- catalog among them.
-    ((modules ++ [`Translation.Rules, `Operation, `Catalog]).map ({ module := · })).toArray {}
+    -- The catalog, whose items the operations of the palette name.
+    ((modules ++ [`Translation.Rules, `Catalog]).map ({ module := · })).toArray {}
     (loadExts := true)
   let sources ← modules.mapM fun module ↦ do
     return (module, ← IO.FS.readFile (Lean.modToFilePath "." module "lean"))

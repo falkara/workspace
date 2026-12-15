@@ -14,14 +14,6 @@ import all Binding.Effect.Model
 import all Falkara.Simulation.Coalgebra.MealyMachine
 -- The boxes, which the palette names and a program brings into its environment, whole, as this
 -- check runs the design in its own environment and the operation of every box reads its comment.
-import all Operation.Box.Bool.If
-import all Operation.Box.BooleanAlgebra.And
-import all Operation.Box.BooleanAlgebra.Difference
-import all Operation.Box.BooleanAlgebra.Equivalent
-import all Operation.Box.BooleanAlgebra.ExclusiveOr
-import all Operation.Box.BooleanAlgebra.Implies
-import all Operation.Box.BooleanAlgebra.Not
-import all Operation.Box.BooleanAlgebra.Or
 import all Catalog.Arithmetic.Add
 import all Catalog.Arithmetic.Divide
 import all Catalog.Arithmetic.Logarithm
@@ -30,6 +22,15 @@ import all Catalog.Arithmetic.Multiply
 import all Catalog.Arithmetic.Power
 import all Catalog.Arithmetic.Root
 import all Catalog.Arithmetic.Subtract
+import all Catalog.Conditional.Cases
+import all Catalog.Conditional.If
+import all Catalog.Logic.And
+import all Catalog.Logic.Difference
+import all Catalog.Logic.Equivalent
+import all Catalog.Logic.ExclusiveOr
+import all Catalog.Logic.Implies
+import all Catalog.Logic.Not
+import all Catalog.Logic.Or
 import all Catalog.Order.Compare
 import all Catalog.Order.Maximum
 import all Catalog.Order.Minimum
@@ -281,6 +282,8 @@ logarithm: export const box2 = MealyMachine.ofFunction((operands: readonly [bigi
 logarithm: the same program of both: true
 modulo: export const box2 = MealyMachine.ofFunction((operands: readonly [bigint, bigint]) => operands[1] === 0n ? operands[0] : (operands[0] % operands[1] < 0n ? operands[0] % operands[1] + (operands[1] < 0n ? 0n - operands[1] : operands[1]) : operands[0] % operands[1]));
 modulo: the same program of both: true
+cases: export const box2 = MealyMachine.ofFunction((operands: readonly [Ordering.Ordering, readonly [Rational.Rational, readonly [Rational.Rational, Rational.Rational]]]) => operands[0] === -1 ? operands[1][0] : (operands[0] === 0 ? operands[1][1][0] : operands[1][1][1]));
+cases: the same program of both: true
 equalTo: export const box2 = MealyMachine.ofFunction((operands: readonly [Rational.Rational, Rational.Rational]) => Rational.equals(operands[0], operands[1]));
 equalTo: the same program of both: true
 notEqualTo: export const box2 = MealyMachine.ofFunction((operands: readonly [Rational.Rational, Rational.Rational]) => !Rational.equals(operands[0], operands[1]));
@@ -331,7 +334,11 @@ compare: the same program of both: true
       ("logarithm", diagramOf "Operation.logarithm"
         [("base", integer "10", integer "2"), ("value", rational "1" "100", rational "10" "1")]),
       ("modulo", diagramOf "Operation.modulo"
-        [("first", integer "-7", integer "7"), ("second", integer "3", integer "0")])] ++
+        [("first", integer "-7", integer "7"), ("second", integer "3", integer "0")]),
+      ("cases", diagramOf "Operation.cases"
+        [("ordering", "-1", "1"), ("less", rational "1" "1", rational "1" "1"),
+          ("equal", rational "2" "1", rational "2" "1"),
+          ("greater", rational "3" "1", rational "3" "1")])] ++
       ["equalTo", "notEqualTo", "lessThan", "lessThanOrEqualTo", "greaterThan",
         "greaterThanOrEqualTo", "compare"].map fun (relation : String) ↦
           (relation, diagramOf s!"Operation.{relation}"

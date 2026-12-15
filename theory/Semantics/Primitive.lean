@@ -170,6 +170,7 @@ def Primitive.Denotation : Primitive → Type (u + 1)
   | .naturalIterate => (α : Type u) → (α → α) → ℕ → α → α
   | .orderingLess | .orderingEqual | .orderingGreater => ULift Ordering
   | .rationalCompare => ULift (Rat → Rat → Ordering)
+  | .orderingCases => (α : Type u) → Ordering → α → α → α → α
 
 /-- Gives the value of Lean that a primitive stands for. -/
 def Primitive.denote : (primitive : Primitive) → primitive.Denotation.{u}
@@ -276,6 +277,7 @@ def Primitive.denote : (primitive : Primitive) → primitive.Denotation.{u}
   | .orderingEqual => ULift.up .eq
   | .orderingGreater => ULift.up .gt
   | .rationalCompare => ULift.up fun x y ↦ compare x y
+  | .orderingCases => fun _ o less equal greater ↦ Ordering.casesOn o less equal greater
 
 /-- The fraction of two natural number literals is the quotient of their rational numbers, which
 the reading of Lean gives the fraction in place of, as {name}`Primitive.readFrom?` names it. -/

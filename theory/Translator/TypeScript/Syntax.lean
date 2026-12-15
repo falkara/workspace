@@ -89,7 +89,7 @@ inductive Literal where
 
 /-- Gives the literal of an ordering, the number that Effect holds it as: {lit}`-1` for less than,
 {lit}`0` for equal to, and {lit}`1` for greater than. -/
-def Literal.ofOrdering : Ordering → Literal
+@[expose] def Literal.ofOrdering : Ordering → Literal
   | .lt => .number (-1)
   | .eq => .number 0
   | .gt => .number 1

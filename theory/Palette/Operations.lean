@@ -11,18 +11,18 @@ public import Palette.Operation
 # Operations
 
 The module lists the operations of the palette of the editor in the order of the palette, each by
-the box that states it in a module of its own, an item of the catalog or, until its item moves
-there, a declaration of {lit}`Operation.Box`: the addition, the
+the box that states it in a module of its own, an item of the catalog: the addition, the
 subtraction, the multiplication, and the division of the rational numbers, the power of one to an
 integer exponent, its root rounded down to a number of decimal places, its logarithm rounded down to
 an integer, the modulo of two integers, the minimum and the maximum of two rational numbers in
 their order and the ordering of the first relative to the second, the decided relations of two
 rational numbers, whether the first is equal to the second, not equal to it, less than it, less than
 or equal to it, greater than it, or greater than or equal to it, the conjunction, the disjunction,
-the negation, the material implication, the exclusive or, the equivalence, and the
-difference of the Boolean algebra of the booleans, and the choice of one of two rational numbers by
-a boolean. Every operation takes everything but its place in the palette from the declaration of its
-box, which the palette names rather than imports, as the palette imports no mathematical module.
+the negation, the material implication, the exclusive or, the equivalence, and the difference of the
+Boolean algebra of the booleans, and the choice of one of two rational numbers by a boolean and of
+one of three by an ordering. Every operation takes everything but its place in the palette from the
+declaration of its box, which the palette names rather than imports, as the palette imports no
+mathematical module.
 -/
 
 public section
@@ -49,14 +49,15 @@ def boxes : List Lean.Name := [
   `Catalog.Relation.lessThanOrEqualTo,
   `Catalog.Relation.greaterThan,
   `Catalog.Relation.greaterThanOrEqualTo,
-  `Operation.Box.BooleanAlgebra.and,
-  `Operation.Box.BooleanAlgebra.or,
-  `Operation.Box.BooleanAlgebra.not,
-  `Operation.Box.BooleanAlgebra.implies,
-  `Operation.Box.BooleanAlgebra.exclusiveOr,
-  `Operation.Box.BooleanAlgebra.equivalent,
-  `Operation.Box.BooleanAlgebra.difference,
-  `Operation.Box.Bool.«if»]
+  `Catalog.Logic.and,
+  `Catalog.Logic.or,
+  `Catalog.Logic.not,
+  `Catalog.Logic.implies,
+  `Catalog.Logic.exclusiveOr,
+  `Catalog.Logic.equivalent,
+  `Catalog.Logic.difference,
+  `Catalog.Conditional.«if»,
+  `Catalog.Conditional.cases]
 
 /-- Gives the operations that the palette offers, in the order of the palette, or fails where the
 declaration of a box is missing from the environment. -/

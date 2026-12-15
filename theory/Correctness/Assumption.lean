@@ -597,6 +597,14 @@ def Assumption : Primitive → Prop
     Writes .rationalCompare [left, right] expression →
     Computes host representation environment expression .ordering
       ((Primitive.denote.{0} .rationalCompare).down x y)
+  | .orderingCases => ∀ type environment ordering less equal greater o x y z expression,
+    Computes host representation environment ordering .ordering o →
+    Computes host representation environment less type x →
+    Computes host representation environment equal type y →
+    Computes host representation environment greater type z →
+    Writes .orderingCases [ordering, less, equal, greater] expression →
+    Computes host representation environment expression type
+      (Primitive.denote.{0} .orderingCases _ o x y z)
   | .arrayLength => ∀ item environment list xs expression,
     Computes host representation environment list (.array item) xs →
     Writes .arrayLength [list] expression →
@@ -864,6 +872,27 @@ theorem assumption_orderingGreater : Assumption host representation .orderingGre
   obtain ⟨rfl, rfl⟩ := ruled
   cases instantiated
   exact ⟨_, .literal, rfl⟩
+
+/-- The rule of the choice of three values by an ordering writes {lit}`===` at the literals of the
+orderings and {lit}`? :`, so its assumption holds in the model. -/
+theorem assumption_orderingCases : Assumption host representation .orderingCases := by
+  intro type environment ordering less equal greater o x y z expression
+    ⟨orderingValue, orderingEvaluates, orderingRepresents⟩
+    ⟨lessValue, lessEvaluates, lessRepresents⟩ ⟨equalValue, equalEvaluates, equalRepresents⟩
+    ⟨greaterValue, greaterEvaluates, greaterRepresents⟩ ⟨template, trust, ruled, instantiated⟩
+  simp only [Effect.rule, Target.Realization.implemented.injEq] at ruled
+  obtain ⟨rfl, rfl⟩ := ruled
+  cases instantiated
+  obtain rfl : orderingValue = .ofLiteral (.ofOrdering o) := orderingRepresents
+  cases o
+  · exact ⟨_, .conditionalTrue (.compare orderingEvaluates .literal rfl) lessEvaluates,
+      lessRepresents⟩
+  · exact ⟨_, .conditionalFalse (.compare orderingEvaluates .literal rfl)
+      (.conditionalTrue (.compare orderingEvaluates .literal rfl) equalEvaluates),
+      equalRepresents⟩
+  · exact ⟨_, .conditionalFalse (.compare orderingEvaluates .literal rfl)
+      (.conditionalFalse (.compare orderingEvaluates .literal rfl) greaterEvaluates),
+      greaterRepresents⟩
 
 /-- The rule of the conjunction of two booleans writes {lit}`&&`, so its assumption holds in the
 model. -/

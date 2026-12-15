@@ -13,16 +13,15 @@ import ImportGraph.Imports.ImportGraph
 # Layering
 
 The module defines the layers of the package and what each may import: the table of the layers of
-the core, the theory, the catalog, the boxes, the translation, the binding, the syntax of
-TypeScript, the checker, the translator, the palette, the design, the export, the semantics, the correctness of
-the lowering, the audit, and the sample theory, each with the layers whose modules a module of it may import, and the
-violations of a table in an environment, which the module {lit}`Layering` of every library of
-checks holds empty for the table of the package: every module of a library of the package lies in
-a layer, which its longest prefix in the table names; a module
-imports a module of its own layer or of a layer that the table lists for its layer, and no other;
-no module imports the root module of a library; a module imports the whole of a module, its
-private declarations and proofs included, by {lit}`import all`, within its own layer alone or along
-an edge that the table of the whole imports allows; and a layer lists no layer that no module of
+the core, the theory, the catalog, the translation, the binding, the syntax of TypeScript, the
+checker, the translator, the palette, the design, the export, the semantics, the correctness of the
+lowering, the audit, and the sample theory, each with the layers whose modules a module of it may
+import, and the violations of a table in an environment, which the module {lit}`Layering` of every
+library of checks holds empty for the table of the package: every module of a library of the
+package lies in a layer, which its longest prefix in the table names; a module imports a module of
+its own layer or of a layer that the table lists for its layer, and no other; no module imports the
+root module of a library; a module imports the whole of a module, its private declarations and
+proofs included, by {lit}`import all`, within its own layer alone or along an edge that the table of the whole imports allows; and a layer lists no layer that no module of
 it imports, so the table states the imports of the package and nothing beside them.
 
 ## Implementation Notes
@@ -79,8 +78,6 @@ def layers : List Layer := [
   ⟨"Cli", [`Falkara.Cli], []⟩,
   ⟨"Examples", [`Examples], ["Linter"]⟩,
   ⟨"Catalog", [`Catalog], ["Mathlib"]⟩,
-  ⟨"Notion", [`Operation.Notion], []⟩,
-  ⟨"Box", [`Operation.Box], ["Notion"]⟩,
   ⟨"Rule", [`Translator.Rule], ["Core"]⟩,
   ⟨"Translation", [`Translation], ["Cli", "Mathlib", "Presentation", "Simulation", "Rule"]⟩,
   ⟨"Model", [`Binding.Effect.Model], ["Rule"]⟩,
@@ -150,7 +147,7 @@ def wholeImports : List ((String × String) × String) := [
 /-- The root modules of the libraries of the package, each of which imports every module of its
 library. -/
 def roots : List Name :=
-  [`Falkara, `Examples, `Catalog, `Operation, `Translator, `Translation, `Binding, `Semantics,
+  [`Falkara, `Examples, `Catalog, `Translator, `Translation, `Binding, `Semantics,
     `Correctness, `Design, `Checker, `Palette, `Elaborator, `Audit, `Fixture]
 
 /-- Gives the layer of a module of a library of the package, the layer of its longest prefix in

@@ -236,6 +236,7 @@ def Term.type? (context : Context) : Term → Option SemanticType
   | .primitive .booleanExclusiveOr _ | .primitive .booleanEquivalent _
   | .primitive .booleanDifference _ => some .boolean
   | .primitive .booleanCond [_, whenTrue, _] => Term.type? context whenTrue
+  | .primitive .orderingCases [_, less, _, _] => Term.type? context less
   | .primitive .stringCharacters _ => some (.array .character)
   | .primitive .stringOfCharacters _ => some .string
   | .primitive .characterToUpper _ => some .character
@@ -672,6 +673,13 @@ def Term.denote (context : Context) : Term → (type : SemanticType) →
     let rightValue ← Term.denote context right .rational
     return fun values ↦
       (Primitive.denote.{0} .rationalCompare).down (leftValue values) (rightValue values)
+  | .primitive .orderingCases [ordering, less, equal, greater], type => do
+    let orderingValue ← Term.denote context ordering .ordering
+    let lessValue ← Term.denote context less type
+    let equalValue ← Term.denote context equal type
+    let greaterValue ← Term.denote context greater type
+    return fun values ↦ Primitive.denote.{0} .orderingCases _ (orderingValue values)
+      (lessValue values) (equalValue values) (greaterValue values)
   | .primitive .stringCharacters [string], .array .character => do
     let stringValue ← Term.denote context string .string
     return fun values ↦ (Primitive.denote.{0} .stringCharacters).down (stringValue values)

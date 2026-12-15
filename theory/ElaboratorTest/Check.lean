@@ -12,14 +12,6 @@ import all Binding.Effect.Model
 import all Falkara.Simulation.Coalgebra.MealyMachine
 -- The boxes, which the palette names and a program brings into its environment, whole, as this
 -- check runs the design in its own environment and the operation of every box reads its comment.
-import all Operation.Box.Bool.If
-import all Operation.Box.BooleanAlgebra.And
-import all Operation.Box.BooleanAlgebra.Difference
-import all Operation.Box.BooleanAlgebra.Equivalent
-import all Operation.Box.BooleanAlgebra.ExclusiveOr
-import all Operation.Box.BooleanAlgebra.Implies
-import all Operation.Box.BooleanAlgebra.Not
-import all Operation.Box.BooleanAlgebra.Or
 import all Catalog.Arithmetic.Add
 import all Catalog.Arithmetic.Divide
 import all Catalog.Arithmetic.Logarithm
@@ -28,6 +20,15 @@ import all Catalog.Arithmetic.Multiply
 import all Catalog.Arithmetic.Power
 import all Catalog.Arithmetic.Root
 import all Catalog.Arithmetic.Subtract
+import all Catalog.Conditional.Cases
+import all Catalog.Conditional.If
+import all Catalog.Logic.And
+import all Catalog.Logic.Difference
+import all Catalog.Logic.Equivalent
+import all Catalog.Logic.ExclusiveOr
+import all Catalog.Logic.Implies
+import all Catalog.Logic.Not
+import all Catalog.Logic.Or
 import all Catalog.Order.Compare
 import all Catalog.Order.Maximum
 import all Catalog.Order.Minimum

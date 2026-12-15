@@ -82,7 +82,7 @@ def instanceImplementationOf (context : Context) (functorClass : Option Lean.Nam
         (.expression (.arrow [] [.mk (.identifier value) none] .inline none action)))]]))
   let name := instanceNameOf (functorClass.map context.namingOf) naming
   let reserved := TypeScript.reservedWords.contains name
-  let binding := if reserved then s!"{name}_" else name
+  let binding := TypeScript.unreservedOf name
   return [.constant (some (documentationOf documentation)) (!reserved) binding none value] ++
     if reserved then [.exportAs binding name] else []
 

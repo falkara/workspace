@@ -263,6 +263,7 @@ translation_rule Ordering.lt 0 primitive orderingLess
 translation_rule Ordering.eq 0 primitive orderingEqual
 translation_rule Ordering.gt 0 primitive orderingGreater
 translation_rule Ord.compare 4 at Rat primitive rationalCompare
+translation_rule Ordering.casesOn 5 primitive orderingCases
 
 -- The arithmetic of the natural numbers.
 translation_rule HAdd.hAdd 6 at Nat primitive naturalAdd

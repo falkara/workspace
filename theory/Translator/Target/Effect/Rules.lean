@@ -599,6 +599,13 @@ def rule : Core.Primitive → Realization
     .implemented (.call (.symbol (.effect "Rational" "Order")) [.argument 0, .argument 1])
       (.assumption "`Rational.Order(x, y)` is `-1` where `x` is less than `y`, `0` where they are \
         equal, and `1` where `x` is greater than `y`")
+  | .orderingCases =>
+    .implemented
+      (.conditional (.binary .strictEquals (.argument 0) (.literal (.ofOrdering .lt))) (.argument 1)
+        (.conditional (.binary .strictEquals (.argument 0) (.literal (.ofOrdering .eq)))
+          (.argument 2) (.argument 3)))
+      (.assumption "`o === -1 ? a : o === 0 ? b : c` is `a` where the ordering `o` is less than, \
+        `b` where it is equal to, and `c` where it is greater than")
 where
   /-- The type of the rational numbers of Effect. -/
   rationalType : TypeScript.TypeExpression :=

@@ -549,6 +549,12 @@ theorem denote_rationalCompare :
     (denote.{u} .rationalCompare).down = fun x y : Rat ↦ compare x y :=
   rfl
 
+/-- The choice of three values by an ordering is the eliminator of the orderings of Lean,
+{name}`Ordering.casesOn`. -/
+theorem denote_orderingCases (α : Type u) :
+    denote .orderingCases α = fun o x y z ↦ Ordering.casesOn o x y z :=
+  rfl
+
 end Translator.Core.Primitive
 
 open Lean Meta

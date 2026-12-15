@@ -1014,6 +1014,16 @@ theorem keeps_primitive {environment : Environment} {context : Context}
     cases denoted
     exact assumed _ environment _ _ _ _ _ _ _ (first _ _ firstDenoted) (second _ _ secondDenoted)
       (third _ _ thirdDenoted) writes
+  case orderingCases =>
+    rcases keeps with _ | ⟨first, _ | ⟨second, _ | ⟨third, _ | ⟨fourth, _ | ⟨_, _⟩⟩⟩⟩⟩ <;>
+      try cases denoted
+    obtain ⟨firstMeaning, firstDenoted, denoted⟩ := Option.bind_eq_some_iff.mp denoted
+    obtain ⟨secondMeaning, secondDenoted, denoted⟩ := Option.bind_eq_some_iff.mp denoted
+    obtain ⟨thirdMeaning, thirdDenoted, denoted⟩ := Option.bind_eq_some_iff.mp denoted
+    obtain ⟨fourthMeaning, fourthDenoted, denoted⟩ := Option.bind_eq_some_iff.mp denoted
+    cases denoted
+    exact assumed _ environment _ _ _ _ _ _ _ _ _ (first _ _ firstDenoted)
+      (second _ _ secondDenoted) (third _ _ thirdDenoted) (fourth _ _ fourthDenoted) writes
   case booleanNot =>
     rcases keeps with _ | ⟨first, _ | ⟨_, _⟩⟩ <;> try cases denoted
     cases type <;> try cases denoted

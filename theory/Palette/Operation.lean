@@ -14,6 +14,7 @@ import Translator.Target.Effect.Rules
 import Lean.DocString
 import Lean.Meta.FunInfo
 import Lean.Meta.Tactic.Delta
+import Translator.TypeScript.Name
 import Translator.TypeScript.Print
 
 /-!
@@ -22,27 +23,26 @@ import Translator.TypeScript.Print
 The module defines what an operation of the palette of the editor is, a box of a diagram of signals
 that takes its operands at its input ports and gives the value of the operation at its output port:
 the type of its operands, the category that it belongs to, which the palette groups the operations
-by, the operation of a box, an item of the catalog such as {lit}`Catalog.Arithmetic.add` or a
-declaration of {lit}`Operation.Box`, which takes its name, its category,
-its ports, the type of its value, its description, and its term from the declaration of the box,
-and the primitive of the palette that every operation takes, with the function of TypeScript that
-the target Effect writes for the operation. The module {lit}`Palette.Operations` lists the
-operations.
+by, the operation of a box, an item of the catalog such as {lit}`Catalog.Arithmetic.add`, which
+takes its name, its category, its ports, the type of its value, its description, and its term from
+the declaration of the box, and the primitive of the palette that every operation takes, with the
+function of TypeScript that the target Effect writes for the operation. The module
+{lit}`Palette.Operations` lists the operations.
 
 ## Implementation Notes
 
-An operation is a term of Lean, the definition of its box at its operands with every box and every
-notion unfolded, a function of its operands that applies a function of Mathlib or of the core of
-Lean to them, its instance found as Lean finds it, so the palette declares no operation of its own,
-and the division is that of the core of Lean, which is 0 where the divisor is 0. The binders of the term
-take the names of the input ports of its box, so the checker reads the ports from the term that
-its image holds.
+An operation is a term of Lean, the definition of its box at its operands unfolded, a function of
+its operands that applies a function of Mathlib or of the core of Lean to them, its instance found
+as Lean finds it, so the palette declares no operation of its own, and the division is that of the
+core of Lean, which is 0 where the divisor is 0. The binders of the term take the names of the input
+ports of its box, so the checker reads the ports from the term that its image holds.
 
 The function of TypeScript of an operation is the template of the rule of the target Effect for the
 primitive that the rules of the translator give the function that the term applies, a decided
 proposition read as the proposition, as the translator reads it, applied to its operands, so the
-editor computes an operation as every program of the theory does. A port of the choice is named
-{lit}`otherwise` rather than {lit}`else`, as {lit}`else` names no parameter of TypeScript.
+editor computes an operation as every program of the theory does. A port whose name is a reserved
+word of TypeScript, such as {lit}`else`, keeps its name in the palette, and the parameter of the
+function takes {lit}`_` after it.
 -/
 
 public section
@@ -86,7 +86,7 @@ def Operand.typeScriptOf : Operand → TypeScript.TypeExpression
   | .ordering => .reference (.symbol (.effect "Ordering" "Ordering")) []
 
 /-- The category that an operation belongs to, which the palette groups the operations by: the
-namespace of its item in the catalog, or the structure of Mathlib that holds its box. -/
+namespace of its item in the catalog. -/
 inductive Category where
   /-- The arithmetic of the rational numbers, {lit}`Catalog.Arithmetic`, the operations of their
   field. -/
@@ -95,9 +95,9 @@ inductive Category where
   | order
   /-- The decided relations of two rational numbers, {lit}`Catalog.Relation`. -/
   | relation
-  /-- The Boolean algebra of the booleans, {lit}`BooleanAlgebra`. -/
+  /-- The logic of the booleans, {lit}`Catalog.Logic`, the operations of their Boolean algebra. -/
   | booleanAlgebra
-  /-- The choice of a value by a boolean, {name}`cond`. -/
+  /-- The choice of a value by a boolean or an ordering, {lit}`Catalog.Conditional`. -/
   | conditional
   deriving Repr, BEq
 
@@ -142,22 +142,21 @@ def Operand.of? (type : Lean.Expr) : Option Operand :=
   else none
 
 /-- Gives the category of a box by the namespace that holds it, such as {lit}`Catalog.Arithmetic` or
-{lit}`Operation.Box.BooleanAlgebra`, or none for another namespace. -/
+{lit}`Catalog.Logic`, or none for another namespace. -/
 def Category.ofNamespace? : Lean.Name → Option Category
   | `Catalog.Arithmetic => some .field
   | `Catalog.Order => some .order
   | `Catalog.Relation => some .relation
-  | `Operation.Box.BooleanAlgebra => some .booleanAlgebra
-  -- The choice of a value by a boolean, which no structure of Mathlib holds.
-  | `Operation.Box.Bool => some .conditional
+  | `Catalog.Logic => some .booleanAlgebra
+  | `Catalog.Conditional => some .conditional
   | _ => none
 
 /-- Gives the operation of a box, a declaration in a module of its own, such as
-{lit}`Catalog.Arithmetic.add` or {lit}`Operation.Box.BooleanAlgebra.not`, read from the declaration
+{lit}`Catalog.Arithmetic.add` or {lit}`Catalog.Logic.not`, read from the declaration
 alone: its name by the last word of the declaration, its category by the namespace that holds it,
 its ports by the names and the types of its parameters, the type of its value by the type that it
 gives, its description by the first paragraph of the comment of the declaration, and its body by
-the definition of the declaration at its operands, every box and notion unfolded. Fails where the
+the definition of the declaration at its operands, every item unfolded. Fails where the
 declaration lies under no namespace of a category, is missing, has no comment in the environment,
 or takes or gives a type that is no operand. -/
 def Operation.ofBox (box : Lean.Name) : Lean.MetaM Operation := do
@@ -182,11 +181,10 @@ def Operation.ofBox (box : Lean.Name) : Lean.MetaM Operation := do
            description := " ".intercalate
              ((((comment.splitOn "\n\n").headD "").splitOn "\n").map (·.trimAscii.toString))
                |>.trimAscii.toString
-           -- The definition of the box with every box and notion unfolded, the declarations of
-           -- Mathlib and of the core of Lean, which the reading of the core reads.
+           -- The definition of the box with every item unfolded, the declarations of Mathlib and
+           -- of the core of Lean, which the reading of the core reads.
            body := fun operands ↦ do
-             Lean.Meta.deltaExpand (← Operation.applied box operands) fun name ↦
-               (`Operation).isPrefixOf name || (`Catalog).isPrefixOf name }
+             Lean.Meta.deltaExpand (← Operation.applied box operands) (`Catalog).isPrefixOf }
 
 /-- Gives the locals of the operands of an operation, each by the name of its port at the type of
 its operand, given the types of the rational numbers and of the booleans. -/
@@ -213,7 +211,8 @@ def Operation.expressionOf (operation : Operation) (rules : List Translator.Rule
   | 0, _ => Lean.throwError m!"The terms of `{operation.name}` lie too deep."
   | fuel + 1, term => do
     if let some index := locals.findIdx? (· == term) then
-      return .identifier ((operation.ports[index]?.map (·.1)).getD "")
+      return .identifier
+        ((operation.ports[index]?.map fun (name, _) ↦ TypeScript.unreservedOf name).getD "")
     if term.isAppOfArity ``Decidable.decide 2 then
       return ← operation.expressionOf rules locals fuel (term.getArg! 0)
     let some function := term.getAppFn.constName?
@@ -264,7 +263,7 @@ def Operation.primitiveOf (operation : Operation) (rules : List Translator.Rule)
       parameters := []
       source := { lean, effect := body.print } },
     .arrow [] (operation.ports.map fun (name, operand) ↦
-        .mk (.identifier name) (some operand.typeScriptOf)) .inline
+        .mk (.identifier (TypeScript.unreservedOf name)) (some operand.typeScriptOf)) .inline
       (some operation.value.typeScriptOf) (.expression body))
 
 end Palette
