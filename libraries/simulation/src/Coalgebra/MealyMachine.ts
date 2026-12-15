@@ -33,7 +33,7 @@ export interface MealyMachine<
 }
 
 /**
- * Creates a Mealy machine from the function that gives from every state upon every input an output and the next state.
+ * Creates a `MealyMachine` through its smart constructor.
  *
  * @see https://doi.org/10.1017/CBO9781316823187 Exercise 2.3.2
  */
@@ -47,7 +47,7 @@ export const make = <Input, Output, State>(fields: {
 }): MealyMachine<Input, Output, State> => of(fields);
 
 /**
- * Creates a system from its fields, as every other constructor and every combinator of the system does.
+ * Creates a `MealyMachine` through its data constructor.
  *
  * @see https://doi.org/10.1017/CBO9781316823187 Exercise 2.3.2
  */
@@ -61,7 +61,39 @@ export const of = <Input, Output, State, Monad extends HKT.TypeLambda = Functor.
 }): MealyMachine<Input, Output, State, Monad> => Coalgebra.of(fields);
 
 /**
- * Creates a Mealy machine whose every step is an effect from the function that gives from every state upon every input the effect of an output and the next state, taking its types from the annotations of the parameters of the function and from the effects it gives.
+ * The type that `MealyMachine` takes as its `Input`.
+ *
+ * @see https://doi.org/10.1017/CBO9781316823187 Exercise 2.3.2
+ */
+export type Input<T> =
+  T extends MealyMachine<infer _Input, infer _Output, infer _State, infer _Monad> ? _Input : never;
+
+/**
+ * The type that `MealyMachine` takes as its `Output`.
+ *
+ * @see https://doi.org/10.1017/CBO9781316823187 Exercise 2.3.2
+ */
+export type Output<T> =
+  T extends MealyMachine<infer _Input, infer _Output, infer _State, infer _Monad> ? _Output : never;
+
+/**
+ * The type that `MealyMachine` takes as its `State`.
+ *
+ * @see https://doi.org/10.1017/CBO9781316823187 Exercise 2.3.2
+ */
+export type State<T> =
+  T extends MealyMachine<infer _Input, infer _Output, infer _State, infer _Monad> ? _State : never;
+
+/**
+ * The type that `MealyMachine` takes as its `Monad`.
+ *
+ * @see https://doi.org/10.1017/CBO9781316823187 Exercise 2.3.2
+ */
+export type Monad<T> =
+  T extends MealyMachine<infer _Input, infer _Output, infer _State, infer _Monad> ? _Monad : never;
+
+/**
+ * Creates an effectful `MealyMachine` through its smart constructor.
  *
  * @see https://doi.org/10.1017/CBO9781316823187 Exercise 2.3.2
  */

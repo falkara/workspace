@@ -4,6 +4,7 @@ import { HtmlCommand } from 'effect/ui/html';
 
 import { canvas } from '#src/CanvasView';
 import * as Design from '#src/Design';
+import * as Distribution from '#src/Distribution';
 import {
   EditorMessage,
   type EditorModel,
@@ -19,6 +20,8 @@ import {
   isDesignWide,
   problemsOf,
   selectedBoxesOf,
+  toCanvas,
+  viewportMiddleOf,
 } from '#src/EditorDefinition';
 import * as Geometry from '#src/Geometry';
 import type * as Palette from '#src/Palette';
@@ -329,6 +332,27 @@ export const withoutBox = (id: string, design: Design.Design) =>
     refused: (refused) =>
       refused?.wire.from.box === id || refused?.wire.to.box === id ? null : refused,
   }) satisfies UiStruct.EvolveFields<EditorModel>;
+
+/** What starting the package of the design changes, as the card Package of the start screen and the row Package of the palette start one: a library of one empty module ready to rename, named after the file, else by the name drawn for it, `drawn` of `src/PackageName.ts`, its frame in the middle of the free canvas, in one step of the history, selected alone, so that the inspector, unfolded, says how it ships, a library or an application. */
+export const startingPackage = (model: EditorModel, drawn: string) => {
+  const name = model.file === null ? drawn : Design.packageNameOf(model.file.name);
+  const started = Design.addModule(undefined, name)(model.design);
+  const size = Distribution.layoutOf(started, new Map())?.package.bounds;
+  const middle = toCanvas(model, viewportMiddleOf(model));
+  return {
+    ...recorded(model, null),
+    design: () =>
+      Design.movePackage(
+        Geometry.snap({
+          x: middle.x - (size?.width ?? 0) / 2,
+          y: middle.y - (size?.height ?? 0) / 2,
+        }),
+      )(started),
+    ...selecting(null),
+    selectedPackage: true,
+    inspectorFolded: false,
+  } satisfies UiStruct.EvolveFields<EditorModel>;
+};
 
 /** What selecting the package changes: the package is selected alone and the inspector, unfolded, shows its properties; a design with no package takes a library named after its file first, with a placeholder in every field of publishing, `Design.libraryOf`, published to no registry, in one step of the history. */
 export const selectingPackage = (model: EditorModel) =>

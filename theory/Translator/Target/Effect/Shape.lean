@@ -262,6 +262,8 @@ def substitute (name : String) (replacement : TypeScript.TypeExpression) :
     | .union members => .union (members.map replace)
     | .intersection members => .intersection (members.map replace)
     | .predicate parameter predicated => .predicate parameter (replace predicated)
+    | .extraction checked generic arguments chosen =>
+      .extraction (replace checked) generic arguments chosen
     | .keyword _ | .literal _ | .this | .query _ => type
 
 /-- Tells whether a type of TypeScript names a type parameter of a name, within the depth that the

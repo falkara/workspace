@@ -56,9 +56,6 @@ abbrev Organ (Key Tone : Type) :=
 
 export_api Organ
   r"An organ that sounds a tone upon every key and moves to its next state."
-  constructor
-    r"Creates an organ from the function that gives its tone and its next state upon a key."
-
 /-- The tones that an organ plays from a state upon the keys one after another. -/
 def Organ.play {Key Tone : Type} (organ : Organ Key Tone) (state : organ.V)
     (keys : Stream' Key) : Stream' Tone :=
@@ -105,9 +102,6 @@ abbrev MusicBox (Key Tone : Type) :=
 
 export_api MusicBox
   r"A music box that sounds a tone from every state and moves to its next state upon a key."
-  constructor
-    r"Creates a music box from the function that gives its tone and its next state upon a key."
-
 namespace Organ
 
 /-- The tones of an organ at a state upon a stream of keys open with the tone that the organ sounds

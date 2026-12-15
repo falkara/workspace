@@ -14,6 +14,15 @@ const styles = stylex.create({
     alignItems: 'center',
     gap: stylex.env.space.one,
   },
+  // The row over the text of the file shown, apart from the files above it.
+  fileHead: {
+    marginBlockStart: stylex.env.space.two,
+  },
+  // The path of the file shown, in the mono of paths.
+  path: {
+    marginBlock: 0,
+    fontFamily: stylex.env.font.mono,
+  },
   // The files of the package, one row each, in the mono of paths.
   files: {
     marginBlock: stylex.env.space.one,
@@ -200,6 +209,22 @@ export const preview = EditorDef.fragment((h, preview: PackagePreview) => {
         },
       ),
     ),
+    // The file shown, by its path, with the button that copies its text.
+    chosen === undefined
+      ? []
+      : styled(h.div.key('file'), styles.head, styles.fileHead).children(
+          styled(h.span.attr('title', chosen.path), common.kind, common.cut, styles.path).children(
+            chosen.path,
+          ),
+          styled(
+            Button(h, {
+              element: h.button.key('copy'),
+              onPress: EditorMessage.ClickedCopyFile(),
+            }).attrs({ 'aria-label': `Copy ${chosen.path}`, title: 'Copy the text of the file' }),
+            common.button,
+            common.pushEnd,
+          ).children('Copy'),
+        ),
     chosen === undefined
       ? []
       : styled(

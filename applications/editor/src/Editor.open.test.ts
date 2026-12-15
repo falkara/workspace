@@ -776,7 +776,7 @@ describe('examples', () => {
         ).toStrictEqual([
           'Signals',
           'Blank: An empty canvas in Signals',
-          'Library: A package that other packages import, with one module to fill',
+          'Package: A library or an application to publish, with one module to fill',
           ...Examples.ofMode('signals').map(Examples.labelOf),
           'Open file',
           'Connect GitHub',

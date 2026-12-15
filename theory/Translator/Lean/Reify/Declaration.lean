@@ -132,9 +132,9 @@ inductive DeclarationKind where
   | structure
   /-- A refinement of a type by a condition. -/
   | refinement (base : Lean.Expr) (condition : Lean.Name)
-  /-- A bundled structure, a type whose value applies a structure with a field whose value is a
-  type, such as {lit}`Endofunctor.Coalgebra (𝟭 (Type u))`. -/
-  | bundled
+  /-- A nominal type, a bundled structure of Lean: a type whose value applies a structure with a
+  field whose value is a type, such as {lit}`Endofunctor.Coalgebra (𝟭 (Type u))`. -/
+  | nominal
   /-- A type, a declaration whose value is a type. -/
   | type
   /-- A functor on types, such as {lit}`Limits.Types.binaryProductFunctor.obj B`. -/
@@ -161,7 +161,7 @@ def DeclarationKind.word : DeclarationKind → String
   | .dataStructure => "dataStructure"
   | .structure => "structure"
   | .refinement .. => "refinement"
-  | .bundled => "bundled"
+  | .nominal => "nominal"
   | .type => "type"
   | .functor => "functor"
   | .curriedFunctor => "curriedFunctor"
@@ -182,7 +182,7 @@ def kindOf (name : Lean.Name) : Lean.MetaM DeclarationKind := do
       | .sort _ =>
         if let some value := value then
           if isFunctorType rules value then return .functorClass
-          if (← bundledOf value).isSome then return .bundled
+          if (← bundledOf value).isSome then return .nominal
         return .type
       | .forallE .. =>
         return if isTypeConstructorType rest && value.isSome then .typeConstructor else .function
@@ -689,6 +689,9 @@ def reifyDeclaration (name : Lean.Name) (identityAlone : Bool := false) :
   let comment := fun () ↦ documentationOf (Source.commentOf environment name)
   let derived := fun (role : Export.Derived) ↦
     documentationOf (Source.derivedCommentOf environment name role)
+  -- The comment of the constructor of a declaration whose constructor is not the smart one.
+  let constructorBy := fun (constructor : String) ↦
+    documentationOf (Source.derivedCommentOf environment name .constructor constructor)
   -- A functor takes an instance of the class of functors, which the theory must give.
   let instanceOf := fun (typeParameters : List (Core.TypeParameter Tree)) ↦ do
     if (← functorClassOf).isNone then Lean.throwError (Refusal.render (.noInstanceClass name))
@@ -728,14 +731,18 @@ def reifyDeclaration (name : Lean.Name) (identityAlone : Bool := false) :
     match kind with
     | .dataStructure =>
       let fields ← fieldsOf name (← fieldTypesOf name parameters)
-      return [.data name (←comment ()) (← derived .schema) (← derived .constructor) fields]
+      -- The constructor that the binding names brands the fields without a check.
+      return [.data name (←comment ()) (← derived .schema) (← constructorBy "unsafe")
+        fields]
     | .structure =>
       let fields ← fieldsOf name (← fieldTypesOf name parameters)
-      return [.structure name (←comment ()) (← derived .constructor) typeParameters fields]
+      -- The constructor of a structure without a schema gives the fields as they are.
+      return [.structure name (←comment ()) (← constructorBy "data") typeParameters
+        fields]
     | .refinement base condition =>
       return [.refinement name (←comment ()) (← derived .schema)
         (← reify context (fuelOf base) base) condition]
-    | .bundled =>
+    | .nominal =>
       let some value := value? | Lean.throwError (Refusal.render (.valuelessType name))
       let .const structureName _ := value.getAppFn
         | Lean.throwError (Refusal.render (.appliesNoStructure name))
@@ -756,7 +763,7 @@ def reifyDeclaration (name : Lean.Name) (identityAlone : Bool := false) :
         let root ← match label? with
           | some label => do
             let primitive ← documentationOf
-              (Source.derivedCommentOf environment label .primitiveConstructor)
+              (Source.derivedCommentOf environment name .primitiveConstructor)
             pure (Core.Root.label label { primitive with addresses := (← comment ()).addresses })
           | none => pure (.own (← derived .primitiveConstructor) (← derived .guard))
         let fields ← fieldsOf structureName fields
@@ -787,7 +794,7 @@ def reifyDeclaration (name : Lean.Name) (identityAlone : Bool := false) :
             pure [Core.Declaration.computationConstructor name (←derived .effectConstructor)
               (ordered.filter (·.default.isNone)) monad.name effect fields]
           | _, _ => pure []
-        return [.bundle name (←comment ()) (← derived .constructor) root ordered extended
+        return [.nominal name (←comment ()) (← derived .constructor) root ordered extended
           fields] ++ computationConstructor
     | .functor =>
       let some value := value? | Lean.throwError (Refusal.render (.valuelessFunctor name))
@@ -812,7 +819,8 @@ def reifyDeclaration (name : Lean.Name) (identityAlone : Bool := false) :
       functorFieldsOf rules value fun functor fields axioms ↦ do
         let laws ← axioms.mapM fun (field, statement) ↦
           lawOf context structureName functor field statement
-        return [.functorClass name (←comment ()) (← derived .constructor) (← derived .axioms)
+        return [.functorClass name (←comment ()) (← constructorBy "data")
+          (← derived .axioms)
           (← binderNameOf functor) (← fieldsOf structureName fields) laws]
     | .curriedFunctor =>
       let some value := value? | Lean.throwError (Refusal.render (.valuelessFunctor name))

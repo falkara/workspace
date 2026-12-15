@@ -23,9 +23,6 @@ export_api Falkara.Presentation.Chromaticity
     r"The quotient of the tristimulus value $Y$ and the sum $X + Y + Z$.")
   schema
     r"A schema that decodes a chromaticity from its coordinates $x$ and $y$."
-  constructor
-    r"Creates a chromaticity from its coordinates $x$ and $y$ without checking them."
-
 export_api Falkara.Presentation.Chromaticity.z
   r"Gives the chromaticity coordinate $z$ of the chromaticity, $z = 1 - x - y$."
 

@@ -120,6 +120,9 @@ structure Declaration where
   source : Origin
   /-- What the declaration is: a type, a function or a theorem. -/
   kind : Kind
+  /-- The word of the kind of a type as the translator reads it, such as {lit}`nominal`, which
+  tells what its package holds of the type, for a declaration that is a type. -/
+  typeKind : Option String
   /-- The declarations that the palette offers which the declaration names and which no other of
   them needs already, in the order of the palette. -/
   references : List Lean.Name
@@ -149,8 +152,10 @@ def namedOf (name : Lean.Name) : Lean.MetaM (List Lean.Name) := do
 
 /-- Gives every declaration that the binding of a package exports, as the palette offers it, in the
 order of the exports, given the namespace of the theory of the package, such as
-{lit}`Falkara.Simulation`, whose binding lies under {lit}`Binding.Simulation`. -/
-def declarationsOf (theory : Lean.Name) : Lean.MetaM (List Declaration) := do
+{lit}`Falkara.Simulation`, whose binding lies under {lit}`Binding.Simulation`, and what gives the
+word of the kind of a declaration as the translator reads it. -/
+def declarationsOf (theory : Lean.Name)
+    (kindWordOf? : Lean.Name → Lean.MetaM (Option String)) : Lean.MetaM (List Declaration) := do
   let environment ← Lean.getEnv
   let binding := theory.replacePrefix `Falkara `Binding
   let exported := (Translator.Export.exportsOf environment).filterMap fun declared ↦ do
@@ -174,6 +179,7 @@ def declarationsOf (theory : Lean.Name) : Lean.MetaM (List Declaration) := do
       if next.length == names.length then names else reach fuel next
   exported.mapM fun (module, declared) ↦ do
     let named := ((direct.find? (·.1 == declared.declaration)).map (·.2)).getD []
+    let kind ← kindOf declared.declaration
     return {
       name := declared.declaration
       module
@@ -183,7 +189,8 @@ def declarationsOf (theory : Lean.Name) : Lean.MetaM (List Declaration) := do
       mathlib := ← mathlibDocOf declared.declaration
       source := ← sourceOf declared.declaration
       exported := declared
-      kind := ← kindOf declared.declaration
+      kind
+      typeKind := ← if kind == .type then kindWordOf? declared.declaration else pure none
       -- A declaration that another declaration it names needs already is left out, so that a box
       -- takes a wire from what it needs first alone.
       references := named.filter fun reference ↦ !named.any fun other ↦
@@ -230,7 +237,10 @@ def declarationExpressionOf (declaration : Declaration) : Translator.TypeScript.
     -- The docstring of Mathlib, where the declaration is one of Mathlib that has one.
     (declaration.mathlib.map fun text ↦ [.mk none "mathlib" (.literal (.string text))]).getD [] ++ [
     .mk none "source" (.literal (.string declaration.source.word)),
-    .mk none "kind" (.literal (.string declaration.kind.word)),
+    .mk none "kind" (.literal (.string declaration.kind.word))] ++
+    -- The kind of a type as the translator reads it, where the declaration is a type.
+    (declaration.typeKind.map fun word ↦ [.mk none "typeKind" (.literal (.string word))]).getD []
+    ++ [
     .mk none "references"
       (.array (declaration.references.map fun name ↦ .literal (.string name.toString))),
     .mk none "design" (designExpressionOf declaration.exported)])

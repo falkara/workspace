@@ -255,7 +255,15 @@ such as its constructor, the comment that the command {lit}`export_api` gives un
 role, with the address of every source that the declaration names, or refuses where the command
 gives none. -/
 def derivedCommentOf (environment : Lean.Environment) (name : Lean.Name)
-    (role : Export.Derived) : Except Refusal Core.Documentation := do
+    (role : Export.Derived) (constructor : String := "smart") :
+    Except Refusal Core.Documentation := do
+  -- The translator writes the comment of a role that says the same of every type, from the name
+  -- that the declaration takes in its package.
+  let typeName := ((Export.exportsOf environment).findSome? fun declared ↦
+    if declared.declaration == name then declared.exportedName else none).getD
+      name.getString!
+  if let some written := role.writtenComment? typeName constructor then
+    return documentationOf environment written name
   let some comment := Export.derivedCommentOf? environment name role
     | throw (.noDerivedComment name role)
   return documentationOf environment comment name

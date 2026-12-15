@@ -28,15 +28,6 @@ export_api Falkara.Simulation.DeterministicAutomaton
   r"A deterministic automaton, which gives from every state an output and the next state upon
   every input in a monad."
   (m → "Monad")
-  constructor
-    r"Creates a deterministic automaton from the function that gives from every state an output
-    and the next state upon every input."
-  effectConstructor
-    r"Creates a deterministic automaton whose every transition is an effect from the function
-    that gives from every state an output and the effect of the next state upon every input,
-    taking its types from the annotations of the parameters of the function and from the effects
-    it gives."
-
 export_api Falkara.Simulation.DeterministicAutomaton.behavior
   r"The behavior of a deterministic automaton, which gives from every state upon a stream of
   inputs the stream of the outputs of the state and of every state that the inputs lead to one

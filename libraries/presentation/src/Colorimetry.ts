@@ -128,8 +128,8 @@ export const dominantWavelength = (
   options: DominantWavelengthOptions,
 ): Exit.Exit<Hue, Schema.SchemaError> =>
   Exit.map(Schema.decodeExit(DominantWavelengthOptions)(options, { errors: 'all' }), (row) => ({
-    spectralLight: Tristimulus.make({ X: row.xBar, Y: row.yBar, Z: row.zBar }),
-    direction: Tristimulus.make({ X: row.xBar, Y: row.yBar, Z: row.zBar }),
+    spectralLight: Tristimulus.makeUnsafe({ X: row.xBar, Y: row.yBar, Z: row.zBar }),
+    direction: Tristimulus.makeUnsafe({ X: row.xBar, Y: row.yBar, Z: row.zBar }),
   }));
 
 /**
@@ -233,8 +233,8 @@ export const complementaryWavelength = (
   Exit.map(
     Schema.decodeExit(ComplementaryWavelengthOptions)(options, { errors: 'all' }),
     (row) => ({
-      spectralLight: Tristimulus.make({ X: row.xBar, Y: row.yBar, Z: row.zBar }),
-      direction: Tristimulus.make({
+      spectralLight: Tristimulus.makeUnsafe({ X: row.xBar, Y: row.yBar, Z: row.zBar }),
+      direction: Tristimulus.makeUnsafe({
         X: Rational.negate(row.xBar),
         Y: Rational.negate(row.yBar),
         Z: Rational.negate(row.zBar),
@@ -468,7 +468,7 @@ const mediumOf = <Space extends ColorSpace, White extends MediumWhite>(
  * @see https://www.itu.int/rec/R-REC-BT.2020-2-201510-I/en
  * @see https://www.itu.int/rec/R-REC-BT.2100-3-202502-I/en
  */
-export const standardWhiteChromaticity: Chromaticity.Chromaticity = Chromaticity.make({
+export const standardWhiteChromaticity: Chromaticity.Chromaticity = Chromaticity.makeUnsafe({
   x: Rational.makeUnsafe(3127n, 10000n),
   y: Rational.makeUnsafe(3290n, 10000n),
 });
@@ -562,15 +562,15 @@ export const hlgScale = Rational.makeUnsafe(37743n, 10000n);
 export const srgb: Medium<'srgb', 'standard'> = mediumOf(
   'srgb',
   {
-    red: Chromaticity.make({
+    red: Chromaticity.makeUnsafe({
       x: Rational.makeUnsafe(640n, 1000n),
       y: Rational.makeUnsafe(330n, 1000n),
     }),
-    green: Chromaticity.make({
+    green: Chromaticity.makeUnsafe({
       x: Rational.makeUnsafe(300n, 1000n),
       y: Rational.makeUnsafe(600n, 1000n),
     }),
-    blue: Chromaticity.make({
+    blue: Chromaticity.makeUnsafe({
       x: Rational.makeUnsafe(150n, 1000n),
       y: Rational.makeUnsafe(60n, 1000n),
     }),
@@ -587,15 +587,15 @@ export const srgb: Medium<'srgb', 'standard'> = mediumOf(
 export const displayP3: Medium<'display-p3', 'standard'> = mediumOf(
   'display-p3',
   {
-    red: Chromaticity.make({
+    red: Chromaticity.makeUnsafe({
       x: Rational.makeUnsafe(680n, 1000n),
       y: Rational.makeUnsafe(320n, 1000n),
     }),
-    green: Chromaticity.make({
+    green: Chromaticity.makeUnsafe({
       x: Rational.makeUnsafe(265n, 1000n),
       y: Rational.makeUnsafe(690n, 1000n),
     }),
-    blue: Chromaticity.make({
+    blue: Chromaticity.makeUnsafe({
       x: Rational.makeUnsafe(150n, 1000n),
       y: Rational.makeUnsafe(60n, 1000n),
     }),
@@ -613,15 +613,15 @@ export const displayP3: Medium<'display-p3', 'standard'> = mediumOf(
 export const rec2020: Medium<'rec2020', 'standard'> = mediumOf(
   'rec2020',
   {
-    red: Chromaticity.make({
+    red: Chromaticity.makeUnsafe({
       x: Rational.makeUnsafe(708n, 1000n),
       y: Rational.makeUnsafe(292n, 1000n),
     }),
-    green: Chromaticity.make({
+    green: Chromaticity.makeUnsafe({
       x: Rational.makeUnsafe(170n, 1000n),
       y: Rational.makeUnsafe(797n, 1000n),
     }),
-    blue: Chromaticity.make({
+    blue: Chromaticity.makeUnsafe({
       x: Rational.makeUnsafe(131n, 1000n),
       y: Rational.makeUnsafe(46n, 1000n),
     }),
@@ -954,7 +954,7 @@ export const purest = (options: PurestOptions): Definition<Schema.SchemaError> =
           Rational.multiply(channels[2], scale),
         ]);
         // No channel is below 0 and the largest is the headroom, at most the peak of the medium, so the color lies in its gamut.
-        return markInGamut(medium, Tristimulus.make({ X, Y, Z }));
+        return markInGamut(medium, Tristimulus.makeUnsafe({ X, Y, Z }));
       },
     ),
 });
@@ -975,7 +975,7 @@ export const white: Definition = {
       Rational.fromBigInt(1n),
     ]);
     // Every channel is 1, from 0 to the peak of the medium, which is at least 1, so the white lies in its gamut.
-    return Exit.succeed(markInGamut(medium, Tristimulus.make({ X, Y, Z })));
+    return Exit.succeed(markInGamut(medium, Tristimulus.makeUnsafe({ X, Y, Z })));
   },
 };
 
@@ -1074,7 +1074,7 @@ export const mix = <EBase, ETint>(
       }
       return yield* inGamut(
         medium,
-        Tristimulus.make({
+        Tristimulus.makeUnsafe({
           // The Y of the mixture is positive, so the divisions cannot fail.
           X: Rational.divideUnsafe(Rational.multiply(mixture.X, amounts.luminance), mixture.Y),
           Y: amounts.luminance,

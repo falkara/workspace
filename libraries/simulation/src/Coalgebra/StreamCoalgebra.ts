@@ -27,7 +27,7 @@ export interface StreamCoalgebra<
 }
 
 /**
- * Creates a stream coalgebra from the function that gives from every state an output and the next state.
+ * Creates a `StreamCoalgebra` through its smart constructor.
  *
  * @see https://doi.org/10.1017/CBO9781316823187 Corollary 2.3.6.1
  */
@@ -39,7 +39,7 @@ export const make = <Output, State>(fields: {
 }): StreamCoalgebra<Output, State> => of(fields);
 
 /**
- * Creates a system from its fields, as every other constructor and every combinator of the system does.
+ * Creates a `StreamCoalgebra` through its data constructor.
  *
  * @see https://doi.org/10.1017/CBO9781316823187 Corollary 2.3.6.1
  */
@@ -51,7 +51,31 @@ export const of = <Output, State, Monad extends HKT.TypeLambda = Functor.Id>(fie
 }): StreamCoalgebra<Output, State, Monad> => Coalgebra.of(fields);
 
 /**
- * Creates a stream coalgebra whose every step is an effect from the function that gives from every state the effect of an output and the next state, taking its types from the annotations of the parameters of the function and from the effects it gives.
+ * The type that `StreamCoalgebra` takes as its `Output`.
+ *
+ * @see https://doi.org/10.1017/CBO9781316823187 Corollary 2.3.6.1
+ */
+export type Output<T> =
+  T extends StreamCoalgebra<infer _Output, infer _State, infer _Monad> ? _Output : never;
+
+/**
+ * The type that `StreamCoalgebra` takes as its `State`.
+ *
+ * @see https://doi.org/10.1017/CBO9781316823187 Corollary 2.3.6.1
+ */
+export type State<T> =
+  T extends StreamCoalgebra<infer _Output, infer _State, infer _Monad> ? _State : never;
+
+/**
+ * The type that `StreamCoalgebra` takes as its `Monad`.
+ *
+ * @see https://doi.org/10.1017/CBO9781316823187 Corollary 2.3.6.1
+ */
+export type Monad<T> =
+  T extends StreamCoalgebra<infer _Output, infer _State, infer _Monad> ? _Monad : never;
+
+/**
+ * Creates an effectful `StreamCoalgebra` through its smart constructor.
  *
  * @see https://doi.org/10.1017/CBO9781316823187 Corollary 2.3.6.1
  */

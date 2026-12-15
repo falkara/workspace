@@ -1347,6 +1347,7 @@ export const declarations: ReadonlyArray<Palette.Declaration> = [
       'An effect functor, which maps every type to the effects that need the requirements and either fail with the failure or succeed with a value of the type.',
     source: 'Falkara',
     kind: 'type',
+    typeKind: 'typeConstructor',
     references: [],
     design: {
       declaration: 'Falkara.Simulation.EffectFunctor',
@@ -1430,6 +1431,7 @@ export const declarations: ReadonlyArray<Palette.Declaration> = [
     mathlib: 'A coalgebra of an endofunctor; `str` stands for "structure morphism"',
     source: 'Mathlib',
     kind: 'type',
+    typeKind: 'nominal',
     references: ['CategoryTheory.Functor'],
     design: {
       declaration: 'CategoryTheory.Endofunctor.Coalgebra',
@@ -1444,19 +1446,6 @@ export const declarations: ReadonlyArray<Palette.Declaration> = [
           documentation: 'The function that gives the next step of the system from a state.',
         },
       ],
-      derived: [
-        {
-          role: 'constructor',
-          documentation:
-            'Creates a system from the instance of its endofunctor and the function that gives its next step.',
-        },
-        {
-          role: 'primitiveConstructor',
-          documentation:
-            'Creates a system from its fields, as every other constructor and every combinator of the system does.',
-        },
-        { role: 'guard', documentation: 'Tells whether a value is a system of any kind.' },
-      ],
     },
   },
   {
@@ -1467,6 +1456,7 @@ export const declarations: ReadonlyArray<Palette.Declaration> = [
       'A resumption coalgebra, which gives from every state either a result or an output and the next state in a monad.',
     source: 'Falkara',
     kind: 'type',
+    typeKind: 'nominal',
     references: [
       'CategoryTheory.binaryCoproductFunctor',
       'CategoryTheory.Limits.Types.binaryProductFunctor',
@@ -1478,18 +1468,6 @@ export const declarations: ReadonlyArray<Palette.Declaration> = [
       documentation:
         'A resumption coalgebra, which gives from every state either a result or an output and the next state in a monad.',
       clauses: [{ binder: 'm', name: 'Monad' }],
-      derived: [
-        {
-          role: 'constructor',
-          documentation:
-            'Creates a resumption coalgebra from the function that gives from every state either a result or an output and the next state.',
-        },
-        {
-          role: 'effectConstructor',
-          documentation:
-            'Creates a resumption coalgebra whose every step is an effect from the function that gives from every state the effect of either a result or an output and the next state, taking its types from the annotations of the parameters of the function and from the effects it gives.',
-        },
-      ],
     },
   },
   {
@@ -1684,6 +1662,7 @@ export const declarations: ReadonlyArray<Palette.Declaration> = [
       'A deterministic automaton, which gives from every state an output and the next state upon every input in a monad.',
     source: 'Falkara',
     kind: 'type',
+    typeKind: 'nominal',
     references: [
       'CategoryTheory.coyoneda',
       'CategoryTheory.Limits.Types.binaryProductFunctor',
@@ -1695,18 +1674,6 @@ export const declarations: ReadonlyArray<Palette.Declaration> = [
       documentation:
         'A deterministic automaton, which gives from every state an output and the next state upon every input in a monad.',
       clauses: [{ binder: 'm', name: 'Monad' }],
-      derived: [
-        {
-          role: 'constructor',
-          documentation:
-            'Creates a deterministic automaton from the function that gives from every state an output and the next state upon every input.',
-        },
-        {
-          role: 'effectConstructor',
-          documentation:
-            'Creates a deterministic automaton whose every transition is an effect from the function that gives from every state an output and the effect of the next state upon every input, taking its types from the annotations of the parameters of the function and from the effects it gives.',
-        },
-      ],
     },
   },
   {
@@ -1914,6 +1881,7 @@ export const declarations: ReadonlyArray<Palette.Declaration> = [
       'A sequence coalgebra, which gives from every state either nothing or an output and the next state in a monad.',
     source: 'Falkara',
     kind: 'type',
+    typeKind: 'nominal',
     references: [
       'CategoryTheory.Limits.Types.binaryProductFunctor',
       'CategoryTheory.Endofunctor.Coalgebra',
@@ -1924,18 +1892,6 @@ export const declarations: ReadonlyArray<Palette.Declaration> = [
       documentation:
         'A sequence coalgebra, which gives from every state either nothing or an output and the next state in a monad.',
       clauses: [{ binder: 'm', name: 'Monad' }],
-      derived: [
-        {
-          role: 'constructor',
-          documentation:
-            'Creates a sequence coalgebra from the function that gives from every state either nothing or an output and the next state.',
-        },
-        {
-          role: 'effectConstructor',
-          documentation:
-            'Creates a sequence coalgebra whose every step is an effect from the function that gives from every state the effect of either nothing or an output and the next state, taking its types from the annotations of the parameters of the function and from the effects it gives.',
-        },
-      ],
     },
   },
   {
@@ -2142,6 +2098,7 @@ export const declarations: ReadonlyArray<Palette.Declaration> = [
       'A stream coalgebra, which gives from every state an output and the next state in a monad.',
     source: 'Falkara',
     kind: 'type',
+    typeKind: 'nominal',
     references: [
       'CategoryTheory.Limits.Types.binaryProductFunctor',
       'CategoryTheory.Endofunctor.Coalgebra',
@@ -2152,18 +2109,6 @@ export const declarations: ReadonlyArray<Palette.Declaration> = [
       documentation:
         'A stream coalgebra, which gives from every state an output and the next state in a monad.',
       clauses: [{ binder: 'm', name: 'Monad' }],
-      derived: [
-        {
-          role: 'constructor',
-          documentation:
-            'Creates a stream coalgebra from the function that gives from every state an output and the next state.',
-        },
-        {
-          role: 'effectConstructor',
-          documentation:
-            'Creates a stream coalgebra whose every step is an effect from the function that gives from every state the effect of an output and the next state, taking its types from the annotations of the parameters of the function and from the effects it gives.',
-        },
-      ],
     },
   },
   {
@@ -2424,6 +2369,7 @@ export const declarations: ReadonlyArray<Palette.Declaration> = [
       'A Mealy machine, which gives from every state upon every input an output and the next state in a monad.',
     source: 'Falkara',
     kind: 'type',
+    typeKind: 'nominal',
     references: [
       'CategoryTheory.coyoneda',
       'CategoryTheory.Limits.Types.binaryProductFunctor',
@@ -2435,18 +2381,6 @@ export const declarations: ReadonlyArray<Palette.Declaration> = [
       documentation:
         'A Mealy machine, which gives from every state upon every input an output and the next state in a monad.',
       clauses: [{ binder: 'm', name: 'Monad' }],
-      derived: [
-        {
-          role: 'constructor',
-          documentation:
-            'Creates a Mealy machine from the function that gives from every state upon every input an output and the next state.',
-        },
-        {
-          role: 'effectConstructor',
-          documentation:
-            'Creates a Mealy machine whose every step is an effect from the function that gives from every state upon every input the effect of an output and the next state, taking its types from the annotations of the parameters of the function and from the effects it gives.',
-        },
-      ],
     },
   },
   {
@@ -3079,6 +3013,7 @@ export const declarations: ReadonlyArray<Palette.Declaration> = [
       '`Functor C D` represents a functor between categories `C` and `D`.\n\nTo apply a functor `F` to an object use `F.obj X`, and to a morphism use `F.map f`.\n\nThe axiom `map_id` expresses preservation of identities, and\n`map_comp` expresses functoriality.',
     source: 'Mathlib',
     kind: 'type',
+    typeKind: 'functorClass',
     references: [],
     design: {
       declaration: 'CategoryTheory.Functor',
@@ -3098,10 +3033,6 @@ export const declarations: ReadonlyArray<Palette.Declaration> = [
         },
       ],
       derived: [
-        {
-          role: 'constructor',
-          documentation: 'Creates an instance of an endofunctor from its action on morphisms.',
-        },
         {
           role: 'axioms',
           documentation:

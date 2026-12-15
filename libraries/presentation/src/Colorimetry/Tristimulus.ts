@@ -1,5 +1,5 @@
 // Written by the translator from `Falkara.Presentation.Colorimetry.Tristimulus`, so every change by hand is lost when the translator runs.
-import { Brand, Function, Rational, Schema } from 'effect';
+import { Brand, Function, type Option, Rational, Schema } from 'effect';
 
 /**
  * A schema that decodes tristimulus values from their amounts $X$, $Y$, and $Z$.
@@ -35,11 +35,26 @@ export const Tristimulus = Schema.Struct({
 export type Tristimulus = typeof Tristimulus.Type;
 
 /**
- * Creates tristimulus values from their amounts $X$, $Y$, and $Z$ without checking them.
+ * Creates a `Tristimulus` through its smart constructor.
  *
  * @see https://cie.co.at/eilvterm/17-23-045
  */
-export const make = Brand.nominal<Tristimulus>();
+export const make = (fields: Brand.Brand.Unbranded<Tristimulus>): Option.Option<Tristimulus> =>
+  Tristimulus.makeOption(fields);
+
+/**
+ * Creates a `Tristimulus` through its unsafe constructor.
+ *
+ * @see https://cie.co.at/eilvterm/17-23-045
+ */
+export const makeUnsafe = Brand.nominal<Tristimulus>();
+
+/**
+ * Tells whether a value is a `Tristimulus`.
+ *
+ * @see https://cie.co.at/eilvterm/17-23-045
+ */
+export const isTristimulus = Schema.is(Tristimulus);
 
 /**
  * Gives the tristimulus values of the additive mixture of two color stimuli as the sums of their amounts, $X_1 + X_2$, $Y_1 + Y_2$, and $Z_1 + Z_2$.
@@ -50,7 +65,7 @@ export const add: {
   (first: Tristimulus, second: Tristimulus): Tristimulus;
   (second: Tristimulus): (first: Tristimulus) => Tristimulus;
 } = Function.dual(2, (first: Tristimulus, second: Tristimulus): Tristimulus =>
-  make({
+  makeUnsafe({
     X: Rational.sum(first.X, second.X),
     Y: Rational.sum(first.Y, second.Y),
     Z: Rational.sum(first.Z, second.Z),
@@ -66,7 +81,7 @@ export const scale: {
   (tristimulus: Tristimulus, factor: Rational.Rational): Tristimulus;
   (factor: Rational.Rational): (tristimulus: Tristimulus) => Tristimulus;
 } = Function.dual(2, (tristimulus: Tristimulus, factor: Rational.Rational): Tristimulus =>
-  make({
+  makeUnsafe({
     X: Rational.multiply(factor, tristimulus.X),
     Y: Rational.multiply(factor, tristimulus.Y),
     Z: Rational.multiply(factor, tristimulus.Z),
@@ -78,7 +93,7 @@ export const scale: {
  *
  * @see https://cie.co.at/eilvterm/17-23-081
  */
-export const white: Tristimulus = make({
+export const white: Tristimulus = makeUnsafe({
   X: Rational.makeUnsafe(71740714395483087745n, 75479154764200873016n),
   Y: Rational.fromBigInt(1n),
   Z: Rational.makeUnsafe(10272984088266781770n, 9434894345525109127n),

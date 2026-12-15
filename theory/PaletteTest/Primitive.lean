@@ -70,7 +70,7 @@ info: [("Walker.make",
     module := `Geometry.Walker
     functorClass := none
     declarations := [
-      .bundle walker ⟨"A walker.", []⟩ ⟨"Creates a walker.", []⟩
+      .nominal walker ⟨"A walker.", []⟩ ⟨"Creates a walker.", []⟩
         (.own ⟨"Creates a walker from its fields.", []⟩ ⟨"Tells whether a value is a walker.", []⟩)
         [⟨"Input", .type, none⟩, ⟨"State", .type, none⟩,
           ⟨"Monad", .typeConstructor, some (.typeConstructor (.identity `Geometry.id))⟩]

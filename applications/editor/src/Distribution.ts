@@ -458,6 +458,16 @@ export const withinFrame = (position: Design.Position): Design.Position => ({
 });
 
 /**
+ * Gives the size the frame of a package may take, at least as wide as one box of a declaration and as high as its header, inside its margins, as the frame is at least as large as its groups need beside.
+ *
+ * @param size The size the frame would take, its width as `x` and its height as `y`, as a drag gives it.
+ */
+export const frameSizeOf = (size: Design.Position): { width: number; height: number } => ({
+  width: Math.max(size.x, cardWidth + groupGap * 2),
+  height: Math.max(size.y, Geometry.headerHeight + groupGap * 2),
+});
+
+/**
  * Gives the size a group of a module may take, at least as wide as one box of a declaration and as high as its title and one line of boxes, so that a group sized never hides its title or its first box.
  *
  * @param size The size the group would take, its width as `x` and its height as `y`, as a drag gives it.
@@ -639,12 +649,16 @@ export const layoutOf = (
   const rows = framed ? [] : rowsOf(chosen, exports, target);
   const at = packagePositionOf(design, [...bounds.values()]);
   const held = framed ? groupsOf(chosen.modules ?? [], exports, target, at, leading) : undefined;
+  // A frame the person sized is at least as large as they made it, and as large as its groups need beside.
   const placed: Placed = {
     node: 'package',
     bounds: {
       ...at,
-      width: held?.width ?? Geometry.boxWidth,
-      height: held?.height ?? Geometry.boxHeight(rows.length),
+      width: held === undefined ? Geometry.boxWidth : Math.max(held.width, chosen.size?.width ?? 0),
+      height:
+        held === undefined
+          ? Geometry.boxHeight(rows.length)
+          : Math.max(held.height, chosen.size?.height ?? 0),
     },
   };
   const groups = held?.groups ?? [];

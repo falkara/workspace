@@ -36,11 +36,4 @@ export_api Lantern
   (Light → "Shade")
   (light → "beam"
     r"The beam that the lamp casts.")
-  constructor
-    r"Creates a lantern from the beam that it casts."
-  primitiveConstructor
-    r"Creates a lantern from its fields, as every other constructor of a lantern does."
-  guard
-    r"Tells whether a value is a lantern."
-
 end Geometry

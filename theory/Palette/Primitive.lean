@@ -10,6 +10,7 @@ public import Translator.Target.Effect.Naming
 
 import Design.Wiring
 import Translator.Target.Effect.Declaration
+import Translator.Target.Effect.Declaration.Basic
 import Translator.Target.Effect.Shape
 import Translator.TypeScript.Print
 
@@ -213,7 +214,7 @@ def primitivesOf (theory packageNamespace : Lean.Name) (namingOf : Lean.Name →
   -- A type takes in the palette the name that its declaration takes in Effect.
   let nameOf := fun (declaration : Lean.Name) ↦ Effect.typeNameOf (namingOf declaration)
   let bundles := module.declarations.filterMap fun
-    | .bundle name .. => some name
+    | .nominal name .. => some name
     | _ => none
   let lastOf := fun (name : Lean.Name) ↦ match name with
     | .str _ last => last
@@ -242,7 +243,7 @@ def primitivesOf (theory packageNamespace : Lean.Name) (namingOf : Lean.Name →
     | some parameter => throw (PaletteRefusal.undeterminedImplicit name parameter)
     | none => pure ()
   module.declarations.filterMapM fun declaration ↦ match declaration with
-    | .bundle name documentation _ _ typeParameters _ fields => do
+    | .nominal name documentation _ _ typeParameters _ fields => do
       let naming := namingOf name
       let identities := typeParameters.filterMap fun parameter ↦ match parameter.default with
         | some (.typeConstructor (.identity _)) => some parameter.name

@@ -30,9 +30,6 @@ export_api Coordinate
     r"The value of the coordinate.")
   schema
     r"A schema of a coordinate of a point, which decodes its value."
-  constructor
-    r"Brands a coordinate from its value without a check."
-
 /-- The coordinate whose value is 1. -/
 def unit : Coordinate :=
   ⟨1⟩

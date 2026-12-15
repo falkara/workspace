@@ -44,6 +44,25 @@ export class CopyDesign extends Command.Service<CopyDesign>()('editor/CopyDesign
   );
 }
 
+/** The Command that writes the text of a file of the package of a library to the clipboard, as its preview shows it, and says whether the clipboard took it, by the path of the file. It reaches the clipboard through the service of Effect, as `CopyDesign` does. */
+export class CopyFile extends Command.Service<CopyFile>()('editor/CopyFile', {
+  args: { path: Schema.String, text: Schema.String },
+  success: EditorMessage,
+}) {
+  static readonly layer = this.toLayer(
+    Effect.gen(function* () {
+      const clipboard = yield* Clipboard.Clipboard;
+      return ({ path, text }) =>
+        clipboard.writeString(text).pipe(
+          Effect.match({
+            onSuccess: () => EditorMessage.SucceededCopyFile({ path }),
+            onFailure: () => EditorMessage.FailedCopyFile({ path }),
+          }),
+        );
+    }),
+  );
+}
+
 /** The Command that reads a design file the person chose and says whether it holds a design the editor could have made, by `designOf`. A file read anew interrupts the read before it, so that the last file chosen is the one opened. */
 export const OpenDesign = Command.make(
   'editor/OpenDesign',
@@ -224,6 +243,21 @@ export const fileUpdate = {
   ),
   SucceededCopyDesign: EditorDef.update('SucceededCopyDesign', ($) =>
     $.evolve(withToast($.model, 'success', 'Copied the design file as JSON.')),
+  ),
+  // The text of the file that the preview of the package shows goes to the clipboard; a preview that shows no file copies nothing.
+  ClickedCopyFile: EditorDef.update('ClickedCopyFile', ($) =>
+    Option.match(
+      Option.fromNullishOr(
+        $.model.preview?.files.find((file) => file.path === $.model.preview?.chosen),
+      ),
+      { onNone: () => $.model, onSome: (file) => $.run(CopyFile.make(file)) },
+    ),
+  ),
+  SucceededCopyFile: EditorDef.update('SucceededCopyFile', ($, { path }) =>
+    $.evolve(withToast($.model, 'success', `Copied ${path}.`)),
+  ),
+  FailedCopyFile: EditorDef.update('FailedCopyFile', ($, { path }) =>
+    $.evolve(withToast($.model, 'error', `Could not copy ${path}. Select its text instead.`)),
   ),
   FailedCopyDesign: EditorDef.update('FailedCopyDesign', ($) =>
     $.evolve(

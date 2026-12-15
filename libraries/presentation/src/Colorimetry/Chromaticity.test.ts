@@ -38,7 +38,7 @@ describe('Colorimetry/Chromaticity', () => {
   /** Checks the value that the kernel of Lean computes for the coordinate $z$ of a chromaticity whose coordinates differ. */
   it('z', () => {
     const actual = Chromaticity.z(
-      Chromaticity.make({
+      Chromaticity.makeUnsafe({
         x: Rational.fromBigInt(2n),
         y: Rational.negate(Rational.fromBigInt(5n)),
       }),
@@ -51,17 +51,17 @@ describe('Colorimetry/Chromaticity', () => {
   it('ofTristimulus', () => {
     const actual = Option.getOrElse(
       Chromaticity.ofTristimulus(
-        Tristimulus.make({
+        Tristimulus.makeUnsafe({
           X: Rational.fromBigInt(1n),
           Y: Rational.fromBigInt(2n),
           Z: Rational.fromBigInt(3n),
         }),
       ),
       Function.constant(
-        Chromaticity.make({ x: Rational.fromBigInt(7n), y: Rational.fromBigInt(7n) }),
+        Chromaticity.makeUnsafe({ x: Rational.fromBigInt(7n), y: Rational.fromBigInt(7n) }),
       ),
     );
-    const expected = Chromaticity.make({
+    const expected = Chromaticity.makeUnsafe({
       x: Rational.makeUnsafe(1n, 6n),
       y: Rational.makeUnsafe(1n, 3n),
     });
@@ -72,17 +72,20 @@ describe('Colorimetry/Chromaticity', () => {
   it('ofTristimulusZero', () => {
     const actual = Option.getOrElse(
       Chromaticity.ofTristimulus(
-        Tristimulus.make({
+        Tristimulus.makeUnsafe({
           X: Rational.fromBigInt(1n),
           Y: Rational.negate(Rational.fromBigInt(3n)),
           Z: Rational.fromBigInt(2n),
         }),
       ),
       Function.constant(
-        Chromaticity.make({ x: Rational.fromBigInt(7n), y: Rational.fromBigInt(7n) }),
+        Chromaticity.makeUnsafe({ x: Rational.fromBigInt(7n), y: Rational.fromBigInt(7n) }),
       ),
     );
-    const expected = Chromaticity.make({ x: Rational.fromBigInt(7n), y: Rational.fromBigInt(7n) });
+    const expected = Chromaticity.makeUnsafe({
+      x: Rational.fromBigInt(7n),
+      y: Rational.fromBigInt(7n),
+    });
     expect(actual).toEqual(expected);
   });
 });

@@ -44,7 +44,8 @@ import all Init.Data.String.Pattern.Basic
 import all Init.Data.String.Pattern.String
 import all Init.Data.String.Slice
 import all Init.Data.String.TakeDrop
-import all Translator.Target.Effect.Declaration
+import all Translator.Target.Effect.Declaration.Basic
+import all Translator.Target.Effect.Declaration.Nominal
 import all Translator.Target.Effect.Term
 import all Translator.TypeScript.Name
 
@@ -109,8 +110,9 @@ words of no module. -/
 def namingExpressionOf (namingOf : Lean.Name → Effect.Naming) (declarations : List Lean.Name) :
     Lean.MetaM Lean.Expr := do
   let namingType := Lean.mkConst ``Effect.Naming
-  let expressionOf := fun (naming : Effect.Naming) ↦ Lean.mkApp3 (Lean.mkConst ``Effect.Naming.mk)
+  let expressionOf := fun (naming : Effect.Naming) ↦ Lean.mkApp4 (Lean.mkConst ``Effect.Naming.mk)
     (Lean.toExpr naming.module) (Lean.toExpr naming.words) (Lean.toExpr naming.takesModuleName)
+    (Lean.toExpr naming.unchecked)
   Lean.Meta.withLocalDeclD `declaration (Lean.mkConst ``Lean.Name) fun bound ↦ do
     let naming ← declarations.eraseDups.foldrM
       (init := expressionOf { module := .anonymous, words := [] }) fun declaration rest ↦ do

@@ -3,9 +3,8 @@ import { Command } from 'effect/ui';
 import { HtmlCommand } from 'effect/ui/html';
 
 import { canvas } from '#src/CanvasView';
-import { recorded, selecting, withoutSelection } from '#src/Changes';
+import { recorded, selecting, startingPackage, withoutSelection } from '#src/Changes';
 import * as Design from '#src/Design';
-import * as Distribution from '#src/Distribution';
 import {
   EditorDef,
   EditorMessage,
@@ -20,9 +19,9 @@ import {
   marqueedOf,
   selectedBoxesOf,
   toCanvas,
-  viewportMiddleOf,
 } from '#src/EditorDefinition';
 import * as Geometry from '#src/Geometry';
+import { NamePackage } from '#src/PackageName';
 
 /**
  * How the view is shown while pointers press the canvas, from how it was and where they were as the last of them pressed. One pointer pans it by how far it went. Two, as two fingers, zoom it by how far apart they went, within the smallest and the largest zoom, and pan it by how far their midpoint went, so that the point of the canvas that lay between them stays between them; they wait for the panel to be measured, which places their midpoint in the panel, and two that pressed at one place zoom nothing.
@@ -355,26 +354,20 @@ export const canvasUpdate = {
   ClickedStartOwn: EditorDef.update('ClickedStartOwn', ($) =>
     $.evolve({ started: true }).run(HtmlCommand.Focus.make({ ref: canvas }).pipe(Command.asNoop)),
   ),
-  // Library leaves the start screen for a library of the name its file suggests, or `library` where it has none, with one empty module ready to rename, its frame in the middle of the free canvas, in one step of the history; focus goes to the canvas.
-  ClickedStartLibrary: EditorDef.update('ClickedStartLibrary', ($) => {
-    const design = Design.addModule(
-      undefined,
-      $.model.file === null ? 'library' : Design.packageNameOf($.model.file.name),
-    )($.model.design);
-    const size = Distribution.layoutOf(design, new Map())?.package.bounds;
-    const middle = toCanvas($.model, viewportMiddleOf($.model));
-    return $.evolve({
-      ...recorded($.model, null),
-      design: () =>
-        Design.movePackage(
-          Geometry.snap({
-            x: middle.x - (size?.width ?? 0) / 2,
-            y: middle.y - (size?.height ?? 0) / 2,
-          }),
-        )(design),
-      ...selecting(null),
-    }).run(HtmlCommand.Focus.make({ ref: canvas }).pipe(Command.asNoop));
-  }),
+  // Package of the start screen draws the name of the package to leave it for.
+  ClickedStartPackage: EditorDef.update('ClickedStartPackage', ($) =>
+    $.evolve({}).run(NamePackage.make({ start: true })),
+  ),
+  // The name drawn starts the package of a design that has none: a library of the name its file suggests, or of the name drawn where it has none, with one empty module ready to rename, its frame in the middle of the free canvas, selected, so that the inspector says how it ships, in one step of the history; chosen on the start screen, focus goes to the canvas.
+  NamedPackage: EditorDef.update('NamedPackage', ($, { name, start }) =>
+    $.model.design.package !== undefined
+      ? $.model
+      : start
+        ? $.evolve(startingPackage($.model, name)).run(
+            HtmlCommand.Focus.make({ ref: canvas }).pipe(Command.asNoop),
+          )
+        : $.evolve(startingPackage($.model, name)),
+  ),
   // The selected boxes or the selected wire are deleted, in one step of the history. Focus may have been on what is gone, a box or the item of the inspector that named it, so it goes to the canvas rather than be lost to the document.
   PressedDelete: EditorDef.update('PressedDelete', ($) =>
     $.model.selected === null

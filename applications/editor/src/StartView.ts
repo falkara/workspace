@@ -737,7 +737,7 @@ const styles = stylex.create({
     flexShrink: 0,
     marginBlockStart: space.row * unit,
   },
-  // The cards of the row side by side, Blank and Library first, 2 units apart, centred where the mode has fewer examples.
+  // The cards of the row side by side, Blank and Package first, 2 units apart, centred where the mode has fewer examples.
   examples: {
     display: 'flex',
     justifyContent: 'center',
@@ -1258,15 +1258,15 @@ const blankCard = EditorDef.fragment((h, mode: string, shown: Layout, arriving: 
   ),
 );
 
-/** The card Library, second in the row: in its window the ghost of the frame of a package, its header and one module in it, drawn as the ghost of Blank is; under its title what a library is in plain words; it leaves the start screen for a library of one empty module, ready to rename and fill. */
-const libraryCard = EditorDef.fragment((h, shown: Layout, arriving: boolean) =>
+/** The card Package, second in the row: in its window the ghost of the frame of a package, its header and one module in it, drawn as the ghost of Blank is; under its title what a package is in plain words; it leaves the start screen for a library of one empty module, ready to rename and fill, whose properties say how it ships. */
+const packageCard = EditorDef.fragment((h, shown: Layout, arriving: boolean) =>
   rowCard(
     h,
     {
-      key: 'library',
-      label: 'Library: A package that other packages import, with one module to fill',
+      key: 'package',
+      label: 'Package: A library or an application to publish, with one module to fill',
       title: undefined,
-      press: EditorMessage.ClickedStartLibrary(),
+      press: EditorMessage.ClickedStartPackage(),
       window: styled(
         h.svg.attrs({
           viewBox: `0 0 ${ghost.width} ${ghost.height}`,
@@ -1294,8 +1294,8 @@ const libraryCard = EditorDef.fragment((h, shown: Layout, arriving: boolean) =>
           styles.ghostEdge,
         ),
       ),
-      titled: 'Library',
-      words: 'A package to publish: its modules and what each exports.',
+      titled: 'Package',
+      words: 'A library or an application to publish.',
       under: [],
     },
     1,
@@ -1335,9 +1335,9 @@ const kept =
     key === 'ArrowLeft' || key === 'ArrowRight' ? EditorMessage.ChoseMode({ mode }) : undefined;
 
 /**
- * The start screen, while the editor starts with no design and after New design: the whole window over the editor, whose panels and clusters wait under it, with the living background and the grid, a quiet top row, the name of the editor and its buttons, and one column centred across the window, 66 units wide at most whatever the window, starting a fifth of the way down where the height allows, laid out on the grid. The question, What are you building?, the largest thing on the screen, its baseline on a row of dots; its answer, the slider of the mode, whose segments explain themselves. Then one row of cards, Blank first, Library beside it, and the examples of the mode after them; and last the sources to open a design from. Nothing on it scrolls: a window short of height shrinks the windows of the cards and then sheds the lines of the examples, `layoutOf`; a narrow one shows the cards as rows. As it appears its parts arrive one after another, the question first, and a mode chosen brings its cards in anew. As it is left, its grid glides to where the grid of the canvas lies.
+ * The start screen, while the editor starts with no design and after New design: the whole window over the editor, whose panels and clusters wait under it, with the living background and the grid, a quiet top row, the name of the editor and its buttons, and one column centred across the window, 66 units wide at most whatever the window, starting a fifth of the way down where the height allows, laid out on the grid. The question, What are you building?, the largest thing on the screen, its baseline on a row of dots; its answer, the slider of the mode, whose segments explain themselves. Then one row of cards, Blank first, Package beside it, and the examples of the mode after them; and last the sources to open a design from. Nothing on it scrolls: a window short of height shrinks the windows of the cards and then sheds the lines of the examples, `layoutOf`; a narrow one shows the cards as rows. As it appears its parts arrive one after another, the question first, and a mode chosen brings its cards in anew. As it is left, its grid glides to where the grid of the canvas lies.
  *
- * The buttons of the top row, the mode, Blank, Library, every example and the sources are the stops of the order of focus, in that order. The column hears its own presses, double clicks and keys, and so does the top row, so that Left and Right change the mode only on the slider or where nothing has focus, as `src/Editor.ts` hears them on the document. Left, it fades out, inert and hidden from assistive technology, and comes back as New design brings it back.
+ * The buttons of the top row, the mode, Blank, Package, every example and the sources are the stops of the order of focus, in that order. The column hears its own presses, double clicks and keys, and so does the top row, so that Left and Right change the mode only on the slider or where nothing has focus, as `src/Editor.ts` hears them on the document. Left, it fades out, inert and hidden from assistive technology, and comes back as New design brings it back.
  *
  * @param away Whether the start screen is left: the person started, or a box is being placed from the palette.
  */
@@ -1349,7 +1349,7 @@ export const start = EditorDef.fragment((h, model: EditorModel, away: boolean) =
     width: Number.POSITIVE_INFINITY,
     height: Number.POSITIVE_INFINITY,
   };
-  // The cards of the row: Blank, Library, and the examples of the mode.
+  // The cards of the row: Blank, Package, and the examples of the mode.
   const cards = examples.length + 2;
   const shown = layoutOf(room.width, room.height, cards);
   // The groups arrive while the start screen shows; left, they wait, so that they arrive anew as it shows again.
@@ -1414,7 +1414,7 @@ export const start = EditorDef.fragment((h, model: EditorModel, away: boolean) =
             shown.narrow && styles.examplesNarrow,
           ).children(
             blankCard(h, mode?.title ?? '', shown, arriving),
-            libraryCard(h, shown, arriving),
+            packageCard(h, shown, arriving),
             examples.map((example, number) => exampleCard(h, example, number, shown, arriving)),
           ),
         ),

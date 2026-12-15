@@ -467,12 +467,12 @@ describe('media', () => {
   });
 
   it('hold their primaries within their gamut and reject a color beyond it', () => {
-    const red = Tristimulus.make({
+    const red = Tristimulus.makeUnsafe({
       X: Colorimetry.srgb.linearToXyz[0][0],
       Y: Colorimetry.srgb.linearToXyz[1][0],
       Z: Colorimetry.srgb.linearToXyz[2][0],
     });
-    const greenOfRec2020 = Tristimulus.make({
+    const greenOfRec2020 = Tristimulus.makeUnsafe({
       X: Colorimetry.rec2020.linearToXyz[0][1],
       Y: Colorimetry.rec2020.linearToXyz[1][1],
       Z: Colorimetry.rec2020.linearToXyz[2][1],
@@ -493,7 +493,7 @@ describe('media', () => {
       Exit.isSuccess(
         Colorimetry.inGamut(
           Colorimetry.srgb,
-          Tristimulus.make({
+          Tristimulus.makeUnsafe({
             X: Rational.multiply(red.X, Rational.fromBigInt(2n)),
             Y: Rational.multiply(red.Y, Rational.fromBigInt(2n)),
             Z: Rational.multiply(red.Z, Rational.fromBigInt(2n)),
@@ -505,7 +505,7 @@ describe('media', () => {
   });
 
   it('let BT.2100 with PQ reach above the white up to 10 000 cd/m², with the white at the 203 cd/m² of HDR Reference White', () => {
-    const white = Tristimulus.make({
+    const white = Tristimulus.makeUnsafe({
       X: Rational.sumAll(Colorimetry.rec2100Pq.linearToXyz[0]),
       Y: Rational.sumAll(Colorimetry.rec2100Pq.linearToXyz[1]),
       Z: Rational.sumAll(Colorimetry.rec2100Pq.linearToXyz[2]),
@@ -517,7 +517,7 @@ describe('media', () => {
       Exit.isSuccess(
         Colorimetry.inGamut(
           Colorimetry.rec2100Pq,
-          Tristimulus.make({
+          Tristimulus.makeUnsafe({
             X: Rational.multiply(white.X, Rational.makeUnsafe(10000n, 203n)),
             Y: Rational.multiply(white.Y, Rational.makeUnsafe(10000n, 203n)),
             Z: Rational.multiply(white.Z, Rational.makeUnsafe(10000n, 203n)),
@@ -530,7 +530,7 @@ describe('media', () => {
       Exit.isSuccess(
         Colorimetry.inGamut(
           Colorimetry.rec2100Pq,
-          Tristimulus.make({
+          Tristimulus.makeUnsafe({
             X: Rational.multiply(white.X, Rational.makeUnsafe(10001n, 203n)),
             Y: Rational.multiply(white.Y, Rational.makeUnsafe(10001n, 203n)),
             Z: Rational.multiply(white.Z, Rational.makeUnsafe(10001n, 203n)),
@@ -543,7 +543,7 @@ describe('media', () => {
       Exit.isSuccess(
         Colorimetry.inGamut(
           Colorimetry.rec2100Hlg,
-          Tristimulus.make({
+          Tristimulus.makeUnsafe({
             X: Rational.multiply(white.X, Rational.fromBigInt(2n)),
             Y: Rational.multiply(white.Y, Rational.fromBigInt(2n)),
             Z: Rational.multiply(white.Z, Rational.fromBigInt(2n)),
@@ -564,7 +564,7 @@ describe('media', () => {
               Exit.getSuccess(
                 Colorimetry.inGamut(
                   medium,
-                  Tristimulus.make({
+                  Tristimulus.makeUnsafe({
                     X: Rational.multiply(Rational.sumAll(medium.linearToXyz[0]), scale),
                     Y: Rational.multiply(Rational.sumAll(medium.linearToXyz[1]), scale),
                     Z: Rational.multiply(Rational.sumAll(medium.linearToXyz[2]), scale),
@@ -604,7 +604,7 @@ describe('media', () => {
           Exit.getSuccess(
             Colorimetry.inGamut(
               medium,
-              Tristimulus.make({
+              Tristimulus.makeUnsafe({
                 X: Rational.sumAll(medium.linearToXyz[0]),
                 Y: Rational.sumAll(medium.linearToXyz[1]),
                 Z: Rational.sumAll(medium.linearToXyz[2]),
@@ -636,7 +636,7 @@ describe('purest', () => {
       Colorimetry.rec2100Pq,
       Colorimetry.rec2100Hlg,
     ].flatMap((medium) => [medium, Colorimetry.onExactWhite(medium)]);
-    const light = Tristimulus.make({
+    const light = Tristimulus.makeUnsafe({
       X: rows[518].xBar,
       Y: rows[518].yBar,
       Z: rows[518].zBar,
@@ -763,7 +763,7 @@ describe('purest', () => {
   it('gives the spectral light itself where the gamut holds it, as Rec. 2020 and BT.2100 hold 532 nm and 630 nm, rather than a color purer than any light', () => {
     for (const row of [rows[532], rows[630]]) {
       const hue = Colorimetry.dominantWavelength(row);
-      const light = Tristimulus.make({ X: row.xBar, Y: row.yBar, Z: row.zBar });
+      const light = Tristimulus.makeUnsafe({ X: row.xBar, Y: row.yBar, Z: row.zBar });
 
       for (const medium of [
         Colorimetry.rec2020,
@@ -780,7 +780,7 @@ describe('purest', () => {
           color && cross(color, light),
           `${medium.colorSpace} at ${row.wavelength} nm: the spectral light alone, α = 0`,
         ).toEqual(
-          Tristimulus.make({
+          Tristimulus.makeUnsafe({
             X: Rational.fromBigInt(0n),
             Y: Rational.fromBigInt(0n),
             Z: Rational.fromBigInt(0n),
@@ -1244,7 +1244,7 @@ describe('mixtures', () => {
   const black = Colorimetry.define((medium) =>
     Colorimetry.inGamut(
       medium,
-      Tristimulus.make({
+      Tristimulus.makeUnsafe({
         X: Rational.fromBigInt(0n),
         Y: Rational.fromBigInt(0n),
         Z: Rational.fromBigInt(0n),

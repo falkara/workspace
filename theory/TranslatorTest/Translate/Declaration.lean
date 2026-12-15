@@ -64,9 +64,6 @@ export_api Point
     r"The second coordinate of the point.")
   schema
     r"A schema of the structure that the checks write, which decodes its two coordinates."
-  constructor
-    r"Brands the structure that the checks write from its two coordinates without a check."
-
 /-- The function that the checks write, a function of a structure. -/
 def Point.sum (point : Point) : Rat :=
   point.x + point.y
@@ -141,8 +138,14 @@ y: Schema.Rational,
 /** The structure that the checks write. */
 export type Point = typeof Point.Type;
 
-/** Brands the structure that the checks write from its two coordinates without a check. */
-export const point = Brand.nominal<Point>();
+/** Creates a `Point` through its smart constructor. */
+export const point = (fields: Brand.Brand.Unbranded<Point>): Option.Option<Point> => Point.makeOption(fields);
+
+/** Creates a `Point` through its unsafe constructor. */
+export const pointUnsafe = Brand.nominal<Point>();
+
+/** Tells whether a value is a `Point`. */
+export const isPoint = Schema.is(Point);
 -/
 #guard_msgs in
 #eval show Lean.MetaM Unit from do
@@ -174,7 +177,7 @@ export const origin: Rational.Rational = Rational.fromBigInt(0n);
 
 /--
 info: /** The value of a structure that the checks write. */
-export const corner: Point = point({ x: Rational.makeUnsafe(1n, 2n), y: Rational.fromBigInt(-3n) });
+export const corner: Point = pointUnsafe({ x: Rational.makeUnsafe(1n, 2n), y: Rational.fromBigInt(-3n) });
 -/
 #guard_msgs in
 #eval show Lean.MetaM Unit from do
@@ -210,17 +213,20 @@ export interface Clock<in out V> {
 readonly str: (v: V) => V;
 }
 
-/** Creates a clock from the function that gives its next state. */
+/** Creates a `Clock` through its smart constructor. */
 export const make = <V>(fields: {
 /** structure morphism of the coalgebra */
 readonly str: (v: V) => V;
 }): Clock<V> => of(fields);
 
-/** Creates a clockwork from its fields, as every other constructor of a clockwork does. */
+/** Creates a `Clock` through its data constructor. */
 export const of = <V>(fields: {
 /** structure morphism of the coalgebra */
 readonly str: (v: V) => V;
 }): Clock<V> => Clock.clockworkOf(fields);
+
+/** The type that `Clock` takes as its `V`. */
+export type V<T> = T extends Clock<infer _V> ? _V : never;
 -/
 #guard_msgs in
 #eval show Lean.MetaM Unit from do
@@ -233,17 +239,23 @@ export interface ChimingClock<out B, in out V> {
 readonly str: (v: V) => readonly [B, V];
 }
 
-/** Creates a chiming clock from the function that gives its chime and its next state. */
+/** Creates a `ChimingClock` through its smart constructor. */
 export const chimingClock = <B, V>(fields: {
 /** structure morphism of the coalgebra */
 readonly str: (v: V) => readonly [B, V];
 }): ChimingClock<B, V> => chimingClockOf(fields);
 
-/** Creates a clockwork from its fields, as every other constructor of a clockwork does. */
+/** Creates a `ChimingClock` through its data constructor. */
 export const chimingClockOf = <B, V>(fields: {
 /** structure morphism of the coalgebra */
 readonly str: (v: V) => readonly [B, V];
 }): ChimingClock<B, V> => Clock.clockworkOf(fields);
+
+/** The type that `ChimingClock` takes as its `B`. */
+export type ChimingClockB<T> = T extends ChimingClock<infer _B, infer _V> ? _B : never;
+
+/** The type that `ChimingClock` takes as its `V`. */
+export type ChimingClockV<T> = T extends ChimingClock<infer _B, infer _V> ? _V : never;
 -/
 #guard_msgs in
 #eval show Lean.MetaM Unit from do
@@ -251,7 +263,7 @@ readonly str: (v: V) => readonly [B, V];
 
 /--
 info: const ClockworkTypeId = '~@geometry/Clockwork';
-const ClockworkPrototype: Pipeable.Pipeable & { readonly [ClockworkTypeId]: typeof ClockworkTypeId } = { ...Pipeable.Prototype, [ClockworkTypeId]: ClockworkTypeId };
+const ClockworkPrototype: Pipeable.Pipeable & Inspectable.Inspectable & { readonly [ClockworkTypeId]: typeof ClockworkTypeId } = { ...Pipeable.Prototype, ...Inspectable.BaseProto, [ClockworkTypeId]: ClockworkTypeId, toJSON() { return { _id: 'Clockwork', ...this }; } };
 
 /** A clockwork that moves every state by a functor. */
 export interface Clockwork<out F extends HKT.TypeLambda, in out V> extends Pipeable.Pipeable {
@@ -260,17 +272,23 @@ readonly [ClockworkTypeId]: typeof ClockworkTypeId;
 readonly str: (v: V) => HKT.Kind<F, never, never, never, V>;
 }
 
-/** Creates a clockwork from the function that moves a state by its functor. */
+/** Creates a `Clockwork` through its smart constructor. */
 export const clockwork = <F extends HKT.TypeLambda>(_f: Clock.Gear<F>) => <V>(fields: {
 /** structure morphism of the coalgebra */
 readonly str: (v: V) => HKT.Kind<F, never, never, never, V>;
 }): Clockwork<F, V> => clockworkOf(fields);
 
-/** Creates a clockwork from its fields, as every other constructor of a clockwork does. */
-export const clockworkOf = <Fields extends { readonly str: (v: never) => unknown }>(fields: Fields): Fields & typeof ClockworkPrototype => ({ ...ClockworkPrototype, ...fields });
+/** Creates a `Clockwork` through its data constructor. */
+export const clockworkOf = <Fields extends { readonly str: (v: never) => unknown }>(fields: Fields): Fields & typeof ClockworkPrototype => Object.assign(Object.create(ClockworkPrototype), fields);
 
-/** Tells whether a value is a clockwork. */
+/** Tells whether a value is a `Clockwork`. */
 export const isClockwork = (u: unknown): u is Clockwork<HKT.TypeLambda, unknown> => Predicate.hasProperty(u, ClockworkTypeId);
+
+/** The type that `Clockwork` takes as its `F`. */
+export type ClockworkF<T> = T extends Clockwork<infer _F, infer _V> ? _F : never;
+
+/** The type that `Clockwork` takes as its `V`. */
+export type ClockworkV<T> = T extends Clockwork<infer _F, infer _V> ? _V : never;
 -/
 #guard_msgs in
 #eval show Lean.MetaM Unit from do
@@ -313,7 +331,7 @@ export interface Gear<in out Motion extends HKT.TypeLambda> extends HKT.TypeClas
 readonly map: <X, Y>(f: (x: X) => Y) => (value: HKT.Kind<Motion, never, never, never, X>) => HKT.Kind<Motion, never, never, never, Y>;
 }
 
-/** Creates a gear from its action on morphisms. */
+/** Creates a `Gear` through its data constructor. */
 export const gear = <Motion extends HKT.TypeLambda>(fields: Gear<Motion>) => fields;
 
 /** Gives the axioms of a gear as predicates that tell whether a gear keeps them. */
@@ -343,7 +361,7 @@ readonly type: HKT.Kind<Follower, never, never, never, HKT.Kind<Driver, never, n
 
 /--
 info: const LanternTypeId = '~@geometry/Lantern';
-const LanternPrototype: Pipeable.Pipeable & { readonly [LanternTypeId]: typeof LanternTypeId } = { ...Pipeable.Prototype, [LanternTypeId]: LanternTypeId };
+const LanternPrototype: Pipeable.Pipeable & Inspectable.Inspectable & { readonly [LanternTypeId]: typeof LanternTypeId } = { ...Pipeable.Prototype, ...Inspectable.BaseProto, [LanternTypeId]: LanternTypeId, toJSON() { return { _id: 'Lantern', ...this }; } };
 
 /** A lantern, a lamp that shows a light. */
 export interface Lantern<out Shade> extends Pipeable.Pipeable {
@@ -352,17 +370,20 @@ readonly [LanternTypeId]: typeof LanternTypeId;
 readonly beam: Shade;
 }
 
-/** Creates a lantern from the beam that it casts. */
+/** Creates a `Lantern` through its smart constructor. */
 export const lantern = <Shade>(fields: {
 /** The beam that the lamp casts. */
 readonly beam: Shade;
 }): Lantern<Shade> => lanternOf(fields);
 
-/** Creates a lantern from its fields, as every other constructor of a lantern does. */
-export const lanternOf = <Fields extends { readonly beam: unknown }>(fields: Fields): Fields & typeof LanternPrototype => ({ ...LanternPrototype, ...fields });
+/** Creates a `Lantern` through its data constructor. */
+export const lanternOf = <Fields extends { readonly beam: unknown }>(fields: Fields): Fields & typeof LanternPrototype => Object.assign(Object.create(LanternPrototype), fields);
 
-/** Tells whether a value is a lantern. */
+/** Tells whether a value is a `Lantern`. */
 export const isLantern = (u: unknown): u is Lantern<unknown> => Predicate.hasProperty(u, LanternTypeId);
+
+/** The type that `Lantern` takes as its `Shade`. */
+export type LanternShade<T> = T extends Lantern<infer _Shade> ? _Shade : never;
 -/
 #guard_msgs in
 #eval show Lean.MetaM Unit from do

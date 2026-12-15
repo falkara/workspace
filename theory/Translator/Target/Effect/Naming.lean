@@ -48,6 +48,9 @@ structure Naming where
   {lit}`StreamCoalgebra` does in the module {lit}`StreamCoalgebra`, so that its words are those of
   its module. -/
   takesModuleName : Bool := false
+  /-- Whether the constructor of the declaration brands a value without a check, as that of a
+  structure of data does, whose schema checks a value. -/
+  unchecked : Bool := false
   deriving Repr, DecidableEq
 
 /-- Gives the words of the name of a declaration in its package, given its module: the words after

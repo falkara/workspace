@@ -278,6 +278,9 @@ export const menuUpdate = {
         }),
       );
     }
+    // Compact lays the frame of the library out anew, as a formatter does a text: every group and every box in the lines of what holds it, the frame as small as they need, in one step of the history; a frame in which nothing was placed or sized stays as it is.
+    if (item === 'compact' && Design.isArranged($.model.design))
+      return done(UiStruct.evolve(closed, { ...recorded($.model, null), design: Design.compact }));
     if (item === 'paste' && $.model.clipboard !== null)
       return done(withCopy(closed, $.model.clipboard, menu.at));
     if (item === 'fit') return done(closed).run(fitting($.model.design.boxes.map((box) => box.id)));

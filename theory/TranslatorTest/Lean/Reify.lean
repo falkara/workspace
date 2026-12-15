@@ -31,9 +31,6 @@ export_api Shelf
   r"The structure with a type parameter that the checks read."
   (item
     r"The item on the shelf.")
-  constructor
-    r"Creates a shelf from its item."
-
 /-- The function whose type the checks read, which tells whether a wavelength is positive. -/
 def isVisible (wavelength : Rat) : Bool :=
   decide (0 < wavelength)

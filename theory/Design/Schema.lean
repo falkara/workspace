@@ -372,6 +372,10 @@ def design : Form where
         { name := "position", documentation := "Where the top left corner of the node of the \
             package lies on the canvas, none while the canvas has not placed it. Lean takes it \
             and keeps none.", shape := .named "Position", optional := true },
+        { name := "size", documentation := "How large the person made the frame of a library, \
+            which the frame is at least as large as its groups need beside, none while the person \
+            has not sized it. Lean takes it and keeps none.", shape := .named "Size",
+          optional := true },
         { name := "registries", documentation := "The registries that the package is published \
             to, each wired from the package on the canvas, in order, none for a package that is \
             never published.", shape := .array (.named "Registry"), optional := true }],
@@ -519,7 +523,7 @@ def diagnostics : Form where
       [{ name := "declaration", documentation := "The name of the declaration in Lean.",
           shape := .string },
         { name := "kind", documentation := "The kind of the declaration as the translator reads \
-            it, such as `bundled` or `function`.", shape := .string },
+            it, such as `nominal` or `function`.", shape := .string },
         { name := "roles", documentation := "The roles of the functions that the translator \
             derives from the declaration.", shape := .array (.literal "roles") },
         { name := "counterparts", documentation := "The counterpart of the declaration in every \

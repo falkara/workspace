@@ -70,7 +70,7 @@ describe('Colorimetry/Tristimulus', () => {
         tristimulus,
         Tristimulus.scale(tristimulus, Rational.negate(Rational.fromBigInt(1n))),
       );
-      const expected = Tristimulus.make({
+      const expected = Tristimulus.makeUnsafe({
         X: Rational.fromBigInt(0n),
         Y: Rational.fromBigInt(0n),
         Z: Rational.fromBigInt(0n),
@@ -82,18 +82,18 @@ describe('Colorimetry/Tristimulus', () => {
   /** Checks the value that the kernel of Lean computes for the sum of two tristimulus values that differ in every amount. */
   it('add', () => {
     const actual = Tristimulus.add(
-      Tristimulus.make({
+      Tristimulus.makeUnsafe({
         X: Rational.fromBigInt(1n),
         Y: Rational.fromBigInt(2n),
         Z: Rational.fromBigInt(3n),
       }),
-      Tristimulus.make({
+      Tristimulus.makeUnsafe({
         X: Rational.fromBigInt(4n),
         Y: Rational.negate(Rational.fromBigInt(5n)),
         Z: Rational.fromBigInt(6n),
       }),
     );
-    const expected = Tristimulus.make({
+    const expected = Tristimulus.makeUnsafe({
       X: Rational.fromBigInt(5n),
       Y: Rational.fromBigInt(-3n),
       Z: Rational.fromBigInt(9n),
@@ -104,14 +104,14 @@ describe('Colorimetry/Tristimulus', () => {
   /** Checks the value that the kernel of Lean computes for the tristimulus values of three different amounts multiplied by a negative factor. */
   it('scale', () => {
     const actual = Tristimulus.scale(
-      Tristimulus.make({
+      Tristimulus.makeUnsafe({
         X: Rational.fromBigInt(1n),
         Y: Rational.negate(Rational.fromBigInt(2n)),
         Z: Rational.fromBigInt(3n),
       }),
       Rational.negate(Rational.fromBigInt(3n)),
     );
-    const expected = Tristimulus.make({
+    const expected = Tristimulus.makeUnsafe({
       X: Rational.fromBigInt(-3n),
       Y: Rational.fromBigInt(6n),
       Z: Rational.fromBigInt(-9n),

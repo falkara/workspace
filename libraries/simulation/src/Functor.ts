@@ -18,7 +18,7 @@ export interface Functor<
 }
 
 /**
- * Creates an instance of an endofunctor from its action on morphisms.
+ * Creates a `Functor` through its data constructor.
  *
  * @see https://leanprover-community.github.io/mathlib4_docs/find/#doc/CategoryTheory.Functor
  */

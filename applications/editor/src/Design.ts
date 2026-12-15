@@ -46,7 +46,7 @@ const packageNameLength = 214;
  *
  * @param name The text to tell of.
  */
-export const isPackageName = (name: string): boolean =>
+const isPackageName = (name: string): boolean =>
   name.length <= packageNameLength &&
   /^(?:@[a-z0-9-~][a-z0-9-._~]*\/)?[a-z0-9-~][a-z0-9-._~]*$/.test(name);
 
@@ -513,6 +513,60 @@ export const removeModule =
           },
         }
       : design;
+
+/**
+ * Tells whether the person placed or sized anything in the frame of the package of a design: the frame itself, the group of a module, or the box of a declaration.
+ *
+ * @param design The design to tell of.
+ */
+export const isArranged = (design: Theory.Design): boolean =>
+  design.package?.size !== undefined ||
+  (design.package?.modules ?? []).some(
+    (module) =>
+      module.position !== undefined ||
+      module.size !== undefined ||
+      (module.declarations ?? []).some((declaration) => declaration.position !== undefined),
+  );
+
+/**
+ * The design with the frame of its package compacted, as a formatter leaves a text: the frame, the group of every module and the box of every declaration keep no size and no place of their own, so that each lies in the lines of what holds it, as close to the others as the layout sets them; a design in which nothing was placed or sized as it is.
+ *
+ * @param design The design to compact.
+ */
+export const compact = (design: Theory.Design): Theory.Design => {
+  if (design.package === undefined || !isArranged(design)) return design;
+  const { size: _frame, modules, ...shipped } = design.package;
+  return {
+    ...design,
+    package: {
+      ...shipped,
+      ...(modules === undefined
+        ? {}
+        : {
+            modules: modules.map(({ position: _place, size: _size, declarations, ...module }) => ({
+              ...module,
+              ...(declarations === undefined
+                ? {}
+                : {
+                    declarations: declarations.map(({ position: _at, ...declaration }) => ({
+                      ...declaration,
+                    })),
+                  }),
+            })),
+          }),
+    },
+  };
+};
+
+/**
+ * The design with the frame of its package sized on the canvas; a design without a package as it is.
+ *
+ * @param size How large the frame is.
+ */
+export const resizePackage =
+  (size: { readonly width: number; readonly height: number }) =>
+  (design: Theory.Design): Theory.Design =>
+    design.package === undefined ? design : { ...design, package: { ...design.package, size } };
 
 /**
  * The design with the group of a module of its library sized in the frame of the package; a design whose package holds no such module as it is.

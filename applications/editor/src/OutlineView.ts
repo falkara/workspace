@@ -87,6 +87,22 @@ const styles = stylex.create({
     marginInlineStart: 'auto',
     color: stylex.env.color.danger,
   },
+  // The rows of the package, over the tree of the boxes, apart from it.
+  packageRows: {
+    marginBlockEnd: stylex.env.space.one,
+  },
+  // A module under its package, set in by the width of the glyph of the package.
+  moduleRow: {
+    paddingInlineStart: `calc(${stylex.env.space.half} + 24px + ${stylex.env.space.one})`,
+    fontSize: stylex.env.fontSize.small,
+  },
+  // What a row of the package says after its name, quiet, at the end of the row.
+  rowNote: {
+    flexShrink: 0,
+    marginInlineStart: 'auto',
+    color: stylex.env.color.mutedText,
+    fontSize: stylex.env.fontSize.small,
+  },
   inlineName: {
     minWidth: 0,
     flexGrow: 1,
@@ -102,10 +118,61 @@ export const outline = EditorDef.fragment((h, model: EditorModel) => {
   const active = outlineActiveOf(model);
   const boxes = model.design.boxes.length;
   const wires = model.design.wires.length;
+  const shipped = model.design.package;
+  const modules = shipped?.modules ?? [];
+  // What the design holds, in words: its boxes and wires, else its package alone, else nothing yet.
+  const held =
+    boxes > 0
+      ? tallyOf(boxes, wires)
+      : shipped === undefined
+        ? ''
+        : `${shipped.kind === 'application' ? 'An application' : 'A library'}${modules.length === 0 ? '' : ` · ${modules.length} ${modules.length === 1 ? 'module' : 'modules'}`}`;
   return [
     styled(h.p.key('summary'), styles.tally).children(
-      `${boxes === 0 && refusals.length === 0 ? 'Nothing placed yet' : boxes === 0 ? '' : tallyOf(boxes, wires)}${refusals.length === 0 ? '' : `${boxes === 0 ? '' : ' · '}${refusals.length} ${refusals.length === 1 ? 'problem' : 'problems'}`}`,
+      `${held === '' && refusals.length === 0 ? 'Nothing placed yet' : held}${refusals.length === 0 ? '' : `${held === '' ? '' : ' · '}${refusals.length} ${refusals.length === 1 ? 'problem' : 'problems'}`}`,
     ),
+    // The package of the design, where it has one: a row of its name with the glyph of a package, which a click shows the properties of, as a click on its node does, and under it a row for every module of a library, by its path and how many declarations it exports, which a click selects.
+    shipped === undefined
+      ? []
+      : [
+          styled(
+            h.div.key('package').attrs({ role: 'group', 'aria-label': 'Package' }),
+            styles.tree,
+            styles.packageRows,
+          ).children(
+            styled(
+              h.button
+                .key('name')
+                .attrs({ type: 'button', title: 'Show the properties of the package' })
+                .on('click', EditorMessage.ClickedNode()),
+              common.row,
+            ).children(
+              styled(h.span.attr('aria-hidden', 'true'), styles.toggle).children(
+                icon(h, Glyph.controls.package),
+              ),
+              styled(h.span, styles.rowTitle).children(shipped.name),
+              styled(h.span, styles.rowNote).children(
+                shipped.kind === 'application' ? 'Application' : 'Library',
+              ),
+            ),
+            modules.map((module) => {
+              const count = (module.declarations ?? []).length;
+              return styled(
+                h.button
+                  .key(`module:${module.path}`)
+                  .attrs({ type: 'button', title: 'Show the properties of the module' })
+                  .on('click', EditorMessage.ClickedModule({ module: module.path })),
+                common.row,
+                styles.moduleRow,
+              ).children(
+                styled(h.span, styles.rowTitle).children(module.path),
+                styled(h.span, styles.rowNote).children(
+                  `${count} ${count === 1 ? 'declaration' : 'declarations'}`,
+                ),
+              );
+            }),
+          ),
+        ],
     // The problems of the design as a whole, which no box of the canvas shows, such as the refusal of a library, said here in full.
     refusals
       .filter((refusal) => isDesignWide(model.design, refusal))

@@ -5,8 +5,10 @@ Authors: Filip Falcon
 -/
 module
 
+public import Translator.Refusal
+public import Translator.Target.Effect.Declaration.Basic
+public import Translator.Target.Effect.Declaration.Nominal
 public import Translator.Target.Effect.Rules
-public import Translator.Target.Effect.Declaration
 
 import Translator.Path
 

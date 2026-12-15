@@ -48,10 +48,7 @@ export_api CategoryTheory.Functor
   (map_id
     r"The predicate that tells whether the instance preserves identity morphisms.")
   (map_comp
-    r"The predicate that tells whether the instance preserves composition.")
-  constructor
-    r"Creates an instance of an endofunctor from its action on morphisms."
-  axioms
+    r"The predicate that tells whether the instance preserves composition.")  axioms
     r"Gives the predicates that tell whether an instance preserves identity morphisms and
     composition, comparing the values of its endofunctor by the given equivalence."
 

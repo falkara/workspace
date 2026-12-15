@@ -17,7 +17,7 @@ import {
 import * as Examples from '#src/Examples';
 import * as Glyph from '#src/Glyph';
 import { menuItems } from '#src/MenuView';
-import { back, draftField } from '#src/PropertiesView';
+import { draftField } from '#src/PropertiesView';
 import * as Repositories from '#src/Repositories';
 import { Scheme } from '#src/Scheme';
 import { styled } from '#src/Styled';
@@ -117,6 +117,19 @@ const styles = stylex.create({
   },
   // The dialog of the package, narrower than the others, as it holds a short form.
   // The properties of the package in the inspector, its fields one under another, in the lines of every other view of the inspector.
+  // The title of the properties of the package: the glyph of a package and its name on one line.
+  packageTitle: {
+    display: 'flex',
+    alignItems: 'center',
+    gap: stylex.env.space.one,
+  },
+  // The name in the title, cut with an ellipsis where the inspector is too narrow for it.
+  packageName: {
+    minWidth: 0,
+    overflow: 'hidden',
+    textOverflow: 'ellipsis',
+    whiteSpace: 'nowrap',
+  },
   packageForm: {
     display: 'grid',
     gap: stylex.env.space.two,
@@ -439,7 +452,11 @@ const packageKinds: ReadonlyArray<{
   readonly description: string;
 }> = [
   { value: 'library', title: 'Library', description: 'Other packages import it.' },
-  { value: 'application', title: 'Application', description: 'npm installs it as a command.' },
+  {
+    value: 'application',
+    title: 'Application',
+    description: 'It is installed and run as a command.',
+  },
 ];
 
 /** The exports of a library in the dialog of its package, which the theory states and the dialog shows alone: the target whose package they are shown in, one of its targets, and every module with the declarations it exports, each by the names its package exports it by and its signature there; nothing where the diagnostics of the design give no export. */
@@ -510,16 +527,19 @@ const exportsSection = EditorDef.fragment((h, model: EditorModel) => {
   ];
 });
 
-/** The properties of the package of the design, which the inspector shows while it is selected, each taken by the design as it changes, one step of the history, as every property is: the name of the package on npm, a field taken by Enter or by focus leaving it, which says why npm takes no package of it where it takes none; how the package ships, one of its ways; the registries it is published to, each ticked or not; the exports of a library in the target picked; and its removal. */
+/** The properties of the package of the design, which the inspector shows while it is selected, each taken by the design as it changes, one step of the history, as every property is: the name of the package, a field taken by Enter or by focus leaving it, of any words, as it is the name of its node and what a registry takes for a name is a rule of its target; how the package ships, one of its ways; the registries it is published to, each ticked or not; the exports of a library in the target picked; and its removal. */
 export const packageProperties = EditorDef.fragment(
   (h, model: EditorModel, chosen: Design.Package) => [
-    back(h),
-    styled(h.h2.key('title'), common.title).children(chosen.name),
+    // The glyph of a package before its name, as the header of its node on the canvas has it.
+    styled(h.h2.key('title'), common.title, styles.packageTitle).children(
+      icon(h, Glyph.controls.package),
+      styled(h.span, styles.packageName).children(chosen.name),
+    ),
     styled(h.p.key('kind'), common.kind).children(
       chosen.kind === 'library' ? 'Package, a library' : 'Package, an application',
     ),
     styled(h.div.key('package'), styles.packageForm).children(
-      draftField(h, model, 'package:name', 'Name on npm', chosen.name, { name: true }),
+      draftField(h, model, 'package:name', 'Name', chosen.name, { name: true }),
       RadioGroup(h, {
         key: 'kind',
         props: { value: chosen.kind, items: packageKinds.map(({ value }) => ({ value })) },

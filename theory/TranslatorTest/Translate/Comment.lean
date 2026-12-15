@@ -3,6 +3,7 @@ module
 public meta import Lean.Meta.Basic
 public meta import Translator.Lean.Source
 public meta import Translator.Target.Effect.Declaration
+public meta import Translator.Target.Effect.Declaration.Basic
 public meta import Translator.TypeScript.Print
 import Translator.Export.Command
 import Falkara.Linter.Bibliography -- shake: keep
@@ -39,9 +40,6 @@ def tableDeclaration : Nat := 0
 
 export_api tableDeclaration
   r"The declaration that cites a data table."
-  constructor
-    r"Creates the declaration from the sum of its columns."
-
 /-- The declaration that cites no work. -/
 def uncitedDeclaration : Nat := 0
 
@@ -90,7 +88,7 @@ info: /**
 
 /--
 info: /**
- * Creates the declaration from the sum of its columns.
+ * Creates a `tableDeclaration` through its smart constructor.
  *
  * @see https://doi.org/10.25039/CIE.DS.xvudnb9b sumOfColumns
  */

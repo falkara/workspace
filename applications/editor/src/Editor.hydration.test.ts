@@ -10,7 +10,7 @@ import { TestHost } from 'effect/ui/testing';
 import { Capabilities } from '#src/Capabilities';
 import { CheckDesign, ExportProgram, PreviewPackage } from '#src/CheckUpdate';
 import { Editor, EditorNoDeps } from '#src/Editor';
-import { CopyDesign } from '#src/FileUpdate';
+import { CopyDesign, CopyFile } from '#src/FileUpdate';
 import * as Palette from '#src/Palette';
 import { Repositories } from '#src/Repositories';
 import { schemeKey } from '#src/Scheme';
@@ -113,7 +113,9 @@ describe('color scheme', () => {
                 Capabilities.layerTest(
                   Option.some({ check: true, run: true, expert: true, image: Palette.image }),
                 ),
-                CopyDesign.layer.pipe(Layer.provide(Clipboard.layer)),
+                Layer.mergeAll(CopyDesign.layer, CopyFile.layer).pipe(
+                  Layer.provide(Clipboard.layer),
+                ),
                 localStorage,
                 sourceLayer.pipe(Layer.provideMerge(Repositories.layerNone)),
                 Stars.layerTest([{ count: 1234, kept: true }]),

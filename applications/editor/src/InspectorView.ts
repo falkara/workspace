@@ -18,7 +18,6 @@ import * as Glyph from '#src/Glyph';
 import { outline } from '#src/OutlineView';
 import { preview } from '#src/PreviewView';
 import {
-  back,
   boxActions,
   boxProperties,
   declarationProperties,
@@ -88,6 +87,22 @@ const styles = stylex.create({
     textOverflow: 'ellipsis',
     whiteSpace: 'nowrap',
   },
+  // The way back to the outline, in the header over a selection: the glyph of going back and the name of the design, quiet, its glyph at the edge the titles start at, cut short rather than push the controls of the header away.
+  crumb: {
+    justifyContent: 'flex-start',
+    gap: stylex.env.space.half,
+    minWidth: 0,
+    minHeight: 32,
+    marginInlineStart: `calc(${stylex.env.space.one} * -1)`,
+    paddingInline: stylex.env.space.one,
+    color: stylex.env.color.mutedText,
+  },
+  crumbName: {
+    minWidth: 0,
+    overflow: 'hidden',
+    textOverflow: 'ellipsis',
+    whiteSpace: 'nowrap',
+  },
   // The views of the inspector lie on one another in one cell: the outline under, laid out even while hidden, so that it keeps where it was scrolled to, and the view of the selection over it. Each scrolls what it holds inside it, whose own height, `data-inspector-content`, is what the inspector measures to be as tall as the view shown.
   views: {
     display: 'grid',
@@ -131,14 +146,32 @@ export const inspectorHeightOf = (
   Math.ceil(header + contents.reduce((sum, { shown, height }) => (shown ? sum + height : sum), 0));
 
 /** The header of the inspector, the design file: the repository it was opened from, where it was, the mark of its provider and its full name in quiet mono; its name, untitled while the design has none; a dot while the design has changes no file keeps; the menu of the file; and the fold of the inspector. */
-const fileHeader = EditorDef.fragment((h, model: EditorModel) =>
+const fileHeader = EditorDef.fragment((h, model: EditorModel, selected: boolean) =>
   styled(h.div.key('file').attr('data-inspector-header', ''), styles.fileHeader).children(
-    styled(h.div, styles.fileTitle).children(
-      model.file?.origin === undefined ? [] : [origin(h, model.file.origin)],
-      styled(h.h2.attr('title', model.file?.name ?? 'Untitled design'), styles.fileName).children(
-        model.file?.name ?? 'Untitled design',
-      ),
-    ),
+    selected
+      ? // Over a selection the name of the design is the way back to its outline, as Escape is, quiet, so that the title of the selection under it is the one title in sight.
+        styled(
+          Button(h, {
+            element: h.button.key('back'),
+            onPress: EditorMessage.ClickedBack(),
+          }).attrs({
+            'aria-label': `Back to the outline of ${model.file?.name ?? 'Untitled design'}`,
+            title: 'Back to the outline (Esc)',
+          }),
+          common.button,
+          common.flat,
+          styles.crumb,
+        ).children(
+          icon(h, Glyph.controls.back),
+          styled(h.span, styles.crumbName).children(model.file?.name ?? 'Untitled design'),
+        )
+      : styled(h.div.key('title'), styles.fileTitle).children(
+          model.file?.origin === undefined ? [] : [origin(h, model.file.origin)],
+          styled(
+            h.h2.attr('title', model.file?.name ?? 'Untitled design'),
+            styles.fileName,
+          ).children(model.file?.name ?? 'Untitled design'),
+        ),
     isDirty(model)
       ? [
           styled(
@@ -208,7 +241,6 @@ export const inspector = EditorDef.fragment((h, model: EditorModel) => {
         ? Option.some(
             styled(h.div.key('boxes'), styles.view, common.shownView).children(
               content(true).children(
-                back(h),
                 styled(h.h2.key('title'), common.title).children(`${boxes.length} boxes selected`),
                 styled(h.p.key('names'), common.clamped).children(
                   boxes.map((id) => nameOf(placed, id)).join(', '),
@@ -294,7 +326,7 @@ export const inspector = EditorDef.fragment((h, model: EditorModel) => {
     styles.inspector,
     model.inspectorHeight !== null && styles.inspectorHeight(model.inspectorHeight),
   ).children(
-    fileHeader(h, model),
+    fileHeader(h, model, Option.isSome(selection)),
     styled(h.div.key('views'), styles.views, overflowing && styles.overflowing).children(
       styled(
         h.div

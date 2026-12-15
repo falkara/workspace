@@ -295,6 +295,8 @@ export const Package = Schema.Struct({
   changelog: Schema.optionalKey(Schema.String),
   /** Where the top left corner of the node of the package lies on the canvas, none while the canvas has not placed it. Lean takes it and keeps none. */
   position: Schema.optionalKey(Position),
+  /** How large the person made the frame of a library, which the frame is at least as large as its groups need beside, none while the person has not sized it. Lean takes it and keeps none. */
+  size: Schema.optionalKey(Size),
   /** The registries that the package is published to, each wired from the package on the canvas, in order, none for a package that is never published. */
   registries: Schema.optionalKey(Schema.Array(Registry)),
 });

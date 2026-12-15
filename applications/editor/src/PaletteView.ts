@@ -229,6 +229,21 @@ const styles = stylex.create({
     textOverflow: 'ellipsis',
     whiteSpace: 'nowrap',
   },
+  // The row that starts the package of a design that has none, apart from the list of the boxes by a hairline under it.
+  packageRow: {
+    display: 'grid',
+    flexShrink: 0,
+    paddingBlockEnd: stylex.env.space.one,
+    borderBlockEndColor: `color-mix(in oklch, ${stylex.env.color.border} 40%, transparent)`,
+    borderBlockEndStyle: 'solid',
+    borderBlockEndWidth: 1,
+  },
+  // The row of the package while the design has one already: quiet, washed by nothing under the pointer, and not grabbed, as choosing it starts nothing.
+  unavailable: {
+    color: stylex.env.color.mutedText,
+    backgroundColor: { default: 'transparent', ':hover': 'transparent' },
+    cursor: 'default',
+  },
   summary: {
     display: 'flex',
     alignItems: 'center',
@@ -558,15 +573,19 @@ const styles = stylex.create({
 });
 
 /** The name of every kind, as the heading of a card says it. */
+/** What the row Package of the palette starts, in plain words. */
+const packageHint = 'A library or an application, as its properties say';
+
 const kindTitles = { box: 'Box', type: 'Type', function: 'Function', theorem: 'Theorem' } as const;
 
-/** The card of a row of the palette, beside the palette and anchored to its row, which describes it: a heading of stuffed cloth in the colors of its kind, its name on the left and its kind on the right, Box, Type, Function or Theorem, as the group of the row says where it belongs; what it is, in full; and its fine print, a quiet band along its foot, the name in Lean of a declaration or the ports of a box in the mono, and the source of a declaration at its end, Mathlib with the seal of a verified source or Falkara. It is hidden while a box is dragged. */
+/** The card of a row of the palette, beside the palette and anchored to its row, which describes it: a heading of stuffed cloth in the colors of its kind, its name on the left and its kind on the right, Box, Function, Theorem, or the kind of a type as the translator reads it, such as Nominal type, as the group of the row says where it belongs; what it is, in full; and its fine print, a quiet band along its foot, the name in Lean of a declaration or the ports of a box in the mono, and the source of a declaration at its end, Mathlib with the seal of a verified source or Falkara. It is hidden while a box is dragged. */
 const paletteCard = EditorDef.fragment(
   (
     h,
     card: {
       readonly id: string;
       readonly kind: 'box' | 'type' | 'function' | 'theorem';
+      readonly typeKind?: Palette.Declaration['typeKind'];
       readonly title: string;
       readonly text: string;
       readonly source: 'Mathlib' | 'Falkara' | null;
@@ -585,7 +604,10 @@ const paletteCard = EditorDef.fragment(
       .children(
         styled(h.span, styles.cardHead).children(
           styled(h.strong, styles.cardTitle).children(card.title),
-          styled(h.span, styles.cardKind).children(kindTitles[card.kind]),
+          // A type by the kind the translator reads it as, as the inspector of its box says it.
+          styled(h.span, styles.cardKind).children(
+            card.typeKind === undefined ? kindTitles[card.kind] : Palette.typeKindOf(card.typeKind),
+          ),
         ),
         styled(h.span, styles.cardBody).children(
           styled(h.span, styles.cardText).children(card.text),
@@ -742,6 +764,7 @@ export const palette = EditorDef.fragment((h, model: EditorModel) => {
         paletteCard(h, {
           id: card,
           kind: declaration.kind,
+          ...(declaration.typeKind === undefined ? {} : { typeKind: declaration.typeKind }),
           title: declaration.title,
           text: declaration.description,
           // Where it comes from, as the theory gives it by the module that declares it, as a declaration of the theory may lie in a namespace of Mathlib.
@@ -865,6 +888,33 @@ export const palette = EditorDef.fragment((h, model: EditorModel) => {
             ),
           ]
         : [modeSwitch(h, model.mode)],
+    // The package of the design, to start from the palette: one row with the glyph of a package, as a library and an application are one package whose inspector says how it ships; as a design ships as one package at most, the row stays once it has one, disabled and quiet, its title saying the package it ships as, so that the palette always shows where a package comes from.
+    model.rail
+      ? []
+      : [
+          styled(h.div.key('package'), styles.packageRow).children(
+            styled(
+              h.button
+                .attrs({
+                  type: 'button',
+                  title:
+                    model.design.package === undefined
+                      ? packageHint
+                      : `The design ships as ${model.design.package.name} already, and a design ships as one package.`,
+                  'aria-label': `Start a package: ${packageHint}`,
+                  'aria-disabled': model.design.package === undefined ? undefined : 'true',
+                })
+                .on('click', EditorMessage.ClickedPalettePackage()),
+              styles.tile,
+              model.design.package !== undefined && styles.unavailable,
+            ).children(
+              styled(h.span.attr('aria-hidden', 'true'), common.badge).children(
+                icon(h, Glyph.controls.package),
+              ),
+              styled(h.span, common.tileTitle).children('Package'),
+            ),
+          ),
+        ],
     query !== '' && groups.length === 0 && offered.length === 0
       ? [
           styled(h.p.key('no-match'), common.empty).children(

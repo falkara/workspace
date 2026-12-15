@@ -78,13 +78,6 @@ export_api Belfry
 
 export_api Carillon
   r"A carillon that rings a chime and moves to its next state in a monad."
-  constructor
-    r"Creates a carillon that rings at once from the function that gives its chime and its next
-    state."
-  effectConstructor
-    r"Creates a carillon that rings in a peal from the function that gives the peal of its chime
-    and its next state."
-
 export_api Carillon.rounds
   r"The rounds of a carillon, every chime that it rings with the next state."
 

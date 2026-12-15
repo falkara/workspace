@@ -1,5 +1,5 @@
 import { describe, expect, it } from '@effect/vitest';
-import { Effect, Option } from 'effect';
+import { Effect, Option, Random } from 'effect';
 import { HtmlCommand } from 'effect/ui/html';
 import { HtmlLocator, HtmlScene } from 'effect/ui/html/testing';
 import { Checkbox, CheckboxEvents, RadioGroup, RadioGroupEvents } from 'effect/ui/kit';
@@ -20,15 +20,22 @@ import {
   selectedDeclarationOf,
   selectedModuleOf,
 } from '#src/EditorDefinition';
+import { CopyFile } from '#src/FileUpdate';
 import * as Geometry from '#src/Geometry';
+import * as PackageName from '#src/PackageName';
+import { NamePackage } from '#src/PackageName';
 import * as Palette from '#src/Palette';
 import { rowsOf, treeOf } from '#src/PreviewView';
+import { wordsOf } from '#src/PropertiesView';
 import { PaletteTabRadioGroup } from '#src/ViewParts';
 
 /** The answer of the development server to the editor as it starts, which a Story and a Scene give in place of the Subscription that asks for it, so that the palette offers every primitive. */
 const development = EditorMessage.AnsweredCapabilities({
   offer: { check: true, run: true, expert: true, image: Palette.image },
 });
+
+/** The name drawn for a package, as a Story and a Scene give it in place of the Command that draws it, with whether the start screen is left for it. */
+const named = (start: boolean) => EditorMessage.NamedPackage({ name: 'quiet-harbor', start });
 
 /** A box of a design at a position, exporting its value from a module where one is given. */
 const boxAt = (id: string, x: number, y: number, module?: string): Design.Box => ({
@@ -334,7 +341,7 @@ describe('view', () => {
     () =>
       Effect.gen(function* () {
         const scene = (yield* withPackageDialog).click(
-          HtmlLocator.role('button', { name: 'Outline' }),
+          HtmlLocator.role('button', { name: /^Back to the outline of / }),
         );
         const node = HtmlLocator.role('button', {
           name: 'Package design, a library, published to no registry',
@@ -342,7 +349,7 @@ describe('view', () => {
 
         scene
           .click(node)
-          .expect(HtmlLocator.role('textbox', { name: 'Name on npm' }))
+          .expect(HtmlLocator.role('textbox', { name: 'Name' }))
           .toHaveValue('design');
 
         const header = Locator.inside(node, Locator.text('design'));
@@ -475,6 +482,12 @@ describe('view', () => {
 
         story.send(EditorMessage.ChosePreviewFile({ path: 'src/Module2.ts' }));
         expect(story.model.preview?.chosen).toBe('src/Module2.ts');
+        // Copy gives the clipboard the text of the file shown, and a notification says which file it took.
+        story
+          .send(EditorMessage.ClickedCopyFile())
+          .expectExact(CopyFile)
+          .resolve(CopyFile, EditorMessage.SucceededCopyFile({ path: 'src/Module2.ts' }));
+        expect(story.model.toasts.at(-1)).toMatchObject({ text: 'Copied src/Module2.ts.' });
         // A folder folds and unfolds by its path.
         story.send(EditorMessage.ToggledPreviewFolder({ path: 'src' }));
         expect(story.model.preview?.folded).toStrictEqual(['src']);
@@ -805,18 +818,121 @@ describe('view', () => {
   );
 
   it.effect(
-    'starts a library of one empty module from the card Library of the start screen, and makes a blank design a library by Add module',
+    'sizes the frame of a library by its corner, never smaller than its groups need, one step of the history',
+    () =>
+      Effect.gen(function* () {
+        const story = yield* Story.make(Editor, {});
+        story.send(EditorMessage.ClickedPalettePackage()).resolve(NamePackage, named(false));
+        const boundsOf = (design: Design.Design = story.model.design) =>
+          Option.getOrThrow(Option.fromNullishOr(Distribution.layoutOf(design, new Map())?.package))
+            .bounds;
+        const before = boundsOf();
+        story
+          .send(EditorMessage.PressedNode({ node: { sizedPackage: true }, x: 0, y: 0 }))
+          .send(EditorMessage.MovedNode({ x: 320, y: 160 }))
+          .send(EditorMessage.ReleasedNode());
+        expect(boundsOf().width).toBe(before.width + 320);
+        expect(boundsOf().height).toBe(before.height + 160);
+
+        // Dragged smaller than its groups need, the frame keeps the size they need.
+        story
+          .send(EditorMessage.PressedNode({ node: { sizedPackage: true }, x: 0, y: 0 }))
+          .send(EditorMessage.MovedNode({ x: -2000, y: -2000 }))
+          .send(EditorMessage.ReleasedNode());
+        expect(boundsOf()).toStrictEqual(before);
+
+        story.send(EditorMessage.PressedUndo());
+        expect(boundsOf().width).toBe(before.width + 320);
+
+        // Compact leaves the frame as small as its groups need, nothing in it placed or sized, one step of the history, and a frame already compact stays as it is.
+        expect(Design.isArranged(story.model.design)).toBe(true);
+        expect(boundsOf(Design.compact(story.model.design))).toStrictEqual(before);
+        expect(Design.isArranged(Design.compact(story.model.design))).toBe(false);
+        const compacted = Design.compact(story.model.design);
+        expect(Design.compact(compacted)).toBe(compacted);
+        story
+          .send(EditorMessage.OpenedMenu({ target: null, x: 0, y: 0 }))
+          .resolve(HtmlCommand.Focus, { found: true })
+          .send(EditorMessage.ChoseMenuItem({ item: 'compact' }))
+          .resolve(HtmlCommand.Focus, { found: true });
+        expect(boundsOf()).toStrictEqual(before);
+        story.send(EditorMessage.PressedUndo());
+        expect(boundsOf().width).toBe(before.width + 320);
+      }),
+  );
+
+  it.effect(
+    'starts the package of a blank design from the palette, selected so that the inspector says how it ships, and offers it no more once the design has one',
+    () =>
+      Effect.gen(function* () {
+        const scene = (yield* HtmlScene.make(Editor, {})).click(
+          HtmlLocator.role('button', { name: 'Blank: An empty canvas in Signals' }),
+        );
+        const row = HtmlLocator.role('button', {
+          name: 'Start a package: A library or an application, as its properties say',
+        });
+        scene
+          .resolve(HtmlCommand.Focus, { found: true })
+          .expect(row)
+          .toHaveCount(1)
+          .click(row)
+          // The package takes the name drawn for it.
+          .resolve(NamePackage, named(false))
+          // The row stays, disabled, as the design ships as one package at most.
+          .expect(row)
+          .toHaveAttribute('aria-disabled', 'true')
+          .expect(
+            HtmlLocator.role('button', {
+              name: 'Package quiet-harbor, a library, published to no registry',
+            }),
+          )
+          .toHaveCount(1)
+          // The inspector says how the package ships.
+          .expect(HtmlLocator.role('radio', { name: 'Application' }))
+          .toHaveCount(1)
+          // Back in the outline, the package is a row with its module under it, and the row shows its properties again.
+          .click(HtmlLocator.role('button', { name: /^Back to the outline of / }))
+          .expect(HtmlLocator.role('radio', { name: 'Application' }))
+          .toHaveCount(0)
+          .expect(Locator.text('A library · 1 module'))
+          .toExist()
+          .expect(Locator.attr('title', 'Show the properties of the module'))
+          .toExist()
+          .click(Locator.attr('title', 'Show the properties of the package'))
+          .expect(HtmlLocator.role('radio', { name: 'Application' }))
+          .toHaveCount(1);
+
+        // A design that has a package takes no second one.
+        const story = yield* Story.make(Editor, {});
+        story.send(EditorMessage.ClickedPalettePackage()).resolve(NamePackage, named(false));
+        expect(story.model.selectedPackage).toBe(true);
+        const started = story.model.design;
+        story.send(EditorMessage.ClickedPalettePackage()).send(named(false));
+        expect(story.model.design).toBe(started);
+
+        // A name is drawn from the words of the editor, the same for a seed.
+        const name = yield* PackageName.drawn.pipe(Random.withSeed('seed'));
+        const [quality = '', thing = ''] = name.split('-');
+        expect(PackageName.qualities.some((word) => word === quality)).toBe(true);
+        expect(PackageName.things.some((word) => word === thing)).toBe(true);
+        expect(yield* PackageName.drawn.pipe(Random.withSeed('seed'))).toBe(name);
+      }),
+  );
+
+  it.effect(
+    'starts a library of one empty module from the card Package of the start screen, and makes a blank design a library by Add module',
     () =>
       Effect.gen(function* () {
         const fromStart = yield* Story.make(Editor, {});
         fromStart
-          .send(EditorMessage.ClickedStartLibrary())
+          .send(EditorMessage.ClickedStartPackage())
+          .resolve(NamePackage, named(true))
           .resolve(HtmlCommand.Focus, { found: true });
         expect(fromStart.model.started).toBe(true);
-        expect(fromStart.model.design.package?.name).toBe('library');
+        expect(fromStart.model.design.package?.name).toBe('quiet-harbor');
         expect(fromStart.model.design.package?.kind).toBe('library');
         expect(fromStart.model.design.package?.version).toBe('0.0.0');
-        expect(fromStart.model.design.package?.readme).toBe('# library\n');
+        expect(fromStart.model.design.package?.readme).toBe('# quiet-harbor\n');
         expect(fromStart.model.design.package?.modules).toStrictEqual([
           { path: 'Module', declarations: [] },
         ]);
@@ -1029,9 +1145,10 @@ describe('view', () => {
         const scene = (yield* HtmlScene.make(Editor, {}))
           .click(
             HtmlLocator.role('button', {
-              name: 'Library: A package that other packages import, with one module to fill',
+              name: 'Package: A library or an application to publish, with one module to fill',
             }),
           )
+          .resolve(NamePackage, named(true))
           .resolve(HtmlCommand.Focus, { found: true });
         const group = HtmlLocator.role('group', { name: 'Coalgebra/MealyMachine' });
         const declared = Palette.declarations.filter(
@@ -1081,6 +1198,53 @@ describe('view', () => {
   );
 
   it.effect(
+    'shows what a declaration names and what the translator derives from it in the inspector, as the design states them',
+    () =>
+      Effect.gen(function* () {
+        const coalgebra = Option.getOrThrow(
+          Palette.findDeclaration('CategoryTheory.Endofunctor.Coalgebra'),
+        );
+        const scene = (yield* HtmlScene.make(Editor, {}))
+          .click(
+            HtmlLocator.role('button', {
+              name: 'Package: A library or an application to publish, with one module to fill',
+            }),
+          )
+          .resolve(NamePackage, named(true))
+          .resolve(HtmlCommand.Focus, { found: true })
+          // The declaration chosen in the palette lies in the module, and a click on its box selects it.
+          .click(
+            HtmlLocator.role('button', {
+              name: `${coalgebra.declaration}: ${coalgebra.description}`,
+            }),
+          )
+          .click(
+            Locator.attr(
+              'title',
+              `${coalgebra.declaration}\nNeeds Functor, which the library exports no box of.`,
+            ),
+          );
+        scene
+          // The kind of the type in the words that name it in any language, by what the translator reads it as.
+          .expect(Locator.text('Nominal type of Module'))
+          .toExist()
+          // Every binder and field by the name it takes, the comment of a field under it.
+          .expect(Locator.text('F → Endofunctor'))
+          .toExist()
+          .expect(Locator.text('str → structure'))
+          .toExist()
+          .expect(Locator.text('The function that gives the next step of the system from a state.'))
+          .toExist()
+          // The comments of the constructors and of the guard, which the translator writes itself, are none of the design.
+          .expect(Locator.text('Constructor'))
+          .toHaveCount(0)
+          .expect(Locator.text('Primitive constructor'))
+          .toHaveCount(0);
+        expect(wordsOf('primitiveConstructor')).toBe('primitive constructor');
+      }),
+  );
+
+  it.effect(
     'exports a declaration chosen in the palette from the module selected, else the first, once, never making a module for it, in one step of the history',
     () =>
       Effect.gen(function* () {
@@ -1122,10 +1286,10 @@ describe('view', () => {
           Option.getOrThrow(Palette.findDeclaration('Falkara.Simulation.MealyMachine')).description,
         );
         expect(
-          story.model.design.package?.modules?.[1]?.declarations?.[0]?.derived?.map(
-            ({ role }) => role,
+          story.model.design.package?.modules?.[1]?.declarations?.[0]?.clauses?.map(
+            ({ name }) => name,
           ),
-        ).toStrictEqual(['constructor', 'primitiveConstructor', 'guard']);
+        ).toStrictEqual(['Endofunctor', 'State', 'structure']);
 
         story.send(EditorMessage.PressedUndo());
         expect(declarationsOf()).toStrictEqual([

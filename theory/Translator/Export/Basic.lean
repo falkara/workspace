@@ -74,6 +74,30 @@ def Derived.order : List Derived :=
   [.schema, .constructor, .primitiveConstructor, .guard, .effectConstructor, .axioms, .instance,
     .effect]
 
+/-- Gives the name of a type of TypeScript as code after its article, {lit}`an` before a vowel, as
+a comment that the translator writes itself names the type. -/
+def articledOf (typeName : String) : String :=
+  s!"{if "AEIOU".toList.contains typeName.front then "an" else "a"} `{typeName}`"
+
+/-- Gives the documentation comment that the translator writes of the function of a role from the
+name that its type takes in TypeScript, where it writes one: that of every constructor and that of
+the guard, which say the same of every type, so that no binding states them. A constructor is named
+as functional programming names it: the data constructor, which takes the fields as they are, the
+smart constructor, which checks them or their types, and the unsafe constructor, which brands them
+without a check, the word that the constructor of a role takes given where it is not the smart
+one. -/
+def Derived.writtenComment? (typeName : String) (constructor : String := "smart") :
+    Derived → Option String
+  | .constructor => some s!"Creates {named} through its {constructor} constructor."
+  | .primitiveConstructor => some s!"Creates {named} through its data constructor."
+  | .effectConstructor => some s!"Creates an effectful `{typeName}` through its smart \
+      constructor."
+  | .guard => some s!"Tells whether a value is {named}."
+  | _ => none
+where
+  /-- The name of the type after its article. -/
+  named : String := articledOf typeName
+
 /-- Gives the word that names a role in the command {lit}`export_api`. -/
 def Derived.word : Derived → String
   | .schema => "schema"

@@ -9,6 +9,7 @@ public import Translator.Refusal
 public import Translator.Target.Effect.Type
 
 import Translator.Target.Effect.Body
+import Translator.Target.Effect.Declaration
 import Translator.Target.Effect.Shape
 import Translator.Target.Effect.Term
 import Translator.TypeScript.Name
@@ -94,7 +95,7 @@ def lowerModule (context : Context) (module : Core.Module Core.TypeTerm Core.Arg
     (functions : List (Lean.Name × String) := []) (bundles : List Lean.Name := []) :
     Except Refusal (List TypeScript.Statement) := do
   let bundles := bundles ++ module.declarations.filterMap fun
-    | .bundle reference .. => some reference
+    | .nominal reference .. => some reference
     | _ => none
   module.declarations.flatMapM fun declaration ↦ do
     match declaration with

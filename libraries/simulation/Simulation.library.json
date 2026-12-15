@@ -40,20 +40,6 @@
                 "name": "structure",
                 "documentation": "The function that gives the next step of the system from a state."
               }
-            ],
-            "derived": [
-              {
-                "role": "constructor",
-                "documentation": "Creates a system from the instance of its endofunctor and the function that gives its next step."
-              },
-              {
-                "role": "primitiveConstructor",
-                "documentation": "Creates a system from its fields, as every other constructor and every combinator of the system does."
-              },
-              {
-                "role": "guard",
-                "documentation": "Tells whether a value is a system of any kind."
-              }
             ]
           }
         ]
@@ -65,17 +51,7 @@
           {
             "declaration": "Falkara.Simulation.DeterministicAutomaton",
             "documentation": "A deterministic automaton, which gives from every state an output and the next state upon every input in a monad.",
-            "clauses": [{ "binder": "m", "name": "Monad" }],
-            "derived": [
-              {
-                "role": "constructor",
-                "documentation": "Creates a deterministic automaton from the function that gives from every state an output and the next state upon every input."
-              },
-              {
-                "role": "effectConstructor",
-                "documentation": "Creates a deterministic automaton whose every transition is an effect from the function that gives from every state an output and the effect of the next state upon every input, taking its types from the annotations of the parameters of the function and from the effects it gives."
-              }
-            ]
+            "clauses": [{ "binder": "m", "name": "Monad" }]
           },
           {
             "declaration": "Falkara.Simulation.DeterministicAutomaton.behavior",
@@ -144,17 +120,7 @@
           {
             "declaration": "Falkara.Simulation.MealyMachine",
             "documentation": "A Mealy machine, which gives from every state upon every input an output and the next state in a monad.",
-            "clauses": [{ "binder": "m", "name": "Monad" }],
-            "derived": [
-              {
-                "role": "constructor",
-                "documentation": "Creates a Mealy machine from the function that gives from every state upon every input an output and the next state."
-              },
-              {
-                "role": "effectConstructor",
-                "documentation": "Creates a Mealy machine whose every step is an effect from the function that gives from every state upon every input the effect of an output and the next state, taking its types from the annotations of the parameters of the function and from the effects it gives."
-              }
-            ]
+            "clauses": [{ "binder": "m", "name": "Monad" }]
           },
           {
             "declaration": "Falkara.Simulation.MealyMachine.behavior",
@@ -346,17 +312,7 @@
           {
             "declaration": "Falkara.Simulation.ResumptionCoalgebra",
             "documentation": "A resumption coalgebra, which gives from every state either a result or an output and the next state in a monad.",
-            "clauses": [{ "binder": "m", "name": "Monad" }],
-            "derived": [
-              {
-                "role": "constructor",
-                "documentation": "Creates a resumption coalgebra from the function that gives from every state either a result or an output and the next state."
-              },
-              {
-                "role": "effectConstructor",
-                "documentation": "Creates a resumption coalgebra whose every step is an effect from the function that gives from every state the effect of either a result or an output and the next state, taking its types from the annotations of the parameters of the function and from the effects it gives."
-              }
-            ]
+            "clauses": [{ "binder": "m", "name": "Monad" }]
           },
           {
             "declaration": "Falkara.Simulation.ResumptionCoalgebra.toSequenceCoalgebra",
@@ -431,17 +387,7 @@
           {
             "declaration": "Falkara.Simulation.SequenceCoalgebra",
             "documentation": "A sequence coalgebra, which gives from every state either nothing or an output and the next state in a monad.",
-            "clauses": [{ "binder": "m", "name": "Monad" }],
-            "derived": [
-              {
-                "role": "constructor",
-                "documentation": "Creates a sequence coalgebra from the function that gives from every state either nothing or an output and the next state."
-              },
-              {
-                "role": "effectConstructor",
-                "documentation": "Creates a sequence coalgebra whose every step is an effect from the function that gives from every state the effect of either nothing or an output and the next state, taking its types from the annotations of the parameters of the function and from the effects it gives."
-              }
-            ]
+            "clauses": [{ "binder": "m", "name": "Monad" }]
           },
           {
             "declaration": "Falkara.Simulation.SequenceCoalgebra.behavior",
@@ -514,17 +460,7 @@
           {
             "declaration": "Falkara.Simulation.StreamCoalgebra",
             "documentation": "A stream coalgebra, which gives from every state an output and the next state in a monad.",
-            "clauses": [{ "binder": "m", "name": "Monad" }],
-            "derived": [
-              {
-                "role": "constructor",
-                "documentation": "Creates a stream coalgebra from the function that gives from every state an output and the next state."
-              },
-              {
-                "role": "effectConstructor",
-                "documentation": "Creates a stream coalgebra whose every step is an effect from the function that gives from every state the effect of an output and the next state, taking its types from the annotations of the parameters of the function and from the effects it gives."
-              }
-            ]
+            "clauses": [{ "binder": "m", "name": "Monad" }]
           },
           {
             "declaration": "Falkara.Simulation.StreamCoalgebra.behavior",
@@ -623,10 +559,6 @@
               }
             ],
             "derived": [
-              {
-                "role": "constructor",
-                "documentation": "Creates an instance of an endofunctor from its action on morphisms."
-              },
               {
                 "role": "axioms",
                 "documentation": "Gives the predicates that tell whether an instance preserves identity morphisms and composition, comparing the values of its endofunctor by the given equivalence."

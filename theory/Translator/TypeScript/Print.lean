@@ -158,6 +158,9 @@ def TypeExpression.print : TypeExpression → String
     | _ => member.print)
   | .query name => s!"typeof {name.print}"
   | .predicate parameter type => s!"{parameter} is {type.print}"
+  | .extraction checked generic arguments chosen =>
+    s!"{checked.print} extends {generic.print}\
+      <{", ".intercalate (arguments.map (s!"infer _{·}"))}> ? _{chosen} : never"
 
 /-- Gives the text of a member of an interface or of a type of objects, its documentation comment
 included. -/
@@ -234,7 +237,7 @@ def Expression.print : Expression → String
   | .object properties =>
     if properties.any fun
         | .mk documentation _ _ => documentation.isSome
-        | .computed .. | .spread _ => false then
+        | .computed .. | .spread _ | .method .. => false then
       s!"\{\n{String.join (properties.map fun property ↦ s!"{property.print},\n")}}"
     else s!"\{ {", ".intercalate (properties.map Property.print)} }"
   | .array elements => s!"[{", ".intercalate (elements.map Expression.print)}]"
@@ -280,6 +283,7 @@ def Property.print : Property → String
     s!"{(documentation.map (·.print)).getD ""}{name}: {value.print}"
   | .computed key value => s!"[{key}]: {value.print}"
   | .spread inner => s!"...{inner.print}"
+  | .method name value => s!"{name}() \{ return {value.print}; }"
 
 /-- Gives the text of the body of an arrow function, a block between braces on lines of its own. -/
 def Body.print : Body → String

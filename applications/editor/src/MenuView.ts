@@ -2,7 +2,8 @@ import * as stylex from '@stylexjs/stylex';
 import { Html } from 'effect/ui/html';
 import { Input } from 'effect/ui/kit';
 
-import type * as Design from '#src/Design';
+import * as Design from '#src/Design';
+import * as Distribution from '#src/Distribution';
 import {
   EditorDef,
   EditorMessage,
@@ -328,6 +329,17 @@ export const contextMenu = EditorDef.fragment(
                     label: 'Add module',
                     keys: '',
                     message: EditorMessage.ChoseMenuItem({ item: 'addModule' }),
+                  },
+                ]
+              : []),
+            // The frame of a library is compacted, as a formatter leaves a text, where the person placed or sized something in it.
+            ...(model.design.package !== undefined && Distribution.isFramed(model.design.package)
+              ? [
+                  {
+                    label: 'Compact',
+                    keys: '',
+                    message: EditorMessage.ChoseMenuItem({ item: 'compact' }),
+                    disabled: !Design.isArranged(model.design),
                   },
                 ]
               : []),

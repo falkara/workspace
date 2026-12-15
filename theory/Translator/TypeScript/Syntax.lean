@@ -205,6 +205,11 @@ inductive TypeExpression where
   /-- The result of a function that tells whether its parameter of a name is of a type, such as
   {lit}`u is Coalgebra<HKT.TypeLambda, unknown>`. -/
   | predicate (parameter : String) (type : TypeExpression)
+  /-- The type that a type gives a generic type as one of its type arguments, each inferred by its
+  name after an underscore, and {lit}`never` where the type is none of the generic type, such as
+  {lit}`T extends Coalgebra<infer _Endofunctor, infer _State> ? _State : never`. -/
+  | extraction (checked : TypeExpression) (generic : TypeName) (arguments : List String)
+      (chosen : String)
 
 /-- A member of an interface or of a type of objects. -/
 inductive Member where
@@ -280,6 +285,9 @@ inductive Property where
   | computed (key : String) (value : Expression)
   /-- Every own property of the value of an expression, such as {lit}`...fields`. -/
   | spread (expression : Expression)
+  /-- A method of no parameters that gives the value of an expression, in which {lit}`this` is the
+  object that the method is called on, such as {lit}`toJSON() { return { ...this }; }`. -/
+  | method (name : String) (value : Expression)
 
 /-- The body of an arrow function. -/
 inductive Body where

@@ -22,6 +22,7 @@ import {
   toCanvas,
 } from '#src/EditorDefinition';
 import * as Geometry from '#src/Geometry';
+import { NamePackage } from '#src/PackageName';
 import * as Palette from '#src/Palette';
 import { paletteItem, searchField } from '#src/PaletteView';
 
@@ -105,6 +106,12 @@ export const paletteUpdate = {
         },
       });
     },
+  ),
+  // Package chosen in the palette draws the name of the package to start, as a design ships as one package at most; a design that has one already stays as it is.
+  ClickedPalettePackage: EditorDef.update('ClickedPalettePackage', ($) =>
+    $.model.design.package === undefined
+      ? $.evolve({}).run(NamePackage.make({ start: false }))
+      : $.model,
   ),
   PressedPaletteDeclaration: EditorDef.update(
     'PressedPaletteDeclaration',

@@ -155,7 +155,7 @@ describe('package', () => {
           .expect(
             Locator.inside(
               HtmlLocator.role('complementary', { name: 'Inspector' }),
-              HtmlLocator.role('textbox', { name: 'Name on npm' }),
+              HtmlLocator.role('textbox', { name: 'Name' }),
             ),
           )
           .toHaveValue('design')
@@ -188,17 +188,26 @@ describe('package', () => {
       }),
   );
 
-  it.effect('keeps the name of the package where npm takes no package of the name written', () =>
-    Effect.gen(function* () {
-      const story = yield* Story.make(Editor, {});
-      story
-        .send(EditorMessage.ChoseFileItem({ item: 'package' }))
-        .send(EditorMessage.UpdatedDraft({ key: 'package:name', value: 'Not A Name' }))
-        .send(EditorMessage.SubmittedDraft());
+  it.effect(
+    'takes a name of any words for the package, and keeps its name where none is written',
+    () =>
+      Effect.gen(function* () {
+        const story = yield* Story.make(Editor, {});
+        story
+          .send(EditorMessage.ChoseFileItem({ item: 'package' }))
+          .send(EditorMessage.UpdatedDraft({ key: 'package:name', value: 'My Simulation' }))
+          .send(EditorMessage.SubmittedDraft());
 
-      expect(story.model.design.package?.name).toBe('design');
-      expect(story.model.draft).toStrictEqual({ key: 'package:name', value: 'Not A Name' });
-    }),
+        expect(story.model.design.package?.name).toBe('My Simulation');
+        expect(story.model.draft).toBe(null);
+
+        story
+          .send(EditorMessage.UpdatedDraft({ key: 'package:name', value: '  ' }))
+          .send(EditorMessage.SubmittedDraft());
+
+        expect(story.model.design.package?.name).toBe('My Simulation');
+        expect(story.model.draft).toStrictEqual({ key: 'package:name', value: '  ' });
+      }),
   );
 
   it.effect('removes the package of the design in its properties, one step of the history', () =>

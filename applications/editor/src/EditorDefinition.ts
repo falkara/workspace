@@ -15,7 +15,6 @@ import {
   connect,
   isExported,
   isModulePath,
-  isPackageName,
   isSameElaboration,
   moduleOfDeclaration,
   ownerOf,
@@ -30,7 +29,7 @@ import * as Typing from '#src/Typing';
 /** A schema of a node of the distribution of a design on the canvas, `Distribution.Node`: the package, or a registry it is published to. */
 export const DistributionNode = Schema.Union([Schema.Literal('package'), Registry.fields.registry]);
 
-/** A schema of what a press on the distribution drags: a node of it, the box of a declaration in the frame of a library, by its name in Lean, the group of a module there, by its path, or the corner of that group, which sizes it. */
+/** A schema of what a press on the distribution drags: a node of it, the box of a declaration in the frame of a library, by its name in Lean, the group of a module there, by its path, the corner of that group, which sizes it, or the corner of the frame, which sizes the frame. */
 export const Carried = Schema.Union([
   DistributionNode,
   Schema.Struct({
@@ -44,6 +43,10 @@ export const Carried = Schema.Union([
   Schema.Struct({
     /** The path of the module whose group is sized by its corner. */
     sized: Schema.String,
+  }),
+  Schema.Struct({
+    /** The frame of the package, sized by its corner. */
+    sizedPackage: Schema.Literal(true),
   }),
 ]);
 
@@ -274,7 +277,7 @@ export const ZoomChoice = Schema.Union([Schema.Literals(['fit', 'selection']), S
 /** A choice of the zoom menu. */
 export type ZoomChoice = typeof ZoomChoice.Type;
 
-/** A schema of the items of the context menu: of a box, its renaming, the expansion of a derived box into the boxes of its diagram, its duplicate, the removal of its wires and its deletion; of a wire, its deletion; and of the canvas, a primitive added where the menu was opened, the boxes copied last pasted there, and the view fitted to every box. */
+/** A schema of the items of the context menu: of a box, its renaming, the expansion of a derived box into the boxes of its diagram, its duplicate, the removal of its wires and its deletion; of a wire, its deletion; and of the canvas, a primitive added where the menu was opened, a module added to the library, the frame of the library compacted, the boxes copied last pasted there, and the view fitted to every box. */
 export const MenuItem = Schema.Literals([
   'rename',
   'expand',
@@ -283,6 +286,7 @@ export const MenuItem = Schema.Literals([
   'delete',
   'add',
   'addModule',
+  'compact',
   'paste',
   'fit',
 ]);
@@ -580,10 +584,9 @@ export const invalidOf = (key: string, value: string): Option.Option<string> =>
           ? Option.some(
               'Write names that start with a letter, apart by /, such as Coalgebra/Mealy.',
             )
-          : key === 'package:name' && !isPackageName(value.trim())
-            ? Option.some(
-                'npm takes a name in lowercase, of letters, digits, -, ., _ and ~, under a scope @scope/ where it has one.',
-              )
+          : // The name of the package is the name of its node, of any words, as what a registry takes for a name is a rule of its target.
+            key === 'package:name' && value.trim() === ''
+            ? Option.some('Write a name.')
             : Option.none();
 
 /** Whether the checker beside the editor elaborates the texts of Lean, as the program `elaborator` does in development, so that the palette offers every primitive and a parameter may be written in Lean. */
@@ -1148,8 +1151,12 @@ export const ZoomDirection = Schema.Literals(['in', 'out', 'reset']);
 
 /** A schema of what happens in the editor, each a fact named for its cause. */
 export const EditorMessage = UiSchema.TaggedEnum({
-  /** The card Library of the start screen was chosen, which leaves it for a library of one empty module. */
-  ClickedStartLibrary: {},
+  /** The card Package of the start screen was chosen, which draws the name of a package to leave it for. */
+  ClickedStartPackage: {},
+  /** The row Package of the palette was chosen, which draws the name of the package of a design that has none. */
+  ClickedPalettePackage: {},
+  /** The name of a package to start was drawn, which starts the package of a design that has none, a library of one empty module, and leaves the start screen where it was chosen there. */
+  NamedPackage: { name: Schema.String, start: Schema.Boolean },
   /** A primitive of the palette was clicked, by its name, by a pointer or, as by Enter, by none. */
   ClickedPrimitive: { primitive: Schema.String, pointer: Schema.Boolean },
   /** A declaration of the palette was clicked or Enter pressed on it, which the library of the design exports from then on, by its name in Lean. */
@@ -1536,6 +1543,12 @@ export const EditorMessage = UiSchema.TaggedEnum({
   SucceededCopyDesign: { json: Schema.String },
   /** The clipboard refused the text of the design file, as a browser does outside a secure page or without permission. */
   FailedCopyDesign: { json: Schema.String },
+  /** The copy button of the file that the preview of the package shows was clicked. */
+  ClickedCopyFile: {},
+  /** The clipboard took the text of a file of the package, by its path. */
+  SucceededCopyFile: { path: Schema.String },
+  /** The clipboard refused the text of a file of the package, by its path. */
+  FailedCopyFile: { path: Schema.String },
   /** The open button of the design file was clicked. */
   ClickedOpen: {},
   /** The file picker settled, with the files chosen, none when it was dismissed or the browser did not open it. */

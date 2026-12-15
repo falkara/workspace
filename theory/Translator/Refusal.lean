@@ -45,7 +45,7 @@ inductive Refusal where
   it. -/
   | noDerivedComment (name : Lean.Name) (role : Export.Derived)
   /-- A declaration takes a comment under the role of a function that the translator never derives
-  from it. -/
+  from it, or under a role whose comment the translator writes itself. -/
   | surplusComment (name : Lean.Name) (role : Export.Derived)
   /-- The clause of a target of a declaration omits a role whose function the translator never
   derives from the declaration. -/
@@ -283,7 +283,10 @@ def Refusal.render : Refusal → Lean.MessageData
       it one."
   | .noDerivedComment name role => m!"`{name}` has no comment of its {role.word} in TypeScript, \
       as its command `export_api` gives none under `{role.word}`."
-  | .surplusComment name role => m!"`{name}` takes no comment under `{role.word}` in its \
+  | .surplusComment name role =>
+    if (role.writtenComment? "").isSome then m!"`{name}` takes no comment under `{role.word}` in \
+      its command `export_api`, as the translator writes the comment of every {role.word} itself."
+    else m!"`{name}` takes no comment under `{role.word}` in its \
       command `export_api`, as the translator derives no {role.word} from the \
       declaration."
   | .surplusOmission name target role => m!"The clause of `{target.word}` of `{name}` omits \

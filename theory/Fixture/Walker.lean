@@ -36,9 +36,6 @@ export_api Step
     r"The state the step reaches.")
   (trace
     r"The trace the step leaves.")
-  constructor
-    r"Creates a step from the state it reaches and the trace it leaves."
-
 /-- A function that gives the step from a state upon an input. -/
 abbrev Step.Move (State Input Trace : Type) : Type :=
   (currentState : State) → (input : Input) → Step State Trace
@@ -55,9 +52,6 @@ export_api Walker
   r"A walker that takes a step upon every input."
   (move
     r"The function that gives the step of the walker from a state upon an input.")
-  constructor
-    r"Creates a walker from the function that gives its step."
-
 /-- Gives the state a walker reaches from a state upon an input. -/
 def Walker.next {State Input Trace : Type} (walker : Walker State Input Trace) (state : State)
     (input : Input) : State :=
@@ -75,7 +69,4 @@ export_api Course
   r"A course that turns every coordinate into another."
   (turn
     r"The function that gives the coordinate the course turns a coordinate into.")
-  constructor
-    r"Creates a course from the function that turns a coordinate."
-
 end Geometry

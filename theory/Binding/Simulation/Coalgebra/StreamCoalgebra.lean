@@ -24,14 +24,6 @@ take the type {lit}`void` in TypeScript.
 export_api Falkara.Simulation.StreamCoalgebra
   r"A stream coalgebra, which gives from every state an output and the next state in a monad."
   (m → "Monad")
-  constructor
-    r"Creates a stream coalgebra from the function that gives from every state an output and the
-    next state."
-  effectConstructor
-    r"Creates a stream coalgebra whose every step is an effect from the function that gives from
-    every state the effect of an output and the next state, taking its types from the
-    annotations of the parameters of the function and from the effects it gives."
-
 export_api Falkara.Simulation.StreamCoalgebra.behavior
   r"The behavior of a stream coalgebra, which gives from every state the stream of the outputs
   that the coalgebra gives from the state on."

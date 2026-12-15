@@ -62,8 +62,8 @@ describe('view', () => {
           .toHaveAttribute('aria-current', 'true')
           .expect(HtmlLocator.role('textbox', { name: 'Name' }))
           .toHaveValue('Series 1')
-          // The back control goes back to the outline, which kept its place.
-          .click(HtmlLocator.role('button', { name: 'Outline' }))
+          // The name of the design in the header goes back to the outline, which kept its place.
+          .click(HtmlLocator.role('button', { name: 'Back to the outline of Untitled design' }))
           .expect(row(/^machine → Map input 2/))
           .toExist();
       }),

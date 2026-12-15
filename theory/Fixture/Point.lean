@@ -33,9 +33,6 @@ export_api Point
     r"The first coordinate of the point.")
   schema
     r"A schema of a point, which decodes its first coordinate."
-  constructor
-    r"Brands a point from its first coordinate without a check."
-
 /-- Gives the point at a coordinate. -/
 def pointAt (coordinate : Coordinate) : Option Point :=
   some ⟨coordinate⟩

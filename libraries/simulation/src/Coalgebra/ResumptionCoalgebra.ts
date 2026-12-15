@@ -41,7 +41,7 @@ export interface ResumptionCoalgebra<
 }
 
 /**
- * Creates a resumption coalgebra from the function that gives from every state either a result or an output and the next state.
+ * Creates a `ResumptionCoalgebra` through its smart constructor.
  *
  * @see https://doi.org/10.1017/CBO9781316823187 Section 2.2.1
  */
@@ -59,7 +59,7 @@ export const make = <Output, Done, State>(fields: {
 }): ResumptionCoalgebra<Output, Done, State> => of(fields);
 
 /**
- * Creates a system from its fields, as every other constructor and every combinator of the system does.
+ * Creates a `ResumptionCoalgebra` through its data constructor.
  *
  * @see https://doi.org/10.1017/CBO9781316823187 Section 2.2.1
  */
@@ -77,7 +77,47 @@ export const of = <Output, Done, State, Monad extends HKT.TypeLambda = Functor.I
 }): ResumptionCoalgebra<Output, Done, State, Monad> => Coalgebra.of(fields);
 
 /**
- * Creates a resumption coalgebra whose every step is an effect from the function that gives from every state the effect of either a result or an output and the next state, taking its types from the annotations of the parameters of the function and from the effects it gives.
+ * The type that `ResumptionCoalgebra` takes as its `Output`.
+ *
+ * @see https://doi.org/10.1017/CBO9781316823187 Section 2.2.1
+ */
+export type Output<T> =
+  T extends ResumptionCoalgebra<infer _Output, infer _Done, infer _State, infer _Monad>
+    ? _Output
+    : never;
+
+/**
+ * The type that `ResumptionCoalgebra` takes as its `Done`.
+ *
+ * @see https://doi.org/10.1017/CBO9781316823187 Section 2.2.1
+ */
+export type Done<T> =
+  T extends ResumptionCoalgebra<infer _Output, infer _Done, infer _State, infer _Monad>
+    ? _Done
+    : never;
+
+/**
+ * The type that `ResumptionCoalgebra` takes as its `State`.
+ *
+ * @see https://doi.org/10.1017/CBO9781316823187 Section 2.2.1
+ */
+export type State<T> =
+  T extends ResumptionCoalgebra<infer _Output, infer _Done, infer _State, infer _Monad>
+    ? _State
+    : never;
+
+/**
+ * The type that `ResumptionCoalgebra` takes as its `Monad`.
+ *
+ * @see https://doi.org/10.1017/CBO9781316823187 Section 2.2.1
+ */
+export type Monad<T> =
+  T extends ResumptionCoalgebra<infer _Output, infer _Done, infer _State, infer _Monad>
+    ? _Monad
+    : never;
+
+/**
+ * Creates an effectful `ResumptionCoalgebra` through its smart constructor.
  *
  * @see https://doi.org/10.1017/CBO9781316823187 Section 2.2.1
  */

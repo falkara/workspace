@@ -26,7 +26,7 @@ import {
   selectedBoxesOf,
 } from '#src/EditorDefinition';
 import { view } from '#src/EditorView';
-import { CopyDesign, fileUpdate } from '#src/FileUpdate';
+import { CopyDesign, CopyFile, fileUpdate } from '#src/FileUpdate';
 import * as Geometry from '#src/Geometry';
 import { inspectorUpdate } from '#src/InspectorUpdate';
 import { inspectorHeightOf } from '#src/InspectorView';
@@ -595,11 +595,11 @@ export const EditorNoDeps = EditorDef.make({
 /** The repositories of the providers: mocked in development, so that every state of the sources and the picker can be tried, and none in the build, as no provider is registered yet, so that the deployed editor offers the file alone and no control without effect. */
 const repositories = import.meta.env.DEV ? Repositories.layerMock : Repositories.layerNone;
 
-/** The editor with what it provides itself: the Command that copies the design file, over the clipboard of the browser, the Commands that check the design and export its program, what the checker offers and the stars of the repository, over the fetch of the browser, the Commands of the sources and what providers they offer, over `repositories`, and the local storage of the browser, which keeps the session. */
+/** The editor with what it provides itself: the Commands that copy the design file and a file of the package, over the clipboard of the browser, the Commands that check the design and export its program, what the checker offers and the stars of the repository, over the fetch of the browser, the Commands of the sources and what providers they offer, over `repositories`, and the local storage of the browser, which keeps the session. */
 export const Editor = EditorNoDeps.pipe(
   Component.provide(
     Layer.mergeAll(
-      CopyDesign.layer.pipe(Layer.provide(Clipboard.layer)),
+      Layer.mergeAll(CopyDesign.layer, CopyFile.layer).pipe(Layer.provide(Clipboard.layer)),
       Layer.mergeAll(
         CheckDesign.layer,
         ExportProgram.layer,

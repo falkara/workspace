@@ -138,9 +138,9 @@ def bundlesOf (package : Lean.Name) : Lean.MetaM (List (Lean.Name ×
   let names := (environment.header.moduleNames.toList.filter package.isPrefixOf).flatMap
     fun module ↦ (Source.moduleOf environment module).declarations
   names.flatMapM fun name ↦ do
-    unless (← kindOf name) matches .bundled do return []
+    unless (← kindOf name) matches .nominal do return []
     return (← declarationsOf name).filterMap fun
-      | .bundle bundle _ _ _ typeParameters _ fields => some (bundle, typeParameters, fields)
+      | .nominal bundle _ _ _ typeParameters _ fields => some (bundle, typeParameters, fields)
       | _ => none
 
 /-- Gives the interpretation, as an expression of Lean, of the type parameters, the monad, and the
@@ -749,7 +749,7 @@ info: [("CategoryTheory.Endofunctor.Coalgebra", "a bundled structure is a declar
           curriedObjectOf rules name value rest fun parameter functor ↦
             lambdaObjectOf rules functor targetType fun _ original ↦
               close (parameters.toList ++ [parameter]) object original
-      | .bundled, _ => pure "a bundled structure is a declaration of fields"
+      | .nominal, _ => pure "a bundled structure is a declaration of fields"
       | .functorClass, _ => pure "a class of functors is a declaration of fields"
       | .function, _ => pure "a function unbundles its systems"
       | _, _ => pure "the declaration has no term of the core"
@@ -824,7 +824,7 @@ info: [("Falkara.Simulation.MealyMachine.behavior", "rfl by the denotation"),
   let names ← declarations.filterM fun (_, name) ↦ return (← kindOf name) matches .function
   -- A bundled structure takes its carrier, and a structure of data its fields alone.
   let bundles ← declarations.filterMapM fun (_, name) ↦ do
-    if (← kindOf name) matches .bundled then return some name
+    if (← kindOf name) matches .nominal then return some name
     return none
   let context : ToCore.TermContext :=
     { rules, streams := [], unavailable := Target.unavailableOf Effect.rule }

@@ -165,9 +165,6 @@ export_api Pair
     r"The function that gives the second value from the first.")
   schema
     r"A schema of a pair, which the checks refuse."
-  constructor
-    r"Creates a pair from its first value and the function that gives its second value."
-
 /-- info: "Pair<Rational.Rational, ReadonlyArray<Rational.Rational>>" -/
 #guard_msgs in
 #eval show Lean.Elab.TermElabM String from do

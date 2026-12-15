@@ -1,12 +1,17 @@
 // Written by the translator from `Binding.Simulation.Coalgebra`, so every change by hand is lost when the translator runs.
-import { type HKT, Pipeable, Predicate } from 'effect';
+import { type HKT, Inspectable, Pipeable, Predicate } from 'effect';
 
 import type * as Functor from '#src/Functor';
 
 const TypeId = '~@falkara/simulation/Coalgebra';
-const Prototype: Pipeable.Pipeable & { readonly [TypeId]: typeof TypeId } = {
+const Prototype: Pipeable.Pipeable &
+  Inspectable.Inspectable & { readonly [TypeId]: typeof TypeId } = {
   ...Pipeable.Prototype,
+  ...Inspectable.BaseProto,
   [TypeId]: TypeId,
+  toJSON() {
+    return { _id: 'Coalgebra', ...this };
+  },
 };
 
 /**
@@ -22,7 +27,7 @@ export interface Coalgebra<out Endofunctor extends HKT.TypeLambda, in out State>
 }
 
 /**
- * Creates a system from the instance of its endofunctor and the function that gives its next step.
+ * Creates a `Coalgebra` through its smart constructor.
  *
  * @see https://leanprover-community.github.io/mathlib4_docs/find/#doc/CategoryTheory.Endofunctor.Coalgebra
  */
@@ -35,18 +40,33 @@ export const make =
     of(fields);
 
 /**
- * Creates a system from its fields, as every other constructor and every combinator of the system does.
+ * Creates a `Coalgebra` through its data constructor.
  *
  * @see https://leanprover-community.github.io/mathlib4_docs/find/#doc/CategoryTheory.Endofunctor.Coalgebra
  */
 export const of = <Fields extends { readonly structure: (state: never) => unknown }>(
   fields: Fields,
-): Fields & typeof Prototype => ({ ...Prototype, ...fields });
+): Fields & typeof Prototype => Object.assign(Object.create(Prototype), fields);
 
 /**
- * Tells whether a value is a system of any kind.
+ * Tells whether a value is a `Coalgebra`.
  *
  * @see https://leanprover-community.github.io/mathlib4_docs/find/#doc/CategoryTheory.Endofunctor.Coalgebra
  */
 export const isCoalgebra = (u: unknown): u is Coalgebra<HKT.TypeLambda, unknown> =>
   Predicate.hasProperty(u, TypeId);
+
+/**
+ * The type that `Coalgebra` takes as its `Endofunctor`.
+ *
+ * @see https://leanprover-community.github.io/mathlib4_docs/find/#doc/CategoryTheory.Endofunctor.Coalgebra
+ */
+export type Endofunctor<T> =
+  T extends Coalgebra<infer _Endofunctor, infer _State> ? _Endofunctor : never;
+
+/**
+ * The type that `Coalgebra` takes as its `State`.
+ *
+ * @see https://leanprover-community.github.io/mathlib4_docs/find/#doc/CategoryTheory.Endofunctor.Coalgebra
+ */
+export type State<T> = T extends Coalgebra<infer _Endofunctor, infer _State> ? _State : never;

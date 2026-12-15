@@ -64,13 +64,19 @@ first: Coordinate.Coordinate,
 /** A point by its first coordinate. */
 export type Point = typeof Point.Type;
 
-/** Brands a point from its first coordinate without a check. */
-export const make = Brand.nominal<Point>();
+/** Creates a `Point` through its smart constructor. */
+export const make = (fields: Brand.Brand.Unbranded<Point>): Option.Option<Point> => Point.makeOption(fields);
+
+/** Creates a `Point` through its unsafe constructor. */
+export const makeUnsafe = Brand.nominal<Point>();
+
+/** Tells whether a value is a `Point`. */
+export const isPoint = Schema.is(Point);
 
 /** Gives the point at a coordinate. */
 export const pointAt = (
 coordinate: Coordinate.Coordinate,
-): Option.Option<Point> => Option.some(make({ first: coordinate }));
+): Option.Option<Point> => Option.some(makeUnsafe({ first: coordinate }));
 -/
 #guard_msgs in
 #eval show Lean.MetaM Unit from do
@@ -78,7 +84,7 @@ coordinate: Coordinate.Coordinate,
 
 /--
 info: // Written by the translator from `Fixture.Coordinate`, so every change by hand is lost when the translator runs.
-import { Brand, Function, Rational, Schema } from 'effect';
+import { Brand, Function, type Option, Rational, Schema } from 'effect';
 
 /** A schema of a coordinate of a point, which decodes its value. */
 export const Coordinate = Schema.Struct({
@@ -89,17 +95,23 @@ value: Schema.Rational,
 /** A coordinate of a point. */
 export type Coordinate = typeof Coordinate.Type;
 
-/** Brands a coordinate from its value without a check. */
-export const make = Brand.nominal<Coordinate>();
+/** Creates a `Coordinate` through its smart constructor. */
+export const make = (fields: Brand.Brand.Unbranded<Coordinate>): Option.Option<Coordinate> => Coordinate.makeOption(fields);
+
+/** Creates a `Coordinate` through its unsafe constructor. */
+export const makeUnsafe = Brand.nominal<Coordinate>();
+
+/** Tells whether a value is a `Coordinate`. */
+export const isCoordinate = Schema.is(Coordinate);
 
 /** The coordinate whose value is 1. */
-export const unit: Coordinate = make({ value: Rational.fromBigInt(1n) });
+export const unit: Coordinate = makeUnsafe({ value: Rational.fromBigInt(1n) });
 
 /** The coordinate shifted by an offset. */
 export const shift: { (coordinate: Coordinate, offset: Rational.Rational): Coordinate; (offset: Rational.Rational): (coordinate: Coordinate) => Coordinate } = Function.dual(2, (
 coordinate: Coordinate,
 offset: Rational.Rational,
-): Coordinate => make({ value: Rational.sum(coordinate.value, offset) }));
+): Coordinate => makeUnsafe({ value: Rational.sum(coordinate.value, offset) }));
 -/
 #guard_msgs in
 #eval show Lean.MetaM Unit from do
@@ -117,7 +129,7 @@ readonly state: State;
 readonly trace: Trace;
 }
 
-/** Creates a step from the state it reaches and the trace it leaves. */
+/** Creates a `Step` through its data constructor. */
 export const step = <State, Trace>(fields: Step<State, Trace>) => fields;
 
 /** A function that gives the step from a state upon an input. */
@@ -129,7 +141,7 @@ export interface Walker<in out State, in Input, out Trace> {
 readonly move: StepMove<State, Input, Trace>;
 }
 
-/** Creates a walker from the function that gives its step. */
+/** Creates a `Walker` through its data constructor. */
 export const make = <State, Input, Trace>(fields: Walker<State, Input, Trace>) => fields;
 
 /** Gives the state a walker reaches from a state upon an input. */
@@ -145,7 +157,7 @@ export interface Course {
 readonly turn: (coordinate: Coordinate.Coordinate) => Coordinate.Coordinate;
 }
 
-/** Creates a course from the function that turns a coordinate. */
+/** Creates a `Course` through its data constructor. */
 export const course = (fields: Course) => fields;
 -/
 #guard_msgs in
@@ -154,7 +166,7 @@ export const course = (fields: Course) => fields;
 
 /--
 info: // Written by the translator from `Fixture.Clock`, so every change by hand is lost when the translator runs.
-import { Function, type HKT, Pipeable, Predicate } from 'effect';
+import { Function, type HKT, Inspectable, Pipeable, Predicate } from 'effect';
 
 /** A clock that ticks from every state to its next state. */
 export interface Clock<in out V> {
@@ -162,17 +174,20 @@ export interface Clock<in out V> {
 readonly str: (v: V) => V;
 }
 
-/** Creates a clock from the function that gives its next state. */
+/** Creates a `Clock` through its smart constructor. */
 export const make = <V>(fields: {
 /** structure morphism of the coalgebra */
 readonly str: (v: V) => V;
 }): Clock<V> => of(fields);
 
-/** Creates a clockwork from its fields, as every other constructor of a clockwork does. */
+/** Creates a `Clock` through its data constructor. */
 export const of = <V>(fields: {
 /** structure morphism of the coalgebra */
 readonly str: (v: V) => V;
 }): Clock<V> => clockworkOf(fields);
+
+/** The type that `Clock` takes as its `V`. */
+export type V<T> = T extends Clock<infer _V> ? _V : never;
 
 /** A clock that chimes and ticks from every state to its next state. */
 export interface ChimingClock<out B, in out V> {
@@ -180,19 +195,25 @@ export interface ChimingClock<out B, in out V> {
 readonly str: (v: V) => readonly [B, V];
 }
 
-/** Creates a chiming clock from the function that gives its chime and its next state. */
+/** Creates a `ChimingClock` through its smart constructor. */
 export const chimingClock = <B, V>(fields: {
 /** structure morphism of the coalgebra */
 readonly str: (v: V) => readonly [B, V];
 }): ChimingClock<B, V> => chimingClockOf(fields);
 
-/** Creates a clockwork from its fields, as every other constructor of a clockwork does. */
+/** Creates a `ChimingClock` through its data constructor. */
 export const chimingClockOf = <B, V>(fields: {
 /** structure morphism of the coalgebra */
 readonly str: (v: V) => readonly [B, V];
 }): ChimingClock<B, V> => clockworkOf(fields);
+
+/** The type that `ChimingClock` takes as its `B`. */
+export type ChimingClockB<T> = T extends ChimingClock<infer _B, infer _V> ? _B : never;
+
+/** The type that `ChimingClock` takes as its `V`. */
+export type ChimingClockV<T> = T extends ChimingClock<infer _B, infer _V> ? _V : never;
 const ClockworkTypeId = '~@fixture/Clockwork';
-const ClockworkPrototype: Pipeable.Pipeable & { readonly [ClockworkTypeId]: typeof ClockworkTypeId } = { ...Pipeable.Prototype, [ClockworkTypeId]: ClockworkTypeId };
+const ClockworkPrototype: Pipeable.Pipeable & Inspectable.Inspectable & { readonly [ClockworkTypeId]: typeof ClockworkTypeId } = { ...Pipeable.Prototype, ...Inspectable.BaseProto, [ClockworkTypeId]: ClockworkTypeId, toJSON() { return { _id: 'Clockwork', ...this }; } };
 
 /** A clockwork that moves every state by a functor. */
 export interface Clockwork<out F extends HKT.TypeLambda, in out V> extends Pipeable.Pipeable {
@@ -201,17 +222,23 @@ readonly [ClockworkTypeId]: typeof ClockworkTypeId;
 readonly str: (v: V) => HKT.Kind<F, never, never, never, V>;
 }
 
-/** Creates a clockwork from the function that moves a state by its functor. */
+/** Creates a `Clockwork` through its smart constructor. */
 export const clockwork = <F extends HKT.TypeLambda>(_f: Gear<F>) => <V>(fields: {
 /** structure morphism of the coalgebra */
 readonly str: (v: V) => HKT.Kind<F, never, never, never, V>;
 }): Clockwork<F, V> => clockworkOf(fields);
 
-/** Creates a clockwork from its fields, as every other constructor of a clockwork does. */
-export const clockworkOf = <Fields extends { readonly str: (v: never) => unknown }>(fields: Fields): Fields & typeof ClockworkPrototype => ({ ...ClockworkPrototype, ...fields });
+/** Creates a `Clockwork` through its data constructor. */
+export const clockworkOf = <Fields extends { readonly str: (v: never) => unknown }>(fields: Fields): Fields & typeof ClockworkPrototype => Object.assign(Object.create(ClockworkPrototype), fields);
 
-/** Tells whether a value is a clockwork. */
+/** Tells whether a value is a `Clockwork`. */
 export const isClockwork = (u: unknown): u is Clockwork<HKT.TypeLambda, unknown> => Predicate.hasProperty(u, ClockworkTypeId);
+
+/** The type that `Clockwork` takes as its `F`. */
+export type ClockworkF<T> = T extends Clockwork<infer _F, infer _V> ? _F : never;
+
+/** The type that `Clockwork` takes as its `V`. */
+export type ClockworkV<T> = T extends Clockwork<infer _F, infer _V> ? _V : never;
 
 /** The functor of the chimes, which gives a chime and the next state. */
 export interface ChimeFunctor<out B> extends HKT.TypeLambda {
@@ -243,7 +270,7 @@ export interface Gear<in out Motion extends HKT.TypeLambda> extends HKT.TypeClas
 readonly map: <X, Y>(f: (x: X) => Y) => (value: HKT.Kind<Motion, never, never, never, X>) => HKT.Kind<Motion, never, never, never, Y>;
 }
 
-/** Creates a gear from its action on morphisms. */
+/** Creates a `Gear` through its data constructor. */
 export const gear = <Motion extends HKT.TypeLambda>(fields: Gear<Motion>) => fields;
 
 /** Gives the axioms of a gear as predicates that tell whether a gear keeps them. */
@@ -281,17 +308,23 @@ export interface Bell<out B, in out V> extends Clock.Clockwork<Clock.ChimesFunct
 readonly str: (v: V) => readonly [B, V];
 }
 
-/** Creates a bell from the function that gives its chime and its next state. */
+/** Creates a `Bell` through its smart constructor. */
 export const make = <B, V>(fields: {
 /** structure morphism of the coalgebra */
 readonly str: (v: V) => readonly [B, V];
 }): Bell<B, V> => of(fields);
 
-/** Creates a clockwork from its fields, as every other constructor of a clockwork does. */
+/** Creates a `Bell` through its data constructor. */
 export const of = <B, V>(fields: {
 /** structure morphism of the coalgebra */
 readonly str: (v: V) => readonly [B, V];
 }): Bell<B, V> => Clock.clockworkOf(fields);
+
+/** The type that `Bell` takes as its `B`. */
+export type B<T> = T extends Bell<infer _B, infer _V> ? _B : never;
+
+/** The type that `Bell` takes as its `V`. */
+export type V<T> = T extends Bell<infer _B, infer _V> ? _V : never;
 
 /** The peal of a bell, the stream of the chimes that it rings from a state on. */
 export const peal = <B, V>(
@@ -343,19 +376,28 @@ export interface Carillon<in out B, in out V, out m extends HKT.TypeLambda = Res
 readonly str: (v: V) => HKT.Kind<m, never, never, never, readonly [B, V]>;
 }
 
-/** Creates a carillon that rings at once from the function that gives its chime and its next state. */
+/** Creates a `Carillon` through its smart constructor. */
 export const make = <B, V>(fields: {
 /** structure morphism of the coalgebra */
 readonly str: (v: V) => HKT.Kind<RestingFunctor, never, never, never, readonly [B, V]>;
 }): Carillon<B, V> => of(fields);
 
-/** Creates a clockwork from its fields, as every other constructor of a clockwork does. */
+/** Creates a `Carillon` through its data constructor. */
 export const of = <B, V, m extends HKT.TypeLambda = RestingFunctor>(fields: {
 /** structure morphism of the coalgebra */
 readonly str: (v: V) => HKT.Kind<m, never, never, never, readonly [B, V]>;
 }): Carillon<B, V, m> => Clock.clockworkOf(fields);
 
-/** Creates a carillon that rings in a peal from the function that gives the peal of its chime and its next state. */
+/** The type that `Carillon` takes as its `B`. */
+export type B<T> = T extends Carillon<infer _B, infer _V, infer _m> ? _B : never;
+
+/** The type that `Carillon` takes as its `V`. */
+export type V<T> = T extends Carillon<infer _B, infer _V, infer _m> ? _V : never;
+
+/** The type that `Carillon` takes as its `m`. */
+export type M<T> = T extends Carillon<infer _B, infer _V, infer _m> ? _m : never;
+
+/** Creates an effectful `Carillon` through its smart constructor. */
 export const makeEffect = <B, V, E, R>(fields: {
 /** structure morphism of the coalgebra */
 readonly str: (v: V) => HKT.Kind<Belfry<E, R>, never, never, never, readonly [B, V]>;
@@ -393,7 +435,7 @@ state: V,
 
 /--
 info: // Written by the translator from `Falkara.Cli.Filename`, so every change by hand is lost when the translator runs.
-import { Array, Option, Schema } from 'effect';
+import { Array, Brand, Option, Schema } from 'effect';
 
 /**
  * The greatest number of bytes in a filename that every system conforming to the X/Open System Interfaces accepts.
@@ -486,6 +528,20 @@ export const Filename = Schema.String.pipe(Schema.check(Schema.makeFilter(isFile
  * @see https://doi.org/10.1109/IEEESTD.2024.10555529 3.146
  */
 export type Filename = typeof Filename.Type;
+
+/**
+ * Creates a `Filename` through its smart constructor.
+ *
+ * @see https://doi.org/10.1109/IEEESTD.2024.10555529 3.146
+ */
+export const make = (value: Brand.Brand.Unbranded<Filename>): Option.Option<Filename> => Filename.makeOption(value);
+
+/**
+ * Creates a `Filename` through its unsafe constructor.
+ *
+ * @see https://doi.org/10.1109/IEEESTD.2024.10555529 3.146
+ */
+export const makeUnsafe = Brand.nominal<Filename>();
 -/
 #guard_msgs in
 #eval show Lean.MetaM Unit from do

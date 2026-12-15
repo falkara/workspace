@@ -27,15 +27,6 @@ export_api Falkara.Simulation.ResumptionCoalgebra
   r"A resumption coalgebra, which gives from every state either a result or an output and the next
   state in a monad."
   (m → "Monad")
-  constructor
-    r"Creates a resumption coalgebra from the function that gives from every state either a
-    result or an output and the next state."
-  effectConstructor
-    r"Creates a resumption coalgebra whose every step is an effect from the function that gives
-    from every state the effect of either a result or an output and the next state, taking its
-    types from the annotations of the parameters of the function and from the effects it
-    gives."
-
 export_api Falkara.Simulation.ResumptionCoalgebra.toSequenceCoalgebra
   r"The sequence coalgebra that a resumption coalgebra runs as without its result, which gives
   nothing where the resumption coalgebra gives a result, upon the state space of the coalgebra."

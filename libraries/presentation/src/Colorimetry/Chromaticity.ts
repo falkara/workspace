@@ -31,11 +31,26 @@ export const Chromaticity = Schema.Struct({
 export type Chromaticity = typeof Chromaticity.Type;
 
 /**
- * Creates a chromaticity from its coordinates $x$ and $y$ without checking them.
+ * Creates a `Chromaticity` through its smart constructor.
  *
  * @see https://cie.co.at/eilvterm/17-23-052
  */
-export const make = Brand.nominal<Chromaticity>();
+export const make = (fields: Brand.Brand.Unbranded<Chromaticity>): Option.Option<Chromaticity> =>
+  Chromaticity.makeOption(fields);
+
+/**
+ * Creates a `Chromaticity` through its unsafe constructor.
+ *
+ * @see https://cie.co.at/eilvterm/17-23-052
+ */
+export const makeUnsafe = Brand.nominal<Chromaticity>();
+
+/**
+ * Tells whether a value is a `Chromaticity`.
+ *
+ * @see https://cie.co.at/eilvterm/17-23-052
+ */
+export const isChromaticity = Schema.is(Chromaticity);
 
 /**
  * Gives the chromaticity coordinate $z$ of the chromaticity, $z = 1 - x - y$.
@@ -60,7 +75,7 @@ export const ofTristimulus = (tristimulus: Tristimulus.Tristimulus): Option.Opti
       tristimulus.Y,
       Rational.sum(Rational.sum(tristimulus.X, tristimulus.Y), tristimulus.Z),
     ),
-    (x, y) => make({ x: x, y: y }),
+    (x, y) => makeUnsafe({ x: x, y: y }),
   );
 
 /**
@@ -68,7 +83,7 @@ export const ofTristimulus = (tristimulus: Tristimulus.Tristimulus): Option.Opti
  *
  * @see https://cie.co.at/eilvterm/17-23-053
  */
-export const white: Chromaticity = make({
+export const white: Chromaticity = makeUnsafe({
   x: Rational.makeUnsafe(71740714395483087745n, 229403741865818214921n),
   y: Rational.makeUnsafe(75479154764200873016n, 229403741865818214921n),
 });

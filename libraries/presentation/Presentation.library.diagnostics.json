@@ -13,7 +13,7 @@
         "counterparts": [
           {
             "target": "effect",
-            "names": ["Chromaticity", "make"],
+            "names": ["Chromaticity", "make", "makeUnsafe", "isChromaticity"],
             "signature": "export const Chromaticity = Schema.Struct({ x: Schema.Rational, y: Schema.Rational, }).pipe(Schema.brand('Chromaticity'));"
           }
         ]
@@ -50,7 +50,7 @@
           {
             "target": "effect",
             "names": ["white"],
-            "signature": "export const white: Chromaticity = make({ x: Rational.makeUnsafe(71740714395483087745n, 229403741865818214921n), y: Rational.makeUnsafe(75479154764200873016n, 229403741865818214921n) });"
+            "signature": "export const white: Chromaticity = makeUnsafe({ x: Rational.makeUnsafe(71740714395483087745n, 229403741865818214921n), y: Rational.makeUnsafe(75479154764200873016n, 229403741865818214921n) });"
           }
         ]
       }
@@ -63,7 +63,7 @@
         "counterparts": [
           {
             "target": "effect",
-            "names": ["Tristimulus", "make"],
+            "names": ["Tristimulus", "make", "makeUnsafe", "isTristimulus"],
             "signature": "export const Tristimulus = Schema.Struct({ X: Schema.Rational, Y: Schema.Rational, Z: Schema.Rational, }).pipe(Schema.brand('Tristimulus'));"
           }
         ]
@@ -100,7 +100,7 @@
           {
             "target": "effect",
             "names": ["white"],
-            "signature": "export const white: Tristimulus = make({ X: Rational.makeUnsafe(71740714395483087745n, 75479154764200873016n), Y: Rational.fromBigInt(1n), Z: Rational.makeUnsafe(10272984088266781770n, 9434894345525109127n) });"
+            "signature": "export const white: Tristimulus = makeUnsafe({ X: Rational.makeUnsafe(71740714395483087745n, 75479154764200873016n), Y: Rational.fromBigInt(1n), Z: Rational.makeUnsafe(10272984088266781770n, 9434894345525109127n) });"
           }
         ]
       }

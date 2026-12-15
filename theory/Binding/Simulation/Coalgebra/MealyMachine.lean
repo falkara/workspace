@@ -43,14 +43,6 @@ export_api Falkara.Simulation.MealyMachine
   r"A Mealy machine, which gives from every state upon every input an output and the next state in
   a monad."
   (m → "Monad")
-  constructor
-    r"Creates a Mealy machine from the function that gives from every state upon every input an
-    output and the next state."
-  effectConstructor
-    r"Creates a Mealy machine whose every step is an effect from the function that gives from
-    every state upon every input the effect of an output and the next state, taking its types
-    from the annotations of the parameters of the function and from the effects it gives."
-
 export_api Falkara.Simulation.MealyMachine.behavior
   r"The behavior of a Mealy machine, which gives from every state upon a stream of inputs the
   stream of the outputs that the machine gives upon the inputs one after another."

@@ -26,9 +26,6 @@ export_api Falkara.Presentation.Tristimulus
     r"The amount of the reference color stimulus $[Z]$.")
   schema
     r"A schema that decodes tristimulus values from their amounts $X$, $Y$, and $Z$."
-  constructor
-    r"Creates tristimulus values from their amounts $X$, $Y$, and $Z$ without checking them."
-
 export_api Falkara.Presentation.Tristimulus.add
   r"Gives the tristimulus values of the additive mixture of two color stimuli as the sums of their
   amounts, $X_1 + X_2$, $Y_1 + Y_2$, and $Z_1 + Z_2$."

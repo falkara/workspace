@@ -10,6 +10,7 @@ import {
   EditorMessage,
   type EditorModel,
   diagnosticsOf,
+  exportsOf,
   invalidOf,
   isExpert,
   isStale,
@@ -210,12 +211,17 @@ const styles = stylex.create({
     color: stylex.env.color.mutedText,
     fontSize: stylex.env.fontSize.small,
   },
-  // The back control, at the start of the view, quiet.
-  back: {
-    gap: stylex.env.space.half,
-    marginInlineStart: `calc(${stylex.env.space.one} * -1)`,
-    color: stylex.env.color.mutedText,
+  // The comment of a name or of a derived function, under it, in the small type, whole.
+  note: {
+    marginBlockStart: 0,
+    marginBlockEnd: stylex.env.space.one,
     fontSize: stylex.env.fontSize.small,
+  },
+  // What a package exports, in the small type, wrapped anywhere, as a signature is one long line of code.
+  exported: {
+    marginBlock: stylex.env.space.half,
+    fontSize: stylex.env.fontSize.small,
+    overflowWrap: 'anywhere',
   },
   // The actions of a view in a row at its bottom, apart from what is above them.
   actions: {
@@ -401,6 +407,20 @@ export const draftField = EditorDef.fragment(
 );
 
 /**
+ * Gives a name in camel case as words in lowercase, such as `primitive constructor` for `primitiveConstructor`, so that a role or a kind the theory names is read in words whatever it is.
+ *
+ * @param name The name in camel case.
+ */
+export const wordsOf = (name: string): string =>
+  name.replace(/([a-z])([A-Z])/g, '$1 $2').toLowerCase();
+
+/** Gives the role of a derived function in words, its first letter a capital, such as `Primitive constructor`. */
+const roleWordsOf = (role: string): string => {
+  const words = wordsOf(role);
+  return `${words.slice(0, 1).toUpperCase()}${words.slice(1)}`;
+};
+
+/**
  * The properties of the declaration whose box is selected in the frame of a library: its name in the package of the target shown as the title, whether it is exported or a theorem and from which module, its name in Lean, the comment its package takes, what it needs first, each that the library exports no box of said as a problem, and its removal from the library.
  *
  * @param model What the editor holds.
@@ -411,13 +431,20 @@ export const declarationProperties = EditorDef.fragment(
   (h, model: EditorModel, module: string, declaration: Design.Declaration) => {
     const offered = Option.getOrUndefined(Palette.findDeclaration(declaration.declaration));
     const title = Distribution.nameOf(declaration, model.exportTarget);
-    // What the declaration is, by the kind the palette gives it, a declaration the palette offers not said as one.
+    // What the declaration is, by the kind the palette gives it, a type by the kind the translator reads it as, a declaration the palette offers not said as one.
     const kind =
       offered === undefined
         ? 'Declaration'
-        : { type: 'Type', function: 'Function', theorem: 'Theorem' }[offered.kind];
+        : offered.typeKind === undefined
+          ? { type: 'Type', function: 'Function', theorem: 'Theorem' }[offered.kind]
+          : Palette.typeKindOf(offered.typeKind);
+    // The declaration as the last check gives it, with its counterpart in the package of the target picked.
+    const exported = Object.values(exportsOf(model))
+      .flat()
+      .find((each) => each.declaration === declaration.declaration);
+    const counterpart =
+      exported === undefined ? undefined : Distribution.counterpartOf(exported, model.exportTarget);
     return [
-      back(h),
       styled(h.h2.key('title'), common.title).children(title),
       styled(h.p.key('kind'), common.kind).children(`${kind} of ${module}`),
       styled(h.p.key('lean'), common.clamped)
@@ -442,6 +469,56 @@ export const declarationProperties = EditorDef.fragment(
                     `${name}, which the library exports no box of.`,
                   );
             }),
+          ],
+      // What the declaration names in the package, as the design states it: every binder and field of Lean by the name it takes, with the comment of a field.
+      (declaration.clauses ?? []).length === 0
+        ? []
+        : [
+            styled(h.h3.key('names'), common.subheading).children('Names'),
+            ...(declaration.clauses ?? []).flatMap((clause) => [
+              styled(h.p.key(`clause:${clause.binder}`), common.clamped)
+                .attr('title', `${clause.binder} in Lean`)
+                .children(
+                  styled(h.code, styles.typedInput).children(
+                    `${clause.binder} → ${clause.name ?? clause.binder}`,
+                  ),
+                ),
+              ...(clause.documentation === undefined
+                ? []
+                : [
+                    styled(h.p.key(`clause:${clause.binder}:documentation`), styles.note).children(
+                      clause.documentation,
+                    ),
+                  ]),
+            ]),
+          ],
+      // What the translator derives from the declaration, as the design states it: every function by its role, in words, with its comment.
+      (declaration.derived ?? []).length === 0
+        ? []
+        : [
+            styled(h.h3.key('derived'), common.subheading).children('Derived'),
+            ...(declaration.derived ?? []).flatMap((derived) => [
+              styled(h.p.key(`derived:${derived.role}`), common.clamped).children(
+                roleWordsOf(derived.role),
+              ),
+              styled(h.p.key(`derived:${derived.role}:documentation`), styles.note).children(
+                derived.documentation,
+              ),
+            ]),
+          ],
+      // What the package of the target picked exports for the declaration, as the last check gives it: its kind as the translator reads it, the names and its signature.
+      exported === undefined || counterpart === undefined
+        ? []
+        : [
+            styled(h.h3.key('exports'), common.subheading).children(
+              `Exports · ${wordsOf(exported.kind)}`,
+            ),
+            styled(h.p.key('exports:names'), styles.exported).children(
+              styled(h.code, styles.typedInput).children(counterpart.names.join(', ')),
+            ),
+            styled(h.p.key('exports:signature'), styles.exported, common.quiet).children(
+              styled(h.code, styles.typedInput).children(counterpart.signature),
+            ),
           ],
       styled(h.div.key('actions'), styles.actions).children(
         styled(
@@ -477,7 +554,6 @@ export const moduleProperties = EditorDef.fragment(
     const written = model.draft?.key === key ? model.draft.value.trim() : module.path;
     const count = (module.declarations ?? []).length;
     return [
-      back(h),
       styled(h.h2.key('title'), common.title).children(module.path),
       styled(h.p.key('kind'), common.kind).children(
         `Module of ${model.design.package?.name ?? 'the library'}`,
@@ -513,19 +589,6 @@ export const moduleProperties = EditorDef.fragment(
       ),
     ];
   },
-);
-
-/** The back control of a view of the selection, which goes back to the outline, as Escape does. */
-export const back = EditorDef.fragment((h) =>
-  styled(
-    Button(h, { element: h.button.key('back'), onPress: EditorMessage.ClickedBack() }).attrs({
-      title: 'Back to the outline (Esc)',
-    }),
-    common.button,
-    common.square,
-    common.flat,
-    styles.back,
-  ).children(icon(h, Glyph.controls.back), 'Outline'),
 );
 
 /** The actions of the selected boxes at the bottom of their view, duplicate and delete, each with its key in its title. */
@@ -633,7 +696,7 @@ const partsOf = (
             ]
           : [];
 
-/** The properties of the selected box: the back control, its chip and its name to write, the primitive it is in quieter text with what it makes, what Lean refuses of it in full, its settings, the parameters of its primitive, each in the fields of its type, and where it lies, each a field of its own, its ports, each with its type and what it is wired to, which a click selects, its texts in Lean and Effect, and its actions. */
+/** The properties of the selected box: its chip and its name to write, the primitive it is in quieter text with what it makes, what Lean refuses of it in full, its settings, the parameters of its primitive, each in the fields of its type, and where it lies, each a field of its own, its ports, each with its type and what it is wired to, which a click selects, its texts in Lean and Effect, and its actions. */
 export const boxProperties = EditorDef.fragment((h, model: EditorModel, found: Placed) => {
   const { box, primitive } = found;
   const placed = model.design.boxes.map(placedOf(model.design, isExpert(model)));
@@ -658,7 +721,6 @@ export const boxProperties = EditorDef.fragment((h, model: EditorModel, found: P
         : connection(h, wire.to.port, '←', nameOf(placed, wire.from.box), wire.from.port),
     );
   return [
-    back(h),
     styled(h.div.key('head'), styles.head).children(
       chip(h, box),
       draftField(h, model, `name:${box.id}`, 'Name', name, {
@@ -858,7 +920,7 @@ export const boxProperties = EditorDef.fragment((h, model: EditorModel, found: P
   ];
 });
 
-/** The properties of the selected wire: the back control, what it carries, its two ends, each a row that selects its box, what Lean refuses of the input it enters, and its deletion. */
+/** The properties of the selected wire: what it carries, its two ends, each a row that selects its box, what Lean refuses of the input it enters, and its deletion. */
 export const wireProperties = EditorDef.fragment((h, model: EditorModel, wire: Design.Wire) => {
   const placed = model.design.boxes.map(placedOf(model.design, isExpert(model)));
   const substitution = Result.getOrElse(Typing.solve(model.design, isExpert(model)), () =>
@@ -898,7 +960,6 @@ export const wireProperties = EditorDef.fragment((h, model: EditorModel, wire: D
       },
     );
   return [
-    back(h),
     styled(h.h2.key('title'), common.title).children('Wire'),
     styled(h.p.key('kind'), common.kind).children(wireNameOf(placed, wire)),
     styled(h.p.key('carried'), common.clamped)

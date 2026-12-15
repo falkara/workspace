@@ -160,6 +160,22 @@ export const Declaration = Schema.Struct({
   source: Schema.Literals(['Mathlib', 'Falkara']),
   /** What the declaration is, which the editor draws it in the color of: a type, which defines a kind of thing, a function, which does something with the things that types define, or a theorem, which its package checks by a test. */
   kind: Schema.Literals(['type', 'function', 'theorem']),
+  /** The kind of a type as the translator reads it, which tells what its package holds of the type, such as `nominal` for a type that a value is of by an identifier it holds, for a declaration that is a type. */
+  typeKind: Schema.optionalKey(
+    Schema.Literals([
+      'dataStructure',
+      'structure',
+      'refinement',
+      'nominal',
+      'type',
+      'functor',
+      'curriedFunctor',
+      'functorClass',
+      'typeConstructor',
+      'function',
+      'value',
+    ]),
+  ),
   /** The declarations the palette offers that the declaration needs first, by their names in Lean. */
   references: Schema.Array(Schema.String),
   /** The declaration as a module of a design exports it, with the comments of its binders and of the functions derived from it as the binding states them, which a box placed from the palette takes whole. */
@@ -235,6 +251,26 @@ export { derived } from '#src/Palette.theory';
  * The program `palette` writes them from the binding of the theory, `Palette.declarationsOf`, with the declarations each needs first.
  */
 export { declarations } from '#src/Palette.theory';
+
+/**
+ * Gives the kind of a type in the words that name it in any language, such as `Nominal type` for `nominal`, so that the editor says what the package of a type holds of it: a nominal type by an identifier that a value holds, branded data and a refined type by a schema, a record by its fields alone.
+ *
+ * @param typeKind The kind of the type as the translator reads it.
+ */
+export const typeKindOf = (typeKind: NonNullable<Declaration['typeKind']>): string =>
+  ({
+    nominal: 'Nominal type',
+    dataStructure: 'Branded data',
+    refinement: 'Refined type',
+    structure: 'Record',
+    type: 'Type alias',
+    functor: 'Type lambda',
+    curriedFunctor: 'Type lambda',
+    typeConstructor: 'Type lambda',
+    functorClass: 'Type class',
+    function: 'Type',
+    value: 'Type',
+  })[typeKind];
 
 /** The declaration of the palette of a name in Lean, if the palette offers it. */
 export const findDeclaration = (name: string): Option.Option<Declaration> =>

@@ -1,5 +1,5 @@
 // Written by the translator from `Falkara.Cli.Filename`, so every change by hand is lost when the translator runs.
-import { Array, Option, Schema } from 'effect';
+import { Array, Brand, Option, Schema } from 'effect';
 
 /**
  * The greatest number of bytes in a filename that every system conforming to the X/Open System Interfaces accepts.
@@ -193,3 +193,18 @@ export const Filename = Schema.String.pipe(
  * @see https://doi.org/10.1109/IEEESTD.2024.10555529 3.146
  */
 export type Filename = typeof Filename.Type;
+
+/**
+ * Creates a `Filename` through its smart constructor.
+ *
+ * @see https://doi.org/10.1109/IEEESTD.2024.10555529 3.146
+ */
+export const make = (value: Brand.Brand.Unbranded<Filename>): Option.Option<Filename> =>
+  Filename.makeOption(value);
+
+/**
+ * Creates a `Filename` through its unsafe constructor.
+ *
+ * @see https://doi.org/10.1109/IEEESTD.2024.10555529 3.146
+ */
+export const makeUnsafe = Brand.nominal<Filename>();

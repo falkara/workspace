@@ -137,11 +137,41 @@ structure Published where
   /-- The changes of every version, below the title of the changelog. -/
   changelog : String
 
-/-- Gives the fields of a package that its files take, or the reason where the package lacks one. -/
+/-- The longest name that npm takes for a package, its scope included. -/
+def nameLength : Nat :=
+  214
+
+/-- Tells whether a text is a part of a name that npm takes for a package, its scope or what
+follows it: lowercase letters, digits, {lit}`-`, {lit}`.`, {lit}`_`, and {lit}`~`, not empty and
+opening with neither {lit}`.` nor {lit}`_`. -/
+def isNamePart (part : String) : Bool :=
+  let taken := fun (character : Char) ↦
+    character.isLower || character.isDigit || "-._~".contains character
+  match part.toList with
+  | [] => false
+  | first :: rest => first != '.' && first != '_' && taken first && rest.all taken
+
+/-- Tells whether a text is a name that npm takes for a new package: at most {lean}`nameLength`
+characters, a part of a name, under a scope {lit}`@scope/` where it has one. A design names its
+package in any words, so the manifests of a library, which carry the name to the registries, are
+where the rule of the registries holds. -/
+def isName (text : String) : Bool :=
+  text.length ≤ nameLength &&
+    match text.splitOn "/" with
+    | [part] => isNamePart part
+    | [scope, part] => scope.startsWith "@" && isNamePart (scope.drop 1).toString && isNamePart part
+    | _ => false
+
+/-- Gives the fields of a package that its files take, or the reason where the package lacks one
+or npm takes no package of its name. -/
 def Published.of (package : Design.Package) : Except String Published := do
   let fieldOf := fun (field : String) (value : Option String) ↦ match value with
     | some value => pure value
     | none => throw s!"The package `{package.name}` publishes no library without its `{field}`."
+  if !isName package.name then
+    throw s!"The package `{package.name}` publishes no library by its name, which npm takes for \
+      no package: lowercase letters, digits, `-`, `.`, `_`, and `~`, under a scope `@scope/` \
+      where it has one."
   if package.modules.isEmpty then
     throw s!"The package `{package.name}` publishes no library without its `modules`."
   return {

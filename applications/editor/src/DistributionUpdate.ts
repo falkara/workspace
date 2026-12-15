@@ -35,6 +35,9 @@ const positionOf = (model: EditorModel, node: typeof Carried.Type): Design.Posit
     model.exportTarget,
   );
   if (layout === undefined) return undefined;
+  // The corner of the frame lies as far from where the frame starts as the frame is large.
+  if ('sizedPackage' in node)
+    return { x: layout.package.bounds.width, y: layout.package.bounds.height };
   for (const group of layout.groups) {
     if ('module' in node && group.path === node.module)
       return {
@@ -66,7 +69,9 @@ const placing = (node: typeof Carried.Type, position: Design.Position) =>
         ? Design.moveDeclaration(node.declaration, Distribution.withinGroup(position))
         : 'module' in node
           ? Design.moveModule(node.module, Distribution.withinFrame(position))
-          : Design.resizeModule(node.sized, Distribution.groupSizeOf(position));
+          : 'sizedPackage' in node
+            ? Design.resizePackage(Distribution.frameSizeOf(position))
+            : Design.resizeModule(node.sized, Distribution.groupSizeOf(position));
 
 /**
  * Gives the design with what is being dragged back where it was pressed: the box of a declaration back in the module it was pressed in, where it lay there, as it may have moved into another module, and any other node where it lay.

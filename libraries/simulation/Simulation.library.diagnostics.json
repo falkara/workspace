@@ -8,12 +8,12 @@
     "Coalgebra": [
       {
         "declaration": "CategoryTheory.Endofunctor.Coalgebra",
-        "kind": "bundled",
+        "kind": "nominal",
         "roles": ["constructor", "primitiveConstructor", "guard"],
         "counterparts": [
           {
             "target": "effect",
-            "names": ["Coalgebra", "make", "of", "isCoalgebra"],
+            "names": ["Coalgebra", "make", "of", "isCoalgebra", "Endofunctor", "State"],
             "signature": "export interface Coalgebra<out Endofunctor extends HKT.TypeLambda, in out State> extends Pipeable.Pipeable { readonly [TypeId]: typeof TypeId; readonly structure: (state: State) => HKT.Kind<Endofunctor, never, never, never, State>; }"
           }
         ]
@@ -22,12 +22,21 @@
     "Coalgebra/DeterministicAutomaton": [
       {
         "declaration": "Falkara.Simulation.DeterministicAutomaton",
-        "kind": "bundled",
+        "kind": "nominal",
         "roles": ["constructor", "effectConstructor"],
         "counterparts": [
           {
             "target": "effect",
-            "names": ["DeterministicAutomaton", "make", "of", "makeEffect"],
+            "names": [
+              "DeterministicAutomaton",
+              "make",
+              "of",
+              "Input",
+              "Output",
+              "State",
+              "Monad",
+              "makeEffect"
+            ],
             "signature": "export interface DeterministicAutomaton<in Input, out Output, in out State, out Monad extends HKT.TypeLambda = Functor.Id> extends Coalgebra.Coalgebra<Functor.Comp<Functor.Comp<Monad, ExponentFunctor.ExponentFunctor<Input>>, BinaryProductFunctor.BinaryProductFunctor<Output>>, State> { readonly structure: (state: State) => { readonly output: Output; readonly next: (input: Input) => HKT.Kind<Monad, never, never, never, State> }; }"
           }
         ]
@@ -96,12 +105,21 @@
     "Coalgebra/MealyMachine": [
       {
         "declaration": "Falkara.Simulation.MealyMachine",
-        "kind": "bundled",
+        "kind": "nominal",
         "roles": ["constructor", "effectConstructor"],
         "counterparts": [
           {
             "target": "effect",
-            "names": ["MealyMachine", "make", "of", "makeEffect"],
+            "names": [
+              "MealyMachine",
+              "make",
+              "of",
+              "Input",
+              "Output",
+              "State",
+              "Monad",
+              "makeEffect"
+            ],
             "signature": "export interface MealyMachine<in Input, in out Output, in out State, out Monad extends HKT.TypeLambda = Functor.Id> extends Coalgebra.Coalgebra<Functor.Comp<Functor.Comp<BinaryProductFunctor.BinaryProductFunctor<Output>, Monad>, ExponentFunctor.ExponentFunctor<Input>>, State> { readonly structure: (state: State) => (input: Input) => HKT.Kind<Monad, never, never, never, { readonly output: Output; readonly next: State }>; }"
           }
         ]
@@ -242,12 +260,21 @@
     "Coalgebra/ResumptionCoalgebra": [
       {
         "declaration": "Falkara.Simulation.ResumptionCoalgebra",
-        "kind": "bundled",
+        "kind": "nominal",
         "roles": ["constructor", "effectConstructor"],
         "counterparts": [
           {
             "target": "effect",
-            "names": ["ResumptionCoalgebra", "make", "of", "makeEffect"],
+            "names": [
+              "ResumptionCoalgebra",
+              "make",
+              "of",
+              "Output",
+              "Done",
+              "State",
+              "Monad",
+              "makeEffect"
+            ],
             "signature": "export interface ResumptionCoalgebra<in out Output, in out Done, in out State, out Monad extends HKT.TypeLambda = Functor.Id> extends Coalgebra.Coalgebra<Functor.Comp<Functor.Comp<BinaryProductFunctor.BinaryProductFunctor<Output>, BinaryCoproductFunctor.BinaryCoproductFunctor<Done>>, Monad>, State> { readonly structure: (state: State) => HKT.Kind<Monad, never, never, never, Result.Result<{ readonly output: Output; readonly next: State }, Done>>; }"
           }
         ]
@@ -340,12 +367,12 @@
     "Coalgebra/SequenceCoalgebra": [
       {
         "declaration": "Falkara.Simulation.SequenceCoalgebra",
-        "kind": "bundled",
+        "kind": "nominal",
         "roles": ["constructor", "effectConstructor"],
         "counterparts": [
           {
             "target": "effect",
-            "names": ["SequenceCoalgebra", "make", "of", "makeEffect"],
+            "names": ["SequenceCoalgebra", "make", "of", "Output", "State", "Monad", "makeEffect"],
             "signature": "export interface SequenceCoalgebra<in out Output, in out State, out Monad extends HKT.TypeLambda = Functor.Id> extends Coalgebra.Coalgebra<Functor.Comp<Functor.Comp<BinaryProductFunctor.BinaryProductFunctor<Output>, Option.OptionTypeLambda>, Monad>, State> { readonly structure: (state: State) => HKT.Kind<Monad, never, never, never, Option.Option<{ readonly output: Output; readonly next: State }>>; }"
           }
         ]
@@ -414,12 +441,12 @@
     "Coalgebra/StreamCoalgebra": [
       {
         "declaration": "Falkara.Simulation.StreamCoalgebra",
-        "kind": "bundled",
+        "kind": "nominal",
         "roles": ["constructor", "effectConstructor"],
         "counterparts": [
           {
             "target": "effect",
-            "names": ["StreamCoalgebra", "make", "of", "makeEffect"],
+            "names": ["StreamCoalgebra", "make", "of", "Output", "State", "Monad", "makeEffect"],
             "signature": "export interface StreamCoalgebra<in out Output, in out State, out Monad extends HKT.TypeLambda = Functor.Id> extends Coalgebra.Coalgebra<Functor.Comp<BinaryProductFunctor.BinaryProductFunctor<Output>, Monad>, State> { readonly structure: (state: State) => HKT.Kind<Monad, never, never, never, { readonly output: Output; readonly next: State }>; }"
           }
         ]

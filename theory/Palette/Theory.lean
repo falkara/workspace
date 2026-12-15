@@ -109,6 +109,6 @@ def paletteOf (theory packageNamespace : Lean.Name) (modules : List (Lean.Name �
         let known := Palette.plumbing ++ operations.map (·.1) ++ derived.map (·.1)
         return derived ++ [← derivedPrimitiveOf known form])
       [])
-    (← Palette.declarationsOf theory)).print
+    (← Palette.declarationsOf theory kindWordOf?)).print
 
 end Palette

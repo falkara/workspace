@@ -22,11 +22,3 @@ export_api CategoryTheory.Endofunctor.Coalgebra
   (V → "State")
   (str → "structure"
     r"The function that gives the next step of the system from a state.")
-  constructor
-    r"Creates a system from the instance of its endofunctor and the function that gives its next
-    step."
-  primitiveConstructor
-    r"Creates a system from its fields, as every other constructor and every combinator of the
-    system does."
-  guard
-    r"Tells whether a value is a system of any kind."

@@ -24,14 +24,6 @@ export_api Falkara.Simulation.SequenceCoalgebra
   r"A sequence coalgebra, which gives from every state either nothing or an output and the next
   state in a monad."
   (m → "Monad")
-  constructor
-    r"Creates a sequence coalgebra from the function that gives from every state either nothing
-    or an output and the next state."
-  effectConstructor
-    r"Creates a sequence coalgebra whose every step is an effect from the function that gives from
-    every state the effect of either nothing or an output and the next state, taking its types
-    from the annotations of the parameters of the function and from the effects it gives."
-
 export_api Falkara.Simulation.SequenceCoalgebra.behavior
   r"The behavior of a sequence coalgebra, which gives from every state the sequence of the outputs
   that the coalgebra gives from the state on until it gives nothing."

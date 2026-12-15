@@ -26,7 +26,7 @@ export const propertiesUpdate = {
     const draft = $.model.draft;
     if (draft === null) return $.model;
     if (Option.isSome(invalidOf(draft.key, draft.value))) return $.model;
-    // The name of the package, which npm takes, the package staying selected under it.
+    // The name of the package, of any words, the package staying selected under it.
     if (draft.key === 'package:name') {
       const chosen = $.model.design.package;
       const named = draft.value.trim();

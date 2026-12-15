@@ -35,7 +35,7 @@ export interface SequenceCoalgebra<
 }
 
 /**
- * Creates a sequence coalgebra from the function that gives from every state either nothing or an output and the next state.
+ * Creates a `SequenceCoalgebra` through its smart constructor.
  *
  * @see https://doi.org/10.1017/CBO9781316823187 Section 2.2.1
  */
@@ -53,7 +53,7 @@ export const make = <Output, State>(fields: {
 }): SequenceCoalgebra<Output, State> => of(fields);
 
 /**
- * Creates a system from its fields, as every other constructor and every combinator of the system does.
+ * Creates a `SequenceCoalgebra` through its data constructor.
  *
  * @see https://doi.org/10.1017/CBO9781316823187 Section 2.2.1
  */
@@ -71,7 +71,31 @@ export const of = <Output, State, Monad extends HKT.TypeLambda = Functor.Id>(fie
 }): SequenceCoalgebra<Output, State, Monad> => Coalgebra.of(fields);
 
 /**
- * Creates a sequence coalgebra whose every step is an effect from the function that gives from every state the effect of either nothing or an output and the next state, taking its types from the annotations of the parameters of the function and from the effects it gives.
+ * The type that `SequenceCoalgebra` takes as its `Output`.
+ *
+ * @see https://doi.org/10.1017/CBO9781316823187 Section 2.2.1
+ */
+export type Output<T> =
+  T extends SequenceCoalgebra<infer _Output, infer _State, infer _Monad> ? _Output : never;
+
+/**
+ * The type that `SequenceCoalgebra` takes as its `State`.
+ *
+ * @see https://doi.org/10.1017/CBO9781316823187 Section 2.2.1
+ */
+export type State<T> =
+  T extends SequenceCoalgebra<infer _Output, infer _State, infer _Monad> ? _State : never;
+
+/**
+ * The type that `SequenceCoalgebra` takes as its `Monad`.
+ *
+ * @see https://doi.org/10.1017/CBO9781316823187 Section 2.2.1
+ */
+export type Monad<T> =
+  T extends SequenceCoalgebra<infer _Output, infer _State, infer _Monad> ? _Monad : never;
+
+/**
+ * Creates an effectful `SequenceCoalgebra` through its smart constructor.
  *
  * @see https://doi.org/10.1017/CBO9781316823187 Section 2.2.1
  */

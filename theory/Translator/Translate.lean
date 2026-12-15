@@ -15,6 +15,7 @@ import Translator.Lean.Body
 import Translator.Lean.Reify.Vector
 import Translator.Lean.ToCore.Declaration
 import Translator.Target.Effect.Declaration
+import Translator.Target.Effect.Declaration.Basic
 import Translator.Target.Effect.Rules
 import Translator.Target.Effect.Schema
 import Translator.TypeScript.Print
@@ -68,8 +69,15 @@ the name that the records of the theory and of the binding give the declaration 
 of the reading. -/
 def namingOf (packageNamespace : Lean.Name) : Lean.MetaM (Lean.Name → Effect.Naming) := do
   let environment ← Lean.getEnv
-  return Effect.namingOf packageNamespace (Lean.Source.declaringModuleOf environment)
+  -- The constructor of a structure of data brands a value without a check, which its name says.
+  let structures := ((Export.exportsOf environment).map (·.declaration)).filter
+    (Lean.isStructure environment)
+  let unchecked ← structures.filterM fun name ↦ do
+    try return (← kindOf name) matches .dataStructure catch _ => return false
+  let namingOf := Effect.namingOf packageNamespace (Lean.Source.declaringModuleOf environment)
     (Export.exportedNameOf? environment .effect)
+  return fun declaration ↦
+    { namingOf declaration with unchecked := unchecked.contains declaration }
 
 /-- Gives the roles of the functions that the translator derives from a declaration of a kind, in
 the order of {name}`Export.Derived.order`: the schema and the constructor of a
@@ -80,7 +88,7 @@ bundled structure that is its own root and the function at the monad of Effect t
 monad takes, which its definition tells. -/
 def derivedOf : DeclarationKind → List Export.Derived
   | .dataStructure => [.schema, .constructor]
-  | .structure | .bundled => [.constructor]
+  | .structure | .nominal => [.constructor]
   | .refinement .. => [.schema]
   | .functorClass => [.constructor, .axioms]
   | .functor | .curriedFunctor | .typeConstructor => [.instance]
@@ -103,7 +111,7 @@ def derivedRolesOf (name : Lean.Name) : Lean.MetaM (List Export.Derived) := do
     else pure false
   -- A kind of system whose monad is a type parameter with a default value takes a constructor at
   -- the monad of Effect.
-  let effectConstructor ← if kind matches .bundled then
+  let effectConstructor ← if kind matches .nominal then
       parametersOf (← rulesOf) (← Lean.getConstInfo name) fun parameters _ _ ↦ do
         let inMonad ← parameters.toList.anyM fun parameter ↦ do
           return isTypeConstructorType (← Lean.Meta.inferType parameter) &&
@@ -111,10 +119,15 @@ def derivedRolesOf (name : Lean.Name) : Lean.MetaM (List Export.Derived) := do
         return inMonad && (← effectLabelOf? (← rulesOf)).isSome
     else pure false
   -- A bundled structure that is its own root takes the primitive constructor and the guard.
-  let ownRoot ← if kind matches .bundled then pure ((← rootOf name) == name) else pure false
+  let ownRoot ← if kind matches .nominal then pure ((← rootOf name) == name) else pure false
   let derived := derivedOf kind ++ (if ownRoot then [.primitiveConstructor, .guard] else []) ++
     (if effectConstructor then [.effectConstructor] else []) ++ if effect then [.effect] else []
   return Export.Derived.order.filter derived.contains
+
+/-- Gives the word of the kind of a declaration of the theory as the translator reads it, such as
+{lit}`nominal`, or none for a declaration that the translator reads no kind of. -/
+def kindWordOf? (name : Lean.Name) : Lean.MetaM (Option String) := do
+  try return some (← kindOf name).word catch _ => return none
 
 /-- Gives what the target Effect knows of the type parameters of every declaration of the theory
 that the theory gives a counterpart and that gives a type, in their order: the default value of

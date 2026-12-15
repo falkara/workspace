@@ -28,7 +28,8 @@ open Translator Translator.Effect
 declaration its name as its one word in no module. -/
 private meta def fixtureNamingOf : Lean.Name → Naming
   | `Coordinate =>
-    { module := `Fixture.Coordinate, words := ["Coordinate"], takesModuleName := true }
+    { module := `Fixture.Coordinate, words := ["Coordinate"], takesModuleName := true,
+      unchecked := true }
   | `Filename => { module := `Fixture.Coordinate, words := ["Filename"] }
   | `isFilename => { module := `Fixture.Coordinate, words := ["IsFilename"] }
   | `Shelf => { module := `Fixture.Coordinate, words := ["Shelf"] }
@@ -46,8 +47,14 @@ value: Schema.Rational,
 /** A coordinate. */
 export type Coordinate = typeof Coordinate.Type;
 
-/** Brands a coordinate. */
-export const make = Brand.nominal<Coordinate>();
+/** Creates a `Coordinate` through its smart constructor. */
+export const make = (fields: Brand.Brand.Unbranded<Coordinate>): Option.Option<Coordinate> => Coordinate.makeOption(fields);
+
+/** Creates a `Coordinate` through its unsafe constructor. */
+export const makeUnsafe = Brand.nominal<Coordinate>();
+
+/** Tells whether a value is a `Coordinate`. */
+export const isCoordinate = Schema.is(Coordinate);
 
 /** A schema of a filename. */
 export const Filename = Schema.String.pipe(Schema.check(Schema.makeFilter(isFilename)), Schema.brand('Filename'));
@@ -55,11 +62,17 @@ export const Filename = Schema.String.pipe(Schema.check(Schema.makeFilter(isFile
 /** A filename. */
 export type Filename = typeof Filename.Type;
 
+/** Creates a `Filename` through its smart constructor. */
+export const filename = (value: Brand.Brand.Unbranded<Filename>): Option.Option<Filename> => Filename.makeOption(value);
+
+/** Creates a `Filename` through its unsafe constructor. */
+export const filenameUnsafe = Brand.nominal<Filename>();
+
 /** A shelf of items. */
 export type Shelf<out Item> = Option.Option<Item>;
 
 /** The coordinate at the origin. */
-export const origin: Coordinate = make({ value: Rational.makeUnsafe(1n, 2n) });
+export const origin: Coordinate = makeUnsafe({ value: Rational.makeUnsafe(1n, 2n) });
 
 /** The functor of the shelves. */
 export interface ShelfFunctor extends HKT.TypeLambda {

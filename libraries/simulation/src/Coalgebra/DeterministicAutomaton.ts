@@ -33,7 +33,7 @@ export interface DeterministicAutomaton<
 }
 
 /**
- * Creates a deterministic automaton from the function that gives from every state an output and the next state upon every input.
+ * Creates a `DeterministicAutomaton` through its smart constructor.
  *
  * @see https://doi.org/10.1017/CBO9781316823187 Section 2.2.3
  */
@@ -46,7 +46,7 @@ export const make = <Input, Output, State>(fields: {
 }): DeterministicAutomaton<Input, Output, State> => of(fields);
 
 /**
- * Creates a system from its fields, as every other constructor and every combinator of the system does.
+ * Creates a `DeterministicAutomaton` through its data constructor.
  *
  * @see https://doi.org/10.1017/CBO9781316823187 Section 2.2.3
  */
@@ -59,7 +59,47 @@ export const of = <Input, Output, State, Monad extends HKT.TypeLambda = Functor.
 }): DeterministicAutomaton<Input, Output, State, Monad> => Coalgebra.of(fields);
 
 /**
- * Creates a deterministic automaton whose every transition is an effect from the function that gives from every state an output and the effect of the next state upon every input, taking its types from the annotations of the parameters of the function and from the effects it gives.
+ * The type that `DeterministicAutomaton` takes as its `Input`.
+ *
+ * @see https://doi.org/10.1017/CBO9781316823187 Section 2.2.3
+ */
+export type Input<T> =
+  T extends DeterministicAutomaton<infer _Input, infer _Output, infer _State, infer _Monad>
+    ? _Input
+    : never;
+
+/**
+ * The type that `DeterministicAutomaton` takes as its `Output`.
+ *
+ * @see https://doi.org/10.1017/CBO9781316823187 Section 2.2.3
+ */
+export type Output<T> =
+  T extends DeterministicAutomaton<infer _Input, infer _Output, infer _State, infer _Monad>
+    ? _Output
+    : never;
+
+/**
+ * The type that `DeterministicAutomaton` takes as its `State`.
+ *
+ * @see https://doi.org/10.1017/CBO9781316823187 Section 2.2.3
+ */
+export type State<T> =
+  T extends DeterministicAutomaton<infer _Input, infer _Output, infer _State, infer _Monad>
+    ? _State
+    : never;
+
+/**
+ * The type that `DeterministicAutomaton` takes as its `Monad`.
+ *
+ * @see https://doi.org/10.1017/CBO9781316823187 Section 2.2.3
+ */
+export type Monad<T> =
+  T extends DeterministicAutomaton<infer _Input, infer _Output, infer _State, infer _Monad>
+    ? _Monad
+    : never;
+
+/**
+ * Creates an effectful `DeterministicAutomaton` through its smart constructor.
  *
  * @see https://doi.org/10.1017/CBO9781316823187 Section 2.2.3
  */

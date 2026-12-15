@@ -86,8 +86,10 @@ cannot leave out, as the target Effect writes every function that the translator
 def surplusOf (name : Lean.Name) : Lean.MetaM (List Refusal) := do
   let environment ← Lean.getEnv
   let derived ← derivedRolesOf name
-  let comments := (Export.Derived.order.filter fun role ↦ !derived.contains role &&
-    (Export.derivedCommentOf? environment name role).isSome).map
+  -- A comment is surplus as well under a role whose comment the translator writes itself.
+  let comments := (Export.Derived.order.filter fun role ↦
+    (!derived.contains role || (role.writtenComment? "").isSome) &&
+      (Export.derivedCommentOf? environment name role).isSome).map
       (.surplusComment name)
   let omissions := Export.Target.all.flatMap fun target ↦
     (Export.omittedOf environment target name).map fun role ↦
@@ -275,7 +277,7 @@ def packageFilesOf (theory : Lean.Name) (sources : List Lean.Source.Module)
     | _ => none
   -- The body of a function builds a bundled structure of any module by its primitive constructor.
   let bundles ← sources.flatMapM fun source ↦ source.declarations.filterM fun name ↦ do
-    return (← kindOf name) matches .bundled
+    return (← kindOf name) matches .nominal
   let moduleFiles ← cores.mapM fun (module, core) ↦ do
     match printedFileOf theory namingOf parametersOf core functions bundles with
     | .ok file => return ((pathOf module).addExtension "ts", file)

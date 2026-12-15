@@ -71,25 +71,12 @@ abbrev GearTrain := @Functor.comp
 
 export_api Clock
   r"A clock that ticks from every state to its next state."
-  constructor
-    r"Creates a clock from the function that gives its next state."
-
 export_api ChimingClock
   r"A clock that chimes and ticks from every state to its next state."
-  constructor
-    r"Creates a chiming clock from the function that gives its chime and its next state."
-
 export_api Clockwork
   r"A clockwork that moves every state by a functor."
   (str
     r"structure morphism of the coalgebra")
-  constructor
-    r"Creates a clockwork from the function that moves a state by its functor."
-  primitiveConstructor
-    r"Creates a clockwork from its fields, as every other constructor of a clockwork does."
-  guard
-    r"Tells whether a value is a clockwork."
-
 export_api ChimeFunctor
   r"The functor of the chimes, which gives a chime and the next state."
   instance
@@ -117,10 +104,7 @@ export_api Gear
   (map_id
     r"A functor preserves identity morphisms.")
   (map_comp
-    r"A functor preserves composition.")
-  constructor
-    r"Creates a gear from its action on morphisms."
-  axioms
+    r"A functor preserves composition.")  axioms
     r"Gives the axioms of a gear as predicates that tell whether a gear keeps them."
 
 export_api GearTrain

@@ -466,6 +466,35 @@ export const nodes = EditorDef.fragment((h, model: EditorModel, layout: Distribu
     }`,
     framed,
   );
+  // The corner of the frame of a library, at its bottom right, faint until the pointer comes to it or the package is selected, which sizes the frame as it is dragged, as the corner of a group sizes the group; the frame is never smaller than its groups need.
+  const sizingFrame =
+    typeof model.carrying?.node === 'object' && 'sizedPackage' in model.carrying.node;
+  const cornerOfFrame = styled(
+    h.div
+      .key('frame-corner')
+      .attrs({ title: 'Drag to size the package' })
+      .on(
+        'pointerdown',
+        (press) =>
+          press.button === 0
+            ? EditorMessage.PressedNode({
+                node: { sizedPackage: true },
+                x: press.x,
+                y: press.y,
+              })
+            : undefined,
+        { capturePointer: true },
+      )
+      .on('click', EditorMessage.ClickedFrame()),
+    styles.corner(Geometry.handleSize),
+    (sizingFrame || model.selectedPackage) && styles.cornerShown,
+  );
+  const frameCorner = sizingFrame
+    ? cornerOfFrame
+        .on('pointermove', ({ x, y }) => EditorMessage.MovedNode({ x, y }))
+        .on('pointerup', EditorMessage.ReleasedNode())
+        .on('pointercancel', EditorMessage.CancelledNode())
+    : cornerOfFrame;
   // The module whose group would take the declaration dragged from the palette, the one under the pointer, if one is.
   const receiving =
     model.placingDeclaration !== null && model.dragged
@@ -611,7 +640,7 @@ export const nodes = EditorDef.fragment((h, model: EditorModel, layout: Distribu
               styles.frame(layout.frame.x, layout.frame.y, layout.frame.width, layout.frame.height),
             ),
           ]),
-      packageNode.shell.children(packageNode.header),
+      packageNode.shell.children(packageNode.header, frameCorner),
       // The wires from every box to the boxes that need it, over the frame and under the boxes.
       styled(
         h.svg.key('references').attrs({ width: '1', height: '1', 'aria-hidden': 'true' }),

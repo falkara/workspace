@@ -38,9 +38,6 @@ def Bell.answer {B : Type} (bell : Bell B) (state : bell.V) (heard : Stream' B) 
 
 export_api Bell
   r"A bell that rings a chime and moves to its next state."
-  constructor
-    r"Creates a bell from the function that gives its chime and its next state."
-
 export_api Bell.peal
   r"The peal of a bell, the stream of the chimes that it rings from a state on."
 

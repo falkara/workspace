@@ -513,6 +513,14 @@ def Design.packageOf (json : Lean.Json) : Except String Design.Package := do
       let .ok (.num _) := position.getObjVal? "y"
         | throw "the package of the design takes a position of numbers"
     | .error _ => pure ()
+  -- The size is optional as the position is, and kept by the editor alone.
+  match json.getObjVal? "size" with
+    | .ok size =>
+      let .ok (.num _) := size.getObjVal? "width"
+        | throw "the package of the design takes a size of numbers"
+      let .ok (.num _) := size.getObjVal? "height"
+        | throw "the package of the design takes a size of numbers"
+    | .error _ => pure ()
   let registries ← (← arrayOf "registries").mapM Design.registryOf
   unless registries.eraseDups.length == registries.length do
     throw "the package of the design is published twice to one registry"

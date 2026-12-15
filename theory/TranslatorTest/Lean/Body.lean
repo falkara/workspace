@@ -37,17 +37,26 @@ export interface Organ<in Key, out Tone, in out V> extends Clock.Clockwork<Clock
 readonly str: (v: V) => (key: Key) => { readonly tone: Tone; readonly next: V };
 }
 
-/** Creates an organ from the function that gives its tone and its next state upon a key. */
+/** Creates an `Organ` through its smart constructor. */
 export const make = <Key, Tone, V>(fields: {
 /** structure morphism of the coalgebra */
 readonly str: (v: V) => (key: Key) => { readonly tone: Tone; readonly next: V };
 }): Organ<Key, Tone, V> => of(fields);
 
-/** Creates a clockwork from its fields, as every other constructor of a clockwork does. */
+/** Creates an `Organ` through its data constructor. */
 export const of = <Key, Tone, V>(fields: {
 /** structure morphism of the coalgebra */
 readonly str: (v: V) => (key: Key) => { readonly tone: Tone; readonly next: V };
 }): Organ<Key, Tone, V> => Clock.clockworkOf(fields);
+
+/** The type that `Organ` takes as its `Key`. */
+export type Key<T> = T extends Organ<infer _Key, infer _Tone, infer _V> ? _Key : never;
+
+/** The type that `Organ` takes as its `Tone`. */
+export type Tone<T> = T extends Organ<infer _Key, infer _Tone, infer _V> ? _Tone : never;
+
+/** The type that `Organ` takes as its `V`. */
+export type V<T> = T extends Organ<infer _Key, infer _Tone, infer _V> ? _V : never;
 
 /** The organ that transposes every tone of an organ by an interval, upon the state space of the organ. */
 export const transpose: { <Key, Tone, Transposed, V>(organ: Organ<Key, Tone, V>, interval: (tone: Tone) => Transposed): Organ<Key, Transposed, V>; <Tone, Transposed>(interval: (tone: Tone) => Transposed): <Key, V>(organ: Organ<Key, Tone, V>) => Organ<Key, Transposed, V> } = Function.dual(2, <Key, Tone, Transposed, V>(
@@ -64,17 +73,26 @@ export interface MusicBox<in Key, out Tone, in out V> extends Clock.Clockwork<Cl
 readonly str: (v: V) => { readonly tone: Tone; readonly next: (key: Key) => V };
 }
 
-/** Creates a music box from the function that gives its tone and its next state upon a key. */
+/** Creates a `MusicBox` through its smart constructor. */
 export const musicBox = <Key, Tone, V>(fields: {
 /** structure morphism of the coalgebra */
 readonly str: (v: V) => { readonly tone: Tone; readonly next: (key: Key) => V };
 }): MusicBox<Key, Tone, V> => musicBoxOf(fields);
 
-/** Creates a clockwork from its fields, as every other constructor of a clockwork does. */
+/** Creates a `MusicBox` through its data constructor. */
 export const musicBoxOf = <Key, Tone, V>(fields: {
 /** structure morphism of the coalgebra */
 readonly str: (v: V) => { readonly tone: Tone; readonly next: (key: Key) => V };
 }): MusicBox<Key, Tone, V> => Clock.clockworkOf(fields);
+
+/** The type that `MusicBox` takes as its `Key`. */
+export type MusicBoxKey<T> = T extends MusicBox<infer _Key, infer _Tone, infer _V> ? _Key : never;
+
+/** The type that `MusicBox` takes as its `Tone`. */
+export type MusicBoxTone<T> = T extends MusicBox<infer _Key, infer _Tone, infer _V> ? _Tone : never;
+
+/** The type that `MusicBox` takes as its `V`. */
+export type MusicBoxV<T> = T extends MusicBox<infer _Key, infer _Tone, infer _V> ? _V : never;
 -/
 #guard_msgs in
 #eval show Lean.MetaM Unit from do
@@ -88,7 +106,7 @@ readonly str: (v: V) => { readonly tone: Tone; readonly next: (key: Key) => V };
     | Lean.throwError "The organ that transposes an organ has no body."
   let declarations := core.declarations.filter fun
     | .function name .. => name == ``Geometry.Organ.transpose
-    | .bundle .. => true
+    | .nominal .. => true
     | _ => false
   match Translator.Effect.lowerModule
       {
@@ -104,7 +122,7 @@ readonly str: (v: V) => { readonly tone: Tone; readonly next: (key: Key) => V };
 
 /--
 info: // Written by the translator from `Fixture.Coordinate`, so every change by hand is lost when the translator runs.
-import { Brand, Function, Rational, Schema } from 'effect';
+import { Brand, Function, type Option, Rational, Schema } from 'effect';
 
 /** A schema of a coordinate of a point, which decodes its value. */
 export const Coordinate = Schema.Struct({
@@ -115,17 +133,23 @@ value: Schema.Rational,
 /** A coordinate of a point. */
 export type Coordinate = typeof Coordinate.Type;
 
-/** Brands a coordinate from its value without a check. */
-export const make = Brand.nominal<Coordinate>();
+/** Creates a `Coordinate` through its smart constructor. */
+export const make = (fields: Brand.Brand.Unbranded<Coordinate>): Option.Option<Coordinate> => Coordinate.makeOption(fields);
+
+/** Creates a `Coordinate` through its unsafe constructor. */
+export const makeUnsafe = Brand.nominal<Coordinate>();
+
+/** Tells whether a value is a `Coordinate`. */
+export const isCoordinate = Schema.is(Coordinate);
 
 /** The coordinate whose value is 1. */
-export const unit: Coordinate = make({ value: Rational.fromBigInt(1n) });
+export const unit: Coordinate = makeUnsafe({ value: Rational.fromBigInt(1n) });
 
 /** The coordinate shifted by an offset. */
 export const shift: { (coordinate: Coordinate, offset: Rational.Rational): Coordinate; (offset: Rational.Rational): (coordinate: Coordinate) => Coordinate } = Function.dual(2, (
 coordinate: Coordinate,
 offset: Rational.Rational,
-): Coordinate => make({ value: Rational.sum(coordinate.value, offset) }));
+): Coordinate => makeUnsafe({ value: Rational.sum(coordinate.value, offset) }));
 -/
 #guard_msgs in
 #eval show Lean.MetaM Unit from do

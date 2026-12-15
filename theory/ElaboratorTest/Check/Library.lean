@@ -1,5 +1,6 @@
 module
 
+meta import Design.Package
 meta import Elaborator.Check
 import Translation.Rules
 -- The sample theory, whose module of coordinates the check of the exports reads.
@@ -163,6 +164,26 @@ info: Simulation.library.diagnostics.json, package.json, jsr.json, src/Entrypoin
         if chosen.any fun word ↦ (line.splitOn word).length > 1 then IO.println line
 
 /--
+info: quiet-harbor: true
+@falkara/simulation: true
+My Simulation: false
+@falkara/: false
+_hidden: false
+a/b/c: false
+The package `My Simulation` publishes no library by its name, which npm takes for no package: lowercase letters, digits, `-`, `.`, `_`, and `~`, under a scope `@scope/` where it has one.
+-/
+#guard_msgs in
+#eval show Lean.MetaM Unit from do
+  -- A design names its package in any words, and a library is published by a name of npm alone.
+  ["quiet-harbor", "@falkara/simulation", "My Simulation", "@falkara/", "_hidden", "a/b/c"].forM
+    fun name ↦ IO.println s!"{name}: {Design.Package.isName name}"
+  let json ← IO.ofExcept (Lean.Json.parse "{\"name\": \"My Simulation\", \"kind\": \"library\"}")
+  let package ← IO.ofExcept (Design.packageOf json)
+  match Design.Package.Published.of package with
+  | .ok _ => IO.println "published"
+  | .error reason => IO.println reason
+
+/--
 info: npm: package.json, src/Entrypoint.ts; private: false; imports JSR: false; tests JSR: false
 none: package.json, src/Entrypoint.ts; private: true; imports JSR: false; tests JSR: false
 -/
@@ -282,7 +303,9 @@ info: {
             "target": "effect",
             "names": [
               "Coordinate",
-              "make"
+              "make",
+              "makeUnsafe",
+              "isCoordinate"
             ],
             "signature": "export const Coordinate = Schema.Struct({ value: Schema.Rational, }).pipe(Schema.brand('Coordinate'));"
           }
@@ -298,7 +321,7 @@ info: {
             "names": [
               "unit"
             ],
-            "signature": "export const unit: Coordinate = make({ value: Rational.fromBigInt(1n) });"
+            "signature": "export const unit: Coordinate = makeUnsafe({ value: Rational.fromBigInt(1n) });"
           }
         ]
       },
