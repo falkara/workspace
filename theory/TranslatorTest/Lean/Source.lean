@@ -3,8 +3,7 @@ module
 meta import Translator.Lean.Source
 import Translator.Export.Command
 import Falkara.Linter.Bibliography -- shake: keep
-import Binding.Simulation.Functor
-import Binding.Simulation.Functor.ExponentFunctor
+import Design.Exports.Command
 import Mathlib.CategoryTheory.Functor.Const
 import Mathlib.CategoryTheory.Yoneda
 
@@ -40,6 +39,8 @@ otherwise.
 The checks cite the works of the bibliography of the theory, as the role {lit}`cite` finds every
 work there, and write their documentation in Verso, as the theory does.
 -/
+
+export_library "../../../libraries/simulation/Simulation.library.json"
 
 public section
 

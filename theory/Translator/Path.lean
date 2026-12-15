@@ -16,7 +16,7 @@ after the directory of the theory in the binding, joined by slashes, such as
 {lit}`Colorimetry/Tristimulus` for {lit}`Falkara.Presentation.Colorimetry.Tristimulus` in the
 theory {lit}`Falkara.Presentation`, and {lit}`Functor/EffectFunctor` for
 {lit}`Binding.Simulation.Functor.EffectFunctor` in the theory
-{lit}`Falkara.Simulation`.
+{lit}`Falkara.Simulation`, a module that the design of the library names and no file holds.
 
 ## Implementation Notes
 

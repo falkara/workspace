@@ -12,17 +12,7 @@ import Binding.Cli.Filename
 import Binding.Effect.Model
 import Binding.Presentation.Colorimetry.Chromaticity
 import Binding.Presentation.Colorimetry.Tristimulus
-import Binding.Simulation.Coalgebra
-import Binding.Simulation.Coalgebra.DeterministicAutomaton
-import Binding.Simulation.Coalgebra.MealyMachine
-import Binding.Simulation.Coalgebra.ResumptionCoalgebra
-import Binding.Simulation.Coalgebra.SequenceCoalgebra
-import Binding.Simulation.Coalgebra.StreamCoalgebra
-import Binding.Simulation.Functor
-import Binding.Simulation.Functor.BinaryCoproductFunctor
-import Binding.Simulation.Functor.BinaryProductFunctor
-import Binding.Simulation.Functor.EffectFunctor
-import Binding.Simulation.Functor.ExponentFunctor
+import Design.Exports.Command
 import Correctness.Implementation
 import Correctness.Status
 import Translation.Instances
@@ -98,6 +88,8 @@ The check compares the result with its expected value by {lit}`#guard_msgs` on {
 {lit}`#guard` emits no message on success, which the linter {option}`linter.hashCommand` of
 Mathlib refuses.
 -/
+
+export_library "../../libraries/simulation/Simulation.library.json"
 
 open Translator Translator.Lean
 

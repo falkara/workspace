@@ -16,17 +16,7 @@ meta import Translator.Target.Lean.Print
 import Binding.Cli.Filename
 import Binding.Presentation.Colorimetry.Chromaticity
 import Binding.Presentation.Colorimetry.Tristimulus
-import Binding.Simulation.Coalgebra
-import Binding.Simulation.Coalgebra.DeterministicAutomaton
-import Binding.Simulation.Coalgebra.MealyMachine
-import Binding.Simulation.Coalgebra.ResumptionCoalgebra
-import Binding.Simulation.Coalgebra.SequenceCoalgebra
-import Binding.Simulation.Coalgebra.StreamCoalgebra
-import Binding.Simulation.Functor
-import Binding.Simulation.Functor.BinaryCoproductFunctor
-import Binding.Simulation.Functor.BinaryProductFunctor
-import Binding.Simulation.Functor.EffectFunctor
-import Binding.Simulation.Functor.ExponentFunctor
+import Design.Exports.Command
 import Translation.Instances
 import Translation.Rules
 import all Binding.Effect.Model
@@ -107,6 +97,8 @@ The checks compare the results with their expected values by {lit}`#guard_msgs` 
 {lit}`#guard` emits no message on success, which the linter {option}`linter.hashCommand` of Mathlib
 refuses.
 -/
+
+export_library "../../libraries/simulation/Simulation.library.json"
 
 open Translator Translator.Lean
 
@@ -708,9 +700,8 @@ info: [("CategoryTheory.Endofunctor.Coalgebra", "a bundled structure is a declar
 #eval show Lean.Elab.TermElabM (List (String × String)) from do
   let rules ← rulesOf
   let environment ← Lean.getEnv
-  let modules := environment.header.moduleNames.toList.filter fun module ↦
-    (`Falkara.Simulation).isPrefixOf module ||
-      (`Binding.Simulation).isPrefixOf module
+  let modules := ((Translator.Export.exportsOf environment).filterMap (·.module?)).eraseDups ++
+    environment.header.moduleNames.toList.filter ((`Falkara.Simulation).isPrefixOf ·)
   let names := modules.flatMap fun module ↦ (Source.moduleOf environment module).declarations
   names.mapM fun name ↦ do
     -- The printed object closes against the object of the reading by `rfl`.
@@ -920,9 +911,8 @@ info: [("CategoryTheory.Functor.id", "rfl by the denotation"),
 #eval show Lean.Elab.TermElabM (List (String × String)) from do
   let rules ← rulesOf
   let environment ← Lean.getEnv
-  let modules := environment.header.moduleNames.toList.filter fun module ↦
-    (`Falkara.Simulation).isPrefixOf module ||
-      (`Binding.Simulation).isPrefixOf module
+  let modules := ((Translator.Export.exportsOf environment).filterMap (·.module?)).eraseDups ++
+    environment.header.moduleNames.toList.filter ((`Falkara.Simulation).isPrefixOf ·)
   let names := (modules.flatMap fun module ↦ (Source.moduleOf environment module).declarations)
     |>.filter (Translator.Rule.instanceEquationOf? environment · |>.isSome)
   let context : ToCore.TermContext :=

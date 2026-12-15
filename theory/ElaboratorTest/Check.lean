@@ -1,12 +1,7 @@
 module
 
 meta import Elaborator.Check
-import Binding.Simulation.Coalgebra
-import Binding.Simulation.Coalgebra.MealyMachine
-import Binding.Simulation.Functor
-import Binding.Simulation.Functor.BinaryProductFunctor
-import Binding.Simulation.Functor.EffectFunctor
-import Binding.Simulation.Functor.ExponentFunctor
+import Design.Exports.Command
 import Translation.Rules
 import all Binding.Effect.Model
 import all Falkara.Simulation.Coalgebra.MealyMachine
@@ -50,6 +45,8 @@ translator reads.
 The checks read the designs from the files of the editor, so that the editor and the program
 {lit}`elaborator` check the same designs.
 -/
+
+export_library "../../libraries/simulation/Simulation.library.json"
 
 /--
 info: {
