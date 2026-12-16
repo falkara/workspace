@@ -97,7 +97,7 @@ def layers : List Layer := [
   ⟨"Support", [`Translator.Refusal, `Translator.Target], ["Core", "Export", "TypeScript"]⟩,
   ⟨"Reading", [`Translator.Lean], ["Core", "Support", "Rule"]⟩,
   ⟨"Effect", [`Translator.Target.Effect],
-    ["Core", "Path", "Support", "Rule", "TypeScript"]⟩,
+    ["Core", "Export", "Path", "Support", "Rule", "TypeScript"]⟩,
   ⟨"LeanTarget", [`Translator.Target.Lean], ["Core", "Rule"]⟩,
   ⟨"Translate", [`Translator.Translate], ["Core", "Effect", "Reading", "TypeScript"]⟩,
   ⟨"Write", [`Translator.Write], ["Support"]⟩,

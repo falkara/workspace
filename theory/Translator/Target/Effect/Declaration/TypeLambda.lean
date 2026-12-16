@@ -1,0 +1,35 @@
+/-
+Copyright (c) 2026 Filip Falcon. All rights reserved.
+Released under MIT license as described in the file LICENSE.
+Authors: Filip Falcon
+-/
+module
+
+public import Translator.Target.Effect.Type
+
+import Translator.Target.Effect.Declaration.Basic
+
+/-!
+# Type Lambda
+
+The module defines the declaration of TypeScript that a functor on types or a type constructor of
+the core takes in Effect, a type lambda by its object: an interface that extends the type lambda of
+Effect, with the object at the object of the lambda as its type.
+-/
+
+public section
+
+namespace Translator.Effect
+
+/-- Gives the declaration of TypeScript that a type lambda takes, given its naming, its
+documentation, its type parameters, and its object. -/
+def lowerTypeLambda (context : Context) (naming : Naming) (documentation : Core.Documentation)
+    (typeParameters : List (Core.TypeParameter Core.Argument)) (object : Core.TypeTerm) :
+    List TypeScript.Statement :=
+  let typeParameters := orderedParametersOf typeParameters
+  [.interface (some (documentationOf documentation)) true (typeNameOf naming)
+    (typeParametersOf context [object] typeParameters)
+    (some (.reference (.symbol (.effect "HKT" "TypeLambda")) []))
+    [.property none "type" (lowerType context object)]]
+
+end Translator.Effect

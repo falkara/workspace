@@ -49,8 +49,17 @@ public import Translator.Rule.Command
 public import Translator.Target
 public import Translator.Target.Effect.Body
 public import Translator.Target.Effect.Declaration
+public import Translator.Target.Effect.Declaration.Alias
 public import Translator.Target.Effect.Declaration.Basic
 public import Translator.Target.Effect.Declaration.Bundled
+public import Translator.Target.Effect.Declaration.CurriedFunctor
+public import Translator.Target.Effect.Declaration.DataStructure
+public import Translator.Target.Effect.Declaration.Function
+public import Translator.Target.Effect.Declaration.FunctorClass
+public import Translator.Target.Effect.Declaration.Refinement
+public import Translator.Target.Effect.Declaration.Structure
+public import Translator.Target.Effect.Declaration.TypeLambda
+public import Translator.Target.Effect.Declaration.Value
 public import Translator.Target.Effect.Harness
 public import Translator.Target.Effect.Module
 public import Translator.Target.Effect.Naming

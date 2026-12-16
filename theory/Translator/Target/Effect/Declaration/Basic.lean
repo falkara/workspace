@@ -7,6 +7,7 @@ module
 
 public import Translator.Target.Effect.Type
 
+import Translator.Export.Basic
 import Translator.Path
 import Translator.Target.Effect.Shape
 import Translator.TypeScript.Name
@@ -16,8 +17,8 @@ import Translator.TypeScript.Name
 
 The module defines what the declarations of TypeScript of every kind of declaration of the core
 share in Effect: the names that a declaration takes, the members and the type parameters that its
-fields and its type parameters take, the expression of a value, and the predicates of the laws of a
-class of functors.
+fields and its type parameters take, the expression of a value, the predicates of the laws of a
+class of functors, and the constructors and the guard of a type with a schema.
 
 ## Implementation Notes
 
@@ -193,5 +194,35 @@ def typeParametersOf (context : Context) (types : List Core.TypeTerm)
     (typeParameters : List (Core.TypeParameter Core.Argument)) : List TypeScript.TypeParameter :=
   typeParameters.map fun parameter ↦
     typeParameterOf context (varianceOf context.parametersOf parameter.name types) parameter
+
+/-- Gives the two constructors that a type with a schema takes, as Effect gives its own, such as
+{lit}`Rational.make` and {lit}`Rational.makeUnsafe`: the smart constructor, which checks a value by
+the schema and gives nothing where the schema refuses it, and the unsafe constructor, which brands
+a value without a check, given the name of the parameter and the documentation whose addresses the
+two cite. -/
+def schemaConstructorsOf (naming : Naming) (typeName parameter : String)
+    (documentation : TypeScript.Documentation) : List TypeScript.Statement :=
+  let type := TypeScript.TypeExpression.reference (.identifier typeName) []
+  let written := fun (constructor : String) ↦ some { documentation with
+    text := s!"Creates {Export.articledOf typeName} through its {constructor} constructor." }
+  [.constant (written "smart") true (constructorNameOf { naming with unchecked := false }) none
+      (.arrow []
+        [.mk (.identifier parameter)
+          (some (.reference (.symbol (.effect "Brand" "Brand.Unbranded")) [type]))] .inline
+        (some (.reference (.symbol (.effect "Option" "Option")) [type]))
+        (.expression (.call (.member (.identifier typeName) "makeOption")
+          [.identifier parameter]))),
+    .constant (written "unsafe") true (constructorNameOf { naming with unchecked := true }) none
+      (.call (.instantiation (.symbol (.effect "Brand" "nominal")) [type]) [])]
+
+/-- Gives the guard of a type with a schema, which tells whether a value is one that the schema
+accepts, given the documentation whose addresses it cites. -/
+def schemaGuardOf (typeName : String) (documentation : TypeScript.Documentation) :
+    TypeScript.Statement :=
+  .constant
+    (some { documentation with
+      text := s!"Tells whether a value is {Export.articledOf typeName}." })
+    true s!"is{typeName}" none
+    (.call (.symbol (.effect "Schema" "is")) [.identifier typeName])
 
 end Translator.Effect
