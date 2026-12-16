@@ -125,7 +125,7 @@ def layers : List Layer := [
   ⟨"CheckerProgram", [`Checker.Program, `Checker.Main],
     ["Checker", "Core", "Design", "DesignProgram", "Effect", "ImageLayout", "TypeScript"]⟩,
   ⟨"Semantics", [`Semantics], ["Core", "Mathlib", "Simulation"]⟩,
-  ⟨"Correctness", [`Correctness], ["Effect", "Semantics", "TypeScript"]⟩,
+  ⟨"Correctness", [`Correctness], ["Effect", "Mathlib", "Semantics", "TypeScript"]⟩,
   ⟨"Audit", [`Audit], []⟩,
   ⟨"Fixture", [`Fixture], ["ExportCommand", "Rule"]⟩]
 
