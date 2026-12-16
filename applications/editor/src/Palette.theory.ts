@@ -1610,7 +1610,7 @@ export const declarations: ReadonlyArray<Palette.Declaration> = [
     source: 'Falkara',
     kind: 'type',
     subkind: 'typeConstructor',
-    references: [],
+    references: ['CategoryTheory.Functor'],
     design: {
       declaration: 'Falkara.Simulation.EffectFunctor',
       documentation:
@@ -1721,9 +1721,11 @@ export const declarations: ReadonlyArray<Palette.Declaration> = [
     kind: 'type',
     subkind: 'bundled',
     references: [
+      'Falkara.Simulation.EffectFunctor',
       'CategoryTheory.binaryCoproductFunctor',
       'CategoryTheory.Limits.Types.binaryProductFunctor',
       'CategoryTheory.Endofunctor.Coalgebra',
+      'CategoryTheory.Functor.id',
       'CategoryTheory.Functor.comp',
     ],
     design: {
@@ -1928,8 +1930,10 @@ export const declarations: ReadonlyArray<Palette.Declaration> = [
     subkind: 'bundled',
     references: [
       'CategoryTheory.coyoneda',
+      'Falkara.Simulation.EffectFunctor',
       'CategoryTheory.Limits.Types.binaryProductFunctor',
       'CategoryTheory.Endofunctor.Coalgebra',
+      'CategoryTheory.Functor.id',
       'CategoryTheory.Functor.comp',
     ],
     design: {
@@ -2146,8 +2150,10 @@ export const declarations: ReadonlyArray<Palette.Declaration> = [
     kind: 'type',
     subkind: 'bundled',
     references: [
+      'Falkara.Simulation.EffectFunctor',
       'CategoryTheory.Limits.Types.binaryProductFunctor',
       'CategoryTheory.Endofunctor.Coalgebra',
+      'CategoryTheory.Functor.id',
       'CategoryTheory.Functor.comp',
     ],
     design: {
@@ -2363,8 +2369,10 @@ export const declarations: ReadonlyArray<Palette.Declaration> = [
     kind: 'type',
     subkind: 'bundled',
     references: [
+      'Falkara.Simulation.EffectFunctor',
       'CategoryTheory.Limits.Types.binaryProductFunctor',
       'CategoryTheory.Endofunctor.Coalgebra',
+      'CategoryTheory.Functor.id',
       'CategoryTheory.Functor.comp',
     ],
     design: {
@@ -2635,8 +2643,10 @@ export const declarations: ReadonlyArray<Palette.Declaration> = [
     subkind: 'bundled',
     references: [
       'CategoryTheory.coyoneda',
+      'Falkara.Simulation.EffectFunctor',
       'CategoryTheory.Limits.Types.binaryProductFunctor',
       'CategoryTheory.Endofunctor.Coalgebra',
+      'CategoryTheory.Functor.id',
       'CategoryTheory.Functor.comp',
     ],
     design: {

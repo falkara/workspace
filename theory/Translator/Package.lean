@@ -13,6 +13,7 @@ public import Translator.Target.Effect.Parameter
 public import Translator.TypeScript.Syntax
 
 import Lean.DocString
+import Translator.Core.References
 import Translator.Lean.Body
 import Translator.Lean.ToCore.Theorem
 import Translator.Lean.Reify.Theorem
@@ -165,15 +166,11 @@ def fileOf (theory packageNamespace module : Lean.Name) : Lean.MetaM String := d
   | .ok file => return file
   | .error refusal => Lean.throwError refusal.render
 
-/-- Gives the test of TypeScript that a theorem of the theory takes, where the theory gives it a
-counterpart in TypeScript, given the namespaces of the theory and of the package and the functions
-that the modules of the package declare, by their modules and their names, or fails with the reason
-where the theorem has none. -/
-def testOf (theory packageNamespace name : Lean.Name)
-    (functions : List (Lean.Name × String) := []) : Lean.MetaM TypeScript.Statement := do
+/-- Gives the specification of the core that a theorem of the theory takes, the test that a target
+writes it as, where the theory gives it a counterpart, given the namespace of the package, or fails
+with the reason where the theorem has none. -/
+def specificationOf (packageNamespace name : Lean.Name) : Lean.MetaM Core.Specification := do
   let rules ← rulesOf
-  let namingOf ← namingOf packageNamespace
-  let parametersOf ← effectParametersOf
   reifyTheorem packageNamespace name fun tree ↦ do
     -- Every type that a call of the theorem takes reads with the variables of the theorem, the
     -- carrier of a system that the test draws as the type parameter that a function names it by.
@@ -183,10 +180,45 @@ def testOf (theory packageNamespace name : Lean.Name)
       tree.hypotheses.flatMap fun (_, left, right) ↦ [left, right]
     let types ← trees.foldlM (init := []) fun types term ↦ do
       return types ++ (← instantiationTypesOf context carriers types term)
-    return do
-      let specification ← tree.toSpecification
-        { rules, streams := [], unavailable := Target.unavailableOf Effect.rule, types }
-      Effect.lowerSpecification theory namingOf parametersOf specification functions
+    return tree.toSpecification
+      { rules, streams := [], unavailable := Target.unavailableOf Effect.rule, types }
+
+/-- Gives the test of TypeScript that a theorem of the theory takes, where the theory gives it a
+counterpart in TypeScript, given the namespaces of the theory and of the package and the functions
+that the modules of the package declare, by their modules and their names, or fails with the reason
+where the theorem has none. -/
+def testOf (theory packageNamespace name : Lean.Name)
+    (functions : List (Lean.Name × String) := []) : Lean.MetaM TypeScript.Statement := do
+  let specification ← specificationOf packageNamespace name
+  match Effect.lowerSpecification theory (← namingOf packageNamespace) (← effectParametersOf)
+      specification functions with
+  | .ok statement => return statement
+  | .error refusal => Lean.throwError refusal.render
+
+/-- Tells whether a declaration of the core is a functor on types or takes a type parameter that is
+one, which the core states as a kind rather than as a declaration that it names. -/
+def Core.Declaration.isOfFunctors : Core.Declaration Core.TypeTerm Core.Argument → Bool
+  | .lambda .. | .curried .. => true
+  | .structure _ _ _ typeParameters _ | .bundled _ _ _ _ typeParameters _ _
+  | .alias _ _ typeParameters _ | .instance _ _ typeParameters _
+  | .computationConstructor _ _ typeParameters .. =>
+    typeParameters.any (·.kind == .functor)
+  | _ => false
+
+/-- Gives the declarations that the counterpart of a declaration of the theory names in the core,
+each once, those that the specification of a theorem names and those that the declarations of the
+core of any other declaration name, with the declaration of the functors that the rules of the
+translator give where a declaration of the core is a functor or takes one, given the namespace of
+the package, or fails with the reason where the declaration has no counterpart. -/
+def referencesOf (packageNamespace name : Lean.Name) : Lean.MetaM (List Lean.Name) := do
+  if (← Lean.getConstInfo name).isTheorem then
+    return (← specificationOf packageNamespace name).references
+  let declarations ← declarationsOf name
+  let rules ← rulesOf
+  let functors := if declarations.any Core.Declaration.isOfFunctors then
+      Rule.constantsOf rules (.structural .functor)
+    else []
+  return (functors ++ declarations.flatMap Core.Declaration.references).eraseDups
 
 /-- Gives the tests of TypeScript of the laws of the class of functors at every instance of a module
 of the core of the theory of a package, or fails with the reason where an instance has none. -/

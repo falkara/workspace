@@ -25,14 +25,12 @@ the palette of the editor.
 
 ## Implementation Notes
 
-A declaration names what its type names, a theorem the declarations of its statement, and a
-definition of a type former, such as a kind of system that a coalgebra of a functor defines, what
-its value names as well, as its counterpart in a package extends what the value applies, while the
-value of any other definition is a proof or a computation that its counterpart hides. A structure
-names what its type and the types of its constructors name, which hold its fields. Of the
-declarations that a declaration names, the palette keeps those that no other of them needs, through
-the declarations it names in turn, so that a function of a kind of system names the kind alone and
-not the functors that the kind applies.
+The declarations that a declaration names are those among the declarations that the palette offers
+that its counterpart names in the core of the translator, which a package must export beside it, as
+the translator refuses a counterpart that names a declaration without one. Of those, the palette
+keeps the transitive reduction, those that no other of them needs, through the declarations it
+names in turn, so that a function of a kind of system names the kind alone and not the functors
+that the kind applies.
 
 The palette offers the declarations that the binding exports today, as the translator writes them
 alone, so that every declaration the palette offers is one that a package can export.
@@ -144,21 +142,6 @@ structure Declaration where
 def flatOf (text : String) : String :=
   " ".intercalate ((text.splitToList Char.isWhitespace).filter (!·.isEmpty))
 
-/-- Gives the constants that a declaration names, as the notes of the module set out, or none for a
-name that the environment lacks. -/
-def namedOf (name : Lean.Name) : Lean.MetaM (List Lean.Name) := do
-  let environment ← Lean.getEnv
-  match environment.find? name with
-  | some (.defnInfo definition) =>
-    if ← Lean.Meta.isTypeFormerType definition.type then
-      return definition.type.getUsedConstants.toList ++ definition.value.getUsedConstants.toList
-    else return definition.type.getUsedConstants.toList
-  | some (.inductInfo inductive_) =>
-    return inductive_.type.getUsedConstants.toList ++ inductive_.ctors.flatMap fun constructor ↦
-      ((environment.find? constructor).map (·.type.getUsedConstants.toList)).getD []
-  | some info => return info.type.getUsedConstants.toList
-  | none => return []
-
 /-- An item of the catalog, the place that the editor offers a declaration in. -/
 structure Item where
   /-- The declaration that the item forwards, by its name in Lean. -/
@@ -183,12 +166,31 @@ def itemsOf (environment : Lean.Environment) (catalog : Lean.Name := `Catalog) :
           ((name.getPrefix.components.drop catalog.getNumParts).map (·.toString))
         title := (name.componentsRev.headD .anonymous).toString }
 
+/-- Gives the transitive reduction of a relation upon a list, given every element of the list with
+the elements that it relates to: every element with those that it relates to and that no other of
+them reaches already, through the elements that it relates to in turn, each in the order of the
+list. -/
+def transitiveReductionOf (related : List (Lean.Name × List Lean.Name)) :
+    List (Lean.Name × List Lean.Name) :=
+  let relatedOf := fun (name : Lean.Name) ↦ (related.lookup name).getD []
+  -- Every element that an element reaches, in as many steps as the list holds elements.
+  let rec reach : Nat → List Lean.Name → List Lean.Name
+    | 0, names => names
+    | fuel + 1, names =>
+      let next := (names ++ names.flatMap relatedOf).eraseDups
+      if next.length == names.length then names else reach fuel next
+  related.map fun (element, direct) ↦
+    (element, direct.filter fun target ↦ !direct.any fun other ↦
+      other != target && ((reach related.length [other]).drop 1).contains target)
+
 /-- Gives every declaration that the binding of a package exports, as the palette offers it, in the
 order of the exports, given the namespace of the theory of the package, such as
-{lit}`Falkara.Simulation`, whose binding lies under {lit}`Binding.Simulation`, and what gives the
-word of the subkind of a type as the translator reads it. -/
+{lit}`Falkara.Simulation`, whose binding lies under {lit}`Binding.Simulation`, what gives the word
+of the subkind of a type as the translator reads it, and what gives the declarations that the
+counterpart of a declaration names in the core of the translator. -/
 def declarationsOf (theory : Lean.Name)
-    (subkindWordOf? : Lean.Name → Lean.MetaM (Option String)) : Lean.MetaM (List Declaration) := do
+    (subkindWordOf? : Lean.Name → Lean.MetaM (Option String))
+    (referencesOf : Lean.Name → Lean.MetaM (List Lean.Name)) : Lean.MetaM (List Declaration) := do
   let environment ← Lean.getEnv
   let binding := theory.replacePrefix `Falkara `Binding
   let exported := (Translator.Export.exportsOf environment).filterMap fun declared ↦ do
@@ -198,22 +200,14 @@ def declarationsOf (theory : Lean.Name)
         declared)
     else none
   let offered := exported.map (·.2.declaration)
-  let direct ← exported.mapM fun (_, declared) ↦ do
-    let named ← namedOf declared.declaration
-    return (declared.declaration,
-      offered.filter fun other ↦ other != declared.declaration && named.contains other)
-  -- Every declaration that a declaration needs, through the declarations it names, in as many
-  -- steps as the palette offers declarations.
-  let rec reach : Nat → List Lean.Name → List Lean.Name
-    | 0, names => names
-    | fuel + 1, names =>
-      let next := (names ++ names.flatMap fun name ↦
-        ((direct.find? (·.1 == name)).map (·.2)).getD []).eraseDups
-      if next.length == names.length then names else reach fuel next
+  -- What every declaration needs among those that the palette offers, as its counterpart names
+  -- them, and of those, what no other of them needs already.
+  let dependencies := transitiveReductionOf (← offered.mapM fun declaration ↦ do
+    let named ← referencesOf declaration
+    return (declaration, offered.filter fun other ↦ other != declaration && named.contains other))
   let items := itemsOf environment
   exported.mapM fun (module, declared) ↦ do
     let item? := items.find? (·.declaration == declared.declaration)
-    let named :=((direct.find? (·.1 == declared.declaration)).map (·.2)).getD []
     let kind ← kindOf declared.declaration
     return {
       name := declared.declaration
@@ -227,10 +221,8 @@ def declarationsOf (theory : Lean.Name)
       exported := declared
       kind
       subkind := ← if kind == .type then subkindWordOf? declared.declaration else pure none
-      -- A declaration that another declaration it names needs already is left out, so that a box
-      -- takes a wire from what it needs first alone.
-      references := named.filter fun reference ↦ !named.any fun other ↦
-        other != reference && ((reach offered.length [other]).drop 1).contains reference }
+      -- A box takes a wire from what it needs first alone.
+      references := (dependencies.lookup declared.declaration).getD [] }
 
 /-- Gives the expression of TypeScript of the declaration as a module of a design exports it, an
 object of the type {lit}`Declaration` of a design file: its name in Lean, the name that its package

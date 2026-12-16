@@ -1240,13 +1240,11 @@ describe('view', () => {
           // The kind of the type in the words that name it in any language, by what the translator reads it as.
           .expect(Locator.text('Bundled structure of Module'))
           .toExist()
-          // Every binder and field by the name it takes, the comment of a field under it.
+          // The names that a binder and a field take in TypeScript are none of the editor, which is the same in every language.
+          .expect(Locator.text('Names'))
+          .toHaveCount(0)
           .expect(Locator.text('F → Endofunctor'))
-          .toExist()
-          .expect(Locator.text('str → structure'))
-          .toExist()
-          .expect(Locator.text('The function that gives the next step of the system from a state.'))
-          .toExist()
+          .toHaveCount(0)
           // The comments of the constructors and of the guard, which the translator writes itself, are none of the design.
           .expect(Locator.text('Constructor'))
           .toHaveCount(0)

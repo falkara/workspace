@@ -110,7 +110,7 @@ def layers : List Layer := [
   ⟨"Palette", [`Palette],
     ["Design", "Effect", "Export", "Support", "Rule", "TypeScript"]⟩,
   ⟨"PaletteTheory", [`Palette.Theory],
-    ["Design", "Palette", "Translate", "TypeScript"]⟩,
+    ["Design", "Package", "Palette", "Translate", "TypeScript"]⟩,
   ⟨"PaletteImage", [`Palette.Image],
     ["Core", "Effect", "ImageLayout", "Palette", "PaletteTheory", "Reading", "Translate"]⟩,
   ⟨"PaletteProgram", [`Palette.Main], ["Checker", "PaletteImage",

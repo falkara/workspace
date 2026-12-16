@@ -483,28 +483,6 @@ export const declarationProperties = EditorDef.fragment(
                   );
             }),
           ],
-      // What the declaration names in the package, as the design states it: every binder and field of Lean by the name it takes, with the comment of a field.
-      (declaration.clauses ?? []).length === 0
-        ? []
-        : [
-            styled(h.h3.key('names'), common.subheading).children('Names'),
-            ...(declaration.clauses ?? []).flatMap((clause) => [
-              styled(h.p.key(`clause:${clause.binder}`), common.clamped)
-                .attr('title', `${clause.binder} in Lean`)
-                .children(
-                  styled(h.code, styles.typedInput).children(
-                    `${clause.binder} → ${clause.name ?? clause.binder}`,
-                  ),
-                ),
-              ...(clause.documentation === undefined
-                ? []
-                : [
-                    styled(h.p.key(`clause:${clause.binder}:documentation`), styles.note).children(
-                      clause.documentation,
-                    ),
-                  ]),
-            ]),
-          ],
       // What the translator derives from the declaration, as the design states it: every function by its role, in words, with its comment.
       (declaration.derived ?? []).length === 0
         ? []

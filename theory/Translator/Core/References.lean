@@ -5,14 +5,15 @@ Authors: Filip Falcon
 -/
 module
 
-public import Translator.Core.Declaration
+public import Translator.Core.Specification
 
 /-!
 # References
 
 The module defines the declarations of the theory that a module of the core names, as a fold over
 its types, its type constructors, its values, its terms, and its declarations, each declaration
-once, in the order in which the module first names it.
+once, in the order in which the module first names it, and the declarations that the specification
+of a theorem names.
 -/
 
 public section
@@ -156,5 +157,17 @@ def Declaration.references : Declaration TypeTerm Argument → List Lean.Name
 them. -/
 def Module.references (module : Module TypeTerm Argument) : List Lean.Name :=
   (module.declarations.flatMap Declaration.references).eraseDups
+
+/-- Gives the declarations that a specification names, each once, in the order in which it first
+names them: the declaration of every system that it draws, and what its hypotheses, the values of
+its {lit}`have`s, and the sides of its conclusion name. -/
+def Specification.references (specification : Specification) : List Lean.Name :=
+  (specification.variables.flatMap (fun
+      | .system _ declaration .. => [declaration]
+      | _ => []) ++
+    specification.hypotheses.flatMap (fun hypothesis ↦
+      hypothesis.left.references ++ hypothesis.right.references) ++
+    specification.haves.flatMap (·.2.references) ++
+    specification.left.references ++ specification.right.references).eraseDups
 
 end Translator.Core
