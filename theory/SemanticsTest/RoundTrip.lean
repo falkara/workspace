@@ -235,13 +235,17 @@ def interpretationOf (package : Lean.Name) (value : Lean.Expr)
     Lean.mkApp4 (Lean.mkConst ``Prod.mk [.zero, .zero]) key valueType (Lean.toExpr callee)
       (Lean.mkApp4 (Lean.mkConst ``Sigma.mk [.zero, .zero]) semanticType valueFamily
         (Lean.toExpr type) entryValue)
-  return Lean.mkAppN (Lean.mkConst ``Core.Interpretation.mk) #[types, monadInstance,
+  let interpreted := Lean.mkAppN (Lean.mkConst ``Core.Interpretation.mk) #[types, monadInstance,
     ← Lean.Meta.mkListLit
       (Lean.mkApp2 (Lean.mkConst ``Sigma [.zero, .zero]) reference structureFamily)
       structureEntries,
     ← Lean.Meta.mkListLit reference (bundles.map Lean.toExpr),
     ← Lean.Meta.mkListLit (Lean.mkApp2 (Lean.mkConst ``Prod [.zero, .zero]) key valueType)
       (entriesOf ++ globals)]
+  -- The computations fail nowhere, as no definition of the theory fails.
+  let .forallE _ failureType _ _ ← Lean.Meta.whnf (← Lean.Meta.inferType interpreted)
+    | throwError "the interpretation takes no failure"
+  return Lean.mkApp interpreted (← Lean.Meta.mkNone failureType.appArg!)
 
 /-- Gives the value of Lean that a function means at the semantic types of its explicit parameters,
 given the function applied to every argument before them: the function of the values of those

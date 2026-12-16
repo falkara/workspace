@@ -62,9 +62,11 @@ A primitive means the value of Lean that its meaning gives at the types of the t
 proposition that stands for a boolean, whether a natural number is at most another, means the
 boolean that decides it, as the reading decides again every proposition that stands for a boolean.
 An operation of a monad and a stream in a monad mean their values at the monad that the
-interpretation gives, with its instance. A list holds a value by the equality of Lean of a rational
-number, a string, a boolean, a character, or a natural number alone, as Lean synthesizes another
-equality for every other type.
+interpretation gives, with its instance, and the failure of a computation means the failure with
+its error where the interpretation gives the type of the errors and the instance of the monads that
+fail with them, and nothing otherwise, as a monad need not fail. A list holds a value by the
+equality of Lean of a rational number, a string, a boolean, a character, or a natural number alone,
+as Lean synthesizes another equality for every other type.
 -/
 
 @[expose] public section
@@ -120,6 +122,10 @@ structure Interpretation where
   and of the carriers of the function by their names. -/
   globals : List ((Lean.Name × List (String × SemanticType)) ×
     (type : SemanticType) × type.Denotation types)
+  /-- The semantic type of the errors of the computations and the instance of the class of monads
+  that fail with them on the monad of the computations, where the computations fail. -/
+  failure : Option ((error : SemanticType) × MonadExceptOf (error.Denotation types) types.monad) :=
+    none
 
 /-- Gives the semantic types that a call of a function of the theory takes, by the names of the
 type parameters and of the carriers of the function, or none where a type has no semantic type. -/
@@ -812,6 +818,13 @@ def Term.denote (context : Context) : Term → (type : SemanticType) →
     let valueValue ← Term.denote context value item
     return fun values ↦ letI := interpretation.monadInstance
       Primitive.denote.{0} .monadPure interpretation.types.monad _ (valueValue values)
+  | .primitive .computationFail [error], .monadic _ =>
+    match interpretation.failure with
+    | some ⟨errorType, failing⟩ => do
+      let errorValue ← Term.denote context error errorType
+      return fun values ↦ letI := failing
+        Primitive.denote.{0} .computationFail _ interpretation.types.monad _ (errorValue values)
+    | none => none
   | .primitive .monadMap [function, computation], .monadic codomain => do
     let .monadic domain ← Term.type? interpretation context computation | none
     let functionValue ← Term.denote context function (.function domain codomain)
