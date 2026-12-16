@@ -5,7 +5,7 @@ Authors: Filip Falcon
 -/
 module
 
-import Translator.Export.Command
+import Translator.Lean.Export.Command
 import all Catalog.System.Coalgebra
 
 /-!

@@ -8,13 +8,13 @@ module
 public import Lean.Meta.Basic
 public import Design.Primitive
 public import Translator.Rule.Basic
-public import Translator.TypeScript.Syntax
+public import Translator.Target.JavaScript.Syntax
 
-import Translator.Target.JavaScript.Effect
+import Translator.Target.JavaScript.Runtime.Effect
 import Lean.Meta.FunInfo
 import Lean.Meta.Tactic.Delta
-import Translator.TypeScript.Name
-import Translator.TypeScript.Print
+import Translator.Target.JavaScript.Name
+import Translator.Target.JavaScript.Print
 
 /-!
 # Operation
@@ -53,7 +53,7 @@ public section
 
 namespace Design.Operation
 
-open Translator
+open Translator Translator.Target
 
 /-- The type of an operand or of the value of an operation. -/
 inductive Operand where
@@ -83,7 +83,7 @@ def Operand.termOf : Operand → Primitive.TypeTerm
   | .ordering => .ordering
 
 /-- Gives the type of TypeScript of an operand, as the target Effect holds it. -/
-def Operand.typeScriptOf : Operand → TypeScript.TypeExpression
+def Operand.typeScriptOf : Operand → JavaScript.TypeExpression
   | .rational => .reference (.symbol (.effect "Rational" "Rational")) []
   | .integer => .keyword .bigint
   | .boolean => .keyword .boolean
@@ -139,7 +139,7 @@ end Design
 
 namespace Design.Operation
 
-open Translator
+open Translator Translator.Target
 
 /-- Gives the body of an operation that applies a declaration to its operands, its instances found
 as Lean finds them. -/
@@ -229,12 +229,12 @@ by the rule of the function that it applies at the expressions of its explicit a
 proposition as the proposition, as the translator reads it. Fails where the rules give a function no
 primitive of the target, or the terms lie deeper than the fuel allows. -/
 def expressionOf (operation : Operation) (rules : List Translator.Rule)
-    (locals : List Lean.Expr) : Nat → Lean.Expr → Lean.MetaM TypeScript.Expression
+    (locals : List Lean.Expr) : Nat → Lean.Expr → Lean.MetaM JavaScript.Expression
   | 0, _ => Lean.throwError m!"The terms of `{operation.name}` lie too deep."
   | fuel + 1, term => do
     if let some index := locals.findIdx? (· == term) then
       return .identifier
-        ((operation.ports[index]?.map fun (name, _) ↦ TypeScript.unreservedOf name).getD "")
+        ((operation.ports[index]?.map fun (name, _) ↦ JavaScript.unreservedOf name).getD "")
     if term.isAppOfArity ``Decidable.decide 2 then
       return ← operation.expressionOf rules locals fuel (term.getArg! 0)
     let some function := term.getAppFn.constName?
@@ -247,7 +247,7 @@ def expressionOf (operation : Operation) (rules : List Translator.Rule)
         (Rule.ruleOf? rules function arguments.size domain).map (·.action)
       | Lean.throwError m!"No rule of the translator gives `{function}` at {arguments.size} \
           arguments a primitive."
-    let .implemented template _ := Effect.rule primitive
+    let .implemented template _ := JavaScript.Effect.rule primitive
       | Lean.throwError m!"The target Effect implements no primitive of `{function}`."
     let information ← Lean.Meta.getFunInfoNArgs term.getAppFn arguments.size
     let explicit := (arguments.toList.zip information.paramInfo.toList).filterMap fun
@@ -262,7 +262,7 @@ rational numbers and of the booleans, with the function of TypeScript that the t
 for the operation, or fails where the rules give the function that it applies no primitive of the
 target. -/
 def primitiveOf (operation : Operation) (rules : List Translator.Rule)
-    (rational boolean : Lean.Expr) : Lean.MetaM (Primitive × TypeScript.Expression) := do
+    (rational boolean : Lean.Expr) : Lean.MetaM (Primitive × JavaScript.Expression) := do
   -- The result is an option, which `withLocalDeclsDND` takes as it takes an inhabited type.
   let some (lean, body, declaration) ← (Lean.Meta.withLocalDeclsDND
       (operation.localsOf rational boolean) fun locals ↦ do
@@ -270,7 +270,7 @@ def primitiveOf (operation : Operation) (rules : List Translator.Rule)
     let body ← Lean.instantiateMVars (← operation.body locals)
     let expression ← operation.expressionOf rules locals 8 body
     return some (toString (← Lean.Meta.ppExpr body), expression, operation.box) :
-      Lean.MetaM (Option (String × TypeScript.Expression × Lean.Name)))
+      Lean.MetaM (Option (String × JavaScript.Expression × Lean.Name)))
     | Lean.throwError m!"`{operation.name}` has no term."
   let port := fun ((name, operand) : String × Operand) ↦
     ({ name, type := operand.termOf } : Primitive.Port)
@@ -285,7 +285,7 @@ def primitiveOf (operation : Operation) (rules : List Translator.Rule)
       parameters := []
       source := { lean, effect := body.print } },
     .arrow [] (operation.ports.map fun (name, operand) ↦
-        .mk (.identifier (TypeScript.unreservedOf name)) (some operand.typeScriptOf)) .inline
+        .mk (.identifier (JavaScript.unreservedOf name)) (some operand.typeScriptOf)) .inline
       (some operation.value.typeScriptOf) (.expression body))
 
 end Design.Operation

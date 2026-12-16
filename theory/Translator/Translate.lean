@@ -7,18 +7,18 @@ module
 
 public import Translator.Core.Specification
 public import Translator.Lean.Reify.Declaration -- shake: keep
-public import Translator.Target.Effect.Naming
-public import Translator.Target.Effect.Parameter
-public import Translator.TypeScript.Syntax
+public import Translator.Target.JavaScript.Effect.Naming
+public import Translator.Target.JavaScript.Effect.Parameter
+public import Translator.Target.JavaScript.Syntax
 
 import Translator.Lean.Body
 import Translator.Lean.Reify.Vector
 import Translator.Lean.ToCore.Declaration
-import Translator.Target.Effect.Declaration
-import Translator.Target.Effect.Declaration.Basic
-import Translator.Target.JavaScript.Effect
-import Translator.Target.Effect.Schema
-import Translator.TypeScript.Print
+import Translator.Target.JavaScript.Effect.Declaration
+import Translator.Target.JavaScript.Effect.Declaration.Basic
+import Translator.Target.JavaScript.Runtime.Effect
+import Translator.Target.JavaScript.Effect.Schema
+import Translator.Target.JavaScript.Print
 
 /-!
 # Translate
@@ -40,7 +40,7 @@ public section
 
 namespace Translator
 
-open Translator.Lean
+open Translator.Lean Translator.Target
 
 /-- Runs a computation of the translator in an environment, as a program runs it, after recording
 the addresses of the sources that the theory names, without a limit of heartbeats, as every reading
@@ -67,26 +67,26 @@ def contextOf : Lean.MetaM ToCore.Context := do
 /-- Gives the naming of Effect of every declaration of the theory of a package, by the module and
 the name that the records of the theory and of the binding give the declaration in the environment
 of the reading. -/
-def namingOf (packageNamespace : Lean.Name) : Lean.MetaM (Lean.Name → Effect.Naming) := do
+def namingOf (packageNamespace : Lean.Name) : Lean.MetaM (Lean.Name → JavaScript.Effect.Naming) := do
   let environment ← Lean.getEnv
   -- The constructor of a structure of data brands a value without a check, which its name says.
-  let structures := ((Export.exportsOf environment).map (·.declaration)).filter
+  let structures := ((Lean.Export.exportsOf environment).map (·.declaration)).filter
     (Lean.isStructure environment)
   let unchecked ← structures.filterM fun name ↦ do
     try return (← kindOf name) matches .type .dataStructure catch _ => return false
-  let namingOf := Effect.namingOf packageNamespace (Lean.Source.declaringModuleOf environment)
-    (Export.exportedNameOf? environment .effect)
+  let namingOf := JavaScript.Effect.namingOf packageNamespace (Lean.Source.declaringModuleOf environment)
+    (Lean.Export.exportedNameOf? environment .effect)
   return fun declaration ↦
     { namingOf declaration with unchecked := unchecked.contains declaration }
 
 /-- Gives the roles of the functions that the translator derives from a declaration of a kind, in
-the order of {name}`Export.Derived.order`: the schema and the constructor of a
+the order of {name}`Lean.Export.Derived.order`: the schema and the constructor of a
 structure of data, the constructor of any other structure and of a bundled structure, the schema of
 a refinement, the constructor and the axioms of a class of functors, and the instance of a functor,
 a curried functor, and a type constructor, beside the primitive constructor and the guard of a
 bundled structure that is its own root and the function at the monad of Effect that a function in a
 monad takes, which its definition tells. -/
-def derivedOf : DeclarationKind → List Export.Derived
+def derivedOf : DeclarationKind → List Lean.Export.Derived
   | .type .dataStructure => [.schema, .constructor]
   | .type .structure | .type .bundled => [.constructor]
   | .type .refinement => [.schema]
@@ -95,12 +95,12 @@ def derivedOf : DeclarationKind → List Export.Derived
   | .type .alias | .function | .value => []
 
 /-- Gives the roles of the functions that the translator derives from a declaration of the theory,
-in the order of {name}`Export.Derived.order`: those of its kind, the primitive constructor and the
+in the order of {name}`Lean.Export.Derived.order`: those of its kind, the primitive constructor and the
 guard of a bundled structure that is its own root, the constructor at the monad of Effect of a kind
 of system whose monad is a type parameter with a default value, and the function at the monad of
 Effect of a function in a monad that applies an operation of the monad, and none of a theorem, which
 takes a test and no declaration. -/
-def derivedRolesOf (name : Lean.Name) : Lean.MetaM (List Export.Derived) := do
+def derivedRolesOf (name : Lean.Name) : Lean.MetaM (List Lean.Export.Derived) := do
   if (← Lean.getEnv).find? name matches some (.thmInfo _) then return []
   let kind ← kindOf name
   -- A function in a monad that applies an operation of the monad takes a function at the monad of
@@ -122,7 +122,7 @@ def derivedRolesOf (name : Lean.Name) : Lean.MetaM (List Export.Derived) := do
   let ownRoot ← if kind matches .type .bundled then pure ((← rootOf name) == name) else pure false
   let derived := derivedOf kind ++ (if ownRoot then [.primitiveConstructor, .guard] else []) ++
     (if effectConstructor then [.effectConstructor] else []) ++ if effect then [.effect] else []
-  return Export.Derived.order.filter derived.contains
+  return Lean.Export.Derived.order.filter derived.contains
 
 /-- Gives the word of the subkind of a type of the theory as the translator reads it, such as
 {lit}`bundled`, or none for a declaration that is no type or that the translator reads no kind
@@ -139,11 +139,11 @@ that the theory gives a counterpart and that gives a type, in their order: the d
 every parameter, where it takes one, and the polarities at which the declaration takes it, as the
 reading of the theory gives them, and no parameter for every other declaration, or fails with the
 reason where a default value has no translation. -/
-def effectParametersOf : Lean.MetaM (Lean.Name → List Effect.DeclaredParameter) := do
+def effectParametersOf : Lean.MetaM (Lean.Name → List JavaScript.Effect.DeclaredParameter) := do
   let context ← contextOf
   let environment ← Lean.getEnv
-  let table : List (Lean.Name × List Effect.DeclaredParameter) ←
-      (Export.exportsOf environment).filterMapM fun exported ↦ do
+  let table : List (Lean.Name × List JavaScript.Effect.DeclaredParameter) ←
+      (Lean.Export.exportsOf environment).filterMapM fun exported ↦ do
     let name := exported.declaration
     let some information := environment.find? name | return none
     -- A declaration that gives no type, such as a functor or a function, takes its arguments as
@@ -153,7 +153,7 @@ def effectParametersOf : Lean.MetaM (Lean.Name → List Effect.DeclaredParameter
     let parameters ← declaredParametersOf { rules := context.rules, lambdaParameter := none } name
     match parameters.mapM fun (parameter, polarities) ↦ do
         return ({ default := (← TypeParameter.toCore context parameter).default, polarities } :
-          Effect.DeclaredParameter) with
+          JavaScript.Effect.DeclaredParameter) with
     | .ok parameters => return some (name, parameters)
     | .error refusal => Lean.throwError refusal.render
   return fun name ↦ (table.lookup name).getD []
@@ -172,19 +172,19 @@ gives it a counterpart in TypeScript, named without the namespace of its module,
 reason where the declaration has none. -/
 def declarationOf (packageNamespace name : Lean.Name) : Lean.MetaM String := do
   let declarations ← declarationsOf name
-  match declarations.flatMapM (Effect.lowerDeclaration
+  match declarations.flatMapM (JavaScript.Effect.lowerDeclaration
     { theory := packageNamespace, mainModule := (← Lean.getEnv).mainModule,
       namingOf := ← namingOf packageNamespace, parametersOf := ← effectParametersOf
       channels := false }
     (← functorClassOf)) with
-  | .ok statements => return TypeScript.Statement.printBlock statements
+  | .ok statements => return JavaScript.Statement.printBlock statements
   | .error refusal => Lean.throwError refusal.render
 
 /-- The counterpart of an exported declaration in the package of a target: the names that the
 package exports it and the functions derived from it by, and its signature there. -/
 structure Counterpart where
   /-- The target whose package holds the counterpart. -/
-  target : Export.Target
+  target : Lean.Export.Target
   /-- The names that the package exports the declaration and the functions derived from it by, in
   the order of the package. -/
   names : List String
@@ -199,12 +199,12 @@ structure ExportedDeclaration where
   /-- The kind of the declaration. -/
   kind : DeclarationKind
   /-- The roles of the functions that the translator derives from the declaration. -/
-  roles : List Export.Derived
+  roles : List Lean.Export.Derived
   /-- The counterpart of the declaration in every target, in the order of the targets. -/
   counterparts : List Counterpart
 
 /-- Gives the name that a statement of TypeScript exports, where it exports one. -/
-def exportedNameOf? : TypeScript.Statement → Option String
+def exportedNameOf? : JavaScript.Statement → Option String
   | .constant _ true name .. | .typeAlias _ true name .. | .interface _ true name ..
   | .function _ true name .. | .exportAs _ name => some name
   | _ => none
@@ -237,7 +237,7 @@ def typeOf (packageNamespace : Lean.Name) (type : Lean.Expr) : Lean.MetaM String
   let tree ← reify { rules := context.rules, lambdaParameter := none } (fuelOf type) type
   match tree.toType context with
   | .ok core =>
-    return (Effect.lowerType
+    return (JavaScript.Effect.lowerType
       { theory := packageNamespace, mainModule := (← Lean.getEnv).mainModule,
         namingOf := ← namingOf packageNamespace, parametersOf := ← effectParametersOf
         channels := false }
@@ -253,7 +253,7 @@ def schemaOf (packageNamespace : Lean.Name) (type : Lean.Expr) : Lean.MetaM Stri
   match tree.toDataType context with
   | .ok dataType =>
     -- A schema names a declaration without arguments, so no type parameter is asked for.
-    let some schema := Effect.lowerSchema
+    let some schema := JavaScript.Effect.lowerSchema
         { theory := packageNamespace, mainModule := (← Lean.getEnv).mainModule,
           namingOf := ← namingOf packageNamespace, parametersOf := fun _ ↦ [], channels := false }
         dataType
@@ -286,7 +286,7 @@ def vectorTermOf (declaration : Lean.Name) :
   let types ← (candidateTypesOf tree.source).eraseDups.filterMapM fun type ↦ do
     return (← coreTypeOf context type).map (type, ·)
   let types := types ++ (← instantiationTypesOf context [] types tree)
-  let unavailable := Target.unavailableOf Effect.rule
+  let unavailable := JavaScript.unavailableOf JavaScript.Effect.rule
   match tree.toTerm { rules, streams := [], unavailable, types }
       (tree.source.approxDepth.toNat + 256) with
   | .ok term => return (term, expected)
@@ -302,42 +302,42 @@ def exportedDeclarationsOf (packageNamespace module : Lean.Name) (declarations :
     Lean.MetaM (List ExportedDeclaration) := do
   let core ← coreModuleOf module
   let namingOf ← namingOf packageNamespace
-  let context : Effect.Context :=
+  let context : JavaScript.Effect.Context :=
     { theory := packageNamespace, mainModule := module, namingOf,
       parametersOf := ← effectParametersOf, channels := false }
   declarations.mapM fun name ↦ do
     let naming := namingOf name
     let own := core.declarations.filter (·.declaration == name)
-    let statements ← match own.flatMapM (Effect.lowerDeclaration context core.functorClass) with
+    let statements ← match own.flatMapM (JavaScript.Effect.lowerDeclaration context core.functorClass) with
       | .ok statements => pure statements
       | .error refusal => Lean.throwError refusal.render
     -- The module writes the instance of a functor apart from its declarations.
     let instances := own.filterMap fun
       | .instance .. =>
-        some (Effect.instanceNameOf (core.functorClass.map namingOf) naming)
+        some (JavaScript.Effect.instanceNameOf (core.functorClass.map namingOf) naming)
       | _ => none
     -- A function without its body takes the statement of its type, named as a type, so the names
     -- of a function are those of its readings at their monads, each a value.
     let readings := own.filterMap fun
       | .function _ _ _ _ monad .. =>
-        some (Effect.valueNameOf (Effect.functionNamingOf monad naming))
+        some (JavaScript.Effect.valueNameOf (JavaScript.Effect.functionNamingOf monad naming))
       | _ => none
     let exported := statements.filter (exportedNameOf? · |>.isSome)
-    let ownNames := [Effect.typeNameOf naming, Effect.valueNameOf naming]
+    let ownNames := [JavaScript.Effect.typeNameOf naming, JavaScript.Effect.valueNameOf naming]
     let principal := (exported.find? fun statement ↦
       (exportedNameOf? statement).any ownNames.contains).orElse fun _ ↦ exported.head?
     let signature := match readings.head?, principal with
       | some reading, some (.typeAlias _ _ _ _ type) => s!"{reading}: {type.print}"
       | some reading, some (.interface _ _ _ _ _ members) =>
-        s!"{reading}: {(TypeScript.TypeExpression.object members).print}"
+        s!"{reading}: {(JavaScript.TypeExpression.object members).print}"
       | _, some (.constant _ exported name type value) =>
-        TypeScript.Statement.printBlock [.constant none exported name type value]
+        JavaScript.Statement.printBlock [.constant none exported name type value]
       | _, some (.typeAlias _ exported name typeParameters type) =>
-        TypeScript.Statement.printBlock [.typeAlias none exported name typeParameters type]
+        JavaScript.Statement.printBlock [.typeAlias none exported name typeParameters type]
       | _, some (.interface _ exported name typeParameters extended members) =>
-        TypeScript.Statement.printBlock
+        JavaScript.Statement.printBlock
           [.interface none exported name typeParameters extended members]
-      | _, some statement => TypeScript.Statement.printBlock [statement]
+      | _, some statement => JavaScript.Statement.printBlock [statement]
       | _, none => ""
     let names := if readings.isEmpty then exported.filterMap exportedNameOf? else readings
     return {

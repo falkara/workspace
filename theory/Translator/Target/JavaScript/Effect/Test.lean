@@ -1,0 +1,344 @@
+/-
+Copyright (c) 2026 Filip Falcon. All rights reserved.
+Released under MIT license as described in the file LICENSE.
+Authors: Filip Falcon
+-/
+module
+
+public import Translator.Target.JavaScript.Effect.Harness
+public import Translator.Core.Specification
+public import Translator.Target.JavaScript.Effect.Term
+
+import Translator.Target.JavaScript.Imports
+
+/-!
+# Test
+
+The module defines the test of {lit}`@effect/vitest` that a specification of the core takes, and the
+file of the tests of a module. A specification with variables takes a property test, which draws
+every variable from a schema: the three values {lit}`0`, {lit}`1`, and {lit}`2` by
+{lit}`Schema.Literals`, the type of one value by {lit}`Schema.Void`, a rational number by
+{lit}`Schema.Rational`, a structure of data by its schema, an option, a tuple, a result, and a
+record of the schemas of their parts, the table of a function by {lit}`tableOf` of the schema of its
+value, a stream as an array of the schemas of its elements, which is not empty where the theorem
+takes its first element, and a system as the table of its structure.
+A specification without variables takes a test of its values. The test opens with a statement for
+every system, which gives the system from its table by the constructor of its kind, skips the values
+that break a hypothesis, binds every {lit}`have`, and compares the two sides of the conclusion by
+{lit}`expect(actual).toEqual(expected)`, two streams by a prefix of each that {lit}`Stream.take`
+gives.
+
+## Implementation Notes
+
+A variable that the test draws as data other than its value, the table of a function, a stream or a
+computation, reads its value from the data: a function as
+{lit}`(output: 0 | 1 | 2) => table[output]`, a stream as {lit}`Stream.fromIterable(inputs)`, and a
+computation as {lit}`Effect.fromResult(result)`.
+
+A test trusts, beyond the rules, the functions of Effect that draw, read, run and compare its
+values, the harness of {module}`Translator.Target.JavaScript.Effect.Harness`, which no rule states, as they read no
+constant of Lean, and the module names every function of Effect by its member of the harness.
+
+A file of tests imports every module of the package that its tests name in the order of the modules
+of the theory, as they import each other, and every module of Effect by name, as a value, as a test
+calls every one.
+
+A file of tests whose tests draw a table opens its {lit}`describe` with {lit}`tableOf`, the tuple of
+the schema of a value at each of the three values, so a table of tables, such as the table of a
+system whose structure gives a function, names the schema of its value once rather than nine times.
+
+A law of the class of functors takes a property test of the predicate of the law that the axioms
+of the class give, at the instance and at a comparison of two values of the functor:
+{lit}`Equal.equals` for data, which it compares by their structure, two functions by their values
+at each of the three values, and two computations by their results, which {lit}`Effect.runSync`
+gives, as a test provides no requirements.
+-/
+
+public section
+
+namespace Translator.Target.JavaScript.Effect
+
+mutual
+
+/-- Gives the schema of Effect that a test draws data from. -/
+def schemaOf (theory : Lean.Name) (namingOf : Lean.Name → Naming) :
+    Core.Draw → JavaScript.Expression
+  | .values =>
+    .call (.symbol (Harness.symbol .schemaLiterals))
+      [.array [.literal (.number 0), .literal (.number 1), .literal (.number 2)]]
+  | .unit => .symbol (Harness.symbol .schemaVoid)
+  | .rational => .symbol (Harness.symbol .schemaRational)
+  | .schema declaration =>
+    let naming := namingOf declaration
+    .symbol (packageOf theory naming (typeNameOf naming))
+  | .option element =>
+    .call (.symbol (Harness.symbol .schemaOption)) [schemaOf theory namingOf element]
+  | .tuple first second =>
+    .call (.symbol (Harness.symbol .schemaTuple))
+      [.array [schemaOf theory namingOf first, schemaOf theory namingOf second]]
+  | .result left right =>
+    -- A result of Effect succeeds with a value of the right summand.
+    .call (.symbol (Harness.symbol .schemaResult))
+      [schemaOf theory namingOf right, schemaOf theory namingOf left]
+  | .record fields =>
+    .call (.symbol (Harness.symbol .schemaStruct)) [.object (fieldSchemasOf theory namingOf fields)]
+  | .table _ result => .call (.symbol (.declared "tableOf")) [schemaOf theory namingOf result]
+  | .computation failure value =>
+    .call (.symbol (Harness.symbol .schemaResult))
+      [schemaOf theory namingOf value, schemaOf theory namingOf failure]
+  | .count =>
+    .call (.symbol (Harness.symbol .schemaLiterals))
+      [.array ((List.range 5).map fun (count : Nat) ↦ .literal (.number count))]
+
+/-- Gives the properties of the schema of a record that the schemas of its fields take. -/
+def fieldSchemasOf (theory : Lean.Name) (namingOf : Lean.Name → Naming) :
+    List (String × Core.Draw) → List JavaScript.Property
+  | [] => []
+  | (name, draw) :: rest =>
+    .mk none name (schemaOf theory namingOf draw) :: fieldSchemasOf theory namingOf rest
+
+end
+
+mutual
+
+/-- Gives the expression that reads a value from an expression of the data that a test draws for
+it, where the two differ: a function from the table of its values, and a record from the data of
+its fields. -/
+def readerOf : Core.Draw → JavaScript.Expression → Option JavaScript.Expression
+  | .table parameter result, data =>
+    let value := JavaScript.Expression.element data (.identifier parameter)
+    some (.arrow []
+      [.mk (.identifier parameter)
+        (some (.union [.literal (.number 0), .literal (.number 1), .literal (.number 2)]))]
+      .inline none (.expression ((readerOf result value).getD value)))
+  | .record fields, data =>
+    if (Core.Draw.record fields).reads then
+      some (.parenthesized (.object (fieldReadersOf fields data)))
+    else none
+  | .computation .., data => some (.call (.symbol (Harness.symbol .effectFromResult)) [data])
+  | _, _ => none
+
+/-- Gives the properties of a record that read its fields from the data of each. -/
+def fieldReadersOf : List (String × Core.Draw) → JavaScript.Expression → List JavaScript.Property
+  | [], _ => []
+  | (name, draw) :: rest, data =>
+    let value := JavaScript.Expression.member data name
+    .mk none name ((readerOf draw value).getD value) :: fieldReadersOf rest data
+
+end
+
+/-- Gives the test of {lit}`@effect/vitest` that a specification takes, with its documentation
+comment, given the naming and the type parameters of every declaration and the functions that the
+modules of the package declare, by their modules and their names, among which a test at the monad
+of Effect finds a function at that monad, or refuses where the rule of a primitive names an
+argument that an application does not give. -/
+def lowerSpecification (theory : Lean.Name) (namingOf : Lean.Name → Naming)
+    (parametersOf : Lean.Name → List DeclaredParameter)
+    (specification : Core.Specification) (functions : List (Lean.Name × String) := []) :
+    Except Refusal JavaScript.Statement := do
+  let readers := specification.variables.filterMap fun
+    | .value name draw => (readerOf draw (.identifier name)).map (name, ·)
+    | .stream name .. =>
+      some (name, .call (.symbol (Harness.symbol .streamFromIterable)) [.identifier name])
+    | .system .. => none
+  let context : TermContext := {
+    theory, namingOf, parametersOf, readers, functions
+    monad := if specification.computation then some (.computation "E" "R") else none }
+  let arbitraries := specification.variables.map fun
+    | .value name draw => (name, schemaOf theory namingOf draw)
+    | .stream name element headed =>
+      (name, .call
+        (.symbol (Harness.symbol (if headed then .schemaNonEmptyArray else .schemaArray)))
+        [schemaOf theory namingOf element])
+    | .system name _ _ table _ => (s!"{name}Table", schemaOf theory namingOf table)
+  -- A system is given from the table of its structure by the constructor of its kind, at the monad
+  -- of Effect where its every step is an effect.
+  let systems := specification.variables.filterMap fun
+    | .system name declaration field table computation =>
+      let data := JavaScript.Expression.identifier s!"{name}Table"
+      let naming := namingOf declaration
+      some (JavaScript.Statement.constant none false name none
+        (.call (.symbol (packageOf theory naming
+            (if computation then s!"{constructorNameOf naming}Effect"
+              else constructorNameOf naming)))
+          [.object [.mk none field ((readerOf table data).getD data)]]))
+    | _ => none
+  let conditions ← specification.hypotheses.mapM fun hypothesis ↦ do
+    let equals := JavaScript.Expression.call (.symbol (Harness.symbol .equalEquals))
+      [← lowerTerm context hypothesis.left, ← lowerTerm context hypothesis.right]
+    return JavaScript.Statement.returnIf (if hypothesis.equal then .not equals else equals)
+  let haves ← specification.haves.mapM fun (name, value) ↦ do
+    return JavaScript.Statement.constant none false name none (← lowerTerm context value)
+  let left ← lowerTerm context specification.left
+  let right ← lowerTerm context specification.right
+  let sides : List JavaScript.Statement := match specification.comparison with
+    | .values =>
+      [.constant none false "actual" none left, .constant none false "expected" none right]
+    | .prefix stream infinite =>
+      -- A prefix as long as the stream that the test draws, or of 6 elements, which tell apart two
+      -- systems of 3 states each.
+      let length : JavaScript.Expression := match stream with
+        | some stream => .member (.identifier stream) "length"
+        | none => .literal (.number 6)
+      let collect := fun (side : JavaScript.Expression) ↦
+        JavaScript.Expression.call (.symbol (Harness.symbol .effectRunSync))
+          [.call (.symbol (Harness.symbol .streamRunCollect))
+            [.call (.symbol (Harness.symbol .streamTake)) [side, length]]]
+      -- An infinite stream never ends, so its prefix has every one of its elements.
+      [.constant none false "actual" none (collect left),
+          .constant none false "expected" none (collect right)] ++
+        if infinite then
+          [.expression none (.call (.member (.call (.identifier "expect") [.identifier "actual"])
+            "toHaveLength") [length])]
+        else []
+    | .computation count stream =>
+      -- A prefix as long as the count, and at most as long as the stream that the test draws, as
+      -- the theorem takes the stream without end, and the result that the effects of the prefix
+      -- give or fail with.
+      let take := fun (side : JavaScript.Expression) ↦
+        JavaScript.Expression.call (.symbol (Harness.symbol .streamTake))
+          [side, .identifier count]
+      let collect := fun (side : JavaScript.Expression) ↦
+        JavaScript.Expression.call (.symbol (Harness.symbol .effectRunSync))
+          [.call (.symbol (Harness.symbol .effectResult))
+            [.call (.symbol (Harness.symbol .streamRunCollect))
+              [match stream with
+                | some stream =>
+                  .call (.symbol (Harness.symbol .streamTake))
+                    [take side, .member (.identifier stream) "length"]
+                | none => take side]]]
+      [.constant none false "actual" none (collect left),
+        .constant none false "expected" none (collect right)]
+  let check := JavaScript.Statement.expression none
+    (.call (.member (.call (.identifier "expect") [.identifier "actual"]) "toEqual")
+      [.identifier "expected"])
+  let body := JavaScript.Body.block (systems ++ conditions ++ haves ++ sides ++ [check])
+  let test := if arbitraries.isEmpty then
+      JavaScript.Expression.call (.identifier "it")
+        [.literal (.string specification.name), .arrow [] [] .inline none body]
+    else
+      .call (.member (.identifier "it") "prop")
+        [.literal (.string specification.name),
+          .object (arbitraries.map fun (name, schema) ↦ .mk none name schema),
+          .arrow []
+            [.mk (.object (arbitraries.map fun (name, _) ↦ (name, .identifier name))) none]
+            .inline none body]
+  return .expression (some (documentationOf specification.documentation)) test
+
+/-- Gives the comparison of two values of the data that a draw gives, where the draw compares: two
+functions by their values at each of the three values, two computations by their results, as the
+vectors observe a computation, and data by {lit}`Equal.equals`, which compares data by their
+structure. -/
+def comparisonOf :
+    Core.Draw → JavaScript.Expression → JavaScript.Expression → JavaScript.Expression
+  | .table parameter result, self, that =>
+    .call (.member (.asConst
+        (.array [.literal (.number 0), .literal (.number 1), .literal (.number 2)])) "every")
+      [.arrow [] [.mk (.identifier parameter) none] .inline none
+        (.expression (comparisonOf result (.call self [.identifier parameter])
+          (.call that [.identifier parameter])))]
+  | .computation .., self, that =>
+    .call (.symbol (Harness.symbol .equalEquals))
+      [.call (.symbol (Harness.symbol .effectRunSync))
+          [.call (.symbol (Harness.symbol .effectResult)) [self]],
+        .call (.symbol (Harness.symbol .effectRunSync))
+          [.call (.symbol (Harness.symbol .effectResult)) [that]]]
+  | _, self, that => .call (.symbol (Harness.symbol .equalEquals)) [self, that]
+
+mutual
+
+/-- Gives the expression of an instance that a test of a law calls: the function of the instance in
+the module of the package of its functor, at its type arguments, the three values or no
+requirements, called with its instances. -/
+def lawInstanceExpressionOf (theory : Lean.Name) (namingOf : Lean.Name → Naming)
+    (functorClass : Option Lean.Name) : Core.LawInstance → JavaScript.Expression
+  | .mk functor typeArguments instances =>
+    let naming := namingOf functor
+    let function := JavaScript.Expression.symbol
+      (packageOf theory naming
+        (instanceNameOf (functorClass.map (namingOf)) naming))
+    .call
+      (if typeArguments.isEmpty then function
+        else .instantiation function (typeArguments.map fun
+          | .values => .union [.literal (.number 0), .literal (.number 1), .literal (.number 2)]
+          | .requirements => .keyword .never))
+      (lawInstancesExpressionOf theory namingOf functorClass instances)
+
+/-- Gives the expressions of the instances that an instance of a test of a law takes. -/
+def lawInstancesExpressionOf (theory : Lean.Name) (namingOf : Lean.Name → Naming)
+    (functorClass : Option Lean.Name) : List Core.LawInstance → List JavaScript.Expression
+  | [] => []
+  | lawInstance :: rest =>
+    lawInstanceExpressionOf theory namingOf functorClass lawInstance ::
+      lawInstancesExpressionOf theory namingOf functorClass rest
+
+end
+
+/-- Gives the test of {lit}`@effect/vitest` that a law of the class of functors takes at an
+instance, given the class, with the documentation of the law: a property test, named after the
+instance and the law, which draws every morphism of the law and a value of the functor and expects
+the predicate of the law, which the predicates of the axioms of the class give at the instance and
+at the comparison of the values of the functor, to hold. -/
+def lowerInstanceLaw (theory : Lean.Name) (namingOf : Lean.Name → Naming)
+    (functorClass : Lean.Name) (law : Core.InstanceLaw) : JavaScript.Statement :=
+  let .mk functor .. := law.instance
+  let classNaming := namingOf functorClass
+  let naming := namingOf functor
+  let arbitraries := law.morphisms ++ [("value", law.value)]
+  -- Data that compare by their structure take `Equal.equals` itself as their equivalence.
+  let equivalence := if law.value.reads then
+      JavaScript.Expression.arrow [] [.mk (.identifier "self") none, .mk (.identifier "that") none]
+        .inline none
+        (.expression (comparisonOf law.value (.identifier "self") (.identifier "that")))
+    else .symbol (Harness.symbol .equalEquals)
+  let predicate := JavaScript.Expression.call
+    (.member
+      (.call (.symbol (packageOf theory classNaming
+          (if classNaming.takesModuleName then "axioms"
+            else s!"{valueNameOf classNaming}Axioms")))
+        [lawInstanceExpressionOf theory namingOf (some functorClass) law.instance, equivalence])
+      law.law)
+    (arbitraries.map fun (name, draw) ↦ (readerOf draw (.identifier name)).getD (.identifier name))
+  .expression (some (documentationOf law.documentation))
+    (.call (.member (.identifier "it") "prop")
+      [.literal (.string s!"{match naming.module with
+          | .str _ last => last
+          | _ => ""}.{instanceNameOf (some classNaming) naming}.{law.law}"),
+        .object (arbitraries.map fun (name, draw) ↦
+          .mk none name (schemaOf theory namingOf draw)),
+        .arrow []
+          [.mk (.object (arbitraries.map fun (name, _) ↦ (name, .identifier name))) none]
+          .inline none
+          (.block [.expression none
+            (.call (.member (.call (.identifier "expect") [predicate]) "toBe")
+              [.identifier "true"])])])
+
+/-- The schema of the table of a function from three values, a tuple of the schema of its value at
+each of them, which the {lit}`describe` of a file of tests opens with where one of its tests draws a
+table. -/
+def tableSchema : JavaScript.Statement :=
+  let value := JavaScript.Expression.identifier "value"
+  .constant
+    (some ⟨"A schema of the table of a function from three values, its value at each of them.", []⟩)
+    false "tableOf" none
+    (.arrow
+      [.mk .inferred "Value" (some (.reference (.symbol (Harness.symbol .schemaConstraint)) []))
+        none]
+      [.mk (.identifier "value") (some (.reference (.identifier "Value") []))] .inline none
+      (.expression
+        (.call (.symbol (Harness.symbol .schemaTuple)) [.array [value, value, value]])))
+
+/-- Gives the file of the tests of a module of the theory, with its header, the imports that its
+tests name, the modules of the package in the order that a rank gives their paths, and a
+{lit}`describe` of the path of the module, which opens with the schema of a table where a test draws
+one. -/
+def testModuleOf (header path : String) (rank : String → Nat)
+    (tests : List JavaScript.Statement) : JavaScript.Module :=
+  let tables := tests.any fun test ↦ test.symbols.any (·.1 == .declared "tableOf")
+  let statements := [JavaScript.Statement.expression none
+    (.call (.identifier "describe")
+      [.literal (.string path),
+        .arrow [] [] .inline none (.block (if tables then tableSchema :: tests else tests))])]
+  { header, imports := JavaScript.testImportsOf rank (statements.flatMap (·.symbols)), statements }
+
+end Translator.Target.JavaScript.Effect

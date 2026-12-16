@@ -1,0 +1,66 @@
+module
+
+meta import Translator.Target.JavaScript.Effect.Naming
+
+/-!
+# Naming
+
+The module defines the checks of the naming of a declaration of the theory in Effect: a declaration
+named after its module, which takes the words after the name of the module, a declaration that
+takes the name of its module, in either case of its first letter, a declaration of another module,
+which keeps every word, a declaration outside the namespace of the package, a declaration of
+Mathlib, which takes the words from the word that names its module, and a declaration that its
+export names otherwise.
+
+## Implementation Notes
+
+The checks compare the printed namings with their text by {lit}`#guard_msgs` on {lit}`#eval`, as
+{lit}`#guard` emits no message on success, which the linter {option}`linter.hashCommand` of Mathlib
+refuses.
+-/
+
+open Translator Translator.Target.JavaScript.Effect
+
+/-- Gives the module of a declaration that the checks name, and no module for every other
+declaration. -/
+private meta def fixtureModuleOf : Lean.Name → Lean.Name
+  | `Simulation.StreamCoalgebra.behavior => `Simulation.StreamCoalgebra
+  | `Simulation.StreamCoalgebra => `Simulation.StreamCoalgebra
+  | `Simulation.streamCoalgebra => `Simulation.StreamCoalgebra
+  | `Simulation.Functor.id => `Simulation.Coalgebra
+  | `Prod.map => `Init.Prelude
+  | `CategoryTheory.Functor.comp => `Binding.Simulation.Functor
+  | `CategoryTheory.Endofunctor.Coalgebra => `Binding.Simulation.Coalgebra
+  | `CategoryTheory.coyoneda => `Binding.Simulation.Functor.ExponentFunctor
+  | _ => .anonymous
+
+/-- Gives the name that the export of a declaration that the checks name gives in place of its own,
+and none for every other declaration. -/
+private meta def fixtureNameOf : Lean.Name → Option String
+  | `CategoryTheory.coyoneda => some "exponentFunctor"
+  | _ => none
+
+/-- Gives the text of the naming of a declaration of the package {lit}`Simulation`: its module, its
+words, and whether it takes the name of its module. -/
+private meta def namingTextOf (declaration : Lean.Name) : String :=
+  let naming := namingOf `Simulation fixtureModuleOf fixtureNameOf declaration
+  s!"{naming.module} {naming.words} {naming.takesModuleName}"
+
+/--
+info: Simulation.StreamCoalgebra [behavior] false
+Simulation.StreamCoalgebra [StreamCoalgebra] true
+Simulation.StreamCoalgebra [streamCoalgebra] true
+Simulation.Coalgebra [Functor, id] false
+Init.Prelude [Prod, map] false
+[anonymous] [Unplaced] false
+Binding.Simulation.Functor [comp] false
+Binding.Simulation.Coalgebra [Coalgebra] true
+Binding.Simulation.Functor.ExponentFunctor [exponentFunctor] true
+-/
+#guard_msgs in
+#eval
+  IO.print ("\n".intercalate
+    ([`Simulation.StreamCoalgebra.behavior, `Simulation.StreamCoalgebra,
+        `Simulation.streamCoalgebra, `Simulation.Functor.id, `Prod.map,
+        `Simulation.Unplaced, `CategoryTheory.Functor.comp,
+        `CategoryTheory.Endofunctor.Coalgebra, `CategoryTheory.coyoneda].map namingTextOf))

@@ -4,7 +4,7 @@ meta import Design.Diagnostics
 meta import Design.Schema
 meta import Lean.Data.Json.Parser
 meta import Lean.Data.Json.Printer
-meta import Translator.TypeScript.Print
+meta import Translator.Target.JavaScript.Print
 
 /-!
 # Schema

@@ -40,7 +40,7 @@ writes no expression, so such a primitive is proved, and the rule tells it apart
 
 namespace Translator.Correctness
 
-open Core
+open Core Target
 
 /-- What the certificate holds of the assumption of the rule of a primitive in a runtime. -/
 inductive Status where
@@ -111,12 +111,12 @@ def Status.ofPlain : Primitive → Status
 
 /-- Gives what the certificate holds of the assumption of the rule of a primitive in a runtime. -/
 def _root_.Translator.Core.Primitive.status (primitive : Primitive) :
-    Target.JavaScript.Runtime → Status
+    JavaScript.Runtime → Status
   | .effect => Status.ofEffect primitive
   | .plain => Status.ofPlain primitive
 
 /-- Gives the primitives of a status in a runtime, in the order of their declaration. -/
-def primitivesOf (runtime : Target.JavaScript.Runtime) (status : Status) : List Primitive :=
+def primitivesOf (runtime : JavaScript.Runtime) (status : Status) : List Primitive :=
   Primitive.all.filter (·.status runtime == status)
 
 variable {interpretation : Interpretation} (host : JavaScript.Host)
@@ -125,7 +125,7 @@ variable {interpretation : Interpretation} (host : JavaScript.Host)
 /-- The hypothesis of a runtime under which the certificate proves the assumptions of the
 primitives whose status is conditional: that the host runs the model of the fiber of Effect, and
 the hypothesis on the representation for plain objects. -/
-def Hypothesis : Target.JavaScript.Runtime → Type 1
+def Hypothesis : JavaScript.Runtime → Type 1
   | .effect => Effect.Hypothesis host representation
   | .plain => Plain.Hypothesis host representation
 
@@ -150,7 +150,7 @@ theorem assumption_of_statusOfEffect_proved {primitive : Primitive}
     assumption_orderingCases host representation]
 
 /-- The certificate proves the assumption of every primitive whose status in a runtime says so. -/
-theorem assumption_of_status_proved (runtime : Target.JavaScript.Runtime) {primitive : Primitive}
+theorem assumption_of_status_proved (runtime : JavaScript.Runtime) {primitive : Primitive}
     (proved : primitive.status runtime = .proved) :
     Assumption runtime host representation primitive := by
   cases runtime
@@ -163,7 +163,7 @@ theorem assumption_of_status_proved (runtime : Target.JavaScript.Runtime) {primi
 
 /-- The certificate proves the assumption of every primitive whose status in a runtime is
 conditional under the hypothesis of the runtime. -/
-theorem assumption_of_status_conditional (runtime : Target.JavaScript.Runtime)
+theorem assumption_of_status_conditional (runtime : JavaScript.Runtime)
     (hypothesis : Hypothesis host representation runtime) {primitive : Primitive}
     (conditional : primitive.status runtime = .conditional) :
     Assumption runtime host representation primitive := by
@@ -179,7 +179,7 @@ theorem assumption_of_status_conditional (runtime : Target.JavaScript.Runtime)
 
 /-- The assumption of every primitive whose assumption the certificate does not state in a runtime
 is the proposition that is false. -/
-theorem not_assumption_of_status_unstated (runtime : Target.JavaScript.Runtime)
+theorem not_assumption_of_status_unstated (runtime : JavaScript.Runtime)
     {primitive : Primitive} (unstated : primitive.status runtime = .unstated) :
     ¬Assumption runtime host representation primitive := by
   cases runtime <;> cases primitive <;>

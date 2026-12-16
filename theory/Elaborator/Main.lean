@@ -17,7 +17,7 @@ import LeanExport.Basic
 import Translator.Package
 import Translator.Translate
 import Translator.Write
-import Translator.TypeScript.Print
+import Translator.Target.JavaScript.Print
 
 /-!
 # Main
@@ -156,11 +156,11 @@ public def main (arguments : List String) : IO Unit := do
       (loadExts := true)
     -- The declarations that the design of the library states in its modules, which are its
     -- exports where it states any, each with the name and the comments that the binding gives it.
-    let converted := Design.exportsOf (Translator.Export.catalogOf environment) name text
+    let converted := Design.exportsOf (Translator.Lean.Export.catalogOf environment) name text
     if let .error reason := converted then
       refused s!"{reason}."
       return
-    let exports : List Translator.Export := match converted with
+    let exports : List Translator.Lean.Export := match converted with
       | .ok exports => exports
       | .error _ => []
     let designed := !exports.isEmpty

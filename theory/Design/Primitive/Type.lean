@@ -6,7 +6,7 @@ Authors: Filip Falcon
 module
 
 public import Design.Primitive.Refusal
-public import Translator.Target.Effect.Parameter
+public import Translator.Target.JavaScript.Effect.Parameter
 
 /-!
 # Type
@@ -35,7 +35,7 @@ public section
 
 namespace Design.Primitive
 
-open Translator
+open Translator Translator.Target
 
 /-- A type of a primitive, the type of one of its ports or its parameters. -/
 inductive TypeTerm where
@@ -68,7 +68,7 @@ inductive TypeTerm where
   | function (parameters : List TypeTerm) (result : TypeTerm)
   deriving Repr, BEq
 
-variable (parametersOf : Lean.Name → List Effect.DeclaredParameter)
+variable (parametersOf : Lean.Name → List JavaScript.Effect.DeclaredParameter)
 
 mutual
 
@@ -93,7 +93,7 @@ def typeOf (nameOf : Lean.Name → String) (name : Lean.Name) (identities : List
   | .sequence element => return .sequence (← typeOf nameOf name identities element)
   | .declared declaration arguments =>
     return .declared (nameOf declaration)
-      (← (Effect.orderedArgumentsOf (parametersOf declaration)
+      (← (JavaScript.Effect.orderedArgumentsOf (parametersOf declaration)
         (argumentsOf nameOf name identities arguments)).mapM id)
   | .function [] parameters result =>
     return .function ((← fieldsOf nameOf name identities parameters).map Prod.snd)

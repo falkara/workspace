@@ -6,12 +6,12 @@ Authors: Filip Falcon
 module
 
 public import Correctness.Lowering
-public import Translator.Target.Effect.Body
-public import Translator.Target.Effect.Shape
+public import Translator.Target.JavaScript.Effect.Body
+public import Translator.Target.JavaScript.Effect.Shape
 
-import all Translator.Target.Effect.Body
-import all Translator.Target.Effect.Shape
-import all Translator.Target.Effect.Term
+import all Translator.Target.JavaScript.Effect.Body
+import all Translator.Target.JavaScript.Effect.Shape
+import all Translator.Target.JavaScript.Effect.Term
 
 /-!
 # Implementation
@@ -64,7 +64,7 @@ end Translator.Core
 namespace Translator.Correctness
 
 open Core hiding Value
-open JavaScript
+open Target Target.JavaScript
 
 variable {interpretation : Interpretation} (host : Host)
   (representation : Representation interpretation)
@@ -80,14 +80,14 @@ def Dual : Prop :=
 
 /-- Gives the body that the lowering gives the function of parameters whose body the lowering gives
 a body: an arrow function of one parameter for every parameter, the first outermost. -/
-def arrowsOf (parameters : List String) (body : TypeScript.Body) : TypeScript.Body :=
+def arrowsOf (parameters : List String) (body : JavaScript.Body) : JavaScript.Body :=
   parameters.foldr (fun parameter body ↦ .expression (.arrow [] [.mk (.identifier parameter) none]
     .inline none (Effect.arrowBodyOf body))) body
 
 /-- The lowering without readers of a function of parameters other than {lit}`undefined` gives an
 arrow function of one parameter for every parameter around the lowered body. -/
 theorem lowerBody_arrowsOf {lowering : Effect.TermContext} (readers : lowering.readers = [])
-    {term : Term} {inner : TypeScript.Body} (lowered : Effect.lowerBody lowering term = .ok inner) :
+    {term : Term} {inner : JavaScript.Body} (lowered : Effect.lowerBody lowering term = .ok inner) :
     ∀ {parameters : List String}, "undefined" ∉ parameters →
       Effect.lowerBody lowering
           (parameters.foldr (fun parameter term ↦ .lambda ⟨.name parameter, none⟩ term) term) =
@@ -102,15 +102,15 @@ theorem lowerBody_arrowsOf {lowering : Effect.TermContext} (readers : lowering.r
       Except.bind, pure, Except.pure, arrowsOf]
 
 /-- The patterns of parameters that bind names in order. -/
-def Named (names : List String) (parameters : List TypeScript.Parameter) : Prop :=
+def Named (names : List String) (parameters : List JavaScript.Parameter) : Prop :=
   List.Forall₂ (fun name parameter ↦ ∃ type, parameter = .mk (.identifier name) type) names
     parameters
 
 /-- The parameters that bind names, each with the type of a parameter of a list at least as long,
 bind the names in order. -/
-theorem named_zip_map {f : String × TypeScript.Parameter → TypeScript.Parameter}
+theorem named_zip_map {f : String × JavaScript.Parameter → JavaScript.Parameter}
     (named : ∀ name parameter, ∃ type, f (name, parameter) = .mk (.identifier name) type) :
-    ∀ {names : List String} {parameters : List TypeScript.Parameter},
+    ∀ {names : List String} {parameters : List JavaScript.Parameter},
       names.length ≤ parameters.length → Named names ((names.zip parameters).map f)
   | [], _, _ => .nil
   | _ :: _, [], length => by simp at length
@@ -121,7 +121,7 @@ theorem named_zip_map {f : String × TypeScript.Parameter → TypeScript.Paramet
 /-- Parameters that bind names in order bind them to as many arguments, the name bound last
 first. -/
 theorem bindParameters?_of_named :
-    ∀ {names : List String} {parameters : List TypeScript.Parameter} {arguments : List Value},
+    ∀ {names : List String} {parameters : List JavaScript.Parameter} {arguments : List Value},
       Named names parameters → arguments.length = names.length →
       bindParameters? parameters arguments = some (names.zip arguments).reverse
   | [], [], [], .nil, _ => rfl
@@ -134,7 +134,7 @@ theorem bindParameters?_of_named :
 
 /-- The statements of a block that gives what a body gives return what the body gives. -/
 theorem evaluatesStatements_of_evaluatesBody {environment : Environment} {value : Value} :
-    ∀ {body : TypeScript.Body}, EvaluatesBody host environment body value →
+    ∀ {body : JavaScript.Body}, EvaluatesBody host environment body value →
       EvaluatesStatements host environment (Effect.statementsOf body) value
   | .expression _, .expression evaluated => .return evaluated
   | .block _, .block evaluated => evaluated
@@ -145,8 +145,8 @@ parameters represents called with the arguments, where its body gives what the b
 innermost arrow function gives, for arguments that represent values of the types of the
 parameters. -/
 theorem representsCall_of_arrowsOf {environment : Environment} {names : List String}
-    {written : List TypeScript.Parameter} (parameters : Named names written)
-    {body final : TypeScript.Body} {types : List SemanticType} {result : SemanticType}
+    {written : List JavaScript.Parameter} (parameters : Named names written)
+    {body final : JavaScript.Body} {types : List SemanticType} {result : SemanticType}
     (finished : ∀ arguments, List.Forall₂ (fun type argument ↦
         ∃ x, Represents host representation type argument x) types arguments → ∀ value,
       EvaluatesBody host ((names.zip arguments).reverse ++ environment) (Effect.arrowBodyOf body)
@@ -231,9 +231,9 @@ type, or a function of the parameters whose first statement returns where the la
 stream. -/
 theorem implementationOf_eq {context : Effect.Context} {bundles : List Lean.Name}
     {functions : List (Lean.Name × String)} {reference : Lean.Name}
-    {documentation : Documentation} {typeParameters : List String}
-    {monad : Option FunctionMonad} {signature : TypeTerm} {body : Body}
-    {statement : TypeScript.Statement}
+    {documentation : Core.Documentation} {typeParameters : List String}
+    {monad : Option FunctionMonad} {signature : TypeTerm} {body : Core.Body}
+    {statement : JavaScript.Statement}
     (implemented : Effect.implementationOf context bundles functions reference documentation
       typeParameters monad signature body = .ok statement) :
     "undefined" ∉ body.parameters ∧ ∃ inner written,
@@ -278,7 +278,7 @@ theorem implementationOf_eq {context : Effect.Context} {bundles : List Lean.Name
   have named := named_zip_map (names := body.parameters)
     (parameters := (Effect.signatureOf context typeParameters monad signature).parameters)
     (f := fun (name, parameter) ↦ match parameter with
-      | .mk _ type => TypeScript.Parameter.mk (.identifier name) type)
+      | .mk _ type => JavaScript.Parameter.mk (.identifier name) type)
     (fun _ parameter ↦ by cases parameter; exact ⟨_, rfl⟩)
     (by rw [signatureOf_parameters_length]; simp only [beq_iff_eq] at length; exact length.ge)
   refine ⟨by simpa using unnamed, inner, _, lowered, named, ?_⟩
@@ -343,9 +343,9 @@ body names, of every structure of the theory, and of every bundled structure, th
 parameter that is a stream or a sequence where the function takes a stream last. -/
 theorem represents_of_implementationOf {context : Effect.Context} {bundles : List Lean.Name}
     {functions : List (Lean.Name × String)} {reference : Lean.Name}
-    {documentation : Documentation} {typeParameters : List String}
-    {monad : Option FunctionMonad} {signature : TypeTerm} {body : Body}
-    {statement : TypeScript.Statement}
+    {documentation : Core.Documentation} {typeParameters : List String}
+    {monad : Option FunctionMonad} {signature : TypeTerm} {body : Core.Body}
+    {statement : JavaScript.Statement}
     (implemented : Effect.implementationOf context bundles functions reference documentation
       typeParameters monad signature body = .ok statement)
     (covered : body.lambda.covered)

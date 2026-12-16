@@ -2,10 +2,10 @@ module
 
 public meta import Lean.Meta.Basic
 public meta import Translator.Lean.Source
-public meta import Translator.Target.Effect.Declaration
-public meta import Translator.Target.Effect.Declaration.Basic
-public meta import Translator.TypeScript.Print
-import Translator.Export.Command
+public meta import Translator.Target.JavaScript.Effect.Declaration
+public meta import Translator.Target.JavaScript.Effect.Declaration.Basic
+public meta import Translator.Target.JavaScript.Print
+import Translator.Lean.Export.Command
 import Falkara.Linter.Bibliography -- shake: keep
 
 /-!
@@ -54,7 +54,7 @@ with the reason where the reading refuses. -/
 meta def printComment (reading : Except Translator.Refusal Translator.Core.Documentation) :
     Lean.MetaM Unit :=
   match reading with
-  | .ok documentation => IO.print (Translator.Effect.documentationOf documentation).print
+  | .ok documentation => IO.print (Translator.Target.JavaScript.Effect.documentationOf documentation).print
   | .error refusal => Lean.throwError refusal.render
 
 /--

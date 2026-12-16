@@ -13,7 +13,7 @@ import Design.Operation
 import Design.Palette.Module
 import Translator.Package
 import Translator.Translate
-import Translator.TypeScript.Print
+import Translator.Target.JavaScript.Print
 
 /-!
 # Palette

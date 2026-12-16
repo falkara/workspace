@@ -9,7 +9,7 @@ public import Design.Derived
 public import Design.Exportable
 public import Design.Primitive
 
-import Translator.TypeScript.Imports
+import Translator.Target.JavaScript.Imports
 
 /-!
 # Module
@@ -40,13 +40,13 @@ public section
 
 namespace Design.Palette
 
-open Translator
+open Translator Translator.Target
 
 mutual
 
 /-- Gives the expression of TypeScript that a type of a primitive takes, an object that names its
 case by {lit}`_tag`. -/
-def typeExpressionOf : Primitive.TypeTerm → TypeScript.Expression
+def typeExpressionOf : Primitive.TypeTerm → JavaScript.Expression
   | .variable name =>
     .object [.mk none "_tag" (.literal (.string "Variable")),
       .mk none "name" (.literal (.string name))]
@@ -79,13 +79,13 @@ def typeExpressionOf : Primitive.TypeTerm → TypeScript.Expression
       .mk none "result" (typeExpressionOf result)]
 
 /-- Gives the expressions of TypeScript that types of a primitive take, in order. -/
-def typeExpressionsOf : List Primitive.TypeTerm → List TypeScript.Expression
+def typeExpressionsOf : List Primitive.TypeTerm → List JavaScript.Expression
   | [] => []
   | type :: rest => typeExpressionOf type :: typeExpressionsOf rest
 
 /-- Gives the expressions of TypeScript that the fields of a record take, each an object of its name
 and its type, in order. -/
-def fieldExpressionsOf : List (String × Primitive.TypeTerm) → List TypeScript.Expression
+def fieldExpressionsOf : List (String × Primitive.TypeTerm) → List JavaScript.Expression
   | [] => []
   | (name, type) :: rest =>
     .object [.mk none "name" (.literal (.string name)), .mk none "type" (typeExpressionOf type)] ::
@@ -95,13 +95,13 @@ end
 
 /-- Gives the expression of TypeScript that a port or a parameter takes, an object of its name and
 its type. -/
-def portExpressionOf (port : Primitive.Port) : TypeScript.Expression :=
+def portExpressionOf (port : Primitive.Port) : JavaScript.Expression :=
   .object [.mk none "name" (.literal (.string port.name)),
     .mk none "type" (typeExpressionOf port.type)]
 
 /-- Gives the expression of TypeScript that a primitive takes, an object of the type
 {lit}`Primitive` of the editor. -/
-def primitiveExpressionOf (primitive : Primitive) : TypeScript.Expression :=
+def primitiveExpressionOf (primitive : Primitive) : JavaScript.Expression :=
   .object <| [
     .mk none "name" (.literal (.string primitive.name)),
     -- A primitive that no declaration of the theory states, such as the delay, has an empty name.
@@ -132,7 +132,7 @@ mutual
 encodes it: a rational number by the decimal digits of its numerator and its denominator, an
 integer by its decimal digits, a boolean, an ordering by the number that Effect holds it as, a
 pair by its components, and a stream by its opening values and the value that goes on. -/
-def valueExpressionOf : Value → TypeScript.Expression
+def valueExpressionOf : Value → JavaScript.Expression
   | .rational numerator denominator =>
     .object [.mk none "numerator" (.literal (.string (toString numerator))),
       .mk none "denominator" (.literal (.string (toString denominator)))]
@@ -147,21 +147,21 @@ def valueExpressionOf : Value → TypeScript.Expression
       .mk none "rest" (valueExpressionOf rest)]
 
 /-- Gives the expressions of TypeScript that values take, in their order. -/
-def valueExpressionsOf : List Value → List TypeScript.Expression
+def valueExpressionsOf : List Value → List JavaScript.Expression
   | [] => []
   | value :: rest => valueExpressionOf value :: valueExpressionsOf rest
 
 end
 
 /-- Gives the expression of TypeScript that a port of a design takes, its box and its name. -/
-def designPortExpressionOf (port : Design.Port) : TypeScript.Expression :=
+def designPortExpressionOf (port : Design.Port) : JavaScript.Expression :=
   .object [.mk none "box" (.literal (.string port.box)),
     .mk none "port" (.literal (.string port.port))]
 
 /-- Gives the expression of TypeScript that a derived form takes, an object of the type
 {lit}`Derived` of the editor: its primitive, and the boxes and the wires of its diagram, every box
 by its id, its primitive, and the values of its parameters. -/
-def derivedExpressionOf (primitive : Primitive) (form : Design.Derived) : TypeScript.Expression :=
+def derivedExpressionOf (primitive : Primitive) (form : Design.Derived) : JavaScript.Expression :=
   .object [.mk none "primitive" (primitiveExpressionOf primitive),
     .mk none "boxes" (.array (form.design.boxes.map fun box ↦ .object [
       .mk none "id" (.literal (.string box.id)),
@@ -179,13 +179,13 @@ each its primitive with the word of its category and the function of TypeScript 
 the derived forms, the declarations that a library may export, and the identity of the image of the
 checker. -/
 def moduleOf (modules : List Lean.Name) (image : String) (primitives plumbing : List Primitive)
-    (operations : List (Primitive × String × TypeScript.Expression))
+    (operations : List (Primitive × String × JavaScript.Expression))
     (derived : List (Primitive × Design.Derived)) (declarations : List Exportable) :
-    TypeScript.Module :=
+    JavaScript.Module :=
   let named := ", ".intercalate (modules.map (s!"`{·}`"))
   let primitiveArray := some (.reference (.identifier "ReadonlyArray")
     [.reference (.symbol (.package "Palette" "Palette" "Primitive")) []])
-  let statements : List TypeScript.Statement := [
+  let statements : List JavaScript.Statement := [
     .constant
       (some { text := s!"The primitives of the theory that {named} \
         {if modules.length == 1 then "declares" else "declare"}, in the order of their \
@@ -229,7 +229,7 @@ def moduleOf (modules : List Lean.Name) (image : String) (primitives plumbing : 
   {
     header := s!"Written by the palette program from {named}, so every change by hand is lost \
       when the palette program runs."
-    imports := TypeScript.importsOf (statements.flatMap TypeScript.Statement.symbols)
+    imports := JavaScript.importsOf (statements.flatMap JavaScript.Statement.symbols)
     statements }
 
 end Design.Palette

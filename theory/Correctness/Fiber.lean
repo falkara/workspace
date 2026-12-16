@@ -5,7 +5,7 @@ Authors: Filip Falcon
 -/
 module
 
-public import Correctness.JavaScript
+public import Translator.Target.JavaScript.Semantics
 public import Falkara.Mathlib.Init.Control.Lawful.MonadExcept
 public import Falkara.Mathlib.Mathlib.Control.Applicative
 
@@ -58,7 +58,7 @@ nowhere.
 
 namespace Translator.Correctness.Fiber
 
-open JavaScript
+open Target Target.JavaScript
 
 /-- A continuation of a success, the continuation and the payload of a node that waits for a
 success. -/

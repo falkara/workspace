@@ -7,10 +7,10 @@ module
 
 public import Design.Read
 public import Lean.Data.Json.Printer
-public import Translator.TypeScript.Syntax
+public import Translator.Target.JavaScript.Syntax
 
 import Lean.Data.Json.Parser
-import Translator.TypeScript.Print
+import Translator.Target.JavaScript.Print
 
 /-!
 # Package
@@ -42,7 +42,7 @@ public section
 
 namespace Design.Package
 
-open Translator
+open Translator Translator.Target
 
 /-- A value of a manifest, a string, an array, or an object of fields in their order. -/
 inductive Manifest where
@@ -250,7 +250,7 @@ def jsrManifestOf (published : Published) : Manifest :=
 
 /-- Gives the entry point of a library, given the header of the file, which exports every module of
 the package as a namespace named after the last segment of its path. -/
-def entrypointOf (header : String) (package : Design.Package) : TypeScript.Module where
+def entrypointOf (header : String) (package : Design.Package) : JavaScript.Module where
   header
   imports := []
   statements := package.modules.map fun module ↦

@@ -6,8 +6,8 @@ Authors: Filip Falcon
 module
 
 public import Lean.Meta.Basic
-public import Translator.TypeScript.Syntax
-public import Translator.Export.Basic
+public import Translator.Target.JavaScript.Syntax
+public import Translator.Lean.Export
 
 import Lean.DocString
 import Lean.Meta.InferType
@@ -140,7 +140,7 @@ structure Exportable where
   /-- The export that the binding states of the declaration, with the comments of its binders and
   of the functions derived from it, which a library that exports the declaration states in its
   design as the binding states them. -/
-  exported : Translator.Export
+  exported : Translator.Lean.Export
 
 end Design
 
@@ -201,8 +201,8 @@ def declarationsOf (theory : Lean.Name)
     (referencesOf : Lean.Name → Lean.MetaM (List Lean.Name)) : Lean.MetaM (List Exportable) := do
   let environment ← Lean.getEnv
   let binding := theory.replacePrefix `Falkara `Binding
-  let exported := (Translator.Export.exportsOf environment).filterMap fun declared ↦ do
-    let module ← Translator.Export.exportingModuleOf? environment declared.declaration
+  let exported := (Translator.Lean.Export.exportsOf environment).filterMap fun declared ↦ do
+    let module ← Translator.Lean.Export.exportingModuleOf? environment declared.declaration
     if binding.isPrefixOf module && module != binding then
       some ("/".intercalate ((module.components.drop binding.getNumParts).map (·.toString)),
         declared)
@@ -237,15 +237,15 @@ object of the type {lit}`Declaration` of a design file: its name in Lean, the na
 gives it where the binding gives one, its comment, the comments of its binders, a binder by the name
 that its package gives it where that differs, the comments of the functions derived from it, and
 its clauses for one target, each written as the binding states it, every comment on one line. -/
-def designExpressionOf (exported : Translator.Export) : Translator.TypeScript.Expression :=
-  let string := fun (text : String) ↦ Translator.TypeScript.Expression.literal (.string text)
-  let field := fun (name : String) (value : Translator.TypeScript.Expression) ↦
-    Translator.TypeScript.Property.mk none name value
+def designExpressionOf (exported : Translator.Lean.Export) : Translator.Target.JavaScript.Expression :=
+  let string := fun (text : String) ↦ Translator.Target.JavaScript.Expression.literal (.string text)
+  let field := fun (name : String) (value : Translator.Target.JavaScript.Expression) ↦
+    Translator.Target.JavaScript.Property.mk none name value
   -- A field of a value that the binding may give none of, left out where it gives none.
-  let optional := fun (name : String) (value : Option Translator.TypeScript.Expression) ↦
+  let optional := fun (name : String) (value : Option Translator.Target.JavaScript.Expression) ↦
     (value.map fun value ↦ [field name value]).toList.flatten
   -- A field of a list, left out where it is empty, as a design writes none.
-  let listed := fun (name : String) (values : List Translator.TypeScript.Expression) ↦
+  let listed := fun (name : String) (values : List Translator.Target.JavaScript.Expression) ↦
     if values.isEmpty then [] else [field name (.array values)]
   .object ([field "declaration" (string exported.declaration.toString)] ++
     optional "name" (exported.exportedName.map string) ++
@@ -264,7 +264,7 @@ def designExpressionOf (exported : Translator.Export) : Translator.TypeScript.Ex
 /-- Gives the expression of TypeScript that a declaration takes in the palette of the editor, an
 object of the type {lit}`Declaration` of the editor, with the declaration as a module of a design
 exports it. -/
-def declarationExpressionOf (declaration : Exportable) : Translator.TypeScript.Expression :=
+def declarationExpressionOf (declaration : Exportable) : Translator.Target.JavaScript.Expression :=
   .object ([
     .mk none "declaration" (.literal (.string declaration.name.toString)),
     .mk none "module" (.literal (.string declaration.module))] ++

@@ -5,15 +5,15 @@ Authors: Filip Falcon
 -/
 module
 
-import Translator.Export.Command
-import Binding.Effect.Model
+import Translator.Lean.Export.Command
+import Falkara.Simulation.Functor.EffectFunctor
 
 /-!
 # Effect Functor
 
-The module gives the effect functor of {module}`Binding.Effect.Model` its name and its
-comments in TypeScript, as a module of the package of the systems, which every kind of system in a
-monad takes at the monad of Effect.
+The module gives the effect functor of {module}`Falkara.Simulation.Functor.EffectFunctor` its
+name and its comments in TypeScript, as a module of the package of the systems, which every kind of
+system in a monad takes at the monad of Effect.
 
 ## Implementation Notes
 

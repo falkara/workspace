@@ -8,9 +8,9 @@ module
 public import Correctness.Assumption
 public import Correctness.Specification
 
-import all Translator.Target.JavaScript.Plain
+import all Translator.Target.JavaScript.Runtime.Plain
 import all Translator.Target.JavaScript.Runtime
-import all Translator.TypeScript.Template
+import all Translator.Target.JavaScript.Template
 
 /-!
 # Plain
@@ -37,7 +37,7 @@ one.
 namespace Translator.Correctness.Plain
 
 open Core hiding Value
-open JavaScript
+open Target Target.JavaScript
 
 variable {interpretation : Interpretation} (host : Host)
 
@@ -90,8 +90,8 @@ variable {host} {representation : Representation interpretation}
 
 /-- The call of an arrow function between parentheses at expressions gives what its body gives in
 the environment of its parameters bound to the values of the expressions. -/
-theorem evaluates_callArrow {environment : Environment} {parameters : List TypeScript.Parameter}
-    {body : TypeScript.Body} {arguments : List TypeScript.Expression} {values : List Value}
+theorem evaluates_callArrow {environment : Environment} {parameters : List JavaScript.Parameter}
+    {body : JavaScript.Body} {arguments : List JavaScript.Expression} {values : List Value}
     {bound : Environment} {result : Value}
     (evaluated : EvaluatesAll host environment arguments values)
     (binds : bindParameters? parameters values = some bound)
@@ -103,7 +103,7 @@ theorem evaluates_callArrow {environment : Environment} {parameters : List TypeS
 /-- The object of a success with a value evaluates to a literal object that is the outcome of the
 value. -/
 theorem outcome_successOf {Error α : Type} {error : Value → Error → Prop}
-    {value : Value → α → Prop} {environment : Environment} {expression : TypeScript.Expression}
+    {value : Value → α → Prop} {environment : Environment} {expression : JavaScript.Expression}
     {held : Value} {a : α} (evaluated : Evaluates host environment expression held)
     (represents : value held a) :
     ∃ outcome, Evaluates host environment (Plain.successOf expression) outcome ∧
@@ -117,7 +117,7 @@ what the body gives, where the body gives an outcome at every value of the compu
 property {lit}`value` of the object gives. -/
 theorem evaluates_onSuccessOf {Error α β : Type} {error : Value → Error → Prop}
     {value : Value → α → Prop} {result : Value → β → Prop} {environment : Environment}
-    {computation name : String} {body : TypeScript.Expression} {function argument first : Value}
+    {computation name : String} {body : JavaScript.Expression} {function argument first : Value}
     {o : Except Error α} {k : α → Except Error β}
     (looked : environment.lookup computation = some function)
     (argumentLooked : environment.lookup "environment" = some argument)
@@ -154,7 +154,7 @@ theorem assumption_monadPure (hypothesis : Hypothesis host representation) :
     Assumption .plain host representation .monadPure := by
   intro item environment value x expression ⟨held, evaluated, represents⟩
     ⟨template, trust, ruled, instantiated⟩
-  simp only [Target.JavaScript.Runtime.rule, Plain.rule, Target.Realization.implemented.injEq]
+  simp only [JavaScript.Runtime.rule, Plain.rule, Realization.implemented.injEq]
     at ruled
   obtain ⟨rfl, rfl⟩ := ruled
   cases instantiated
@@ -173,7 +173,7 @@ theorem assumption_computationFail (hypothesis : Hypothesis host representation)
     Assumption .plain host representation .computationFail := by
   intro errorType failing failure item environment error e expression
     ⟨held, evaluated, represents⟩ ⟨template, trust, ruled, instantiated⟩
-  simp only [Target.JavaScript.Runtime.rule, Plain.rule, Target.Realization.implemented.injEq]
+  simp only [JavaScript.Runtime.rule, Plain.rule, Realization.implemented.injEq]
     at ruled
   obtain ⟨rfl, rfl⟩ := ruled
   cases instantiated
@@ -194,7 +194,7 @@ theorem assumption_monadBind (hypothesis : Hypothesis host representation) :
   intro domain codomain environment computation function c f expression
     ⟨first, firstEvaluates, firstRepresents⟩ ⟨second, secondEvaluates, secondRepresents⟩
     ⟨template, trust, ruled, instantiated⟩
-  simp only [Target.JavaScript.Runtime.rule, Plain.rule, Target.Realization.implemented.injEq]
+  simp only [JavaScript.Runtime.rule, Plain.rule, Realization.implemented.injEq]
     at ruled
   obtain ⟨rfl, rfl⟩ := ruled
   cases instantiated
@@ -233,7 +233,7 @@ theorem assumption_monadMap (hypothesis : Hypothesis host representation) :
   intro domain codomain environment function computation f c expression
     ⟨first, firstEvaluates, firstRepresents⟩ ⟨second, secondEvaluates, secondRepresents⟩
     ⟨template, trust, ruled, instantiated⟩
-  simp only [Target.JavaScript.Runtime.rule, Plain.rule, Target.Realization.implemented.injEq]
+  simp only [JavaScript.Runtime.rule, Plain.rule, Realization.implemented.injEq]
     at ruled
   obtain ⟨rfl, rfl⟩ := ruled
   cases instantiated
@@ -273,7 +273,7 @@ theorem assumption_monadMap₂ (hypothesis : Hypothesis host representation) :
   intro firstType secondType codomain environment function left right f x y expression
     ⟨first, firstEvaluates, firstRepresents⟩ ⟨second, secondEvaluates, secondRepresents⟩
     ⟨third, thirdEvaluates, thirdRepresents⟩ ⟨template, trust, ruled, instantiated⟩
-  simp only [Target.JavaScript.Runtime.rule, Plain.rule, Target.Realization.implemented.injEq]
+  simp only [JavaScript.Runtime.rule, Plain.rule, Realization.implemented.injEq]
     at ruled
   obtain ⟨rfl, rfl⟩ := ruled
   cases instantiated

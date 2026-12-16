@@ -17,7 +17,7 @@ import Binding.Simulation.Functor.ExponentFunctor
 public import Correctness.Lowering
 import Correctness.Status
 import Translation.Rules
-import all Binding.Effect.Model
+import all Falkara.Simulation.Functor.EffectFunctor
 import all Falkara.Simulation.Coalgebra.MealyMachine
 -- The boxes, which the palette names and a program brings into its environment, whole, as this
 -- check elaborates the diagrams in its own environment and the operation of every box reads its
@@ -86,11 +86,11 @@ The check compares the result with its expected value by {lit}`#guard_msgs` on {
 Mathlib refuses.
 -/
 
-open Translator Translator.Lean
+open Translator Translator.Lean Translator.Target
 
 /-- A term written in no module of the theory binds no name that a declaration reads there. -/
 public theorem captureFree_none (interpretation : Core.Interpretation)
-    (namingOf : Lean.Name → Effect.Naming) (term : Core.Term) :
+    (namingOf : Lean.Name → JavaScript.Effect.Naming) (term : Core.Term) :
     term.captureFree interpretation namingOf none = true := by
   simp [Core.Term.captureFree, Core.Term.readNames]
 
@@ -172,11 +172,11 @@ def certifyBinding (interpretation : Lean.Expr) (term : Core.Term) (context : Co
       fun denotedVariable ↦ do
       let statement ← `(∀ (host : JavaScript.Host)
           (representation : Correctness.Representation interpretation)
-          (lowering : Effect.TermContext) (body : TypeScript.Body)
+          (lowering : JavaScript.Effect.TermContext) (body : JavaScript.Body)
           (environment : JavaScript.Environment)
           (values : Core.Context.Denotation interpretation.types context),
         lowering.readers = [] → lowering.module = none →
-        Effect.lowerBody lowering term = .ok body →
+        JavaScript.Effect.lowerBody lowering term = .ok body →
         Correctness.Hypothesis host representation lowering.runtime →
         (∀ primitive ∈ term.primitives, primitive.status lowering.runtime ≠ .proved →
           primitive.status lowering.runtime ≠ .conditional →
@@ -190,8 +190,8 @@ def certifyBinding (interpretation : Lean.Expr) (term : Core.Term) (context : Co
           reference) →
         Correctness.RepresentsContext host representation environment context values →
         environment.lookup "undefined" = none →
-        Correctness.Computes host representation environment (Effect.expressionOf body) type
-          (meaning values))
+        Correctness.Computes host representation environment
+          (JavaScript.Effect.expressionOf body) type (meaning values))
       let proof ← `(fun host representation lowering body environment values readers inModule
           lowered hypothesis assumed named structured bundled represented unbound ↦
         Correctness.computes_of_lowerBody host representation readers rfl
@@ -259,8 +259,8 @@ def designCertificatesOf (name text : String) :
   let .ok (checked, _) ←
       (Elaborator.Elaborate.Wiring.bindingsOf context.rules primitives behavior design).run
     | return .error "the elaboration refuses the design"
-  let outcome ← Elaborator.Elaborate.outcomeOf context (Target.unavailableOf Effect.rule)
-    design.name [] checked
+  let outcome ← Elaborator.Elaborate.outcomeOf context
+    (JavaScript.unavailableOf JavaScript.Effect.rule) design.name [] checked
   unless outcome.refusals.isEmpty do return .error "a binding has no term of the core"
   let some outputs := checked.find? (·.box == "outputs") | return .error "the design has no outputs"
   let bundles ← bundlesOf package

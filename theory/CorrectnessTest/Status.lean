@@ -21,10 +21,10 @@ the table is written anew.
 
 public section
 
-open Translator
+open Translator Translator.Target
 
 /-- Gives the cell of the table of a primitive in a runtime. -/
-meta def cellOf (runtime : Target.JavaScript.Runtime) (primitive : Core.Primitive) : String :=
+meta def cellOf (runtime : JavaScript.Runtime) (primitive : Core.Primitive) : String :=
   match runtime.rule primitive with
   | .unavailable _ => "unavailable"
   | .implemented .. => match primitive.status runtime with

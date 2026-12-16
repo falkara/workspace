@@ -8,9 +8,9 @@ module
 public import Lean.Meta.Basic
 public import Translator.Core.Specification
 public import Translator.Lean.Source
-public import Translator.Target.Effect.Naming
-public import Translator.Target.Effect.Parameter
-public import Translator.TypeScript.Syntax
+public import Translator.Target.JavaScript.Effect.Naming
+public import Translator.Target.JavaScript.Effect.Parameter
+public import Translator.Target.JavaScript.Syntax
 
 import Lean.DocString
 import Translator.Core.References
@@ -18,13 +18,13 @@ import Translator.Lean.Body
 import Translator.Lean.ToCore.Theorem
 import Translator.Lean.Reify.Theorem
 import Translator.Path
-import Translator.Target.Effect.Module
-import Translator.Target.Effect.Test
-import Translator.Target.Effect.Vector
-import Translator.TypeScript.Erasure
-import Translator.TypeScript.Imports
+import Translator.Target.JavaScript.Effect.Module
+import Translator.Target.JavaScript.Effect.Test
+import Translator.Target.JavaScript.Effect.Vector
+import Translator.Target.JavaScript.Erasure
+import Translator.Target.JavaScript.Imports
 import Translator.Translate
-import Translator.TypeScript.Print
+import Translator.Target.JavaScript.Print
 import Translator.Write
 
 /-!
@@ -78,7 +78,7 @@ public section
 
 namespace Translator
 
-open Translator.Lean
+open Translator.Lean Translator.Target
 
 /-- Gives a refusal for every comment that the command {lit}`export_api` gives a declaration
 of the theory under a role whose function the translator never derives from the declaration, such
@@ -89,12 +89,12 @@ def surplusOf (name : Lean.Name) : Lean.MetaM (List Refusal) := do
   let environment ← Lean.getEnv
   let derived ← derivedRolesOf name
   -- A comment is surplus as well under a role whose comment the translator writes itself.
-  let comments := (Export.Derived.order.filter fun role ↦
+  let comments := (Lean.Export.Derived.order.filter fun role ↦
     (!derived.contains role || (role.writtenComment? "").isSome) &&
-      (Export.derivedCommentOf? environment name role).isSome).map
+      (Lean.Export.derivedCommentOf? environment name role).isSome).map
       (.surplusComment name)
-  let omissions := Export.Target.all.flatMap fun target ↦
-    (Export.omittedOf environment target name).map fun role ↦
+  let omissions := Lean.Export.Target.all.flatMap fun target ↦
+    (Lean.Export.omittedOf environment target name).map fun role ↦
       if derived.contains role then .unsupportedOmission name target role
       else .surplusOmission name target role
   return comments ++ omissions
@@ -108,7 +108,7 @@ def implementedModuleOf (module : Lean.Name) :
   Lean.withEnv ((← Lean.getEnv).setMainModule module) do
   let context ← contextOf
   let termContext : ToCore.TermContext :=
-    { rules := context.rules, streams := [], unavailable := Target.unavailableOf Effect.rule }
+    { rules := context.rules, streams := [], unavailable := JavaScript.unavailableOf JavaScript.Effect.rule }
   let declarations ← core.declarations.mapM fun declaration ↦ do
     match declaration with
     | .function name documentation typeParameters bundledParameters monad signature none =>
@@ -140,18 +140,18 @@ of a package, or its JavaScript, the file without its types, where it is to be e
 naming and the type parameters of every declaration, the functions that the modules of the package
 declare, by their modules and their names, and the bundled structures of the theory, or refuses
 with the reason of the first body without an implementation. -/
-def printedFileOf (theory : Lean.Name) (namingOf : Lean.Name → Effect.Naming)
-    (parametersOf : Lean.Name → List Effect.DeclaredParameter)
+def printedFileOf (theory : Lean.Name) (namingOf : Lean.Name → JavaScript.Effect.Naming)
+    (parametersOf : Lean.Name → List JavaScript.Effect.DeclaredParameter)
     (core : Core.Module Core.TypeTerm Core.Argument)
     (functions : List (Lean.Name × String) := []) (bundles : List Lean.Name := [])
     (erased : Bool := false) : Except Refusal String := do
-  let statements ← Effect.lowerModule
+  let statements ← JavaScript.Effect.lowerModule
     { theory, mainModule := core.module, namingOf, parametersOf, channels := false } core
     functions bundles
-  let module : TypeScript.Module := {
+  let module : JavaScript.Module := {
     header := s!"Written by the translator from `{core.module}`, so every change by hand is lost \
       when the translator runs."
-    imports := TypeScript.importsOf (statements.flatMap TypeScript.Statement.symbols)
+    imports := JavaScript.importsOf (statements.flatMap JavaScript.Statement.symbols)
     statements }
   return (if erased then module.erase else module).print
 
@@ -164,7 +164,7 @@ def fileOf (theory packageNamespace module : Lean.Name) : Lean.MetaM String := d
   let namingOf ← namingOf packageNamespace
   match printedFileOf theory namingOf (← effectParametersOf) core (core.declarations.filterMap fun
       | .function name _ _ _ monad _ (some _) =>
-        some (module, Effect.valueNameOf (Effect.functionNamingOf monad (namingOf name)))
+        some (module, JavaScript.Effect.valueNameOf (JavaScript.Effect.functionNamingOf monad (namingOf name)))
       | _ => none) with
   | .ok file => return file
   | .error refusal => Lean.throwError refusal.render
@@ -184,16 +184,16 @@ def specificationOf (packageNamespace name : Lean.Name) : Lean.MetaM Core.Specif
     let types ← trees.foldlM (init := []) fun types term ↦ do
       return types ++ (← instantiationTypesOf context carriers types term)
     return tree.toSpecification
-      { rules, streams := [], unavailable := Target.unavailableOf Effect.rule, types }
+      { rules, streams := [], unavailable := JavaScript.unavailableOf JavaScript.Effect.rule, types }
 
 /-- Gives the test of TypeScript that a theorem of the theory takes, where the theory gives it a
 counterpart in TypeScript, given the namespaces of the theory and of the package and the functions
 that the modules of the package declare, by their modules and their names, or fails with the reason
 where the theorem has none. -/
 def testOf (theory packageNamespace name : Lean.Name)
-    (functions : List (Lean.Name × String) := []) : Lean.MetaM TypeScript.Statement := do
+    (functions : List (Lean.Name × String) := []) : Lean.MetaM JavaScript.Statement := do
   let specification ← specificationOf packageNamespace name
-  match Effect.lowerSpecification theory (← namingOf packageNamespace) (← effectParametersOf)
+  match JavaScript.Effect.lowerSpecification theory (← namingOf packageNamespace) (← effectParametersOf)
       specification functions with
   | .ok statement => return statement
   | .error refusal => Lean.throwError refusal.render
@@ -226,14 +226,14 @@ def referencesOf (packageNamespace name : Lean.Name) : Lean.MetaM (List Lean.Nam
 /-- Gives the tests of TypeScript of the laws of the class of functors at every instance of a module
 of the core of the theory of a package, or fails with the reason where an instance has none. -/
 def lawTestsOf (theory : Lean.Name) (core : Core.Module Core.TypeTerm Core.Argument) :
-    Lean.MetaM (List TypeScript.Statement) := do
+    Lean.MetaM (List JavaScript.Statement) := do
   let some functorClass := core.functorClass | return []
   let namingOf ← namingOf theory
   core.declarations.flatMapM fun
     | .instance name _ typeParameters (some _) => do
       return (← instanceLawsOf name
         (typeParameters.map fun parameter ↦ (parameter.name, parameter.kind))).map
-          (Effect.lowerInstanceLaw theory namingOf functorClass)
+          (JavaScript.Effect.lowerInstanceLaw theory namingOf functorClass)
     | _ => return []
 
 /-- Gives every vector of a function of the theory of a package in the core, each named after the
@@ -271,10 +271,10 @@ names, which imports the modules of the package that the tests name in the order
 the theory. -/
 def testFileOf (theory module : Lean.Name) (packageNamespace : Lean.Name)
     (theorems : List Lean.Name) (functions : List (Lean.Name × String) := [])
-    (laws vectors : List TypeScript.Statement := []) : Lean.MetaM String := do
+    (laws vectors : List JavaScript.Statement := []) : Lean.MetaM String := do
   let moduleNames := (← Lean.getEnv).header.moduleNames.toList
   let tests ← theorems.mapM fun name ↦ testOf theory packageNamespace name functions
-  return TypeScript.Module.print (Effect.testModuleOf
+  return JavaScript.Module.print (JavaScript.Effect.testModuleOf
     s!"Written by the translator from `{module}`, so every change by hand is lost when the \
       translator runs."
     (pathOf theory module)
@@ -309,7 +309,7 @@ def packageFilesOf (theory : Lean.Name) (sources : List Lean.Source.Module)
   let parametersOf ← effectParametersOf
   let functions := cores.flatMap fun (module, core) ↦ core.declarations.filterMap fun
     | .function name _ _ _ monad _ (some _) =>
-      some (module, Effect.valueNameOf (Effect.functionNamingOf monad (namingOf name)))
+      some (module, JavaScript.Effect.valueNameOf (JavaScript.Effect.functionNamingOf monad (namingOf name)))
     | _ => none
   -- The body of a function builds a bundled structure of any module by its primitive constructor.
   let bundles ← sources.flatMapM fun source ↦ source.declarations.filterM fun name ↦ do
@@ -327,7 +327,7 @@ def packageFilesOf (theory : Lean.Name) (sources : List Lean.Source.Module)
       written.any fun path ↦ (directory / path).addExtension "ts" == file
   let entrypointFile := if !cores.isEmpty && ownModules &&
       entrypoint.all (writerOf? · == some "the translator") then
-      [(entrypointPath, TypeScript.Module.print {
+      [(entrypointPath, JavaScript.Module.print {
         header := s!"Written by the translator from the modules of `{theory}`, so every change by \
           hand is lost when the translator runs."
         imports := []
@@ -349,7 +349,7 @@ def packageFilesOf (theory : Lean.Name) (sources : List Lean.Source.Module)
       | none => pure []
     let vectors ← source.declarations.flatMapM fun name ↦ do
       match (← functionVectorsOf name).mapM
-          (Effect.lowerFunctionVector theory namingOf parametersOf functions bundles) with
+          (JavaScript.Effect.lowerFunctionVector theory namingOf parametersOf functions bundles) with
       | .ok tests => return tests
       | .error refusal => Lean.throwError refusal.render
     if source.theorems.isEmpty && laws.isEmpty && vectors.isEmpty then return none

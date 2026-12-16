@@ -1,11 +1,11 @@
 module
 
-meta import Translator.Target.JavaScript.Effect
+meta import Translator.Target.JavaScript.Runtime.Effect
 meta import Translator.Lean.Body
 meta import Translator.Package
 meta import Translator.Translate
-meta import Translator.Target.Effect.Module
-meta import Translator.TypeScript.Print
+meta import Translator.Target.JavaScript.Effect.Module
+meta import Translator.Target.JavaScript.Print
 import Translation.Rules
 
 import all Fixture.Coordinate
@@ -101,14 +101,15 @@ export type MusicBoxV<T> = T extends MusicBox<infer _Key, infer _Tone, infer _V>
   let core ← Translator.coreModuleOf `Fixture.Organ
   let context : Translator.Lean.ToCore.TermContext := {
     rules := ← Translator.Lean.rulesOf, streams := []
-    unavailable := Translator.Target.unavailableOf Translator.Effect.rule }
+    unavailable :=
+      Translator.Target.JavaScript.unavailableOf Translator.Target.JavaScript.Effect.rule }
   let .ok body ← Translator.Lean.bodyOf context ``Geometry.Organ.transpose
     | Lean.throwError "The organ that transposes an organ has no body."
   let declarations := core.declarations.filter fun
     | .function name .. => name == ``Geometry.Organ.transpose
     | .bundled .. => true
     | _ => false
-  match Translator.Effect.lowerModule
+  match Translator.Target.JavaScript.Effect.lowerModule
       {
         theory := `Fixture, mainModule := core.module
         namingOf := ← Translator.namingOf `Geometry
@@ -117,7 +118,7 @@ export type MusicBoxV<T> = T extends MusicBox<infer _Key, infer _Tone, infer _V>
           | .function name documentation typeParameters bundled monad signature _ =>
             .function name documentation typeParameters bundled monad signature (some body)
           | declaration => declaration } with
-  | .ok statements => IO.print (Translator.TypeScript.Statement.printBlock statements)
+  | .ok statements => IO.print (Translator.Target.JavaScript.Statement.printBlock statements)
   | .error refusal => Lean.throwError refusal.render
 
 /--

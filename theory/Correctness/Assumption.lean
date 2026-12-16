@@ -6,12 +6,12 @@ Authors: Filip Falcon
 module
 
 public import Translator.Target.JavaScript.Runtime
-public import Correctness.JavaScript
+public import Translator.Target.JavaScript.Semantics
 public import Semantics.Term
 
-import all Translator.Target.JavaScript.Effect
+import all Translator.Target.JavaScript.Runtime.Effect
 import all Translator.Target.JavaScript.Runtime
-import all Translator.TypeScript.Template
+import all Translator.Target.JavaScript.Template
 
 /-!
 # Assumption
@@ -76,7 +76,7 @@ expression and its assumption, which the module states, holds of every expressio
 namespace Translator.Correctness
 
 open Core hiding Value
-open JavaScript
+open Target Target.JavaScript
 
 /-- The values of the host that represent the data of Effect, the structures of the theory, the type
 parameters, and the computations, and what the host observes of a stream and of a resumption. -/
@@ -103,7 +103,7 @@ structure Representation (interpretation : Interpretation) where
   value is or that a value collects, by their count. -/
   steps : Value → ℕ → List Value → Option Value → Prop
 
-variable {interpretation : Interpretation} (runtime : Target.JavaScript.Runtime) (host : Host)
+variable {interpretation : Interpretation} (runtime : JavaScript.Runtime) (host : Host)
   (representation : Representation interpretation)
 
 /-- Tells whether a value of JavaScript represents a value of Lean of a semantic type. -/
@@ -168,7 +168,7 @@ def Represents : (type : SemanticType) → Value → type.Denotation interpretat
 
 /-- Tells whether an expression evaluates in an environment to a value that represents a value of
 Lean of a semantic type. -/
-def Computes (environment : Environment) (expression : TypeScript.Expression) (type : SemanticType)
+def Computes (environment : Environment) (expression : JavaScript.Expression) (type : SemanticType)
     (x : type.Denotation interpretation.types) : Prop :=
   ∃ value, Evaluates host environment expression value ∧ Represents host representation type value x
 
@@ -204,8 +204,8 @@ def RepresentsCall (function : Value) (arguments : List Value) :
 
 /-- Tells whether the rule of a runtime writes the application of a primitive to the expressions of
 its arguments as an expression. -/
-def Writes (primitive : Primitive) (arguments : List TypeScript.Expression)
-    (expression : TypeScript.Expression) : Prop :=
+def Writes (primitive : Primitive) (arguments : List JavaScript.Expression)
+    (expression : JavaScript.Expression) : Prop :=
   ∃ template trust, runtime.rule primitive = .implemented template trust ∧
     template.instantiate arguments = .ok expression
 
@@ -840,7 +840,7 @@ def Assumption : Primitive → Prop
 the model. -/
 theorem assumption_booleanTrue : Assumption .effect host representation .booleanTrue := by
   intro environment expression ⟨template, trust, ruled, instantiated⟩
-  simp only [Target.JavaScript.Runtime.rule, Effect.rule, Target.Realization.implemented.injEq]
+  simp only [JavaScript.Runtime.rule, JavaScript.Effect.rule, Realization.implemented.injEq]
     at ruled
   obtain ⟨rfl, rfl⟩ := ruled
   cases instantiated
@@ -850,7 +850,7 @@ theorem assumption_booleanTrue : Assumption .effect host representation .boolean
 holds in the model. -/
 theorem assumption_booleanFalse : Assumption .effect host representation .booleanFalse := by
   intro environment expression ⟨template, trust, ruled, instantiated⟩
-  simp only [Target.JavaScript.Runtime.rule, Effect.rule, Target.Realization.implemented.injEq]
+  simp only [JavaScript.Runtime.rule, JavaScript.Effect.rule, Realization.implemented.injEq]
     at ruled
   obtain ⟨rfl, rfl⟩ := ruled
   cases instantiated
@@ -860,7 +860,7 @@ theorem assumption_booleanFalse : Assumption .effect host representation .boolea
 model. -/
 theorem assumption_orderingLess : Assumption .effect host representation .orderingLess := by
   intro environment expression ⟨template, trust, ruled, instantiated⟩
-  simp only [Target.JavaScript.Runtime.rule, Effect.rule, Target.Realization.implemented.injEq]
+  simp only [JavaScript.Runtime.rule, JavaScript.Effect.rule, Realization.implemented.injEq]
     at ruled
   obtain ⟨rfl, rfl⟩ := ruled
   cases instantiated
@@ -870,7 +870,7 @@ theorem assumption_orderingLess : Assumption .effect host representation .orderi
 model. -/
 theorem assumption_orderingEqual : Assumption .effect host representation .orderingEqual := by
   intro environment expression ⟨template, trust, ruled, instantiated⟩
-  simp only [Target.JavaScript.Runtime.rule, Effect.rule, Target.Realization.implemented.injEq]
+  simp only [JavaScript.Runtime.rule, JavaScript.Effect.rule, Realization.implemented.injEq]
     at ruled
   obtain ⟨rfl, rfl⟩ := ruled
   cases instantiated
@@ -880,7 +880,7 @@ theorem assumption_orderingEqual : Assumption .effect host representation .order
 the model. -/
 theorem assumption_orderingGreater : Assumption .effect host representation .orderingGreater := by
   intro environment expression ⟨template, trust, ruled, instantiated⟩
-  simp only [Target.JavaScript.Runtime.rule, Effect.rule, Target.Realization.implemented.injEq]
+  simp only [JavaScript.Runtime.rule, JavaScript.Effect.rule, Realization.implemented.injEq]
     at ruled
   obtain ⟨rfl, rfl⟩ := ruled
   cases instantiated
@@ -893,7 +893,7 @@ theorem assumption_orderingCases : Assumption .effect host representation .order
     ⟨orderingValue, orderingEvaluates, orderingRepresents⟩
     ⟨lessValue, lessEvaluates, lessRepresents⟩ ⟨equalValue, equalEvaluates, equalRepresents⟩
     ⟨greaterValue, greaterEvaluates, greaterRepresents⟩ ⟨template, trust, ruled, instantiated⟩
-  simp only [Target.JavaScript.Runtime.rule, Effect.rule, Target.Realization.implemented.injEq]
+  simp only [JavaScript.Runtime.rule, JavaScript.Effect.rule, Realization.implemented.injEq]
     at ruled
   obtain ⟨rfl, rfl⟩ := ruled
   cases instantiated
@@ -913,7 +913,7 @@ model. -/
 theorem assumption_booleanAnd : Assumption .effect host representation .booleanAnd := by
   intro environment left right x y expression ⟨leftValue, leftEvaluates, leftRepresents⟩
     ⟨rightValue, rightEvaluates, rightRepresents⟩ ⟨template, trust, ruled, instantiated⟩
-  simp only [Target.JavaScript.Runtime.rule, Effect.rule, Target.Realization.implemented.injEq]
+  simp only [JavaScript.Runtime.rule, JavaScript.Effect.rule, Realization.implemented.injEq]
     at ruled
   obtain ⟨rfl, rfl⟩ := ruled
   cases instantiated
@@ -927,7 +927,7 @@ model. -/
 theorem assumption_booleanOr : Assumption .effect host representation .booleanOr := by
   intro environment left right x y expression ⟨leftValue, leftEvaluates, leftRepresents⟩
     ⟨rightValue, rightEvaluates, rightRepresents⟩ ⟨template, trust, ruled, instantiated⟩
-  simp only [Target.JavaScript.Runtime.rule, Effect.rule, Target.Realization.implemented.injEq]
+  simp only [JavaScript.Runtime.rule, JavaScript.Effect.rule, Realization.implemented.injEq]
     at ruled
   obtain ⟨rfl, rfl⟩ := ruled
   cases instantiated
@@ -943,7 +943,7 @@ theorem assumption_booleanCond : Assumption .effect host representation .boolean
     ⟨conditionValue, conditionEvaluates, conditionRepresents⟩
     ⟨trueValue, trueEvaluates, trueRepresents⟩ ⟨falseValue, falseEvaluates, falseRepresents⟩
     ⟨template, trust, ruled, instantiated⟩
-  simp only [Target.JavaScript.Runtime.rule, Effect.rule, Target.Realization.implemented.injEq]
+  simp only [JavaScript.Runtime.rule, JavaScript.Effect.rule, Realization.implemented.injEq]
     at ruled
   obtain ⟨rfl, rfl⟩ := ruled
   cases instantiated
@@ -956,7 +956,7 @@ theorem assumption_booleanCond : Assumption .effect host representation .boolean
 theorem assumption_booleanNot : Assumption .effect host representation .booleanNot := by
   intro environment boolean x expression ⟨value, evaluates, represents⟩
     ⟨template, trust, ruled, instantiated⟩
-  simp only [Target.JavaScript.Runtime.rule, Effect.rule, Target.Realization.implemented.injEq]
+  simp only [JavaScript.Runtime.rule, JavaScript.Effect.rule, Realization.implemented.injEq]
     at ruled
   obtain ⟨rfl, rfl⟩ := ruled
   cases instantiated
@@ -968,7 +968,7 @@ holds in the model. -/
 theorem assumption_booleanImplies : Assumption .effect host representation .booleanImplies := by
   intro environment left right x y expression ⟨leftValue, leftEvaluates, leftRepresents⟩
     ⟨rightValue, rightEvaluates, rightRepresents⟩ ⟨template, trust, ruled, instantiated⟩
-  simp only [Target.JavaScript.Runtime.rule, Effect.rule, Target.Realization.implemented.injEq]
+  simp only [JavaScript.Runtime.rule, JavaScript.Effect.rule, Realization.implemented.injEq]
     at ruled
   obtain ⟨rfl, rfl⟩ := ruled
   cases instantiated
@@ -986,7 +986,7 @@ theorem assumption_booleanExclusiveOr :
     Assumption .effect host representation .booleanExclusiveOr := by
   intro environment left right x y expression ⟨leftValue, leftEvaluates, leftRepresents⟩
     ⟨rightValue, rightEvaluates, rightRepresents⟩ ⟨template, trust, ruled, instantiated⟩
-  simp only [Target.JavaScript.Runtime.rule, Effect.rule, Target.Realization.implemented.injEq]
+  simp only [JavaScript.Runtime.rule, JavaScript.Effect.rule, Realization.implemented.injEq]
     at ruled
   obtain ⟨rfl, rfl⟩ := ruled
   cases instantiated
@@ -1001,7 +1001,7 @@ theorem assumption_booleanEquivalent :
     Assumption .effect host representation .booleanEquivalent := by
   intro environment left right x y expression ⟨leftValue, leftEvaluates, leftRepresents⟩
     ⟨rightValue, rightEvaluates, rightRepresents⟩ ⟨template, trust, ruled, instantiated⟩
-  simp only [Target.JavaScript.Runtime.rule, Effect.rule, Target.Realization.implemented.injEq]
+  simp only [JavaScript.Runtime.rule, JavaScript.Effect.rule, Realization.implemented.injEq]
     at ruled
   obtain ⟨rfl, rfl⟩ := ruled
   cases instantiated
@@ -1016,7 +1016,7 @@ theorem assumption_booleanDifference :
     Assumption .effect host representation .booleanDifference := by
   intro environment left right x y expression ⟨leftValue, leftEvaluates, leftRepresents⟩
     ⟨rightValue, rightEvaluates, rightRepresents⟩ ⟨template, trust, ruled, instantiated⟩
-  simp only [Target.JavaScript.Runtime.rule, Effect.rule, Target.Realization.implemented.injEq]
+  simp only [JavaScript.Runtime.rule, JavaScript.Effect.rule, Realization.implemented.injEq]
     at ruled
   obtain ⟨rfl, rfl⟩ := ruled
   cases instantiated
@@ -1033,7 +1033,7 @@ model. -/
 theorem assumption_naturalLessEqual : Assumption .effect host representation .naturalLessEqual := by
   intro environment left right x y expression ⟨leftValue, leftEvaluates, leftRepresents⟩
     ⟨rightValue, rightEvaluates, rightRepresents⟩ ⟨template, trust, ruled, instantiated⟩
-  simp only [Target.JavaScript.Runtime.rule, Effect.rule, Target.Realization.implemented.injEq]
+  simp only [JavaScript.Runtime.rule, JavaScript.Effect.rule, Realization.implemented.injEq]
     at ruled
   obtain ⟨rfl, rfl⟩ := ruled
   cases instantiated
@@ -1048,7 +1048,7 @@ theorem assumption_characterEquals : Assumption .effect host representation .cha
   intro environment left right (x : Char) (y : Char) expression
     ⟨leftValue, leftEvaluates, leftRepresents⟩ ⟨rightValue, rightEvaluates, rightRepresents⟩
     ⟨template, trust, ruled, instantiated⟩
-  simp only [Target.JavaScript.Runtime.rule, Effect.rule, Target.Realization.implemented.injEq]
+  simp only [JavaScript.Runtime.rule, JavaScript.Effect.rule, Realization.implemented.injEq]
     at ruled
   obtain ⟨rfl, rfl⟩ := ruled
   cases instantiated
@@ -1066,7 +1066,7 @@ theorem assumption_characterNotEquals :
   intro environment left right (x : Char) (y : Char) expression
     ⟨leftValue, leftEvaluates, leftRepresents⟩ ⟨rightValue, rightEvaluates, rightRepresents⟩
     ⟨template, trust, ruled, instantiated⟩
-  simp only [Target.JavaScript.Runtime.rule, Effect.rule, Target.Realization.implemented.injEq]
+  simp only [JavaScript.Runtime.rule, JavaScript.Effect.rule, Realization.implemented.injEq]
     at ruled
   obtain ⟨rfl, rfl⟩ := ruled
   cases instantiated
@@ -1084,12 +1084,12 @@ theorem assumption_characterNotEquals :
 
 /-- No runtime implements the first element and the rest of a sequence by a rule, so its rule
 writes no expression. -/
-theorem not_writes_sequenceDestruct {arguments : List TypeScript.Expression}
-    {expression : TypeScript.Expression} :
+theorem not_writes_sequenceDestruct {arguments : List JavaScript.Expression}
+    {expression : JavaScript.Expression} :
     ¬Writes runtime .sequenceDestruct arguments expression := by
   intro ⟨template, trust, ruled, _⟩
   cases runtime <;>
-    simp only [Target.JavaScript.Runtime.rule, Effect.rule, Plain.rule, reduceCtorEq] at ruled
+    simp only [JavaScript.Runtime.rule, JavaScript.Effect.rule, Plain.rule, reduceCtorEq] at ruled
 
 /-- The rule of the first element and the rest of a sequence writes no expression, so its
 assumption holds in the model. -/
@@ -1098,7 +1098,7 @@ theorem assumption_sequenceDestruct : Assumption runtime host representation .se
 
 /-- The assumption of a primitive holds in a runtime where it holds in another runtime whose rule of
 the primitive is the same. -/
-theorem assumption_iff_of_rule_eq {other : Target.JavaScript.Runtime} {primitive : Primitive}
+theorem assumption_iff_of_rule_eq {other : JavaScript.Runtime} {primitive : Primitive}
     (same : runtime.rule primitive = other.rule primitive) :
     Assumption runtime host representation primitive ↔
       Assumption other host representation primitive := by
@@ -1116,7 +1116,7 @@ theorem assumption_of_unavailable {primitive : Primitive} {reason : String}
   cases primitive
   case computationFail =>
     cases runtime <;>
-      simp [Target.JavaScript.Runtime.rule, Effect.rule, Plain.rule] at unavailable
+      simp [JavaScript.Runtime.rule, JavaScript.Effect.rule, Plain.rule] at unavailable
   all_goals simp [Assumption, writes]
 
 end Translator.Correctness

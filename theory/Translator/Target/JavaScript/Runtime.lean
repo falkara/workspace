@@ -5,7 +5,7 @@ Authors: Filip Falcon
 -/
 module
 
-public import Translator.Target.JavaScript.Plain
+public import Translator.Target.JavaScript.Runtime.Plain
 
 /-!
 # Runtime
@@ -34,7 +34,7 @@ inductive Runtime where
   deriving Repr, DecidableEq
 
 /-- Gives the rule by which a runtime implements a primitive. -/
-def Runtime.rule : Runtime → Core.Primitive → Realization
+def Runtime.rule : Runtime → Core.Primitive → JavaScript.Realization
   | .effect => Effect.rule
   | .plain => Plain.rule
 

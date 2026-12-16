@@ -7,14 +7,14 @@ module
 
 public import Checker.Image
 public import Design.Core
-public import Translator.Target.Effect.Parameter
+public import Translator.Target.JavaScript.Effect.Parameter
 
 import Checker.Image.Layout
 import Design.Derived
 import Translator.Core.Carrier
 import Translator.Core.Json
 import Design.Program
-import Translator.TypeScript.Print
+import Translator.Target.JavaScript.Print
 
 meta import Mathlib.Init -- shake: keep
 
@@ -49,7 +49,7 @@ public section
 
 namespace Checker.Program
 
-open Design Translator
+open Design Translator Translator.Target
 
 /-- Gives the string that a definition of the image holds, or none where it holds none. -/
 def stringOf? (image : Image) (name : Lean.Name) : Option String :=
@@ -366,8 +366,8 @@ def modulesOf (image : Image) (design : Design.Core) :
 of the core names, as the image holds it, or refuses with the first declaration whose type
 parameters the image does not hold, as the checker reads no declaration of the theory. -/
 def parametersOf (image : Image) (design : Design.Core) :
-    Except DesignRefusal (List (Lean.Name × List Effect.DeclaredParameter)) := do
-  let parameters : List (Lean.Name × List Effect.DeclaredParameter) ←
+    Except DesignRefusal (List (Lean.Name × List JavaScript.Effect.DeclaredParameter)) := do
+  let parameters : List (Lean.Name × List JavaScript.Effect.DeclaredParameter) ←
     (jsonOf image Image.parametersName).mapError (DesignRefusal.untranslatable design.name ·)
   match design.references.find? fun declaration ↦ (parameters.lookup declaration).isNone with
   | some declaration =>
@@ -398,7 +398,7 @@ def programOf (image : Image) (name text : String) :
     | .ok (modules, parameters) =>
       -- The image holds no declaration that takes another name in its package than its own, as
       -- the palette refuses one.
-      let namingOf := Effect.namingOf theory
+      let namingOf := JavaScript.Effect.namingOf theory
         (fun declaration ↦ (modules.lookup declaration).getD .anonymous) fun _ ↦ none
       let parametersOf := fun declaration ↦ (parameters.lookup declaration).getD []
       match Design.Program.designModuleOf theory namingOf parametersOf

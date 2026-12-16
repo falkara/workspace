@@ -9,7 +9,7 @@ meta import Translator.Lean.Body
 meta import Translator.Lean.Reify.Declaration
 meta import Translator.Translate
 import Binding.Cli.Filename
-import Binding.Effect.Model
+import Falkara.Simulation.Functor.EffectFunctor
 import Binding.Presentation.Colorimetry.Chromaticity
 import Binding.Presentation.Colorimetry.Tristimulus
 import Binding.Simulation.Coalgebra
@@ -44,10 +44,10 @@ import all Init.Data.String.Pattern.Basic
 import all Init.Data.String.Pattern.String
 import all Init.Data.String.Slice
 import all Init.Data.String.TakeDrop
-import all Translator.Target.Effect.Declaration.Basic
-import all Translator.Target.Effect.Declaration.Bundled
-import all Translator.Target.Effect.Term
-import all Translator.TypeScript.Name
+import all Translator.Target.JavaScript.Effect.Declaration.Basic
+import all Translator.Target.JavaScript.Effect.Declaration.Bundled
+import all Translator.Target.JavaScript.Effect.Term
+import all Translator.Target.JavaScript.Name
 
 /-!
 # Lowering
@@ -100,7 +100,7 @@ The check compares the result with its expected value by {lit}`#guard_msgs` on {
 Mathlib refuses.
 -/
 
-open Translator Translator.Lean
+open Translator Translator.Lean Translator.Target
 
 public meta section
 
@@ -108,12 +108,13 @@ public meta section
 function that gives every declaration of the list the naming that a function gives it, decided by
 the equality of names that the kernel reduces, and every other declaration the naming without
 words of no module. -/
-def namingExpressionOf (namingOf : Lean.Name → Effect.Naming) (declarations : List Lean.Name) :
-    Lean.MetaM Lean.Expr := do
-  let namingType := Lean.mkConst ``Effect.Naming
-  let expressionOf := fun (naming : Effect.Naming) ↦ Lean.mkApp4 (Lean.mkConst ``Effect.Naming.mk)
-    (Lean.toExpr naming.module) (Lean.toExpr naming.words) (Lean.toExpr naming.takesModuleName)
-    (Lean.toExpr naming.unchecked)
+def namingExpressionOf (namingOf : Lean.Name → JavaScript.Effect.Naming)
+    (declarations : List Lean.Name) : Lean.MetaM Lean.Expr := do
+  let namingType := Lean.mkConst ``JavaScript.Effect.Naming
+  let expressionOf := fun (naming : JavaScript.Effect.Naming) ↦
+    Lean.mkApp4 (Lean.mkConst ``JavaScript.Effect.Naming.mk) (Lean.toExpr naming.module)
+      (Lean.toExpr naming.words) (Lean.toExpr naming.takesModuleName)
+      (Lean.toExpr naming.unchecked)
   Lean.Meta.withLocalDeclD `declaration (Lean.mkConst ``Lean.Name) fun bound ↦ do
     let naming ← declarations.eraseDups.foldrM
       (init := expressionOf { module := .anonymous, words := [] }) fun declaration rest ↦ do
@@ -145,8 +146,8 @@ def certify (quantified : Array Lean.Expr) (interpretation : Lean.Expr) (body : 
     Lean.Elab.TermElabM (Except String String) := do
   if body.lambda.primitives.any (·.status .effect == .unstated) then
     return .error "the body applies a primitive whose assumption the certificate does not state"
-  let written := Effect.parametersAndResultOf signature
-  let form := Effect.formOf written.1 written.2
+  let written := JavaScript.Effect.parametersAndResultOf signature
+  let form := JavaScript.Effect.formOf written.1 written.2
   -- Whether the last parameter takes a stream, or else a sequence, where it takes either.
   let streamed : Option Bool := match types.getLast? with
     | some (.stream _) => some true
@@ -166,7 +167,7 @@ def certify (quantified : Array Lean.Expr) (interpretation : Lean.Expr) (body : 
   let covered := Lean.mkApp3 (Lean.mkConst ``Eq [1]) (Lean.mkConst ``Bool)
     (Lean.mkApp (Lean.mkConst ``Core.Term.covered) term) (Lean.mkConst ``Bool.true)
   let namingType := Lean.mkForall `declaration .default (Lean.mkConst ``Lean.Name)
-    (Lean.mkConst ``Effect.Naming)
+    (Lean.mkConst ``JavaScript.Effect.Naming)
   -- The freedom of capture of the term at the naming of a variable.
   let captureFreeAt := fun (namingVariable : Lean.Expr) ↦
     Lean.mkApp4 (Lean.mkConst ``Core.Term.captureFree) interpretation namingVariable
@@ -180,9 +181,9 @@ def certify (quantified : Array Lean.Expr) (interpretation : Lean.Expr) (body : 
   -- The form of the declaration, which the kernel of Lean does not compute, as it does not reduce
   -- the equality of two types of the core, so the theorem takes it as the translator computes it.
   let formName ← match form with
-    | .plain => `(Effect.FunctionForm.plain)
-    | .dual => `(Effect.FunctionForm.dual)
-    | .pipeable => `(Effect.FunctionForm.pipeable)
+    | .plain => `(JavaScript.Effect.FunctionForm.plain)
+    | .dual => `(JavaScript.Effect.FunctionForm.dual)
+    | .pipeable => `(JavaScript.Effect.FunctionForm.pipeable)
   -- The assumption of `Function.dual` where the declaration calls it, and every other form ruled
   -- out by the form of the declaration.
   let conclusion ← `(∃ value, JavaScript.Declares host environment statement value ∧
@@ -222,14 +223,14 @@ def certify (quantified : Array Lean.Expr) (interpretation : Lean.Expr) (body : 
     Lean.Meta.withLetDecl `denoted denotedType denotedValue fun denotedVariable ↦ do
       let statement ← `(∀ (host : JavaScript.Host)
           (representation : Correctness.Representation interpretation)
-          (context : Effect.Context) (bundles : List Lean.Name)
+          (context : JavaScript.Effect.Context) (bundles : List Lean.Name)
           (functions : List (Lean.Name × String)) (reference : Lean.Name)
           (documentation : Core.Documentation) (typeParameters : List String)
-          (monad : Option Core.FunctionMonad) (statement : TypeScript.Statement),
-        Effect.formOf (Effect.parametersAndResultOf signature).1
-            (Effect.parametersAndResultOf signature).2 = $formName →
-        Effect.implementationOf context bundles functions reference documentation typeParameters
-          monad signature body = .ok statement →
+          (monad : Option Core.FunctionMonad) (statement : JavaScript.Statement),
+        JavaScript.Effect.formOf (JavaScript.Effect.parametersAndResultOf signature).1
+            (JavaScript.Effect.parametersAndResultOf signature).2 = $formName →
+        JavaScript.Effect.implementationOf context bundles functions reference documentation
+          typeParameters monad signature body = .ok statement →
         context.mainModule = written →
         context.namingOf = naming →
         ∀ (environment : JavaScript.Environment),
@@ -394,7 +395,7 @@ info: [("Falkara.Presentation.Tristimulus.add",
       (Source.moduleOf environment module).declarations.map (package, ·)
   let names ← declarations.filterM fun (_, name) ↦ return (← kindOf name) matches .function
   let context : ToCore.TermContext :=
-    { rules, streams := [], unavailable := Target.unavailableOf Effect.rule }
+    { rules, streams := [], unavailable := JavaScript.unavailableOf JavaScript.Effect.rule }
   names.mapM fun (package, name) ↦ do
     match ← bodyOf context name with
     | .error _ => return (name.toString, "the body has no term of the core")
@@ -500,7 +501,7 @@ info: [("Falkara.Simulation.MealyMachine.behavior",
   let names := (environment.header.moduleNames.toList.filter (`Falkara.Simulation).isPrefixOf)
     |>.flatMap fun module ↦ (Source.moduleOf environment module).declarations
   let context : ToCore.TermContext :=
-    { rules, streams := [], unavailable := Target.unavailableOf Effect.rule }
+    { rules, streams := [], unavailable := JavaScript.unavailableOf JavaScript.Effect.rule }
   let bundles ← bundlesOf `Falkara.Simulation
   -- Every function takes the heartbeats of a command of its own.
   names.flatMapM fun name ↦ Lean.withCurrHeartbeats do
@@ -528,7 +529,7 @@ def calledReference : Lean.Name :=
 /-- Gives the naming of a declaration of the checks: the word {lit}`called` in a module
 {lit}`Called` for {lit}`calledReference`, as the module declares it, and the name of the
 declaration in no module for every other declaration. -/
-def calledNamingOf : Lean.Name → Effect.Naming
+def calledNamingOf : Lean.Name → JavaScript.Effect.Naming
   | `Called.called => { module := `Called, words := ["called"] }
   | declaration => { module := .anonymous, words := [declaration.toString] }
 
@@ -546,15 +547,15 @@ the kernel of Lean checks with the covered fragment, the freedom of capture, and
 term by definition. -/
 example (host : JavaScript.Host)
     (representation : Correctness.Representation calledInterpretation)
-    (lowering : Effect.TermContext) (readers : lowering.readers = []) (body : TypeScript.Body)
-    (lowered : Effect.lowerBody lowering
+    (lowering : JavaScript.Effect.TermContext) (readers : lowering.readers = [])
+    (body : JavaScript.Body) (lowered : JavaScript.Effect.lowerBody lowering
       (.call (.global calledReference [("α", .natural)] []) []) = .ok body)
     (environment : JavaScript.Environment)
     (named : Correctness.Global host representation lowering environment
       (calledReference, [("α", .natural)], some 0))
     (unbound : environment.lookup "undefined" = none) :
-    Correctness.Computes host representation environment (Effect.expressionOf body) .natural
-      (3 : ℕ) :=
+    Correctness.Computes host representation environment (JavaScript.Effect.expressionOf body)
+      .natural (3 : ℕ) :=
   Correctness.computes_of_lowerBody (context := []) (type := .natural)
     (meaning := fun _ ↦ (3 : ℕ)) host representation readers rfl rfl lowered
     (fun _ member ↦ nomatch member)
@@ -569,17 +570,18 @@ example (host : JavaScript.Host)
 #eval
   -- A function and a binding of the name `undefined` refuse, as the name is the one value of the
   -- type of one value, which the lowering writes for `Term.unit` and the fragment covers.
-  let lowering : Effect.TermContext :=
+  let lowering : JavaScript.Effect.TermContext :=
     { theory := `Called, namingOf := calledNamingOf, parametersOf := fun _ ↦ [],
       readers := [] }
-  [Effect.lowerBody lowering (.lambda ⟨.name "undefined", none⟩ (.bound "undefined"))
+  [JavaScript.Effect.lowerBody lowering (.lambda ⟨.name "undefined", none⟩ (.bound "undefined"))
       matches .error .undefinedBinder,
-    Effect.lowerBody lowering (.bind "undefined" (.number 1) .unit) matches .error .undefinedBinder,
+    JavaScript.Effect.lowerBody lowering (.bind "undefined" (.number 1) .unit)
+      matches .error .undefinedBinder,
     -- A term that binds the name that a declaration of its module takes there captures it, and
     -- the same term written in another module captures nothing.
     Core.Term.captureFree calledInterpretation calledNamingOf (some `Called)
       (.lambda ⟨.name "called", none⟩ (.global calledReference [] [])),
     Core.Term.captureFree calledInterpretation calledNamingOf (some `Other)
       (.lambda ⟨.name "called", none⟩ (.global calledReference [] [])),
-    Core.Term.covered .unit && Effect.lowerBody lowering .unit matches
+    Core.Term.covered .unit && JavaScript.Effect.lowerBody lowering .unit matches
       .ok (.expression (.identifier "undefined"))]

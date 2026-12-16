@@ -1,7 +1,7 @@
 module
 
 meta import Translator.Lean.Reify.Declaration
-meta import Translator.Target.Effect.Naming
+meta import Translator.Target.JavaScript.Effect.Naming
 import Translation.Rules
 import all Fixture.Clock
 import all Fixture.Coordinate
@@ -25,7 +25,7 @@ themselves, as a tree carries the expressions of Lean it was read from, by {lit}
 {option}`linter.hashCommand` of Mathlib refuses.
 -/
 
-open Translator Translator.Lean
+open Translator Translator.Lean Translator.Target
 
 /--
 info: [("Coordinate", "data"), ("unit", "value"), ("shift", "function")]
@@ -33,7 +33,7 @@ info: [("Coordinate", "data"), ("unit", "value"), ("shift", "function")]
 #guard_msgs in
 #eval show Lean.MetaM (List (String × String)) from do
   let module ← reifyModule `Fixture.Coordinate
-  let namingOf := Effect.namingOf `Geometry (Source.declaringModuleOf (← Lean.getEnv))
+  let namingOf := JavaScript.Effect.namingOf `Geometry (Source.declaringModuleOf (← Lean.getEnv))
     (Export.exportedNameOf? (← Lean.getEnv) .effect)
   return module.declarations.map fun declaration ↦
     let (name, kind) : Lean.Name × String := match declaration with
@@ -61,7 +61,7 @@ info: [("Clock", "bundled", ["V"]), ("ChimingClock", "bundled", ["B", "V"]), ("C
 #guard_msgs in
 #eval show Lean.MetaM (List (String × String × List String)) from do
   let module ← reifyModule `Fixture.Clock
-  let namingOf := Effect.namingOf `Geometry (Source.declaringModuleOf (← Lean.getEnv))
+  let namingOf := JavaScript.Effect.namingOf `Geometry (Source.declaringModuleOf (← Lean.getEnv))
     (Export.exportedNameOf? (← Lean.getEnv) .effect)
   return module.declarations.map fun declaration ↦
     let names := fun (parameters : List (Core.TypeParameter Tree)) ↦ parameters.map (·.name)

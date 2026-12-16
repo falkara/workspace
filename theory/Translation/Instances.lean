@@ -6,6 +6,7 @@ Authors: Filip Falcon
 module
 
 public import Falkara.Mathlib.Mathlib.CategoryTheory.Types.Basic
+public import Falkara.Simulation.Functor.EffectFunctor
 public import Mathlib.CategoryTheory.Limits.Types.Products
 
 import Translator.Rule.Command
@@ -19,10 +20,10 @@ translator reads as the body of the instance of the functor: the identity applie
 the composite applies the action of its second functor on the action of its first, the constant
 functor keeps the value, the functor of the binary products applies the morphism to the second
 component, the functor of the exponents to the result of the function, and the functor of the
-binary coproducts maps the value by the morphism. A test checks the laws of every
-instance at the value that its equation binds, and of the composite at a sample, the functor of a
-Mealy machine, the composite of the functor of the binary products and then the functor of the
-exponents.
+binary coproducts and the effect functor map the value by the morphism. A test checks the laws of
+every instance at the value that its equation binds, and of the composite at a sample, the functor
+of a Mealy machine, the composite of the functor of the binary products and then the functor of
+the exponents.
 
 ## Implementation Notes
 
@@ -43,8 +44,9 @@ that the declaration of the functor names, and the map of a binary coproduct nam
 sums, as Lean infers no functor from the object of the functor of Mathlib.
 
 The module lies apart from the theory, as the equations serve a translator alone, as the rules of
-{lit}`Translation.Rules` do. The action of the functor of the effects lies beside the
-model of Effect in {lit}`Binding.Effect.Model`, as the translation names no binding.
+{lit}`Translation.Rules` do. The map of the effect functor names its functor, the computations that
+read requirements and may fail, as Lean infers no functor from the object of the functor of
+Mathlib.
 -/
 
 @[expose] public section
@@ -95,6 +97,13 @@ theorem binaryCoproduct {Summand X Y : Type u} (f : X ⟶ Y)
       @Functor.map (Sum Summand) _ _ _ f value :=
   rfl
 
+/-- The effect functor maps the value of a computation by a morphism. -/
+theorem effect {E R X Y : Type u} (f : X ⟶ Y)
+    (value : (ofTypeFunctor (Falkara.Simulation.EffectFunctor E R)).obj X) :
+    ((ofTypeFunctor (Falkara.Simulation.EffectFunctor E R)).map f) value =
+      @Functor.map (ReaderT R (Except E)) _ _ _ f value :=
+  rfl
+
 /-- The composite of the functor of the binary products and then the functor of the exponents, the
 functor of a Mealy machine at the identity monad, at which a test checks the laws of the instance of
 a composite. -/
@@ -111,4 +120,5 @@ translation_instance CategoryTheory.Limits.Types.binaryProductFunctor
   Translation.Instances.binaryProduct
 translation_instance CategoryTheory.coyoneda Translation.Instances.exponent
 translation_instance CategoryTheory.binaryCoproductFunctor Translation.Instances.binaryCoproduct
+translation_instance Falkara.Simulation.EffectFunctor Translation.Instances.effect
 translation_sample CategoryTheory.Functor.comp Translation.Instances.compositeSample

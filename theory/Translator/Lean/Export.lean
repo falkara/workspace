@@ -1,0 +1,265 @@
+/-
+Copyright (c) 2026 Filip Falcon. All rights reserved.
+Released under MIT license as described in the file LICENSE.
+Authors: Filip Falcon
+-/
+module
+
+public import Lean.EnvExtension
+
+/-!
+# Export
+
+The module defines the export of a declaration that the translator writes in every target, the
+documentation comment and the clauses that it takes there, the documentation comments of the
+functions that the translator derives from it, each by its role, the targets and the clauses that
+hold for one target alone, and the record of every export, which the command {lit}`export_api` of
+{lit}`Translator.Lean.Export.Command` fills while a module compiles, or the program {lit}`elaborator`
+fills from the design of a library before it translates the library, and the reading of the
+translator reads when it runs. An export of a design names the module of the binding that would
+export it, as no module of the binding does.
+
+## Implementation Notes
+
+The record lies apart from the command, as the translator reads it when it runs and the command
+fills it while a module compiles, so the record is ordinary code and the command a metaprogram,
+which imports this module at both phases.
+
+The exports lie in an extension of the environment rather than in a parametric attribute, as a
+parametric attribute takes a single value of a fixed form. An export is looked up in the entries of
+every module rather than in a state of the extension, as the translator imports the theory without
+the states of the extensions, as {lit}`TagAttribute.hasTag` of Lean looks a tag up.
+-/
+
+public section
+
+namespace Translator.Lean.Export
+
+/-- A binder or a field of a declaration with the name and the documentation comment that it takes
+in TypeScript. -/
+structure Clause where
+  /-- The binder or the field as the theory names it. -/
+  binder : Lean.Name
+  /-- The name that the binder or the field takes in TypeScript. -/
+  name : String
+  /-- The documentation comment that the field takes in TypeScript, where the theory gives one. -/
+  comment : Option String
+
+/-- The role of a function that the translator derives from a declaration, such as the constructor
+of a structure, which takes a documentation comment of its own in TypeScript. -/
+inductive Derived where
+  /-- The schema of a structure of data or of a refinement. -/
+  | schema
+  /-- The constructor of a structure or of a class of functors. -/
+  | constructor
+  /-- The primitive constructor of a bundled structure that no other declaration labels, which
+  builds every value of the structure and of every bundled structure that applies it. -/
+  | primitiveConstructor
+  /-- The guard of a bundled structure that no other declaration labels, which tells whether a
+  value is one that its primitive constructor builds. -/
+  | guard
+  /-- The constructor of a kind of system in a monad at the monad of Effect. -/
+  | effectConstructor
+  /-- The predicates of the axioms of a class of functors. -/
+  | axioms
+  /-- The instance of the class of functors that a functor or a type constructor takes. -/
+  | «instance»
+  /-- A function in a monad at the monad of Effect. -/
+  | effect
+  deriving BEq
+
+/-- The roles in the order that the translator writes their functions in, which their comments
+take. -/
+def Derived.order : List Derived :=
+  [.schema, .constructor, .primitiveConstructor, .guard, .effectConstructor, .axioms, .instance,
+    .effect]
+
+/-- Gives the name of a type of TypeScript as code after its article, {lit}`an` before a vowel, as
+a comment that the translator writes itself names the type. -/
+def articledOf (typeName : String) : String :=
+  s!"{if "AEIOU".toList.contains typeName.front then "an" else "a"} `{typeName}`"
+
+/-- Gives the documentation comment that the translator writes of the function of a role from the
+name that its type takes in TypeScript, where it writes one: that of every constructor and that of
+the guard, which say the same of every type, so that no binding states them. A constructor is named
+as functional programming names it: the data constructor, which takes the fields as they are, the
+smart constructor, which checks them or their types, and the unsafe constructor, which brands them
+without a check, the word that the constructor of a role takes given where it is not the smart
+one. -/
+def Derived.writtenComment? (typeName : String) (constructor : String := "smart") :
+    Derived → Option String
+  | .constructor => some s!"Creates {named} through its {constructor} constructor."
+  | .primitiveConstructor => some s!"Creates {named} through its data constructor."
+  | .effectConstructor => some s!"Creates an effectful `{typeName}` through its smart \
+      constructor."
+  | .guard => some s!"Tells whether a value is {named}."
+  | _ => none
+where
+  /-- The name of the type after its article. -/
+  named : String := articledOf typeName
+
+/-- Gives the word that names a role in the command {lit}`export_api`. -/
+def Derived.word : Derived → String
+  | .schema => "schema"
+  | .constructor => "constructor"
+  | .primitiveConstructor => "primitiveConstructor"
+  | .guard => "guard"
+  | .effectConstructor => "effectConstructor"
+  | .axioms => "axioms"
+  | .instance => "instance"
+  | .effect => "effect"
+
+/-- A target that the translator writes a package in, such as Effect, whose packages are of
+TypeScript. -/
+inductive Target where
+  /-- Effect, whose packages are of TypeScript. -/
+  | effect
+  deriving BEq, Repr
+
+/-- Every target, in the order that the diagnostics of a library list the counterparts of a
+declaration in. -/
+def Target.all : List Target :=
+  [.effect]
+
+/-- Gives the word that names a target in the command {lit}`export_api`. -/
+def Target.word : Target → String
+  | .effect => "effect"
+
+/-- A clause of a declaration that holds for one target alone: the name that the declaration takes
+in the package of the target in place of the name that it takes in every other, where the clause
+gives one, and the roles whose functions the target leaves out. -/
+structure TargetClause where
+  /-- The target that the clause holds for. -/
+  target : Target
+  /-- The name that the declaration takes in the package of the target, where the clause gives
+  one. -/
+  name : Option String
+  /-- The roles of the functions that the target leaves out. -/
+  omitted : List Derived
+
+/-- A declaration that the translator writes in every target, with the documentation comment that
+it takes in TypeScript, the clauses of its binders and fields, the documentation comments of the
+functions that the translator derives from it, and the clauses that hold for one target alone. -/
+structure _root_.Translator.Lean.Export where
+  /-- The declaration that the translator writes. -/
+  declaration : Lean.Name
+  /-- The name that the declaration takes in its package in place of its own, where the binding
+  gives one. -/
+  exportedName : Option String := none
+  /-- The documentation comment that the declaration takes in TypeScript. -/
+  comment : String
+  /-- The clauses of the binders and the fields of the declaration. -/
+  clauses : List Clause
+  /-- The documentation comment that every function the translator derives from the declaration
+  takes in TypeScript, by the role of the function. -/
+  derived : List (Derived × String)
+  /-- The clauses of the declaration that hold for one target alone, one for a target at most. -/
+  targetClauses : List TargetClause := []
+  /-- The module of the binding that exports the declaration where a design of a library states
+  the export rather than a module of the binding, by the name it would have, such as
+  {lit}`Binding.Simulation.Coalgebra` for the module {lit}`Coalgebra` of the design. -/
+  module? : Option Lean.Name := none
+
+/-- The record of the declarations that the translator writes as TypeScript. -/
+initialize exportExtension : Lean.SimplePersistentEnvExtension Export Unit ←
+  Lean.registerSimplePersistentEnvExtension {
+    addEntryFn := fun _ _ ↦ ()
+    addImportedFn := fun _ ↦ ()
+  }
+
+/-- Tells whether a declaration labels a structure: whether it is the structure, such as
+{lit}`CategoryTheory.Endofunctor.Coalgebra`, or a declaration whose value is the structure, such as
+{lit}`abbrev Clockwork := @CategoryTheory.Endofunctor.Coalgebra` of the sample theory. -/
+def labels (environment : Lean.Environment) (declaration structureName : Lean.Name) : Bool :=
+  declaration == structureName ||
+    match (environment.find? declaration).bind (·.value?) with
+    | some (.const name _) => name == structureName
+    | _ => false
+
+/-- Gives every declaration that the modules of the binding export, with the comments that they
+give it, whatever a design states. -/
+def catalogOf (environment : Lean.Environment) : List Export :=
+  (List.range environment.header.moduleNames.size).flatMap fun index ↦
+    (exportExtension.getModuleEntries environment index).toList
+
+/-- Gives every declaration that the translator writes as TypeScript, those of the imported modules
+and those of the current one. Where the current module holds the exports that a design of a library
+states, they alone are the exports, whatever the name of the library, as the design chooses the
+declarations that the library exports and the modules that export them. -/
+def exportsOf (environment : Lean.Environment) : List Export :=
+  let stated := exportExtension.getEntries environment
+  if stated.any (·.module?.isSome) then stated else catalogOf environment ++ stated
+
+/-- Tells whether the translator writes a declaration as TypeScript. -/
+def isExported (environment : Lean.Environment) (declaration : Lean.Name) : Bool :=
+  (exportsOf environment).any (·.declaration == declaration)
+
+/-- Gives the module that exports a declaration as TypeScript, where one exports it: the module
+that a design states for it, among the entries of the current module, where the program that reads
+the design adds them, and else the imported module whose command exports it. -/
+def exportingModuleOf? (environment : Lean.Environment) (declaration : Lean.Name) :
+    Option Lean.Name :=
+  ((exportExtension.getEntries environment).findSome? fun declared ↦
+      if declared.declaration == declaration then declared.module? else none).orElse fun _ ↦
+    (List.range environment.header.moduleNames.size).findSome? fun index ↦
+      if (exportExtension.getModuleEntries environment index).any
+          (·.declaration == declaration) then
+        environment.header.moduleNames[index]?
+      else none
+
+/-- Gives the name that a declaration takes in the package of a target in place of its own, where
+the binding gives one: the name of the clause of the target, and else the name that the declaration
+takes in every target. -/
+def exportedNameOf? (environment : Lean.Environment) (target : Target) (declaration : Lean.Name) :
+    Option String :=
+  (exportsOf environment).findSome? fun declared ↦
+    if declared.declaration == declaration then
+      ((declared.targetClauses.find? (·.target == target)).bind (·.name)).orElse fun _ ↦
+        declared.exportedName
+    else none
+
+/-- Gives the roles of the functions that a target leaves out of a declaration, as the clause of
+the target names them. -/
+def omittedOf (environment : Lean.Environment) (target : Target) (declaration : Lean.Name) :
+    List Derived :=
+  ((exportsOf environment).findSome? fun declared ↦
+    if declared.declaration == declaration then
+      (declared.targetClauses.find? (·.target == target)).map (·.omitted)
+    else none).getD []
+
+/-- Gives the documentation comment that a declaration takes in TypeScript, where the translator
+writes the declaration. -/
+def commentOf? (environment : Lean.Environment) (declaration : Lean.Name) : Option String :=
+  (exportsOf environment).findSome? fun declared ↦
+    if declared.declaration == declaration then some declared.comment else none
+
+/-- Gives the documentation comment in TypeScript of the function of a role that the translator
+derives from a declaration, where the theory gives one. -/
+def derivedCommentOf? (environment : Lean.Environment) (declaration : Lean.Name) (role : Derived) :
+    Option String :=
+  (exportsOf environment).findSome? fun declared ↦
+    if declared.declaration == declaration then
+      (declared.derived.find? (·.1 == role)).map (·.2)
+    else none
+
+/-- Gives the clause of a binder of a declaration, where the theory gives one. -/
+def clauseOf? (environment : Lean.Environment) (declaration binder : Lean.Name) : Option Clause :=
+  (exportsOf environment).findSome? fun declared ↦
+    if declared.declaration == declaration then declared.clauses.find? (·.binder == binder)
+    else none
+
+/-- Gives the name that a binder of a declaration takes in TypeScript, where the theory names one.
+-/
+def nameOf? (environment : Lean.Environment) (declaration binder : Lean.Name) : Option String :=
+  (clauseOf? environment declaration binder).map (·.name)
+
+/-- Gives the clause of a field of a structure, given by the declaration that labels the structure,
+where the theory gives one. -/
+def fieldClauseOf? (environment : Lean.Environment) (structureName field : Lean.Name) :
+    Option Clause :=
+  (exportsOf environment).findSome? fun declared ↦
+    if labels environment declared.declaration structureName then
+      declared.clauses.find? (·.binder == field)
+    else none
+
+end Translator.Lean.Export

@@ -1,7 +1,7 @@
 module
 
 meta import Translator.Lean.Source
-import Translator.Export.Command
+import Translator.Lean.Export.Command
 import Falkara.Linter.Bibliography -- shake: keep
 import Binding.Simulation.Functor
 import Binding.Simulation.Functor.ExponentFunctor

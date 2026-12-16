@@ -1,0 +1,157 @@
+/-
+Copyright (c) 2026 Filip Falcon. All rights reserved.
+Released under MIT license as described in the file LICENSE.
+Authors: Filip Falcon
+-/
+module
+
+public import Translator.Target.JavaScript.Runtime.Effect
+
+/-!
+# Plain
+
+The module defines the rule by which the runtime of plain objects of the target JavaScript
+implements every primitive of the translator: a computation as a function of the environment that
+gives the object of its success or of its failure, its operations as functions of the operators
+and the literal objects of JavaScript, and the operators and the literals of JavaScript of the
+runtime Effect, while every other primitive is unavailable with the reason why.
+
+## Implementation Notes
+
+A computation is a function of its environment that gives either the object
+{lit}`{ _tag: "Success", value }` or the object {lit}`{ _tag: "Failure", error }`, the monad that
+reads an environment and may fail, so it needs no library.
+
+Every operation of a computation is a closed arrow function that the template calls at the
+arguments, so no argument lies under a name that the template binds, and the arrow functions take
+an expression as their bodies, as the check of a closed expression reads no block. A value that a
+body reads twice is the parameter of an arrow function that the body calls at once.
+
+A function of the theory that takes two parameters is a function that gives a function, so the
+binary map calls it at one value and then at the other, as a function of the plain runtime is
+never the function of both parameters at once that {lit}`Effect.zipWith` takes.
+
+The runtime implements the primitives whose rules in the runtime Effect the certificate proves
+from the model of JavaScript alone, the literals and the operators of the booleans, of the
+orderings, of the order of the natural numbers, and of the equality of characters, by the same
+rules. The rational numbers, the options, the results, the streams, the sequences, the resumptions,
+and the channels are modules of Effect, so the runtime does not implement them, and the rest of the
+primitives wait for a rule whose assumption the certificate proves.
+-/
+
+@[expose] public section
+
+namespace Translator.Target.JavaScript.Plain
+
+open Translator.Target.JavaScript
+
+/-- The parameter of an arrow function of one parameter, by its name, without a type. -/
+def parameterOf (name : String) : Parameter :=
+  .mk (.identifier name) none
+
+/-- The object of the success of a computation with its value. -/
+def successOf (value : Expression) : Expression :=
+  .parenthesized (.object [.mk none "_tag" (.literal (.string "Success")), .mk none "value" value])
+
+/-- The object of the failure of a computation with its error. -/
+def failureOf (error : Expression) : Expression :=
+  .parenthesized (.object [.mk none "_tag" (.literal (.string "Failure")), .mk none "error" error])
+
+/-- Gives the expression that runs a computation in the environment and gives the value of a body
+at the object of its outcome, bound to a name, where the computation succeeds, and the object of
+its outcome where it fails. -/
+def onSuccessOf (computation name : String) (body : Expression) : Expression :=
+  .call
+    (.parenthesized (.arrow [] [parameterOf name] .inline none (.expression
+      (.conditional
+        (.binary .strictEquals (.member (.identifier name) "_tag") (.literal (.string "Success")))
+        body (.identifier name)))))
+    [.call (.identifier computation) [.identifier "environment"]]
+
+/-- Gives the closed arrow function of parameters that gives the computation of a body in the
+environment. -/
+def computationOf (parameters : List String) (body : Expression) : Expression :=
+  .parenthesized (.arrow [] (parameters.map parameterOf) .inline none (.expression
+    (.arrow [] [parameterOf "environment"] .inline none (.expression body))))
+
+/-- The computation that gives a value and never fails. -/
+def monadPure : Expression :=
+  computationOf ["value"] (successOf (.identifier "value"))
+
+/-- The computation that fails with an error. -/
+def computationFail : Expression :=
+  computationOf ["error"] (failureOf (.identifier "error"))
+
+/-- The computation that gives the value of a function at the value of a computation, and fails
+where the computation fails. -/
+def monadMap : Expression :=
+  computationOf ["f", "computation"] (onSuccessOf "computation" "result"
+    (successOf (.call (.identifier "f") [.member (.identifier "result") "value"])))
+
+/-- The computation that runs a computation and then the computation that a function gives at its
+value, and fails with the first failure. -/
+def monadBind : Expression :=
+  computationOf ["computation", "f"] (onSuccessOf "computation" "result"
+    (.call (.call (.identifier "f") [.member (.identifier "result") "value"])
+      [.identifier "environment"]))
+
+/-- The computation that runs two computations one after the other and gives the value of a
+function at their values, and fails with the first failure. -/
+def monadMap₂ : Expression :=
+  computationOf ["f", "first", "second"] (onSuccessOf "first" "left" (onSuccessOf "second" "right"
+    (successOf (.call (.call (.identifier "f") [.member (.identifier "left") "value"])
+      [.member (.identifier "right") "value"]))))
+
+/-- Gives the rule by which the runtime of plain objects implements a primitive. -/
+def rule (primitive : Core.Primitive) : Realization :=
+  match primitive with
+  | .booleanTrue | .booleanFalse | .booleanAnd | .booleanNot | .naturalLessEqual
+  | .characterEquals | .characterNotEquals | .booleanOr | .booleanCond | .booleanImplies
+  | .booleanExclusiveOr | .booleanEquivalent | .booleanDifference | .orderingLess
+  | .orderingEqual | .orderingGreater | .orderingCases => Effect.rule primitive
+  | .monadPure =>
+    .implemented (.call (.closed monadPure) [.argument 0])
+      (.assumption "`pure(x)` is the function of the environment that gives the object of the \
+        success of `x`")
+  | .monadMap =>
+    .implemented (.call (.closed monadMap) [.argument 0, .argument 1])
+      (.assumption "`map(f, c)` gives the success of `f` of the value of `c`, and the failure of \
+        `c` where `c` fails")
+  | .monadBind =>
+    .implemented (.call (.closed monadBind) [.argument 0, .argument 1])
+      (.assumption "`bind(c, f)` runs `c` and then `f` of its value, and gives the first failure")
+  | .monadMap₂ =>
+    .implemented (.call (.closed monadMap₂) [.argument 0, .argument 1, .argument 2])
+      (.assumption "`map₂(f, a, b)` runs `a` and then `b`, gives the success of `f` of their \
+        values, and gives the first failure")
+  | .computationFail =>
+    .implemented (.call (.closed computationFail) [.argument 0])
+      (.assumption "`fail(e)` is the function of the environment that gives the object of the \
+        failure of `e`")
+  | .rationalLiteral | .rationalFraction | .rationalNegate | .rationalAdd | .rationalSubtract
+  | .rationalMultiply | .rationalDivide | .rationalQuotient | .rationalMinimum | .rationalMaximum
+  | .rationalLessThan | .rationalLessEqual | .rationalEquals | .rationalOfInteger | .rationalFloor
+  | .rationalCeil | .rationalLogarithm | .rationalPower | .rationalNthRoot | .rationalCompare =>
+    .unavailable "a rational number is a value of the module `Rational` of Effect"
+  | .optionSome | .optionNone | .optionMap | .optionMap₂ | .optionGetD | .optionAny
+  | .optionBind => .unavailable "an option is a value of the module `Option` of Effect"
+  | .sumLeft | .sumRight | .sumGetRight | .sumMap =>
+    .unavailable "a sum is a value of the module `Result` of Effect"
+  | .sequenceDestruct | .streamMap | .sequenceMap | .streamZip | .streamCons | .streamTail | .streamConst
+  | .sequenceNil | .sequenceCons | .streamUnfold | .sequenceUnfold | .streamMapAccum
+  | .streamScan | .monadicStreamUnfold | .monadicStreamUnfoldOption | .monadicStreamMapAccum
+  | .monadicStreamScan | .monadicStreamMap =>
+    .unavailable "a stream is a value of the module `Stream` of Effect"
+  | .resumptionOutputs | .monadicResumptionOutputs | .resumptionUnfold
+  | .monadicResumptionUnfold =>
+    .unavailable "a resumption is a value of the module `Channel` of Effect"
+  | .stringCharacters | .stringOfCharacters | .arrayLength | .arrayEvery | .arrayContains
+  | .arrayHead | .arrayLast | .arrayTakeWhile | .arrayMap | .characterToUpper | .integerLiteral
+  | .integerOfNatural | .integerNegate | .integerAdd | .integerSubtract | .integerMultiply
+  | .integerFloorDivide | .integerModulo | .integerShiftLeft | .integerLessThan
+  | .integerLessEqual | .integerEquals | .naturalAdd | .naturalSubtract | .naturalMultiply
+  | .integerSize | .integerNthRoot | .integerToNatural | .naturalIterate =>
+    .unavailable "the runtime of plain objects implements a primitive only by a rule whose \
+      assumption the certificate proves"
+
+end Translator.Target.JavaScript.Plain

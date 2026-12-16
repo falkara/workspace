@@ -9,9 +9,9 @@ public import Correctness.Assumption
 public import Correctness.Fiber
 public import Correctness.Specification
 
-import all Translator.Target.JavaScript.Effect
+import all Translator.Target.JavaScript.Runtime.Effect
 import all Translator.Target.JavaScript.Runtime
-import all Translator.TypeScript.Template
+import all Translator.Target.JavaScript.Template
 
 /-!
 # Effect
@@ -44,7 +44,7 @@ computation that reads one value and may fail with a value of JavaScript.
 namespace Translator.Correctness.Effect
 
 open Core hiding Value
-open JavaScript
+open Target Target.JavaScript
 
 variable {interpretation : Interpretation} (host : Host)
 
@@ -95,51 +95,51 @@ variable {host} {representation : Representation interpretation}
 
 /-- The template of a function of both parameters takes, at an argument that it instantiates, an
 arrow function that gives an arrow function, and gives the arrow function of both parameters. -/
-theorem instantiate_uncurried {arguments : List TypeScript.Expression} {index : ℕ}
-    {expression : TypeScript.Expression}
-    (instantiated : TypeScript.Template.instantiate arguments (.uncurried index) = .ok expression) :
+theorem instantiate_uncurried {arguments : List JavaScript.Expression} {index : ℕ}
+    {expression : JavaScript.Expression}
+    (instantiated : JavaScript.Template.instantiate arguments (.uncurried index) = .ok expression) :
     ∃ first second outer inner body, arguments[index]? =
       some (.arrow [] [first] outer none (.expression (.arrow [] [second] inner none body))) ∧
       expression = .arrow [] [first, second] .inline none body := by
-  simp only [TypeScript.Template.instantiate] at instantiated
+  simp only [JavaScript.Template.instantiate] at instantiated
   split at instantiated <;> cases instantiated
   exact ⟨_, _, _, _, _, ‹_›, rfl⟩
 
 /-- A template of a call takes the call of the expressions that its callee and its arguments
 take. -/
-private theorem instantiate_call {arguments : List TypeScript.Expression}
-    {callee : TypeScript.Template} {templates : List TypeScript.Template}
-    {expression : TypeScript.Expression}
-    (instantiated : TypeScript.Template.instantiate arguments (.call callee templates) =
+private theorem instantiate_call {arguments : List JavaScript.Expression}
+    {callee : JavaScript.Template} {templates : List JavaScript.Template}
+    {expression : JavaScript.Expression}
+    (instantiated : JavaScript.Template.instantiate arguments (.call callee templates) =
       .ok expression) :
-    ∃ function values, TypeScript.Template.instantiate arguments callee = .ok function ∧
-      TypeScript.Template.instantiate.instantiateAll arguments templates = .ok values ∧
+    ∃ function values, JavaScript.Template.instantiate arguments callee = .ok function ∧
+      JavaScript.Template.instantiate.instantiateAll arguments templates = .ok values ∧
       expression = .call function values := by
-  simp only [TypeScript.Template.instantiate] at instantiated
-  cases calleeOf : TypeScript.Template.instantiate arguments callee <;>
-    cases valuesOf : TypeScript.Template.instantiate.instantiateAll arguments templates <;>
+  simp only [JavaScript.Template.instantiate] at instantiated
+  cases calleeOf : JavaScript.Template.instantiate arguments callee <;>
+    cases valuesOf : JavaScript.Template.instantiate.instantiateAll arguments templates <;>
     simp [calleeOf, valuesOf, bind, Except.bind, pure, Except.pure] at instantiated
   exact ⟨_, _, rfl, rfl, instantiated.symm⟩
 
 /-- Templates in order take the expression of the first and the expressions of the rest. -/
-private theorem instantiateAll_cons {arguments : List TypeScript.Expression}
-    {template : TypeScript.Template} {templates : List TypeScript.Template}
-    {expressions : List TypeScript.Expression}
-    (instantiated : TypeScript.Template.instantiate.instantiateAll arguments
+private theorem instantiateAll_cons {arguments : List JavaScript.Expression}
+    {template : JavaScript.Template} {templates : List JavaScript.Template}
+    {expressions : List JavaScript.Expression}
+    (instantiated : JavaScript.Template.instantiate.instantiateAll arguments
       (template :: templates) = .ok expressions) :
-    ∃ expression rest, TypeScript.Template.instantiate arguments template = .ok expression ∧
-      TypeScript.Template.instantiate.instantiateAll arguments templates = .ok rest ∧
+    ∃ expression rest, JavaScript.Template.instantiate arguments template = .ok expression ∧
+      JavaScript.Template.instantiate.instantiateAll arguments templates = .ok rest ∧
       expressions = expression :: rest := by
-  simp only [TypeScript.Template.instantiate.instantiateAll] at instantiated
-  cases firstOf : TypeScript.Template.instantiate arguments template <;>
-    cases restOf : TypeScript.Template.instantiate.instantiateAll arguments templates <;>
+  simp only [JavaScript.Template.instantiate.instantiateAll] at instantiated
+  cases firstOf : JavaScript.Template.instantiate arguments template <;>
+    cases restOf : JavaScript.Template.instantiate.instantiateAll arguments templates <;>
     simp [firstOf, restOf, bind, Except.bind, pure, Except.pure] at instantiated
   exact ⟨_, _, rfl, rfl, instantiated.symm⟩
 
 /-- The call of the arrow function of both parameters of an arrow function that gives an arrow
 function gives what the call of the arrow function that the first call gives gives. -/
-theorem calls_uncurried {environment : Environment} {first second : TypeScript.Parameter}
-    {inner : TypeScript.Layout} {body : TypeScript.Body} {held other middle result : Value}
+theorem calls_uncurried {environment : Environment} {first second : JavaScript.Parameter}
+    {inner : JavaScript.Layout} {body : JavaScript.Body} {held other middle result : Value}
     (firstCalls : Calls host
       (.closure environment [first] (.expression (.arrow [] [second] inner none body)))
       .undefined [held] middle)
@@ -169,8 +169,8 @@ theorem assumption_monadPure (hypothesis : Hypothesis host representation) :
     Assumption .effect host representation .monadPure := by
   intro item environment value x expression ⟨held, evaluated, represents⟩
     ⟨template, trust, ruled, instantiated⟩
-  simp only [Target.JavaScript.Runtime.rule, Translator.Effect.rule,
-    Target.Realization.implemented.injEq] at ruled
+  simp only [JavaScript.Runtime.rule, Translator.Target.JavaScript.Effect.rule,
+    Realization.implemented.injEq] at ruled
   obtain ⟨rfl, rfl⟩ := ruled
   cases instantiated
   obtain ⟨effect, calls, found⟩ := hypothesis.succeed held
@@ -186,8 +186,8 @@ theorem assumption_computationFail (hypothesis : Hypothesis host representation)
     Assumption .effect host representation .computationFail := by
   intro errorType failing failure item environment error e expression
     ⟨held, evaluated, represents⟩ ⟨template, trust, ruled, instantiated⟩
-  simp only [Target.JavaScript.Runtime.rule, Translator.Effect.rule,
-    Target.Realization.implemented.injEq] at ruled
+  simp only [JavaScript.Runtime.rule, Translator.Target.JavaScript.Effect.rule,
+    Realization.implemented.injEq] at ruled
   obtain ⟨rfl, rfl⟩ := ruled
   cases instantiated
   obtain ⟨effect, calls, found⟩ := hypothesis.fail held
@@ -206,8 +206,8 @@ theorem assumption_monadMap (hypothesis : Hypothesis host representation) :
   intro domain codomain environment function computation f c expression
     ⟨first, firstEvaluates, firstRepresents⟩ ⟨second, secondEvaluates, secondRepresents⟩
     ⟨template, trust, ruled, instantiated⟩
-  simp only [Target.JavaScript.Runtime.rule, Translator.Effect.rule,
-    Target.Realization.implemented.injEq] at ruled
+  simp only [JavaScript.Runtime.rule, Translator.Target.JavaScript.Effect.rule,
+    Realization.implemented.injEq] at ruled
   obtain ⟨rfl, rfl⟩ := ruled
   cases instantiated
   obtain ⟨effect, calls, found⟩ := hypothesis.map second first
@@ -229,8 +229,8 @@ theorem assumption_monadBind (hypothesis : Hypothesis host representation) :
   intro domain codomain environment computation function c f expression
     ⟨first, firstEvaluates, firstRepresents⟩ ⟨second, secondEvaluates, secondRepresents⟩
     ⟨template, trust, ruled, instantiated⟩
-  simp only [Target.JavaScript.Runtime.rule, Translator.Effect.rule,
-    Target.Realization.implemented.injEq] at ruled
+  simp only [JavaScript.Runtime.rule, Translator.Target.JavaScript.Effect.rule,
+    Realization.implemented.injEq] at ruled
   obtain ⟨rfl, rfl⟩ := ruled
   cases instantiated
   obtain ⟨effect, calls, found⟩ := hypothesis.flatMap first second
@@ -257,8 +257,8 @@ theorem assumption_monadMap₂ (hypothesis : Hypothesis host representation) :
   intro firstType secondType codomain environment function left right f x y expression
     ⟨first, firstEvaluates, firstRepresents⟩ ⟨second, secondEvaluates, secondRepresents⟩
     ⟨third, thirdEvaluates, thirdRepresents⟩ ⟨template, trust, ruled, instantiated⟩
-  simp only [Target.JavaScript.Runtime.rule, Translator.Effect.rule,
-    Target.Realization.implemented.injEq] at ruled
+  simp only [JavaScript.Runtime.rule, Translator.Target.JavaScript.Effect.rule,
+    Realization.implemented.injEq] at ruled
   obtain ⟨rfl, rfl⟩ := ruled
   obtain ⟨callee, all, calleeOf, allOf, rfl⟩ := instantiate_call instantiated
   cases calleeOf

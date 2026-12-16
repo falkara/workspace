@@ -13,7 +13,7 @@ import Design.Operation
 import Lean.AddDecl
 import Design.Palette
 import Elaborator.Refusal
-import Translator.Target.JavaScript.Effect
+import Translator.Target.JavaScript.Runtime.Effect
 import Translator.Core.Json
 import Translator.Core.References
 import Translator.Lean.Body
@@ -43,7 +43,7 @@ public section
 
 namespace Elaborator
 
-open Checker Design Translator Translator.Lean
+open Checker Design Translator Translator.Lean Translator.Target
 
 /-- Gives the environment with the definitions of the image of the checker, every field of the
 grammar of the wiring of machines at the identity monad and the namespace of the boxes, and the
@@ -63,7 +63,7 @@ def imageOf (theory : Lean.Name) (modules : List (Lean.Name × String)) :
     -- operation.
     let some (machine, _) := grammar.machineOf term (← Lean.Meta.inferType term)
       | Lean.throwError m!"`{operation.name}` gives no machine."
-    let core ← match ← termOf context (Target.unavailableOf Effect.rule)
+    let core ← match ← termOf context (JavaScript.unavailableOf JavaScript.Effect.rule)
         (← Lean.Meta.inferType machine) machine with
       | (_, .ok core) => pure core
       | (_, .error refusal) => Lean.throwError refusal.render

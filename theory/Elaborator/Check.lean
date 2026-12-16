@@ -7,7 +7,7 @@ module
 
 public import Elaborator.Elaborate
 
-import Translator.Target.JavaScript.Effect
+import Translator.Target.JavaScript.Runtime.Effect
 import Elaborator.Elaborate.Library
 import Elaborator.Elaborate.Wiring
 import Design.Package
@@ -15,7 +15,7 @@ import Design.Program
 import Design.Palette
 import Translator.Path
 import Translator.Translate
-import Translator.TypeScript.Print
+import Translator.Target.JavaScript.Print
 
 /-!
 # Check
@@ -47,7 +47,7 @@ public section
 
 namespace Elaborator
 
-open Design Translator
+open Design Translator Translator.Target
 
 /-- Gives the name and the kind of a design file by the name of the file, its name before the
 extension of its kind and the kind, {lit}`design` for a design, {lit}`<Name>.design.json`,
@@ -154,7 +154,7 @@ def designOf (theory : Lean.Name) (package : String) (sources : List (Lean.Name 
   | .ok design =>
     let primitives ← designPrimitivesOf theory sources (design.boxes.map (·.primitive))
     designFilesOf theory package "design" name (← Elaborate.elaborate (← contextOf) theory
-      (Target.unavailableOf Effect.rule) primitives design)
+      (JavaScript.unavailableOf JavaScript.Effect.rule) primitives design)
 
 /-- Gives the JSON text of the diagnostics of a diagram of signals of a name whose file holds a
 text, and its program and the test of the program where Lean accepts the diagram, given the
@@ -175,7 +175,7 @@ def wiringOf (theory : Lean.Name) (package : String) (sources : List (Lean.Name 
       | some (.ok primitive) => some primitive.declaration
       | _ => none
     designFilesOf theory package "wiring" name (← Elaborate.Wiring.elaborate
-      (← contextOf) theory (Target.unavailableOf Effect.rule) primitives behavior design)
+      (← contextOf) theory (JavaScript.unavailableOf JavaScript.Effect.rule) primitives behavior design)
 
 /-- Gives the declarations that every module of the theory of a library exports, by the path of the
 module, in the order of the paths, leaving out every module that exports none, given the namespace
@@ -221,7 +221,7 @@ def libraryFilesOf (modules : List Lean.Name) (name text : String) :
   | .ok design =>
     let theory := Lean.Name.mkStr `Falkara name
     let outcome ← Elaborate.Library.elaborate (← contextOf)
-      (Target.unavailableOf Effect.rule) design
+      (JavaScript.unavailableOf JavaScript.Effect.rule) design
     let exports ← if modules.isEmpty then pure none
       else some <$> libraryExportsOf theory modules
     let diagnostics := { ← outcomeDiagnosticsOf theory name outcome with modules := exports }

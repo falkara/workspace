@@ -28,13 +28,13 @@ The checks state their module of the core by hand, so that a kind of system and 
 stand apart from the reading of the theory.
 -/
 
-open Translator
+open Translator Translator.Target
 
 /-- Gives the naming of Effect of a declaration of the checks: the walker takes the name of its
 module, {lit}`Geometry.Walker`, the functions of the walker take their last word in that module,
 the identity functor takes its last word in the module {lit}`Geometry`, and every other declaration
 takes its name in no module. -/
-meta def geometryNamingOf : Lean.Name → Effect.Naming
+meta def geometryNamingOf : Lean.Name → JavaScript.Effect.Naming
   | `Geometry.Walker =>
     { module := `Geometry.Walker, words := ["Walker"], takesModuleName := true }
   | `Geometry.Walker.retrace => { module := `Geometry.Walker, words := ["retrace"] }

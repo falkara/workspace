@@ -6,11 +6,11 @@ Authors: Filip Falcon
 module
 
 public import Correctness.Assumption
-public import Translator.Target.Effect.Term
+public import Translator.Target.JavaScript.Effect.Term
 
-import all Translator.Target.Effect.Declaration.Basic
-import all Translator.Target.Effect.Declaration.Bundled
-import all Translator.Target.Effect.Term
+import all Translator.Target.JavaScript.Effect.Declaration.Basic
+import all Translator.Target.JavaScript.Effect.Declaration.Bundled
+import all Translator.Target.JavaScript.Effect.Term
 
 /-!
 # Lowering
@@ -64,6 +64,8 @@ a binding of the term extends the environment to.
 @[expose] public section
 
 namespace Translator.Core
+
+open Target
 
 /-- Tells whether a pattern takes no pair apart by the names of its fields. -/
 def Pattern.covered : Pattern → Bool
@@ -176,7 +178,7 @@ def Term.boundNames : Term → List String
   | .pair _ first second | .apply first second | .applyMorphism first second =>
     first.boundNames ++ second.boundNames
   | .call function arguments => function.boundNames ++ Term.boundNamesAll arguments
-  | .lambda binder body _ => Effect.boundOf binder.pattern ++ body.boundNames
+  | .lambda binder body _ => JavaScript.Effect.boundOf binder.pattern ++ body.boundNames
   | .bind name value body => name :: (value.boundNames ++ body.boundNames)
   | .construct _ _ fields => Term.boundNamesFields fields
   | .bound _ | .sample _ | .natural _ | .number _ | .character _ | .text _ | .unit => []
@@ -195,21 +197,24 @@ end
 
 /-- Gives every name that the expression of a declaration of the theory may read in the module of
 the declaration, by the naming of the declaration, at every monad that a function is written at. -/
-def _root_.Translator.Effect.Naming.valueNames (naming : Effect.Naming) : List String :=
-  [Effect.valueNameOf naming,
-    Effect.valueNameOf (Effect.functionNamingOf (some (.computation "" "")) naming)]
+def _root_.Translator.Target.JavaScript.Effect.Naming.valueNames
+    (naming : JavaScript.Effect.Naming) : List String :=
+  [JavaScript.Effect.valueNameOf naming, JavaScript.Effect.valueNameOf
+    (JavaScript.Effect.functionNamingOf (some (.computation "" "")) naming)]
 
 /-- Gives every name that the constructor of a structure of the theory, or the primitive constructor
 of a bundled structure, may read in the module of the structure, by the naming of the structure. -/
-def _root_.Translator.Effect.Naming.constructorNames (naming : Effect.Naming) : List String :=
-  [Effect.constructorNameOf naming, Effect.primitiveNameOf naming]
+def _root_.Translator.Target.JavaScript.Effect.Naming.constructorNames
+    (naming : JavaScript.Effect.Naming) : List String :=
+  [JavaScript.Effect.constructorNameOf naming, JavaScript.Effect.primitiveNameOf naming]
 
 /-- Gives every name that the expression of a declaration of the theory that a term names, or the
 constructor of a structure or of a bundled structure of an interpretation, may read in the module
 that the term is written in, where it is written in one, given the naming of every declaration, as
 a declaration of another module is a name that the file imports. -/
-def Term.readNames (interpretation : Interpretation) (namingOf : Lean.Name → Effect.Naming)
-    (module : Option Lean.Name) (term : Term) : List String :=
+def Term.readNames (interpretation : Interpretation)
+    (namingOf : Lean.Name → JavaScript.Effect.Naming) (module : Option Lean.Name) (term : Term) :
+    List String :=
   let inModule := fun declaration : Lean.Name ↦ module.any fun written ↦
     @decide ((namingOf declaration).module = written) (nameDecEq _ _)
   ((term.globals.map (·.1)).filter inModule).flatMap (fun declaration ↦
@@ -221,8 +226,9 @@ def Term.readNames (interpretation : Interpretation) (namingOf : Lean.Name → E
 theory that the term names, or the constructor of a structure or of a bundled structure of an
 interpretation, may read in the module that the term is written in, given the naming of every
 declaration, so that no binding of the term captures one. -/
-def Term.captureFree (interpretation : Interpretation) (namingOf : Lean.Name → Effect.Naming)
-    (module : Option Lean.Name) (term : Term) : Bool :=
+def Term.captureFree (interpretation : Interpretation)
+    (namingOf : Lean.Name → JavaScript.Effect.Naming) (module : Option Lean.Name) (term : Term) :
+    Bool :=
   term.boundNames.all fun name ↦ !(term.readNames interpretation namingOf module).contains name
 
 end Translator.Core
@@ -230,7 +236,7 @@ end Translator.Core
 namespace Translator.Correctness
 
 open Core hiding Value
-open JavaScript
+open Target Target.JavaScript
 
 /-- The decision whether two names of declarations are one that the meaning of a term takes. -/
 local instance (priority := high) decidableEqName : DecidableEq Lean.Name := nameDecEq
@@ -289,7 +295,7 @@ def Bundle (lowering : Effect.TermContext) (environment : Environment) (referenc
 of a term in a context at its values, at every semantic type at which the term has one. -/
 def Keeps (environment : Environment) (context : Context)
     (values : context.Denotation interpretation.types) (term : Term)
-    (expression : TypeScript.Expression) : Prop :=
+    (expression : JavaScript.Expression) : Prop :=
   ∀ type meaning, Term.denote interpretation context term type = some meaning →
     Computes host representation environment expression type (meaning values)
 
@@ -299,7 +305,7 @@ of the theory that holds every declaration that the term names, in an environmen
 environment that extends it by names among a list that holds every name that the term binds, the
 expression keeps the meaning of the term in every context whose variables the environment
 represents. -/
-def Sound (lowering : Effect.TermContext) (term : Term) (expression : TypeScript.Expression) :
+def Sound (lowering : Effect.TermContext) (term : Term) (expression : JavaScript.Expression) :
     Prop :=
   ∀ (primitives : List Primitive) (globals : List (Lean.Name × List (String × TypeTerm) × Option ℕ))
     (names : List String) (environment : Environment), term.primitives ⊆ primitives →
@@ -321,7 +327,7 @@ def Sound (lowering : Effect.TermContext) (term : Term) (expression : TypeScript
 /-- The call of an expression evaluates to a value of a property where the call of the value of
 the expression gives one at every value of {lit}`this`. -/
 theorem evaluates_call {environment : Environment} {property : Value → Prop} :
-    ∀ {callee : TypeScript.Expression} {arguments : List TypeScript.Expression}
+    ∀ {callee : JavaScript.Expression} {arguments : List JavaScript.Expression}
       {function : Value} {values : List Value},
     Evaluates host environment callee function → EvaluatesAll host environment arguments values →
     (∀ this, ∃ result, Calls host function this values result ∧ property result) →
@@ -353,7 +359,7 @@ theorem evaluates_call {environment : Environment} {property : Value → Prop} :
 /-- The expression that the body of an arrow function takes returns, as the statements of a block,
 the value it evaluates to. -/
 theorem evaluatesStatements_of_evaluates {environment : Environment} {value : Value} :
-    ∀ {body : TypeScript.Body}, Evaluates host environment (Effect.expressionOf body) value →
+    ∀ {body : JavaScript.Body}, Evaluates host environment (Effect.expressionOf body) value →
       EvaluatesStatements host environment (Effect.statementsOf body) value
   | .expression _, evaluated => .return evaluated
   | .block _, evaluated => by
@@ -373,7 +379,7 @@ theorem evaluatesStatements_of_evaluates {environment : Environment} {value : Va
 
 /-- The body of an arrow function gives the value that the expression it takes evaluates to. -/
 theorem evaluatesBody_of_evaluates {environment : Environment} {value : Value}
-    {body : TypeScript.Body}
+    {body : JavaScript.Body}
     (evaluated : Evaluates host environment (Effect.expressionOf body) value) :
     EvaluatesBody host environment body value := by
   cases body with
@@ -383,7 +389,7 @@ theorem evaluatesBody_of_evaluates {environment : Environment} {value : Value}
 /-- The body that an arrow function takes to give what a body gives gives the value that the
 expression of the body evaluates to. -/
 theorem evaluatesBody_arrowBodyOf {environment : Environment} {value : Value}
-    {body : TypeScript.Body}
+    {body : JavaScript.Body}
     (evaluated : Evaluates host environment (Effect.expressionOf body) value) :
     EvaluatesBody host environment (Effect.arrowBodyOf body) value := by
   cases body with
@@ -434,7 +440,7 @@ theorem lookup_append_of_absent {name : String} {environment : Environment} :
 environment, after one that represents a context, represents the context that the pattern
 extends it to, at the values that the pattern binds. -/
 theorem bind?_of_extend? :
-    ∀ {pattern : Pattern} {binding : TypeScript.Binding} {type : SemanticType} {context : Context}
+    ∀ {pattern : Pattern} {binding : JavaScript.Binding} {type : SemanticType} {context : Context}
       {extended : Context}
       {bindValues : type.Denotation interpretation.types × context.Denotation interpretation.types →
         extended.Denotation interpretation.types}
@@ -518,7 +524,7 @@ include assumed named structured represented unbound
 lists that hold the primitives, the declarations, and the names of the terms, keep them in an
 environment that represents a context. -/
 theorem forall₂_keeps_of_forall₂_sound :
-    ∀ {terms : List Term} {expressions : List TypeScript.Expression},
+    ∀ {terms : List Term} {expressions : List JavaScript.Expression},
     List.Forall₂ (Sound host representation lowering) terms expressions →
     Term.primitivesAll terms ⊆ primitives → Term.globalsAll terms ⊆ globals →
     Term.boundNamesAll terms ⊆ names →
@@ -535,7 +541,7 @@ theorem forall₂_keeps_of_forall₂_sound :
 hypotheses of the lists that hold their primitives, declarations, and names, keep them in an
 environment that represents a context. -/
 theorem forall₂_keeps_of_forall₂_sound_fields :
-    ∀ {fields : List (String × Term)} {properties : List TypeScript.Property},
+    ∀ {fields : List (String × Term)} {properties : List JavaScript.Property},
     List.Forall₂ (fun field property ↦ ∃ expression, property = .mk none field.1 expression ∧
       Sound host representation lowering field.2 expression) fields properties →
     Term.primitivesFields fields ⊆ primitives → Term.globalsFields fields ⊆ globals →
@@ -557,7 +563,7 @@ end Hypotheses
 an array that represents the list of their meanings. -/
 theorem evaluatesAll_of_denoteElements {environment : Environment} {context : Context}
     {values : context.Denotation interpretation.types} {item : SemanticType} :
-    ∀ {terms : List Term} {expressions : List TypeScript.Expression} {meaning},
+    ∀ {terms : List Term} {expressions : List JavaScript.Expression} {meaning},
     List.Forall₂ (Keeps host representation environment context values) terms expressions →
     Term.denoteElements interpretation context terms item = some meaning →
     ∃ elements, EvaluatesAll host environment expressions elements ∧
@@ -579,7 +585,7 @@ with which a function that represents the function, called after arguments it ha
 that represents the value of the function at the meanings of the arguments. -/
 theorem calls_of_denoteArguments {environment : Environment} {context : Context}
     {values : context.Denotation interpretation.types} {function : Value} :
-    ∀ {terms : List Term} {expressions : List TypeScript.Expression}
+    ∀ {terms : List Term} {expressions : List JavaScript.Expression}
       {functionType type : SemanticType}
       {functionMeaning : context.Denotation interpretation.types →
         functionType.Denotation interpretation.types} {meaning} {accumulated : List Value},
@@ -633,7 +639,7 @@ theorem calls_of_denoteArguments {environment : Environment} {context : Context}
 the properties of an object that represent the values of the fields. -/
 theorem evaluatesProperties_of_denoteFields {environment : Environment} {context : Context}
     {values : context.Denotation interpretation.types} :
-    ∀ {fields : List (String × Term)} {properties : List TypeScript.Property} {declared : Context}
+    ∀ {fields : List (String × Term)} {properties : List JavaScript.Property} {declared : Context}
       {meaning},
     List.Forall₂ (fun field property ↦ ∃ expression, property = .mk none field.1 expression ∧
       Keeps host representation environment context values field.2 expression) fields
@@ -733,7 +739,7 @@ evaluate to properties of the names of the fields of its record, in order, such 
 that holds them as its properties represents the record of their meanings. -/
 theorem evaluatesProperties_of_denoteRecord {environment : Environment} {context : Context}
     {values : context.Denotation interpretation.types} :
-    ∀ {fields : List (String × Term)} {properties : List TypeScript.Property}
+    ∀ {fields : List (String × Term)} {properties : List JavaScript.Property}
       {record : SemanticType} {meaning},
     List.Forall₂ (fun field property ↦ ∃ expression, property = .mk none field.1 expression ∧
       Keeps host representation environment context values field.2 expression) fields
@@ -782,7 +788,7 @@ theorem evaluatesProperties_of_denoteRecord {environment : Environment} {context
 
 /-- A context of lowering without readers is itself with its readers filtered. -/
 theorem filter_readers {lowering : Effect.TermContext} (readers : lowering.readers = [])
-    (keep : String × TypeScript.Expression → Bool) :
+    (keep : String × JavaScript.Expression → Bool) :
     { lowering with readers := lowering.readers.filter keep } = lowering := by
   cases lowering
   cases readers
@@ -791,7 +797,7 @@ theorem filter_readers {lowering : Effect.TermContext} (readers : lowering.reade
 /-- The lowering of a declaration of the theory applied to arguments calls the expression of the
 declaration with the expressions of the arguments, where it has arguments. -/
 theorem lowerBody_global {lowering : Effect.TermContext} {reference : Lean.Name}
-    {instantiation : List (String × TypeTerm)} {terms : List Term} {body : TypeScript.Body}
+    {instantiation : List (String × TypeTerm)} {terms : List Term} {body : JavaScript.Body}
     (lowered : Effect.lowerBody lowering (.global reference instantiation terms) = .ok body) :
     ∃ expression expressions,
       Effect.lowerBody lowering (.global reference instantiation []) =
@@ -810,7 +816,7 @@ theorem lowerBody_global {lowering : Effect.TermContext} {reference : Lean.Name}
 /-- The lowering of a structure gives the call of a constructor on the object of the expressions of
 its fields, the constructor that the lowering of the structure without fields calls. -/
 theorem lowerBody_construct {lowering : Effect.TermContext} {reference : Lean.Name}
-    {carrier : Option TypeTerm} {fields : List (String × Term)} {body : TypeScript.Body}
+    {carrier : Option TypeTerm} {fields : List (String × Term)} {body : JavaScript.Body}
     (lowered : Effect.lowerBody lowering (.construct reference carrier fields) = .ok body) :
     ∃ properties constructor, Effect.lowerFields lowering fields = .ok properties ∧
       Effect.lowerBody lowering (.construct reference none []) =
@@ -842,12 +848,12 @@ fraction, and the integer literal writes from expressions that keep the meanings
 keeps the meaning of the application, given the assumption of the primitive. -/
 theorem keeps_primitive {environment : Environment} {context : Context}
     {values : context.Denotation interpretation.types} {primitive : Primitive} {terms : List Term}
-    {expressions : List TypeScript.Expression} {expression : TypeScript.Expression}
+    {expressions : List JavaScript.Expression} {expression : JavaScript.Expression}
     (literal : primitive ≠ .rationalLiteral) (fraction : primitive ≠ .rationalFraction)
     (integer : primitive ≠ .integerLiteral)
     (keeps : List.Forall₂ (Keeps host representation environment context values) terms
       expressions)
-    {runtime : Target.JavaScript.Runtime} (writes : Writes runtime primitive expressions expression)
+    {runtime : JavaScript.Runtime} (writes : Writes runtime primitive expressions expression)
     (assumed : Assumption runtime host representation primitive) :
     Keeps host representation environment context values (.primitive primitive terms)
       expression := by
@@ -1343,7 +1349,7 @@ gives an arrow function of the parameter that its pattern binds, or of none for 
 type of one value, whose body gives what the expression of the lowered body of the function
 evaluates to. -/
 theorem lowerBody_lambda {lowering : Effect.TermContext} (readers : lowering.readers = [])
-    {binder : Binder} {term : Term} {resultType : Option TypeTerm} {result : TypeScript.Body}
+    {binder : Binder} {term : Term} {resultType : Option TypeTerm} {result : JavaScript.Body}
     (lowered : Effect.lowerBody lowering (.lambda binder term resultType) = .ok result) :
     "undefined" ∉ Effect.boundOf binder.pattern ∧
     ∃ parameters inner arrowBody returnType, Effect.lowerBody lowering term = .ok inner ∧
@@ -1392,7 +1398,7 @@ mutual
 /-- The expression of the body that the lowering without readers gives a covered term keeps the
 meaning of the term. -/
 theorem sound_of_lowerBody {lowering : Effect.TermContext} (readers : lowering.readers = []) :
-    ∀ (term : Term) (body : TypeScript.Body), term.covered →
+    ∀ (term : Term) (body : JavaScript.Body), term.covered →
       Effect.lowerBody lowering term = .ok body →
       Sound host representation lowering term (Effect.expressionOf body)
   | .bound name, _, _, lowered => by
@@ -2005,7 +2011,7 @@ theorem sound_of_lowerBody {lowering : Effect.TermContext} (readers : lowering.r
 meanings. -/
 theorem forall₂_sound_of_lowerTerms {lowering : Effect.TermContext}
     (readers : lowering.readers = []) :
-    ∀ (terms : List Term) (expressions : List TypeScript.Expression), Term.coveredAll terms →
+    ∀ (terms : List Term) (expressions : List JavaScript.Expression), Term.coveredAll terms →
       Effect.lowerTerms lowering terms = .ok expressions →
       List.Forall₂ (Sound host representation lowering) terms expressions
   | [], _, _, lowered => by
@@ -2030,7 +2036,7 @@ theorem forall₂_sound_of_lowerTerms {lowering : Effect.TermContext}
 structure keep their meanings, each by the name of its field. -/
 theorem forall₂_sound_of_lowerFields {lowering : Effect.TermContext}
     (readers : lowering.readers = []) :
-    ∀ (fields : List (String × Term)) (properties : List TypeScript.Property),
+    ∀ (fields : List (String × Term)) (properties : List JavaScript.Property),
       Term.coveredFields fields → Effect.lowerFields lowering fields = .ok properties →
       List.Forall₂ (fun field property ↦ ∃ expression, property = .mk none field.1 expression ∧
         Sound host representation lowering field.2 expression) fields properties
@@ -2058,7 +2064,7 @@ end
 imports, or, in the module of the declaration, a name among those that the expression of the
 declaration may read there. -/
 theorem reads_of_lowerBody_global {lowering : Effect.TermContext} {reference : Lean.Name}
-    {instantiation : List (String × TypeTerm)} {expression : TypeScript.Expression}
+    {instantiation : List (String × TypeTerm)} {expression : JavaScript.Expression}
     (lowered : Effect.lowerBody lowering (.global reference instantiation []) =
       .ok (.expression expression)) :
     (∃ symbol, expression = .symbol symbol) ∨ ∃ name ∈ (lowering.namingOf reference).valueNames,
@@ -2068,7 +2074,7 @@ theorem reads_of_lowerBody_global {lowering : Effect.TermContext} {reference : L
   simp only [Effect.lowerBody, Effect.lowerTerms, bind, Except.bind, pure, Except.pure,
     List.isEmpty_nil, ite_true] at lowered
   cases module : lowering.module <;>
-    simp only [module, Except.ok.injEq, TypeScript.Body.expression.injEq] at lowered <;>
+    simp only [module, Except.ok.injEq, JavaScript.Body.expression.injEq] at lowered <;>
     subst lowered
   · exact .inl ⟨_, rfl⟩
   · unfold Effect.theoryMemberOf
@@ -2090,7 +2096,7 @@ theorem reads_of_lowerBody_global {lowering : Effect.TermContext} {reference : L
 that the file imports, or, in the module of the structure, a name among those that the expression
 of the structure may read there. -/
 theorem reads_of_lowerBody_construct {lowering : Effect.TermContext} {reference : Lean.Name}
-    {constructor : TypeScript.Expression}
+    {constructor : JavaScript.Expression}
     (lowered : Effect.lowerBody lowering (.construct reference none []) =
       .ok (.expression (.call constructor [.object []]))) :
     (∃ symbol, constructor = .symbol symbol) ∨
@@ -2100,8 +2106,8 @@ theorem reads_of_lowerBody_construct {lowering : Effect.TermContext} {reference 
           constructor = .identifier name := by
   simp only [Effect.lowerBody, Effect.lowerFields, bind, Except.bind, pure, Except.pure] at lowered
   cases module : lowering.module <;>
-    simp only [module, Except.ok.injEq, TypeScript.Body.expression.injEq,
-      TypeScript.Expression.call.injEq] at lowered <;>
+    simp only [module, Except.ok.injEq, JavaScript.Body.expression.injEq,
+      JavaScript.Expression.call.injEq] at lowered <;>
     obtain ⟨rfl, -⟩ := lowered
   · exact .inl ⟨_, rfl⟩
   · unfold Effect.theoryMemberOf
@@ -2114,7 +2120,7 @@ theorem reads_of_lowerBody_construct {lowering : Effect.TermContext} {reference 
 
 /-- A name that a file imports, or a name that a scope does not bind, evaluates in an environment
 extended by the scope to the value it evaluates to in the environment. -/
-theorem evaluates_append {scope environment : Environment} {expression : TypeScript.Expression}
+theorem evaluates_append {scope environment : Environment} {expression : JavaScript.Expression}
     {value : Value}
     (reads : (∃ symbol, expression = .symbol symbol) ∨
       ∃ name, expression = .identifier name ∧ ∀ entry ∈ scope, entry.1 ≠ name)
@@ -2152,7 +2158,7 @@ the theory, and of every bundled structure, and an environment that binds no nam
 theorem computes_of_lowerBody {lowering : Effect.TermContext} (readers : lowering.readers = [])
     {term : Term} (covered : term.covered)
     (free : term.captureFree interpretation lowering.namingOf lowering.module)
-    {body : TypeScript.Body} (lowered : Effect.lowerBody lowering term = .ok body)
+    {body : JavaScript.Body} (lowered : Effect.lowerBody lowering term = .ok body)
     {environment : Environment}
     (assumed : ∀ primitive ∈ term.primitives,
       Assumption lowering.runtime host representation primitive)

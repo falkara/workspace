@@ -5,8 +5,8 @@ Authors: Filip Falcon
 -/
 module
 
-public import Correctness.JavaScript
-public import Translator.TypeScript.Erasure
+public import Translator.Target.JavaScript.Semantics
+public import Translator.Target.JavaScript.Erasure
 
 /-!
 # Erasure
@@ -31,9 +31,9 @@ the method, which JavaScript calls with its object, and an arrow function reads 
 
 @[expose] public section
 
-namespace Translator.JavaScript
+namespace Translator.Target.JavaScript
 
-open TypeScript
+open JavaScript
 
 mutual
 
@@ -347,4 +347,4 @@ theorem declares_erase {environment : Environment} {statement erased : Statement
     cases erasure
     exact .function
 
-end Translator.JavaScript
+end Translator.Target.JavaScript

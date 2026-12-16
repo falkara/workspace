@@ -2,7 +2,7 @@ module
 
 meta import Lean.Elab.Term
 meta import Translator.Lean.Reify
-import Translator.Export.Command
+import Translator.Lean.Export.Command
 import Translation.Rules
 
 /-!

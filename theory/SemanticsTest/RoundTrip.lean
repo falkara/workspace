@@ -1,7 +1,7 @@
 module
 
-meta import Translator.Export.Basic
-meta import Translator.Target.JavaScript.Effect
+meta import Translator.Lean.Export
+meta import Translator.Target.JavaScript.Runtime.Effect
 meta import Lean.Elab.Deriving.ToExpr
 meta import Lean.Elab.Tactic
 meta import Lean.Elab.Term
@@ -12,7 +12,7 @@ meta import Translator.Lean.Body
 meta import Translator.Lean.Reify.Declaration
 meta import Translator.Lean.Source
 meta import Translator.Translate
-meta import Translator.Target.Lean.Print
+meta import Translator.Lean.Print
 import Binding.Cli.Filename
 import Binding.Presentation.Colorimetry.Chromaticity
 import Binding.Presentation.Colorimetry.Tristimulus
@@ -29,7 +29,7 @@ import Binding.Simulation.Functor.EffectFunctor
 import Binding.Simulation.Functor.ExponentFunctor
 import Translation.Instances
 import Translation.Rules
-import all Binding.Effect.Model
+import all Falkara.Simulation.Functor.EffectFunctor
 import all Falkara.Cli.Filename
 import all Falkara.Presentation.Colorimetry.Chromaticity
 import all Falkara.Presentation.Colorimetry.Tristimulus
@@ -108,7 +108,7 @@ The checks compare the results with their expected values by {lit}`#guard_msgs` 
 refuses.
 -/
 
-open Translator Translator.Lean
+open Translator Translator.Lean Translator.Target
 
 meta section
 
@@ -667,7 +667,7 @@ info: [("CategoryTheory.Endofunctor.Coalgebra", "a bundled structure is a declar
   ("CategoryTheory.Functor", "a class of functors is a declaration of fields"), ("CategoryTheory.Functor.id", "rfl"),
   ("CategoryTheory.Functor.comp", "rfl"), ("CategoryTheory.Functor.const", "rfl"),
   ("CategoryTheory.binaryCoproductFunctor", "rfl"), ("CategoryTheory.Limits.Types.binaryProductFunctor", "rfl"),
-  ("Falkara.Simulation.EffectFunctor", "rfl"), ("CategoryTheory.coyoneda", "rfl"),
+  ("CategoryTheory.coyoneda", "rfl"), ("Falkara.Simulation.EffectFunctor", "rfl"),
   ("Falkara.Simulation.MealyMachine", "a bundled structure is a declaration of fields"),
   ("Falkara.Simulation.MealyMachine.behavior", "a function unbundles its systems"),
   ("Falkara.Simulation.MealyMachine.steps", "a function unbundles its systems"),
@@ -724,7 +724,8 @@ info: [("CategoryTheory.Endofunctor.Coalgebra", "a bundled structure is a declar
         if isFunctorType rules (← Lean.Meta.inferType parameter) then
           return some (← binderNameOf parameter)
         return none
-      match LeanTarget.TypeTerm.toLean { rules, functors, lambdaParameter := "target" } object with
+      match Translator.Lean.TypeTerm.toLean { rules, functors, lambdaParameter := "target" }
+          object with
       | .error reason => return reason
       | .ok text =>
         let .ok parsed := Lean.Parser.runParserCategory (← Lean.getEnv) `term text
@@ -831,7 +832,7 @@ info: [("Falkara.Simulation.MealyMachine.behavior", "rfl by the denotation"),
     if (← kindOf name) matches .type .bundled then return some name
     return none
   let context : ToCore.TermContext :=
-    { rules, streams := [], unavailable := Target.unavailableOf Effect.rule }
+    { rules, streams := [], unavailable := JavaScript.unavailableOf JavaScript.Effect.rule }
   -- The fields of the core take the names that the command `export_api` gives them: the
   -- structure of a coalgebra and the output and the next state of the product of a step, and the
   -- fields of the structures of data of Presentation, as Lean names them.
@@ -854,10 +855,10 @@ info: [("Falkara.Simulation.MealyMachine.behavior", "rfl by the denotation"),
             -- A type parameter of a carrier is the carrier of its parameter, such as `first.V`.
             let carriers ← (← carriersOf parameters.toList).mapM fun (projection, name) ↦ do
               return (name, toString (← Lean.Meta.ppExpr projection))
-            let printing : LeanTarget.TermContext :=
+            let printing : Translator.Lean.TermContext :=
               { rules, functors := [], lambdaParameter := "target", parameters := carriers, fields,
                 monad, bundles }
-            let .ok text := LeanTarget.Term.toLean printing (fuelOf value) term
+            let .ok text := Translator.Lean.Term.toLean printing (fuelOf value) term
               | return "the core has no term of Lean"
             let names ← parameters.toList.mapM fun parameter ↦
               (binderNameOf parameter : Lean.MetaM _)
@@ -918,7 +919,7 @@ info: [("CategoryTheory.Functor.id", "rfl by the denotation"),
   ("CategoryTheory.Functor.const", "rfl by the denotation"),
   ("CategoryTheory.binaryCoproductFunctor", "rfl by the denotation"),
   ("CategoryTheory.Limits.Types.binaryProductFunctor", "rfl by the denotation"),
-  ("Falkara.Simulation.EffectFunctor", "rfl by the denotation"), ("CategoryTheory.coyoneda", "rfl by the denotation")]
+  ("CategoryTheory.coyoneda", "rfl by the denotation"), ("Falkara.Simulation.EffectFunctor", "rfl by the denotation")]
 -/
 #guard_msgs in
 #eval show Lean.Elab.TermElabM (List (String × String)) from do
@@ -930,7 +931,7 @@ info: [("CategoryTheory.Functor.id", "rfl by the denotation"),
   let names := (modules.flatMap fun module ↦ (Source.moduleOf environment module).declarations)
     |>.filter (Translator.Rule.instanceEquationOf? environment · |>.isSome)
   let context : ToCore.TermContext :=
-    { rules, streams := [], unavailable := Target.unavailableOf Effect.rule }
+    { rules, streams := [], unavailable := JavaScript.unavailableOf JavaScript.Effect.rule }
   let fields := [("structure", "str"), ("output", "1"), ("next", "2")]
   -- The printed action of an instance closes against the right side of its equation, at the
   -- morphism and the value of the equation.
@@ -948,9 +949,9 @@ info: [("CategoryTheory.Functor.id", "rfl by the denotation"),
       fun binders statement ↦ do
         let some (_, _, right) := statement.eq? | return "the equation is no equality"
         let original ← Lean.Meta.mkLambdaFVars (binders.extract (binders.size - 2)) right
-        let printing : LeanTarget.TermContext :=
+        let printing : Translator.Lean.TermContext :=
           { rules, functors := [], lambdaParameter := "target", fields }
-        let .ok text := LeanTarget.Term.toLean printing (fuelOf right) body.term
+        let .ok text := Translator.Lean.Term.toLean printing (fuelOf right) body.term
           | return "the core has no term of Lean"
         let .ok parsed := Lean.Parser.runParserCategory (← Lean.getEnv) `term
             s!"fun {" ".intercalate body.parameters} ↦ {text}"

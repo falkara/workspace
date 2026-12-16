@@ -79,5 +79,5 @@ def checkerViolationsOf (header : EnvironmentHeader) : List String :=
 #eval show CoreM (Bool × Bool × Bool × Bool × Bool) from do
   let closure := runtimeClosureOf (← getEnv).header `Checker
   return (closure.contains `Checker.Main, closure.contains `Lean.Replay,
-    closure.contains `LeanExport.Parse, closure.contains `Translator.TypeScript.Print,
+    closure.contains `LeanExport.Parse, closure.contains `Translator.Target.JavaScript.Print,
     closure.any (`Mathlib).isPrefixOf)

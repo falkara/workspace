@@ -13,8 +13,8 @@ import ImportGraph.Imports.ImportGraph
 # Layering
 
 The module defines the layers of the package and what each may import: the table of the layers of
-the core, the theory, the catalog, the translation, the binding, the syntax of TypeScript, the
-checker, the translator, the runtimes of its target JavaScript, the design and its palette, the
+the core, the theory, the catalog, the translation, the binding, the syntax of JavaScript and its
+semantics, the checker, the translator, the runtimes of JavaScript, the design and its palette, the
 export, the semantics, the correctness of the lowering, the audit, and the sample theory, each with
 the layers whose modules a module of it may import, and the violations of a table in an
 environment, which the module {lit}`Layering` of every library of checks holds empty for the table
@@ -82,55 +82,55 @@ def layers : List Layer := [
   ⟨"Catalog", [`Catalog], ["Mathlib"]⟩,
   ⟨"Rule", [`Translator.Rule], ["Core"]⟩,
   ⟨"Translation", [`Translation], ["Cli", "Mathlib", "Presentation", "Simulation", "Rule"]⟩,
-  ⟨"Model", [`Binding.Effect.Model], ["Rule"]⟩,
-  ⟨"Export", [`Translator.Export.Basic], []⟩,
-  ⟨"ExportCommand", [`Translator.Export.Command], ["Export"]⟩,
+  ⟨"Export", [`Translator.Lean.Export], []⟩,
+  ⟨"ExportCommand", [`Translator.Lean.Export.Command], ["Export"]⟩,
   ⟨"Binding", [`Binding],
-    ["Catalog", "Cli", "ExportCommand", "Mathlib", "Model", "Presentation", "Simulation"]⟩,
-  ⟨"TypeScript", [`Translator.TypeScript], []⟩,
+    ["Catalog", "Cli", "ExportCommand", "Mathlib", "Presentation", "Simulation"]⟩,
+  ⟨"JavaScript", [`Translator.Target.JavaScript], []⟩,
+  ⟨"JavaScriptSemantics", [`Translator.Target.JavaScript.Semantics], ["JavaScript"]⟩,
   ⟨"Design", [`Design], []⟩,
-  ⟨"DesignSchema", [`Design.Schema], ["Design", "Export", "TypeScript"]⟩,
+  ⟨"DesignSchema", [`Design.Schema], ["Design", "Export", "JavaScript"]⟩,
   ⟨"DesignExports", [`Design.Exports], ["Design", "Export"]⟩,
   ⟨"DesignProgram", [`Design.Core, `Design.Program, `Design.Package],
-    ["Core", "Design", "Effect", "Support", "TypeScript"]⟩,
+    ["Core", "Design", "Effect", "JavaScript", "Support"]⟩,
   ⟨"ImageLayout", [`Checker.Image.Layout], []⟩,
   ⟨"Checker", [`Checker], ["Design", "ImageLayout"]⟩,
   ⟨"Path", [`Translator.Path], []⟩,
-  ⟨"Support", [`Translator.Refusal, `Translator.Target], ["Core", "Export", "TypeScript"]⟩,
-  ⟨"JavaScript", [`Translator.Target.JavaScript], ["Support"]⟩,
+  ⟨"Support", [`Translator.Refusal], ["Export"]⟩,
+  ⟨"Runtime", [`Translator.Target.JavaScript.Runtime], ["Core", "JavaScript", "Support"]⟩,
   ⟨"Reading", [`Translator.Lean], ["Core", "Support", "Rule"]⟩,
-  ⟨"Effect", [`Translator.Target.Effect],
-    ["Core", "Export", "JavaScript", "Path", "Support", "Rule", "TypeScript"]⟩,
-  ⟨"LeanTarget", [`Translator.Target.Lean], ["Core", "Rule"]⟩,
+  ⟨"Effect", [`Translator.Target.JavaScript.Effect],
+    ["Core", "Export", "JavaScript", "Path", "Rule", "Runtime", "Support"]⟩,
+  ⟨"Print", [`Translator.Lean.Print], ["Core", "Rule"]⟩,
   ⟨"Translate", [`Translator.Translate],
-    ["Core", "Effect", "JavaScript", "Reading", "TypeScript"]⟩,
+    ["Core", "Effect", "JavaScript", "Reading", "Runtime"]⟩,
   ⟨"Write", [`Translator.Write], ["Support"]⟩,
   ⟨"Package", [`Translator.Package],
-    ["Core", "Effect", "Path", "Reading", "Translate", "TypeScript", "Write"]⟩,
+    ["Core", "Effect", "JavaScript", "Path", "Reading", "Translate", "Write"]⟩,
   ⟨"Conformance", [`Translator.Conformance],
-    ["Core", "Effect", "Support", "Translate", "TypeScript"]⟩,
+    ["Core", "Effect", "JavaScript", "Runtime", "Support", "Translate"]⟩,
   ⟨"TranslatorProgram", [`Translator.Main],
     ["Conformance", "Package", "Reading", "Translate", "Write"]⟩,
   ⟨"DesignPrimitive",
     [`Design.Grammar, `Design.Primitive, `Design.Operation, `Design.Exportable],
-    ["Design", "Effect", "Export", "JavaScript", "Support", "Rule", "TypeScript"]⟩,
+    ["Design", "Effect", "Export", "JavaScript", "Rule", "Runtime", "Support"]⟩,
   ⟨"DesignPalette", [`Design.Palette],
-    ["Design", "DesignPrimitive", "Package", "Translate", "TypeScript"]⟩,
+    ["Design", "DesignPrimitive", "JavaScript", "Package", "Translate"]⟩,
   ⟨"Elaborator", [`Elaborator], []⟩,
   ⟨"ElaboratorImage", [`Elaborator.Image],
-    ["Core", "DesignPalette", "DesignPrimitive", "Elaborator", "ImageLayout", "JavaScript",
-      "Reading", "Translate"]⟩,
+    ["Core", "DesignPalette", "DesignPrimitive", "Elaborator", "ImageLayout", "Reading",
+      "Runtime", "Translate"]⟩,
   ⟨"ElaboratorCheck", [`Elaborator.Elaborate, `Elaborator.Check],
     ["Checker", "Design", "DesignPalette", "DesignPrimitive", "DesignProgram", "JavaScript",
-      "Path", "Reading", "Translate", "TypeScript"]⟩,
+      "Path", "Reading", "Runtime", "Translate"]⟩,
   ⟨"ElaboratorProgram", [`Elaborator.Main],
     ["Checker", "DesignExports", "DesignPalette", "DesignProgram", "DesignSchema", "Elaborator",
-      "ElaboratorCheck", "ElaboratorImage", "Package", "Translate", "TypeScript", "Write"]⟩,
+      "ElaboratorCheck", "ElaboratorImage", "JavaScript", "Package", "Translate", "Write"]⟩,
   ⟨"CheckerProgram", [`Checker.Program, `Checker.Main],
-    ["Checker", "Core", "Design", "DesignProgram", "Effect", "ImageLayout", "TypeScript"]⟩,
+    ["Checker", "Core", "Design", "DesignProgram", "Effect", "ImageLayout", "JavaScript"]⟩,
   ⟨"Semantics", [`Semantics], ["Core", "Mathlib", "Simulation"]⟩,
   ⟨"Correctness", [`Correctness],
-    ["Effect", "JavaScript", "Mathlib", "Semantics", "TypeScript"]⟩,
+    ["Effect", "JavaScript", "JavaScriptSemantics", "Mathlib", "Runtime", "Semantics"]⟩,
   ⟨"Audit", [`Audit], []⟩,
   ⟨"Fixture", [`Fixture], ["ExportCommand", "Rule"]⟩]
 
@@ -144,9 +144,9 @@ def wholeImports : List ((String × String) × String) := [
     `translation_value` refuses."),
   (("Correctness", "Effect"), "The correctness proves a theorem of the lowering of a term, which \
     unfolds its definition."),
-  (("Correctness", "JavaScript"), "The correctness proves the assumptions of the rules of a \
+  (("Correctness", "Runtime"), "The correctness proves the assumptions of the rules of a \
     runtime whose templates it reads, which unfolds the rules."),
-  (("Correctness", "TypeScript"), "The correctness proves the assumptions of the rules whose \
+  (("Correctness", "JavaScript"), "The correctness proves the assumptions of the rules whose \
     templates are operators or literals, which unfolds the instantiation of a template.")]
 
 /-- The root modules of the libraries of the package, each of which imports every module of its

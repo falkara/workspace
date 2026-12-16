@@ -22,7 +22,7 @@ The host tells the nodes apart by the length of the array and the value at its h
 
 namespace Translator.CorrectnessTest.Effect
 
-open Translator.Correctness Translator.JavaScript
+open Translator.Correctness Translator.Target.JavaScript
 
 /-- The value of the function of Effect of a name, a number of its own for every function that the
 hypothesis names. -/

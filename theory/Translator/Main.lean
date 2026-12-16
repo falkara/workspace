@@ -32,7 +32,7 @@ Given the word {lit}`rules` and the directories of the theories of packages, suc
 reason for every rule of the translator that no expression that it reads of the theories, of their
 binding, and of the records of the translation meets, and for every word of a vocabulary of the
 core that no rule gives a constant, by {module}`Translator.Lean.Coverage`, so a rule and a word that
-nothing uses fail the program, and for every refusal of the audit of {lit}`Translator.Target`: a
+nothing uses fail the program, and for every refusal of the audit of {lit}`Translator.Target.JavaScript.Runtime.Audit`: a
 rule of Effect that assumes a statement no vector checks, and a function of the theories that the
 binding exports and no vector checks.
 

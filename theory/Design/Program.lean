@@ -8,14 +8,14 @@ module
 public import Design.Core
 public import Design.Read
 public import Translator.Refusal
-public import Translator.Target.Effect.Naming
-public import Translator.Target.Effect.Parameter
-public import Translator.TypeScript.Syntax
+public import Translator.Target.JavaScript.Effect.Naming
+public import Translator.Target.JavaScript.Effect.Parameter
+public import Translator.Target.JavaScript.Syntax
 
-import Translator.Target.Effect.Harness
-import Translator.Target.Effect.Term
-import Translator.TypeScript.Imports
-import Translator.TypeScript.Name
+import Translator.Target.JavaScript.Effect.Harness
+import Translator.Target.JavaScript.Effect.Term
+import Translator.Target.JavaScript.Imports
+import Translator.Target.JavaScript.Name
 
 /-!
 # Program
@@ -40,14 +40,14 @@ comment of its export.
 The test checks that the program computes what the kernel of Lean computes for the terms of the
 design, the chain from the design to the program, and not that the program is correct, as a prefix
 of a stream is no proof of the stream. It names every function of Effect that runs a box by its
-member of the harness of {module}`Translator.Target.Effect.Harness`.
+member of the harness of {module}`Translator.Target.JavaScript.Effect.Harness`.
 -/
 
 public section
 
 namespace Design.Program
 
-open Translator Translator.Effect
+open Translator Translator.Target Translator.Target.JavaScript.Effect
 
 /-- Tells whether a name is one that a program binds a term to, a name that opens with a letter,
 {lit}`_`, or {lit}`$`, goes on with letters, digits, {lit}`_`, and {lit}`$`, and is no reserved word
@@ -57,20 +57,20 @@ def isBindingName (name : String) : Bool :=
   | first :: rest =>
     (first.isAlpha || first == '_' || first == '$') &&
       rest.all (fun character ↦ character.isAlphanum || character == '_' || character == '$') &&
-      !TypeScript.reservedWords.contains name
+      !JavaScript.reservedWords.contains name
   | [] => false
 
 /-- Gives the name of TypeScript that the term of a box binds to, the words of its id between
 hyphens in camel case, such as {lit}`box1` for {lit}`box-1`, where the words give a name that is no
 reserved word of JavaScript. -/
 def bindingNameOf? (id : String) : Option String :=
-  let name := TypeScript.camelCaseOf ((id.splitOn "-").filter (!·.isEmpty))
+  let name := JavaScript.camelCaseOf ((id.splitOn "-").filter (!·.isEmpty))
   if isBindingName name then some name else none
 
 /-- Gives the name of the package of a theory by the directory of the theory, which the program of
 a design imports it by, such as {lit}`@falkara/simulation` for {lit}`Simulation`. -/
 def packageNameOf (directoryOfTheory : String) : String :=
-  s!"@falkara/{"-".intercalate (Effect.wordsOf directoryOfTheory |>.map String.toLower)}"
+  s!"@falkara/{"-".intercalate (JavaScript.Effect.wordsOf directoryOfTheory |>.map String.toLower)}"
 
 /-- Gives the header of the program of a design and of its test, given the name of the design. -/
 def designHeaderOf (name : String) : String :=
@@ -82,7 +82,7 @@ namespace of the theory and the naming and the type parameters of every declarat
 where the rule of a primitive names an argument that an application does not give. -/
 def bindingExpressionOf (theory : Lean.Name) (namingOf : Lean.Name → Naming)
     (parametersOf : Lean.Name → List DeclaredParameter) (binding : Core.Binding) :
-    Except Refusal TypeScript.Expression :=
+    Except Refusal JavaScript.Expression :=
   lowerTerm { theory, namingOf, parametersOf, readers := [] } binding.term
 
 /-- Gives the program of a design, given the namespace of the theory, the naming and the type
@@ -90,18 +90,18 @@ parameters of every declaration, the name of its package, such as {lit}`@falkara
 the header of the file, or refuses where the term of a box has no expression. -/
 def designModuleOf (theory : Lean.Name) (namingOf : Lean.Name → Naming)
     (parametersOf : Lean.Name → List DeclaredParameter) (package header : String)
-    (design : Design.Core) : Except Refusal TypeScript.Module := do
+    (design : Design.Core) : Except Refusal JavaScript.Module := do
   let statements ← design.bindings.mapM fun binding ↦ do
-    return TypeScript.Statement.constant
+    return JavaScript.Statement.constant
       (some { text := s!"The term of the box `{binding.box}` of the design, which the kernel of \
         Lean checks.", addresses := [] })
       true binding.name none (← bindingExpressionOf theory namingOf parametersOf binding)
-  let symbols := statements.flatMap TypeScript.Statement.symbols
+  let symbols := statements.flatMap JavaScript.Statement.symbols
   let modules := (symbols.filterMap fun
     | (.package qualifier _ _, _) => some qualifier
     | _ => none).eraseDups.mergeSort fun first second ↦ decide (first ≤ second)
-  let effect := TypeScript.effectImportsOf symbols
-  let imports : List TypeScript.Import :=
+  let effect := JavaScript.effectImportsOf symbols
+  let imports : List JavaScript.Import :=
     (if modules.isEmpty then [] else [.named false (modules.map (⟨false, ·⟩)) package]) ++
     if effect.isEmpty then [] else
       [.named false (effect.map fun (module, usage) ↦ ⟨usage == .type, module⟩) "effect"]
@@ -118,17 +118,17 @@ expressions name by name. -/
 def libraryModulesOf (theory : Lean.Name) (namingOf : Lean.Name → Naming)
     (parametersOf : Lean.Name → List DeclaredParameter) (header : String)
     (boxes : List Design.Box) (design : Design.Core) :
-    Except Refusal (List (String × TypeScript.Module)) := do
+    Except Refusal (List (String × JavaScript.Module)) := do
   let exports := design.bindings.filterMap fun binding ↦
     ((boxes.find? (·.id == binding.box)).bind (·.exported)).map (binding, ·)
   let modules := (boxes.filterMap fun box ↦ box.exported.map (·.module)).eraseDups
   modules.mapM fun module ↦ do
     let statements ← (exports.filter (·.2.module == module)).mapM fun (binding, exported) ↦ do
-      return TypeScript.Statement.constant
+      return JavaScript.Statement.constant
         (some { text := exported.documentation, addresses := exported.see })
         true exported.name none (← bindingExpressionOf theory namingOf parametersOf binding)
-    let effect := TypeScript.effectImportsOf (statements.flatMap TypeScript.Statement.symbols)
-    let imports : List TypeScript.Import := if effect.isEmpty then [] else
+    let effect := JavaScript.effectImportsOf (statements.flatMap JavaScript.Statement.symbols)
+    let imports : List JavaScript.Import := if effect.isEmpty then [] else
       [.named false (effect.map fun (module, usage) ↦ ⟨usage == .type, module⟩) "effect"]
     return (module, { header, imports := [imports], statements })
 
@@ -143,7 +143,7 @@ every value that the terms name by name from its module, such as
 def libraryTestModulesOf (theory : Lean.Name) (namingOf : Lean.Name → Naming)
     (parametersOf : Lean.Name → List DeclaredParameter) (header : String)
     (boxes : List Design.Box) (design : Design.Core) :
-    Except Refusal (List (String × TypeScript.Module)) := do
+    Except Refusal (List (String × JavaScript.Module)) := do
   let moduleOf := fun (box : String) ↦
     ((boxes.find? (·.id == box)).bind (·.exported)).map (·.module)
   let modules := (boxes.filterMap fun box ↦ box.exported.map (·.module)).eraseDups.filter
@@ -156,16 +156,16 @@ def libraryTestModulesOf (theory : Lean.Name) (namingOf : Lean.Name → Naming)
     let statements ← described.mapM fun (box, name) ↦ do
       let tests ← (properties.filter (·.box == box)).mapM fun property ↦ do
         let holds ← lowerTerm { theory, namingOf, parametersOf, readers := [] } property.holds
-        return TypeScript.Statement.expression none
+        return JavaScript.Statement.expression none
           (.call (.identifier "it")
             [.literal (.string property.statement),
               .arrow [] [] .inline none (.block
                 [.expression none (.call (.member (.call (.identifier "expect") [holds]) "toBe")
                   [.literal (.boolean true)])])])
-      return TypeScript.Statement.expression none
+      return JavaScript.Statement.expression none
         (.call (.identifier "describe")
           [.literal (.string name), .arrow [] [] .inline none (.block tests)])
-    let effect := TypeScript.effectImportsOf (statements.flatMap (·.symbols))
+    let effect := JavaScript.effectImportsOf (statements.flatMap (·.symbols))
     let exports := (properties.flatMap (·.exports)).eraseDups
     let imported := (exports.map (·.1)).eraseDups.mergeSort fun first second ↦
       decide (first ≤ second)
@@ -185,10 +185,10 @@ the path of the program of the design, such as {lit}`./Twice.design`, which chec
 elements of every box whose term is a stream against the values that the kernel of Lean computes,
 every structure of which the test builds by the name of its constructor. -/
 def designTestModuleOf (namingOf : Lean.Name → Naming) (header program : String)
-    (design : Design.Core) : TypeScript.Module :=
+    (design : Design.Core) : JavaScript.Module :=
   let constructorOf := fun (declaration : Lean.Name) ↦
-    TypeScript.Expression.identifier (constructorNameOf (namingOf declaration))
-  let tests := design.checks.map fun check ↦ TypeScript.Statement.expression
+    JavaScript.Expression.identifier (constructorNameOf (namingOf declaration))
+  let tests := design.checks.map fun check ↦ JavaScript.Statement.expression
     (some { text := s!"Checks that the box `{check.box}` gives the first elements that the \
       kernel of Lean computes for its term, which checks the chain from the design to the \
       program and not the correctness of the program, as a prefix of a stream is no proof of the \
@@ -206,10 +206,10 @@ def designTestModuleOf (namingOf : Lean.Name → Naming) (header program : Strin
               (.array (check.values.map (initializerOf · constructorOf))),
             .expression none (.call (.member (.call (.identifier "expect")
               [.identifier "actual"]) "toEqual") [.identifier "expected"])])])
-  let statements := [TypeScript.Statement.expression none
+  let statements := [JavaScript.Statement.expression none
     (.call (.identifier "describe")
       [.literal (.string design.name), .arrow [] [] .inline none (.block tests)])]
-  let effect := TypeScript.effectImportsOf (statements.flatMap (·.symbols))
+  let effect := JavaScript.effectImportsOf (statements.flatMap (·.symbols))
   { header
     imports := [
       .named false [⟨false, "describe"⟩, ⟨false, "expect"⟩, ⟨false, "it"⟩] "@effect/vitest" ::

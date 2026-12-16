@@ -9,18 +9,18 @@ public import Lean.Meta.Basic
 public import Translator.Core.Specification
 public import Translator.Refusal
 
-import Translator.Target
+import Translator.Target.JavaScript.Runtime.Audit
 import Translator.Translate
-import Translator.Target.Effect.Register
-import Translator.Target.Effect.Vector
-import Translator.TypeScript.Print
+import Translator.Target.JavaScript.Effect.Register
+import Translator.Target.JavaScript.Effect.Vector
+import Translator.Target.JavaScript.Print
 
 /-!
 # Conformance
 
 The module defines the conformance suite: the tests of every vector of the rules, which check every
 rule of the translator that assumes a statement of Effect against the value that the kernel of Lean
-computes, and the register of the assumptions, by {module}`Translator.Target.Effect.Register`, with
+computes, and the register of the assumptions, by {module}`Translator.Target.JavaScript.Effect.Register`, with
 the versions of Lean and of Mathlib, which {lit}`lake-manifest.json` pins, and the audit of the
 rules of Effect and of the functions that the binding exports, which refuses an assumption and a
 function that no vector checks.
@@ -36,7 +36,7 @@ public section
 
 namespace Translator
 
-open Translator.Lean
+open Translator.Lean Translator.Target
 
 /-- Gives every vector of the rules of the translator in the core, in the order of the primitives,
 or fails with the reason where a vector has no term or no value. -/
@@ -51,7 +51,7 @@ def vectorsOf : Lean.MetaM (List Core.Vector) := do
 and takes parameters, in the order of the exports. -/
 def exportedFunctionsOf : Lean.MetaM (List Lean.Name) := do
   let environment ← Lean.getEnv
-  (Export.exportsOf environment).filterMapM fun exported ↦ do
+  (Lean.Export.exportsOf environment).filterMapM fun exported ↦ do
     if environment.find? exported.declaration matches some (.thmInfo _) then return none
     return if (← kindOf exported.declaration) matches .function then some exported.declaration
       else none
@@ -60,7 +60,7 @@ def exportedFunctionsOf : Lean.MetaM (List Lean.Name) := do
 exports, by the vectors that the records of the translation hold. -/
 def auditOf : Lean.MetaM (List Refusal) := do
   let environment ← Lean.getEnv
-  return Target.audit Effect.rule
+  return JavaScript.audit JavaScript.Effect.rule
     (fun primitive ↦ !(Translator.Rule.vectorsOf environment primitive).isEmpty)
     (← exportedFunctionsOf)
     fun function ↦ !(Translator.Rule.functionVectorsOf environment function).isEmpty
@@ -68,9 +68,9 @@ def auditOf : Lean.MetaM (List Refusal) := do
 /-- Gives the file of the tests of every vector of the rules of the translator, or fails with the
 reason where a vector has no test. -/
 def vectorFileOf : Lean.MetaM String := do
-  match (← vectorsOf).mapM Effect.lowerVector with
+  match (← vectorsOf).mapM JavaScript.Effect.lowerVector with
   | .ok tests =>
-    return TypeScript.Module.print (Effect.vectorModuleOf
+    return JavaScript.Module.print (JavaScript.Effect.vectorModuleOf
       "Written by the translator from the vectors of its rules, so every change by hand is lost \
         when the translator runs." tests)
   | .error refusal => Lean.throwError refusal.render
@@ -103,11 +103,11 @@ def registerFileOf (mathlib : String × String) : Lean.MetaM String := do
           toString (← Lean.Meta.ppExpr body),
           " ".intercalate ((comment.trimAscii.copy.splitOn "\n").map (·.trimAscii.copy)))
   -- Every constant that the statement of a theorem that the binding exports names.
-  let stated := (Export.exportsOf environment).flatMap fun exported ↦
+  let stated := (Lean.Export.exportsOf environment).flatMap fun exported ↦
     match environment.find? exported.declaration with
     | some (.thmInfo theorem_) => theorem_.type.getUsedConstants.toList
     | _ => []
-  return Effect.registerOf rules
+  return JavaScript.Effect.registerOf rules
     (fun primitive ↦ (Translator.Rule.vectorsOf environment primitive).map (·.declaration))
     model ((← exportedFunctionsOf).filter (!stated.contains ·)) Lean.versionString mathlib
 

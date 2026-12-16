@@ -4,6 +4,7 @@ import Binding
 
 meta import Audit.Layering
 meta import Lean.CoreM
+meta import Mathlib.Init -- shake: keep
 
 /-!
 # Layering

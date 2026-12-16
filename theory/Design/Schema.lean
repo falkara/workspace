@@ -6,10 +6,10 @@ Authors: Filip Falcon
 module
 
 public import Design.Read
-public import Translator.TypeScript.Syntax
+public import Translator.Target.JavaScript.Syntax
 
-import Translator.Export.Basic
-import Translator.TypeScript.Imports
+import Translator.Lean.Export
+import Translator.Target.JavaScript.Imports
 
 /-!
 # Schema
@@ -62,7 +62,7 @@ public section
 
 namespace Design.Schema
 
-open Translator
+open Translator Translator.Target
 
 /-- The shape of the value of a field of a form of JSON. -/
 inductive Shape where
@@ -258,10 +258,10 @@ def design : Form where
         { name := "position", documentation := "Where the top left corner of the node of the \
             registry lies on the canvas.", shape := .named "Position" }],
     .literals "targets" "The words of every target that the translator writes a package in."
-      (Translator.Export.Target.all.map (·.word)),
+      (Translator.Lean.Export.Target.all.map (·.word)),
     .literals "roles" "The words of every role of a function that the translator derives from a \
         declaration, such as its constructor."
-      (Translator.Export.Derived.order.map (·.word)),
+      (Translator.Lean.Export.Derived.order.map (·.word)),
     .object "Clause" "A clause of a binder or a field of an exported declaration: the name that it \
         takes in the package of every target and its documentation comment there, as the command \
         `export_api` states them."
@@ -514,10 +514,10 @@ def diagnostics : Form where
         { name := "outputs", documentation := "The first values of the outputs of the diagram, as \
             the kernel of Lean computes them.", shape := .array .value }],
     .literals "targets" "The words of every target that the translator writes a package in."
-      (Translator.Export.Target.all.map (·.word)),
+      (Translator.Lean.Export.Target.all.map (·.word)),
     .literals "roles" "The words of every role of a function that the translator derives from a \
         declaration, such as its constructor."
-      (Translator.Export.Derived.order.map (·.word)),
+      (Translator.Lean.Export.Derived.order.map (·.word)),
     .object "Counterpart" "The counterpart of an exported declaration in the package of a target: \
         the names that the package exports it by and its signature there."
       [{ name := "target", documentation := "The target whose package holds the counterpart.",
@@ -583,7 +583,7 @@ def value : Form where
               its opening.", shape := .named "Value" }]]]
 
 /-- Gives the expression of TypeScript of a member of the module {lit}`Schema` of Effect. -/
-def schemaMember (member : String) : TypeScript.Expression :=
+def schemaMember (member : String) : JavaScript.Expression :=
   .symbol (.effect "Schema" member)
 
 /-- Tells whether the JSON of a value of a shape is of another type than the value, as that of a
@@ -612,14 +612,14 @@ where
 
 /-- Gives the type of TypeScript of the schema of a definition of a form, {lit}`Schema.Codec<Name>`,
 or {lit}`Schema.Codec<Name, NameEncoded>` for a definition whose JSON is of a type of its own. -/
-def Form.codecOf (form : Form) (name : String) : TypeScript.TypeExpression :=
+def Form.codecOf (form : Form) (name : String) : JavaScript.TypeExpression :=
   .reference (.symbol (.effect "Schema" "Codec")) (.reference (.identifier name) [] ::
     if form.isEncodedApart name then [.reference (.identifier s!"{name}Encoded") []] else [])
 
 /-- Gives the expression of the schema of a shape, given the type of the schema of a definition and
 whether a definition that it names takes its schema by {lit}`Schema.suspend`. -/
-def Shape.schemaOf (codecOf : String → TypeScript.TypeExpression) (suspended : String → Bool) :
-    Shape → TypeScript.Expression
+def Shape.schemaOf (codecOf : String → JavaScript.TypeExpression) (suspended : String → Bool) :
+    Shape → JavaScript.Expression
   | .string => schemaMember "String"
   | .boolean => schemaMember "Boolean"
   | .number => schemaMember "Finite"
@@ -638,7 +638,7 @@ def Shape.schemaOf (codecOf : String → TypeScript.TypeExpression) (suspended :
 of a value of a definition is a type of its own. The JSON of a value of a parameter is the type that
 the form of a value states. -/
 def Shape.typeOf (encoded : Bool) (isEncodedApart : String → Bool) :
-    Shape → TypeScript.TypeExpression
+    Shape → JavaScript.TypeExpression
   | .string => .keyword .string
   | .boolean => .keyword .boolean
   | .number => .keyword .number
@@ -654,7 +654,7 @@ def Shape.typeOf (encoded : Bool) (isEncodedApart : String → Bool) :
     .reference (.identifier (if encoded && isEncodedApart name then s!"{name}Encoded" else name)) []
 
 /-- Gives the documentation comment of a text, which cites no address. -/
-def documentationOf (text : String) : Option TypeScript.Documentation :=
+def documentationOf (text : String) : Option JavaScript.Documentation :=
   some { text, addresses := [] }
 
 /-- Gives the check of Effect that an invariant of a design takes, a filter of the value of the
@@ -664,16 +664,16 @@ at the field is the first that agrees with it at every path of the key, or wheth
 every element of the array at the field gives the value that the key of an element of the array at
 the target field gives, every value compared by {lit}`===`, as the values of the invariants are
 strings. -/
-def invariantFilterOf (invariant : Design.Invariant) : TypeScript.Expression :=
+def invariantFilterOf (invariant : Design.Invariant) : JavaScript.Expression :=
   let pathOf := fun (root : String) (path : List String) ↦
-    path.foldl TypeScript.Expression.member (.identifier root)
-  let allOf := fun (conditions : List TypeScript.Expression) ↦ match conditions with
+    path.foldl JavaScript.Expression.member (.identifier root)
+  let allOf := fun (conditions : List JavaScript.Expression) ↦ match conditions with
     | [] => .literal (.boolean true)
     | first :: rest => rest.foldl (.binary .and) first
   -- A method of the array at a field of the value with an arrow function of parameters.
   let methodOf := fun (field method : String) (parameters : List String)
-      (body : TypeScript.Expression) ↦
-    TypeScript.Expression.call (.member (.member (.identifier "value") field) method)
+      (body : JavaScript.Expression) ↦
+    JavaScript.Expression.call (.member (.member (.identifier "value") field) method)
       [.arrow [] (parameters.map fun parameter ↦ .mk (.identifier parameter) none) .inline none
         (.expression body)]
   let (field, holds) := match invariant with
@@ -694,9 +694,9 @@ string of decimal digits after its sign, the denominator positive, decoded into 
 Effect in lowest terms and encoded back from its numerator and its denominator. The decoding takes
 the rational number of a positive denominator alone, which the schema checks before, so
 {lit}`Rational.makeUnsafe` meets no denominator of zero. -/
-def rationalSchema : TypeScript.Expression :=
+def rationalSchema : JavaScript.Expression :=
   let digits := schemaMember "BigIntFromString"
-  let rational := TypeScript.Expression.identifier "rational"
+  let rational := JavaScript.Expression.identifier "rational"
   .call (.member (.call (schemaMember "Struct") [.object [
       .mk (documentationOf "The numerator, an integer.") "numerator" digits,
       .mk (documentationOf "The denominator, a positive integer.") "denominator"
@@ -715,8 +715,8 @@ def rationalSchema : TypeScript.Expression :=
 
 /-- Gives the schema of an integer, the object of the integer as a string of decimal digits after its
 sign, decoded into a bigint and encoded back from it. -/
-def integerSchema : TypeScript.Expression :=
-  let integer := TypeScript.Expression.identifier "integer"
+def integerSchema : JavaScript.Expression :=
+  let integer := JavaScript.Expression.identifier "integer"
   .call (.member (.call (schemaMember "Struct") [.object [
       .mk (documentationOf "The integer.") "integer" (schemaMember "BigIntFromString")]]) "pipe")
     [.call (schemaMember "decodeTo") [schemaMember "BigInt",
@@ -737,9 +737,9 @@ its schema, {lit}`Schema.Union` of the schema of a rational number and of a {lit
 every other case; or the list of names as a constant array. A field that names a definition after it
 or the definition itself takes its schema by {lit}`Schema.suspend`. -/
 def Definition.statementsOf (form : Form) (before : List String) :
-    Definition → List TypeScript.Statement
+    Definition → List JavaScript.Statement
   | .object name documentation fields invariants =>
-    let schema := TypeScript.Expression.call (schemaMember "Struct")
+    let schema := JavaScript.Expression.call (schemaMember "Struct")
       [.object (fields.map fun field ↦
         let schema := field.shape.schemaOf form.codecOf (!before.contains ·)
         .mk (documentationOf field.documentation) field.name
@@ -749,7 +749,7 @@ def Definition.statementsOf (form : Form) (before : List String) :
           [.call (schemaMember "check") (invariants.map invariantFilterOf)]),
       .typeAlias (documentationOf documentation) true name [] (.query (.qualified name "Type"))]
   | .union name documentation cases =>
-    let typeOf := fun (encoded : Bool) ↦ TypeScript.TypeExpression.union (cases.map fun case ↦
+    let typeOf := fun (encoded : Bool) ↦ JavaScript.TypeExpression.union (cases.map fun case ↦
       .object (.property none "_tag" (.literal (.string case.tag)) :: case.fields.map fun field ↦
         .property (documentationOf field.documentation) field.name
           (field.shape.typeOf encoded form.isEncodedApart)))
@@ -764,7 +764,7 @@ def Definition.statementsOf (form : Form) (before : List String) :
             .object (case.fields.map fun field ↦
               .mk none field.name (field.shape.schemaOf form.codecOf (!before.contains ·)))])])]
   | .variants name documentation cases =>
-    let typeOf := fun (encoded : Bool) ↦ TypeScript.TypeExpression.union (cases.map fun
+    let typeOf := fun (encoded : Bool) ↦ JavaScript.TypeExpression.union (cases.map fun
       | .rational =>
         if encoded then .object [
           .property (documentationOf "The numerator, an integer, in decimal digits after its \
@@ -800,13 +800,13 @@ def Definition.statementsOf (form : Form) (before : List String) :
 
 /-- Gives the module of TypeScript of a form, the statements of its definitions in their order,
 named after the declaration that states the form. -/
-def Form.moduleOf (form : Form) (declaration : Lean.Name) : TypeScript.Module :=
+def Form.moduleOf (form : Form) (declaration : Lean.Name) : JavaScript.Module :=
   let statements := form.definitions.zipIdx.flatMap fun (definition, index) ↦
     definition.statementsOf form ((form.definitions.take index).map (·.name))
   {
     header := s!"Written by the elaborator from `{declaration}`, so every change by hand is \
       lost when the elaborator runs."
-    imports := TypeScript.importsOf (statements.flatMap TypeScript.Statement.symbols)
+    imports := JavaScript.importsOf (statements.flatMap JavaScript.Statement.symbols)
     statements }
 
 end Design.Schema

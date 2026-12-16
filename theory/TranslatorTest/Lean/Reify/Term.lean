@@ -2,7 +2,7 @@ module
 
 public meta import Translator.Lean.Reify
 public meta import Translator.Lean.Reify.Term
-public meta import Translator.Target.Effect.Naming
+public meta import Translator.Target.JavaScript.Effect.Naming
 import Binding.Simulation.Coalgebra
 import Binding.Simulation.Coalgebra.MealyMachine
 import Binding.Simulation.Coalgebra.StreamCoalgebra
@@ -38,19 +38,21 @@ change with the module that makes them.
 
 public section
 
-open Translator Translator.Lean
+open Translator Translator.Lean Translator.Target
 
 /-- Gives the naming of every declaration of the theory in Effect, given the namespace of its
 package, whose words the checks write a constructor, a bundle, and a function of the theory by. -/
-meta def namingOf (packageNamespace : Lean.Name) : Lean.MetaM (Lean.Name → Effect.Naming) :=
-  return Effect.namingOf packageNamespace (Source.declaringModuleOf (← Lean.getEnv))
+meta def namingOf (packageNamespace : Lean.Name) :
+    Lean.MetaM (Lean.Name → JavaScript.Effect.Naming) :=
+  return JavaScript.Effect.namingOf packageNamespace (Source.declaringModuleOf (← Lean.getEnv))
     (Export.exportedNameOf? (← Lean.getEnv) .effect)
 
 /-- Gives the lines of the text of a tree, a node on every line, indented by its depth, with the
 explicit arguments of an application alone, as its other arguments are types and instances, the
 body of a binding and of a pair taken apart at the depth of the node, and a constructor, a bundle,
 and a function of the theory by the words of its naming. -/
-meta def linesOf (namingOf : Lean.Name → Effect.Naming) : Nat → Nat → TermTree → List String
+meta def linesOf (namingOf : Lean.Name → JavaScript.Effect.Naming) :
+    Nat → Nat → TermTree → List String
   | 0, _, _ => ["…"]
   | fuel + 1, depth, tree =>
     let indentation := "".pushn ' ' (2 * depth)

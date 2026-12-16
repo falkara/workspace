@@ -2,7 +2,7 @@ module
 
 meta import Lean.Elab.Term
 meta import Translator.Lean.Evaluate
-import Translator.Export.Command
+import Translator.Lean.Export.Command
 import Mathlib.Algebra.Field.Rat
 
 /-!

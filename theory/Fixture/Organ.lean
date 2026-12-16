@@ -9,7 +9,7 @@ public import Fixture.Bell
 public import Fixture.Carillon
 public import Mathlib.Data.Seq.Defs
 
-import Translator.Export.Command
+import Translator.Lean.Export.Command
 
 /-!
 # Organ
