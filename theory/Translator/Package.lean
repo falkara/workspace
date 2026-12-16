@@ -21,6 +21,7 @@ import Translator.Path
 import Translator.Target.Effect.Module
 import Translator.Target.Effect.Test
 import Translator.Target.Effect.Vector
+import Translator.TypeScript.Erasure
 import Translator.TypeScript.Imports
 import Translator.Translate
 import Translator.TypeScript.Print
@@ -135,22 +136,24 @@ def implementedModuleOf (module : Lean.Name) :
   return { core with declarations }
 
 /-- Gives the file of TypeScript that holds the declarations of a module of the core of the theory
-of a package, given the naming and the type parameters of every declaration, the functions that
-the modules of the package declare, by their modules and their names, and the bundled structures
-of the theory, or refuses with the reason of the first body without an implementation. -/
+of a package, or its JavaScript, the file without its types, where it is to be erased, given the
+naming and the type parameters of every declaration, the functions that the modules of the package
+declare, by their modules and their names, and the bundled structures of the theory, or refuses
+with the reason of the first body without an implementation. -/
 def printedFileOf (theory : Lean.Name) (namingOf : Lean.Name → Effect.Naming)
     (parametersOf : Lean.Name → List Effect.DeclaredParameter)
     (core : Core.Module Core.TypeTerm Core.Argument)
-    (functions : List (Lean.Name × String) := []) (bundles : List Lean.Name := []) :
-    Except Refusal String := do
+    (functions : List (Lean.Name × String) := []) (bundles : List Lean.Name := [])
+    (erased : Bool := false) : Except Refusal String := do
   let statements ← Effect.lowerModule
     { theory, mainModule := core.module, namingOf, parametersOf, channels := false } core
     functions bundles
-  return TypeScript.Module.print {
+  let module : TypeScript.Module := {
     header := s!"Written by the translator from `{core.module}`, so every change by hand is lost \
       when the translator runs."
     imports := TypeScript.importsOf (statements.flatMap TypeScript.Statement.symbols)
     statements }
+  return (if erased then module.erase else module).print
 
 /-- Gives the file of TypeScript that holds the declarations of a module of the theory of a package
 that the theory gives a counterpart in TypeScript, named without the namespace of the package, with
@@ -284,13 +287,14 @@ every module of the theory with a declaration, the entry point, where the packag
 of its own among the paths that the directory holds and the directory holds no entry point by hand,
 and the file of tests of every module with a theorem with a test, an instance, whose laws its tests
 check, or a function with a vector, given the namespace of the theory, its modules, the paths that
-the directory holds, and the text of the entry point that it holds, where it holds one. It fails
-with the reason of every comment under a role whose function the translator never derives, before
-any file, as no file takes the comment, and with the reason of the first declaration, body,
-theorem, or vector without a counterpart. -/
+the directory holds, and the text of the entry point that it holds, where it holds one, or the
+JavaScript of the file of every module of the theory with a declaration alone, where the files are
+to be erased. It fails with the reason of every comment under a role whose function the translator
+never derives, before any file, as no file takes the comment, and with the reason of the first
+declaration, body, theorem, or vector without a counterpart. -/
 def packageFilesOf (theory : Lean.Name) (sources : List Lean.Source.Module)
-    (directory : System.FilePath) (held : List System.FilePath) (entrypoint : Option String) :
-    Lean.MetaM (List (System.FilePath × String)) := do
+    (directory : System.FilePath) (held : List System.FilePath) (entrypoint : Option String)
+    (erased : Bool := false) : Lean.MetaM (List (System.FilePath × String)) := do
   let surplus ← sources.flatMapM fun source ↦
     (source.declarations ++ source.theorems).flatMapM surplusOf
   unless surplus.isEmpty do
@@ -311,8 +315,8 @@ def packageFilesOf (theory : Lean.Name) (sources : List Lean.Source.Module)
   let bundles ← sources.flatMapM fun source ↦ source.declarations.filterM fun name ↦ do
     return (← kindOf name) matches .type .bundled
   let moduleFiles ← cores.mapM fun (module, core) ↦ do
-    match printedFileOf theory namingOf parametersOf core functions bundles with
-    | .ok file => return ((pathOf module).addExtension "ts", file)
+    match printedFileOf theory namingOf parametersOf core functions bundles erased with
+    | .ok file => return ((pathOf module).addExtension (if erased then "js" else "ts"), file)
     | .error refusal => Lean.throwError refusal.render
   -- The package takes its entry point from the translator where it keeps no module of its own,
   -- every module of the theory as a namespace after the last word of its path.
@@ -331,6 +335,12 @@ def packageFilesOf (theory : Lean.Name) (sources : List Lean.Source.Module)
           fun path ↦
             .exportNamespace ((System.FilePath.mk path).fileName.getD path) s!"#src/{path}" })]
     else []
+  -- The JavaScript of a package is the JavaScript of its modules and of its entry point, which
+  -- holds no type, as the type check and the lint of the TypeScript, which precede the erasure,
+  -- check the tests.
+  if erased then
+    return moduleFiles ++
+      entrypointFile.map fun (path, file) ↦ (path.withExtension "js", file)
   -- A module takes a file of tests where it has a theorem with a test, an instance, whose laws its
   -- tests check, or a function with a vector.
   let testFiles ← sources.filterMapM fun source ↦ do

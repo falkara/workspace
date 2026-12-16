@@ -36,6 +36,11 @@ nothing uses fail the program, and for every refusal of the audit of {lit}`Trans
 rule of Effect that assumes a statement no vector checks, and a function of the theories that the
 binding exports and no vector checks.
 
+Given the word {lit}`javascript`, the directory of the theory of a package, and a directory, the
+program writes the JavaScript of the file of every module of the theory into the directory, such as
+{lit}`Coalgebra/MealyMachine.js`, the file of TypeScript without its types, which the task that runs
+it writes once the type check and the lint of the TypeScript pass.
+
 Given the word {lit}`conformance` and a directory, such as {lit}`libraries/conformance`, the program
 writes the conformance suite into the directory instead: the tests of every vector of the rules,
 {lit}`Translation.test.ts`, and the register of the assumptions, {lit}`ASSUMPTIONS.md`, with the
@@ -103,8 +108,12 @@ public def main (arguments : List String) : IO Unit := do
         (directory / "ASSUMPTIONS.md",
           ← Translator.runIn environment (Translator.registerFileOf mathlib))]
     return
-  let [directoryOfTheory, directory] := arguments
-    | throw (IO.userError (← (Translator.Refusal.render .arguments).toString))
+  -- The JavaScript of a package, the files of its modules erased, which the task that runs the
+  -- program writes after the type check and the lint of the TypeScript.
+  let (erased, directoryOfTheory, directory) ← match arguments with
+    | ["javascript", directoryOfTheory, directory] => pure (true, directoryOfTheory, directory)
+    | [directoryOfTheory, directory] => pure (false, directoryOfTheory, directory)
+    | _ => throw (IO.userError (← (Translator.Refusal.render .arguments).toString))
   Lean.initSearchPath (← Lean.findSysroot)
   let modules ← Translator.Lean.Source.modulesOf directoryOfTheory
   -- The rules of the translator and the equations of the instances and of the values lie in
@@ -124,5 +133,5 @@ public def main (arguments : List String) : IO Unit := do
     else pure none
   let files ← Translator.runIn environment (Translator.packageFilesOf
     (Lean.Name.mkStr `Falkara directoryOfTheory)
-    (modules.map (Translator.Lean.Source.moduleOf environment)) directory held text)
+    (modules.map (Translator.Lean.Source.moduleOf environment)) directory held text erased)
   Translator.writeOwnFiles "the translator" held files

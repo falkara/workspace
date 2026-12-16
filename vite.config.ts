@@ -137,6 +137,26 @@ export default defineConfig(
           // Written files kept by Git as `generate` formats them instead.
           cache: { input: theory, output: [] },
         },
+        'theory:check': {
+          // The type check and the lint of the TypeScript of the packages whose modules the translator writes, after `generate` writes and formats it.
+          command: 'vp check libraries/cli/src libraries/presentation/src',
+          dependsOn: ['generate'],
+          // Nothing written, as the command checks alone.
+          cache: false,
+        },
+        'theory:javascript': {
+          // The JavaScript of the packages whose modules the translator writes, erased from their TypeScript only once `theory:check` passes, and compared with what the type stripper of Node.js gives of the same TypeScript.
+          command: [
+            'lake exe translator javascript Cli .lake/javascript/cli',
+            'lake exe translator javascript Presentation .lake/javascript/presentation',
+            'node ../scripts/compare-erasure.ts ../libraries/cli/src .lake/javascript/cli',
+            'node ../scripts/compare-erasure.ts ../libraries/presentation/src .lake/javascript/presentation',
+          ],
+          cwd: 'theory',
+          dependsOn: ['theory:check'],
+          // Written files kept under `theory/.lake`, which Git ignores, instead.
+          cache: false,
+        },
         'theory:palette': {
           command: [
             'lake exe elaborator palette Simulation ../applications/editor/src/Palette.theory.ts ../applications/checker/assets/Simulation.export Falkara.Simulation.Coalgebra.MealyMachine',

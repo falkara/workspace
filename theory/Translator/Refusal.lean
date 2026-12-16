@@ -255,7 +255,8 @@ inductive Refusal where
   parameter by a name that the body that passes the stream on takes for its own. -/
   | reservedName (name : Lean.Name) (reserved : String)
   /-- The program takes other arguments than the directory of a theory and of a source, the word
-  {lit}`rules` and the directories of theories, or the word {lit}`conformance` and a directory. -/
+  {lit}`javascript` and the directory of a theory and of a source, the word {lit}`rules` and the
+  directories of theories, or the word {lit}`conformance` and a directory. -/
   | arguments
   /-- A path that a program writes holds a file that no program of the theory wrote. -/
   | handwrittenFile (path : String)
@@ -461,7 +462,9 @@ def Refusal.render : Refusal → Lean.MessageData
       its last parameter and names a parameter `{reserved}`, which the body takes for its own."
   | .arguments => m!"The translator takes the directory of the theory of a package, such as \
       `Presentation`, and the directory of the source of the package to write the files of \
-      TypeScript into, `rules` and the directories of the theories of packages whose reading \
+      TypeScript into, `javascript`, the directory of the theory of a package, and the directory \
+      to write the JavaScript of its modules into, `rules` and the directories of the theories of \
+      packages whose reading \
       every rule is to meet, or `conformance` and the directory of the conformance suite to write \
       the tests of the vectors and the register of the assumptions into."
   | .handwrittenFile path => m!"`{path}` is written by hand, as its first line is no header of the \
