@@ -2,6 +2,10 @@ module  -- shake: keep-all --deprecated_module: ignore
 
 public import Translation.Instances
 public import Translation.Rules
+public import Translation.Rules.Combinator
+public import Translation.Rules.Primitive
+public import Translation.Rules.Structural
+public import Translation.Rules.Type
 public import Translation.Values
 public import Translation.Vectors
 public import Translation.Vectors.Cli.Filename
