@@ -282,16 +282,17 @@ def definitionOf (ranges : Lean.DeclarationRanges) (text : String) : String :=
 functions, the files of Lean under the directory of the theory, such as
 {lit}`Falkara/Presentation`, then under the directory of the theory in the binding, such as
 {lit}`Binding/Presentation`, and then under the directory of the theory in the
-vectors, such as {lit}`Translation/Vectors/Presentation`. -/
-def modulesOf (directoryOfTheory : String) : IO (List Lean.Name) := do
-  let paths ← [System.FilePath.mk "Falkara" / directoryOfTheory,
+vectors, such as {lit}`Translation/Vectors/Presentation`, each in the order of their names, as the
+order in which a directory lists its files differs by the system. -/
+def modulesOf (directoryOfTheory : String) : IO (List Lean.Name) :=
+  [System.FilePath.mk "Falkara" / directoryOfTheory,
     System.FilePath.mk "Binding" / directoryOfTheory,
-    System.FilePath.mk "Translation" / "Vectors" / directoryOfTheory].flatMapM
-      fun root ↦ do return (← root.walkDir).toList
-  return paths.filterMap fun path ↦
-    if path.extension == some "lean" then
-      some ((path.withExtension "").components.foldl Lean.Name.mkStr .anonymous)
-    else none
+    System.FilePath.mk "Translation" / "Vectors" / directoryOfTheory].flatMapM fun root ↦ do
+      let modules := (← root.walkDir).filterMap fun path ↦
+        if path.extension == some "lean" then
+          some ((path.withExtension "").components.foldl Lean.Name.mkStr .anonymous)
+        else none
+      return (modules.qsort (·.toString < ·.toString)).toList
 
 /-- Gives every module of the binding, the files of Lean under {lit}`Binding`, in the
 order of their names, as the order in which a directory lists its files differs by the system. -/
