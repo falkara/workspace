@@ -1,7 +1,7 @@
 module
 
 meta import Translator.Export.Basic
-meta import Translator.Target.Effect.Rules
+meta import Translator.Target.JavaScript.Effect
 meta import Lean.Elab.Deriving.ToExpr
 meta import Lean.Elab.Tactic
 meta import Lean.Elab.Term

@@ -1,6 +1,6 @@
 module
 
-meta import Translator.Target.Effect.Rules
+meta import Translator.Target.JavaScript.Effect
 meta import Translator.Rule.Basic
 meta import Translator.Target
 meta import Translator.TypeScript.Print

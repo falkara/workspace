@@ -65,13 +65,15 @@ public import Translator.Target.Effect.Module
 public import Translator.Target.Effect.Naming
 public import Translator.Target.Effect.Parameter
 public import Translator.Target.Effect.Register
-public import Translator.Target.Effect.Rules
 public import Translator.Target.Effect.Schema
 public import Translator.Target.Effect.Shape
 public import Translator.Target.Effect.Term
 public import Translator.Target.Effect.Test
 public import Translator.Target.Effect.Type
 public import Translator.Target.Effect.Vector
+public import Translator.Target.JavaScript.Effect
+public import Translator.Target.JavaScript.Plain
+public import Translator.Target.JavaScript.Runtime
 public import Translator.Target.Lean.Print
 public import Translator.Target.Realization
 public import Translator.Target.Trust

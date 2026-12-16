@@ -5,11 +5,12 @@ Authors: Filip Falcon
 -/
 module
 
-public import Translator.Target.Effect.Rules
+public import Translator.Target.JavaScript.Runtime
 public import Correctness.JavaScript
 public import Semantics.Term
 
-import all Translator.Target.Effect.Rules
+import all Translator.Target.JavaScript.Effect
+import all Translator.Target.JavaScript.Runtime
 import all Translator.TypeScript.Template
 
 /-!
@@ -18,9 +19,9 @@ import all Translator.TypeScript.Template
 The module defines what a value of JavaScript represents: the value of Lean of a semantic type of
 the covered fragment that it stands for, the data of Effect and the structures of the theory by a
 representation that the assumptions constrain and the rest by their values in JavaScript, and, for
-every primitive of the covered fragment, the assumption of its rule of Effect as a proposition:
-that the expression that
-its template takes at the expressions of the arguments evaluates to a value that represents the
+every primitive of the covered fragment, the assumption of its rule in a runtime as a proposition:
+that the expression that its template takes at the expressions of the arguments evaluates to a
+value that represents the
 meaning of the primitive at the values that those expressions represent. The module proves the
 assumption of every rule whose template is an operator or a literal of JavaScript from the model
 alone.
@@ -63,11 +64,11 @@ An assumption of an operation of a monad, and of a stream or a resumption in a m
 monad of the interpretation and its instance, whichever they are, so what a computation of Effect
 is lies in the representation alone, which lifts what represents the values of a computation.
 
-A primitive outside the covered fragment has no assumption that would hold, as no value represents
-its meaning, so its assumption is the proposition that is false: the failure of a computation,
-whose meaning takes an instance of {name}`MonadExcept` that the interpretation does not give. The
-target Effect implements the first element and the rest of a sequence by no rule, so its rule
-writes no expression and its assumption, which the module states, holds of every expression.
+The failure of a computation takes the instance of {name}`MonadExceptOf` that the interpretation
+gives where its computations fail, so its assumption speaks of the interpretations whose
+computations fail, and holds of the others, whose terms that fail mean nothing. No runtime
+implements the first element and the rest of a sequence by a rule, so its rule writes no
+expression and its assumption, which the module states, holds of every expression.
 -/
 
 @[expose] public section
@@ -102,7 +103,7 @@ structure Representation (interpretation : Interpretation) where
   value is or that a value collects, by their count. -/
   steps : Value → ℕ → List Value → Option Value → Prop
 
-variable {interpretation : Interpretation} (host : Host)
+variable {interpretation : Interpretation} (runtime : Target.JavaScript.Runtime) (host : Host)
   (representation : Representation interpretation)
 
 /-- Tells whether a value of JavaScript represents a value of Lean of a semantic type. -/
@@ -201,91 +202,91 @@ def RepresentsCall (function : Value) (arguments : List Value) :
       RepresentsCall function (arguments ++ [argument]) arity codomain (f x)
   | _ + 1, _, _ => False
 
-/-- Tells whether the rule of Effect writes the application of a primitive to the expressions of
+/-- Tells whether the rule of a runtime writes the application of a primitive to the expressions of
 its arguments as an expression. -/
 def Writes (primitive : Primitive) (arguments : List TypeScript.Expression)
     (expression : TypeScript.Expression) : Prop :=
-  ∃ template trust, Effect.rule primitive = .implemented template trust ∧
+  ∃ template trust, runtime.rule primitive = .implemented template trust ∧
     template.instantiate arguments = .ok expression
 
-/-- The assumption of the rule of Effect of a primitive: the expression that it writes evaluates to
-a value that represents the meaning of the primitive at the values that the expressions of its
+/-- The assumption of the rule of a runtime of a primitive: the expression that it writes evaluates
+to a value that represents the meaning of the primitive at the values that the expressions of its
 arguments represent, at every semantic type that it takes. -/
 def Assumption : Primitive → Prop
   | .rationalLiteral => ∀ environment (n : ℕ) expression,
-    Writes .rationalLiteral [.literal (.bigInt n)] expression →
+    Writes runtime .rationalLiteral [.literal (.bigInt n)] expression →
     Computes host representation environment expression .rational
       ((Primitive.denote.{0} .rationalLiteral).down n)
   | .rationalFraction => ∀ environment (n d : ℕ) expression,
-    Writes .rationalFraction [.literal (.bigInt n), .literal (.bigInt (d + 1))] expression →
+    Writes runtime .rationalFraction [.literal (.bigInt n), .literal (.bigInt (d + 1))] expression →
     Computes host representation environment expression .rational
       ((Primitive.denote.{0} .rationalFraction).down n (d + 1))
   | .rationalNegate => ∀ environment rational x expression,
     Computes host representation environment rational .rational x →
-    Writes .rationalNegate [rational] expression →
+    Writes runtime .rationalNegate [rational] expression →
     Computes host representation environment expression .rational
       ((Primitive.denote.{0} .rationalNegate).down x)
   | .rationalAdd => ∀ environment left right x y expression,
     Computes host representation environment left .rational x →
     Computes host representation environment right .rational y →
-    Writes .rationalAdd [left, right] expression →
+    Writes runtime .rationalAdd [left, right] expression →
     Computes host representation environment expression .rational
       ((Primitive.denote.{0} .rationalAdd).down x y)
   | .rationalSubtract => ∀ environment left right x y expression,
     Computes host representation environment left .rational x →
     Computes host representation environment right .rational y →
-    Writes .rationalSubtract [left, right] expression →
+    Writes runtime .rationalSubtract [left, right] expression →
     Computes host representation environment expression .rational
       ((Primitive.denote.{0} .rationalSubtract).down x y)
   | .rationalMultiply => ∀ environment left right x y expression,
     Computes host representation environment left .rational x →
     Computes host representation environment right .rational y →
-    Writes .rationalMultiply [left, right] expression →
+    Writes runtime .rationalMultiply [left, right] expression →
     Computes host representation environment expression .rational
       ((Primitive.denote.{0} .rationalMultiply).down x y)
   | .rationalDivide => ∀ environment left right x y expression,
     Computes host representation environment left .rational x →
     Computes host representation environment right .rational y →
-    Writes .rationalDivide [left, right] expression →
+    Writes runtime .rationalDivide [left, right] expression →
     Computes host representation environment expression (.option .rational)
       ((Primitive.denote.{0} .rationalDivide).down x y)
   | .rationalQuotient => ∀ environment left right x y expression,
     Computes host representation environment left .rational x →
     Computes host representation environment right .rational y →
-    Writes .rationalQuotient [left, right] expression →
+    Writes runtime .rationalQuotient [left, right] expression →
     Computes host representation environment expression .rational
       ((Primitive.denote.{0} .rationalQuotient).down x y)
   | .rationalPower => ∀ environment base exponent x n expression,
     Computes host representation environment base .rational x →
     Computes host representation environment exponent .integer n →
-    Writes .rationalPower [base, exponent] expression →
+    Writes runtime .rationalPower [base, exponent] expression →
     Computes host representation environment expression .rational
       ((Primitive.denote.{0} .rationalPower).down x n)
   | .rationalMinimum => ∀ environment left right x y expression,
     Computes host representation environment left .rational x →
     Computes host representation environment right .rational y →
-    Writes .rationalMinimum [left, right] expression →
+    Writes runtime .rationalMinimum [left, right] expression →
     Computes host representation environment expression .rational
       ((Primitive.denote.{0} .rationalMinimum).down x y)
   | .rationalMaximum => ∀ environment left right x y expression,
     Computes host representation environment left .rational x →
     Computes host representation environment right .rational y →
-    Writes .rationalMaximum [left, right] expression →
+    Writes runtime .rationalMaximum [left, right] expression →
     Computes host representation environment expression .rational
       ((Primitive.denote.{0} .rationalMaximum).down x y)
   | .optionSome => ∀ item environment value x expression,
     Computes host representation environment value item x →
-    Writes .optionSome [value] expression →
+    Writes runtime .optionSome [value] expression →
     Computes host representation environment expression (.option item)
       (Primitive.denote.{0} .optionSome _ x)
   | .optionNone => ∀ item environment expression,
-    Writes .optionNone [] expression →
+    Writes runtime .optionNone [] expression →
     Computes host representation environment expression (.option item)
       (Primitive.denote.{0} .optionNone (item.Denotation interpretation.types))
   | .optionMap => ∀ domain codomain environment function option f o expression,
     Computes host representation environment function (.function domain codomain) f →
     Computes host representation environment option (.option domain) o →
-    Writes .optionMap [function, option] expression →
+    Writes runtime .optionMap [function, option] expression →
     Computes host representation environment expression (.option codomain)
       (Primitive.denote.{0} .optionMap _ _ f o)
   | .optionMap₂ => ∀ first second codomain environment function left right f x y expression,
@@ -293,308 +294,308 @@ def Assumption : Primitive → Prop
       (.function first (.function second codomain)) f →
     Computes host representation environment left (.option first) x →
     Computes host representation environment right (.option second) y →
-    Writes .optionMap₂ [function, left, right] expression →
+    Writes runtime .optionMap₂ [function, left, right] expression →
     Computes host representation environment expression (.option codomain)
       (Primitive.denote.{0} .optionMap₂ _ _ _ f x y)
   | .optionGetD => ∀ type environment option default o x expression,
     Computes host representation environment option (.option type) o →
     Computes host representation environment default type x →
-    Writes .optionGetD [option, default] expression →
+    Writes runtime .optionGetD [option, default] expression →
     Computes host representation environment expression type
       (Primitive.denote.{0} .optionGetD _ o x)
   | .optionAny => ∀ item environment predicate option p o expression,
     Computes host representation environment predicate (.function item .boolean) p →
     Computes host representation environment option (.option item) o →
-    Writes .optionAny [predicate, option] expression →
+    Writes runtime .optionAny [predicate, option] expression →
     Computes host representation environment expression .boolean
       (Primitive.denote.{0} .optionAny _ p o)
   | .sumLeft => ∀ left right environment value x expression,
     Computes host representation environment value left x →
-    Writes .sumLeft [value] expression →
+    Writes runtime .sumLeft [value] expression →
     Computes host representation environment expression (.sum left right)
       (Primitive.denote.{0} .sumLeft _ (right.Denotation interpretation.types) x)
   | .sumRight => ∀ left right environment value x expression,
     Computes host representation environment value right x →
-    Writes .sumRight [value] expression →
+    Writes runtime .sumRight [value] expression →
     Computes host representation environment expression (.sum left right)
       (Primitive.denote.{0} .sumRight (left.Denotation interpretation.types) _ x)
   | .sumGetRight => ∀ left right environment sum s expression,
     Computes host representation environment sum (.sum left right) s →
-    Writes .sumGetRight [sum] expression →
+    Writes runtime .sumGetRight [sum] expression →
     Computes host representation environment expression (.option right)
       (Primitive.denote.{0} .sumGetRight _ _ s)
   | .sumMap => ∀ left domain codomain environment function sum f s expression,
     Computes host representation environment function (.function domain codomain) f →
     Computes host representation environment sum (.sum left domain) s →
-    Writes .sumMap [function, sum] expression →
+    Writes runtime .sumMap [function, sum] expression →
     Computes host representation environment expression (.sum left codomain)
       (Primitive.denote.{0} .sumMap _ _ _ f s)
   | .booleanTrue => ∀ environment expression,
-    Writes .booleanTrue [] expression →
+    Writes runtime .booleanTrue [] expression →
     Computes host representation environment expression .boolean
       (Primitive.denote.{0} .booleanTrue).down
   | .booleanFalse => ∀ environment expression,
-    Writes .booleanFalse [] expression →
+    Writes runtime .booleanFalse [] expression →
     Computes host representation environment expression .boolean
       (Primitive.denote.{0} .booleanFalse).down
   | .booleanAnd => ∀ environment left right x y expression,
     Computes host representation environment left .boolean x →
     Computes host representation environment right .boolean y →
-    Writes .booleanAnd [left, right] expression →
+    Writes runtime .booleanAnd [left, right] expression →
     Computes host representation environment expression .boolean
       ((Primitive.denote.{0} .booleanAnd).down x y)
   | .booleanOr => ∀ environment left right x y expression,
     Computes host representation environment left .boolean x →
     Computes host representation environment right .boolean y →
-    Writes .booleanOr [left, right] expression →
+    Writes runtime .booleanOr [left, right] expression →
     Computes host representation environment expression .boolean
       ((Primitive.denote.{0} .booleanOr).down x y)
   | .rationalLessThan => ∀ environment left right x y expression,
     Computes host representation environment left .rational x →
     Computes host representation environment right .rational y →
-    Writes .rationalLessThan [left, right] expression →
+    Writes runtime .rationalLessThan [left, right] expression →
     Computes host representation environment expression .boolean
       (@decide ((Primitive.denote.{0} .rationalLessThan).down x y) (Rat.instDecidableLt x y))
   | .rationalLessEqual => ∀ environment left right x y expression,
     Computes host representation environment left .rational x →
     Computes host representation environment right .rational y →
-    Writes .rationalLessEqual [left, right] expression →
+    Writes runtime .rationalLessEqual [left, right] expression →
     Computes host representation environment expression .boolean
       (@decide ((Primitive.denote.{0} .rationalLessEqual).down x y) (Rat.instDecidableLe x y))
   | .rationalEquals => ∀ environment left right x y expression,
     Computes host representation environment left .rational x →
     Computes host representation environment right .rational y →
-    Writes .rationalEquals [left, right] expression →
+    Writes runtime .rationalEquals [left, right] expression →
     Computes host representation environment expression .boolean
       (@decide ((Primitive.denote.{0} .rationalEquals).down x y) (instDecidableEqRat x y))
   | .booleanCond => ∀ type environment condition whenTrue whenFalse c x y expression,
     Computes host representation environment condition .boolean c →
     Computes host representation environment whenTrue type x →
     Computes host representation environment whenFalse type y →
-    Writes .booleanCond [condition, whenTrue, whenFalse] expression →
+    Writes runtime .booleanCond [condition, whenTrue, whenFalse] expression →
     Computes host representation environment expression type
       (Primitive.denote.{0} .booleanCond _ c x y)
   | .booleanNot => ∀ environment boolean x expression,
     Computes host representation environment boolean .boolean x →
-    Writes .booleanNot [boolean] expression →
+    Writes runtime .booleanNot [boolean] expression →
     Computes host representation environment expression .boolean
       ((Primitive.denote.{0} .booleanNot).down x)
   | .booleanImplies => ∀ environment left right x y expression,
     Computes host representation environment left .boolean x →
     Computes host representation environment right .boolean y →
-    Writes .booleanImplies [left, right] expression →
+    Writes runtime .booleanImplies [left, right] expression →
     Computes host representation environment expression .boolean
       ((Primitive.denote.{0} .booleanImplies).down x y)
   | .booleanExclusiveOr => ∀ environment left right x y expression,
     Computes host representation environment left .boolean x →
     Computes host representation environment right .boolean y →
-    Writes .booleanExclusiveOr [left, right] expression →
+    Writes runtime .booleanExclusiveOr [left, right] expression →
     Computes host representation environment expression .boolean
       ((Primitive.denote.{0} .booleanExclusiveOr).down x y)
   | .booleanEquivalent => ∀ environment left right x y expression,
     Computes host representation environment left .boolean x →
     Computes host representation environment right .boolean y →
-    Writes .booleanEquivalent [left, right] expression →
+    Writes runtime .booleanEquivalent [left, right] expression →
     Computes host representation environment expression .boolean
       ((Primitive.denote.{0} .booleanEquivalent).down x y)
   | .booleanDifference => ∀ environment left right x y expression,
     Computes host representation environment left .boolean x →
     Computes host representation environment right .boolean y →
-    Writes .booleanDifference [left, right] expression →
+    Writes runtime .booleanDifference [left, right] expression →
     Computes host representation environment expression .boolean
       ((Primitive.denote.{0} .booleanDifference).down x y)
   | .naturalLessEqual => ∀ environment left right x y expression,
     Computes host representation environment left .natural x →
     Computes host representation environment right .natural y →
-    Writes .naturalLessEqual [left, right] expression →
+    Writes runtime .naturalLessEqual [left, right] expression →
     Computes host representation environment expression .boolean
       (@decide ((Primitive.denote.{0} .naturalLessEqual).down x y) (Nat.decLe x y))
   | .stringCharacters => ∀ environment string x expression,
     Computes host representation environment string .string x →
-    Writes .stringCharacters [string] expression →
+    Writes runtime .stringCharacters [string] expression →
     Computes host representation environment expression (.array .character)
       ((Primitive.denote.{0} .stringCharacters).down x)
   | .stringOfCharacters => ∀ environment characters x expression,
     Computes host representation environment characters (.array .character) x →
-    Writes .stringOfCharacters [characters] expression →
+    Writes runtime .stringOfCharacters [characters] expression →
     Computes host representation environment expression .string
       ((Primitive.denote.{0} .stringOfCharacters).down x)
   | .characterToUpper => ∀ environment letter x expression,
     Computes host representation environment letter .character x →
-    Writes .characterToUpper [letter] expression →
+    Writes runtime .characterToUpper [letter] expression →
     Computes host representation environment expression .character
       ((Primitive.denote.{0} .characterToUpper).down x)
   | .characterEquals => ∀ environment left right x y expression,
     Computes host representation environment left .character x →
     Computes host representation environment right .character y →
-    Writes .characterEquals [left, right] expression →
+    Writes runtime .characterEquals [left, right] expression →
     Computes host representation environment expression .boolean
       ((Primitive.denote.{0} .characterEquals).down x y)
   | .characterNotEquals => ∀ environment left right x y expression,
     Computes host representation environment left .character x →
     Computes host representation environment right .character y →
-    Writes .characterNotEquals [left, right] expression →
+    Writes runtime .characterNotEquals [left, right] expression →
     Computes host representation environment expression .boolean
       ((Primitive.denote.{0} .characterNotEquals).down x y)
   | .integerLiteral => ∀ environment (n : ℕ) expression,
-    Writes .integerLiteral [.literal (.bigInt n)] expression →
+    Writes runtime .integerLiteral [.literal (.bigInt n)] expression →
     Computes host representation environment expression .integer
       ((Primitive.denote.{0} .integerLiteral).down n)
   | .integerOfNatural => ∀ environment count n expression,
     Computes host representation environment count .natural n →
-    Writes .integerOfNatural [count] expression →
+    Writes runtime .integerOfNatural [count] expression →
     Computes host representation environment expression .integer
       ((Primitive.denote.{0} .integerOfNatural).down n)
   | .integerNegate => ∀ environment integer x expression,
     Computes host representation environment integer .integer x →
-    Writes .integerNegate [integer] expression →
+    Writes runtime .integerNegate [integer] expression →
     Computes host representation environment expression .integer
       ((Primitive.denote.{0} .integerNegate).down x)
   | .integerAdd => ∀ environment left right x y expression,
     Computes host representation environment left .integer x →
     Computes host representation environment right .integer y →
-    Writes .integerAdd [left, right] expression →
+    Writes runtime .integerAdd [left, right] expression →
     Computes host representation environment expression .integer
       ((Primitive.denote.{0} .integerAdd).down x y)
   | .integerSubtract => ∀ environment left right x y expression,
     Computes host representation environment left .integer x →
     Computes host representation environment right .integer y →
-    Writes .integerSubtract [left, right] expression →
+    Writes runtime .integerSubtract [left, right] expression →
     Computes host representation environment expression .integer
       ((Primitive.denote.{0} .integerSubtract).down x y)
   | .integerMultiply => ∀ environment left right x y expression,
     Computes host representation environment left .integer x →
     Computes host representation environment right .integer y →
-    Writes .integerMultiply [left, right] expression →
+    Writes runtime .integerMultiply [left, right] expression →
     Computes host representation environment expression .integer
       ((Primitive.denote.{0} .integerMultiply).down x y)
   | .integerFloorDivide => ∀ environment left right x y expression,
     Computes host representation environment left .integer x →
     Computes host representation environment right .integer y →
-    Writes .integerFloorDivide [left, right] expression →
+    Writes runtime .integerFloorDivide [left, right] expression →
     Computes host representation environment expression .integer
       ((Primitive.denote.{0} .integerFloorDivide).down x y)
   | .integerModulo => ∀ environment left right x y expression,
     Computes host representation environment left .integer x →
     Computes host representation environment right .integer y →
-    Writes .integerModulo [left, right] expression →
+    Writes runtime .integerModulo [left, right] expression →
     Computes host representation environment expression .integer
       ((Primitive.denote.{0} .integerModulo).down x y)
   | .integerShiftLeft => ∀ environment integer count x n expression,
     Computes host representation environment integer .integer x →
     Computes host representation environment count .natural n →
-    Writes .integerShiftLeft [integer, count] expression →
+    Writes runtime .integerShiftLeft [integer, count] expression →
     Computes host representation environment expression .integer
       ((Primitive.denote.{0} .integerShiftLeft).down x n)
   | .integerLessThan => ∀ environment left right x y expression,
     Computes host representation environment left .integer x →
     Computes host representation environment right .integer y →
-    Writes .integerLessThan [left, right] expression →
+    Writes runtime .integerLessThan [left, right] expression →
     Computes host representation environment expression .boolean
       (@decide ((Primitive.denote.{0} .integerLessThan).down x y) (Int.decLt x y))
   | .integerLessEqual => ∀ environment left right x y expression,
     Computes host representation environment left .integer x →
     Computes host representation environment right .integer y →
-    Writes .integerLessEqual [left, right] expression →
+    Writes runtime .integerLessEqual [left, right] expression →
     Computes host representation environment expression .boolean
       (@decide ((Primitive.denote.{0} .integerLessEqual).down x y) (Int.decLe x y))
   | .integerEquals => ∀ environment left right x y expression,
     Computes host representation environment left .integer x →
     Computes host representation environment right .integer y →
-    Writes .integerEquals [left, right] expression →
+    Writes runtime .integerEquals [left, right] expression →
     Computes host representation environment expression .boolean
       (@decide ((Primitive.denote.{0} .integerEquals).down x y) (Int.decEq x y))
   | .naturalAdd => ∀ environment left right x y expression,
     Computes host representation environment left .natural x →
     Computes host representation environment right .natural y →
-    Writes .naturalAdd [left, right] expression →
+    Writes runtime .naturalAdd [left, right] expression →
     Computes host representation environment expression .natural
       ((Primitive.denote.{0} .naturalAdd).down x y)
   | .naturalSubtract => ∀ environment left right x y expression,
     Computes host representation environment left .natural x →
     Computes host representation environment right .natural y →
-    Writes .naturalSubtract [left, right] expression →
+    Writes runtime .naturalSubtract [left, right] expression →
     Computes host representation environment expression .natural
       ((Primitive.denote.{0} .naturalSubtract).down x y)
   | .naturalMultiply => ∀ environment left right x y expression,
     Computes host representation environment left .natural x →
     Computes host representation environment right .natural y →
-    Writes .naturalMultiply [left, right] expression →
+    Writes runtime .naturalMultiply [left, right] expression →
     Computes host representation environment expression .natural
       ((Primitive.denote.{0} .naturalMultiply).down x y)
   | .rationalOfInteger => ∀ environment integer x expression,
     Computes host representation environment integer .integer x →
-    Writes .rationalOfInteger [integer] expression →
+    Writes runtime .rationalOfInteger [integer] expression →
     Computes host representation environment expression .rational
       ((Primitive.denote.{0} .rationalOfInteger).down x)
   | .rationalFloor => ∀ environment rational q expression,
     Computes host representation environment rational .rational q →
-    Writes .rationalFloor [rational] expression →
+    Writes runtime .rationalFloor [rational] expression →
     Computes host representation environment expression .integer
       ((Primitive.denote.{0} .rationalFloor).down q)
   | .rationalCeil => ∀ environment rational q expression,
     Computes host representation environment rational .rational q →
-    Writes .rationalCeil [rational] expression →
+    Writes runtime .rationalCeil [rational] expression →
     Computes host representation environment expression .integer
       ((Primitive.denote.{0} .rationalCeil).down q)
   | .integerSize => ∀ environment integer x expression,
     Computes host representation environment integer .integer x →
-    Writes .integerSize [integer] expression →
+    Writes runtime .integerSize [integer] expression →
     Computes host representation environment expression .natural
       ((Primitive.denote.{0} .integerSize).down x)
   | .integerNthRoot => ∀ environment degree integer n x expression,
     Computes host representation environment degree .natural n →
     Computes host representation environment integer .integer x →
-    Writes .integerNthRoot [degree, integer] expression →
+    Writes runtime .integerNthRoot [degree, integer] expression →
     Computes host representation environment expression .integer
       ((Primitive.denote.{0} .integerNthRoot).down n x)
   | .integerToNatural => ∀ environment integer x expression,
     Computes host representation environment integer .integer x →
-    Writes .integerToNatural [integer] expression →
+    Writes runtime .integerToNatural [integer] expression →
     Computes host representation environment expression .natural
       ((Primitive.denote.{0} .integerToNatural).down x)
   | .rationalNthRoot => ∀ environment degree places rational n p q expression,
     Computes host representation environment degree .integer n →
     Computes host representation environment places .integer p →
     Computes host representation environment rational .rational q →
-    Writes .rationalNthRoot [degree, places, rational] expression →
+    Writes runtime .rationalNthRoot [degree, places, rational] expression →
     Computes host representation environment expression .rational
       ((Primitive.denote.{0} .rationalNthRoot).down n p q)
   | .rationalLogarithm => ∀ environment base rational b q expression,
     Computes host representation environment base .natural b →
     Computes host representation environment rational .rational q →
-    Writes .rationalLogarithm [base, rational] expression →
+    Writes runtime .rationalLogarithm [base, rational] expression →
     Computes host representation environment expression .integer
       ((Primitive.denote.{0} .rationalLogarithm).down b q)
   | .optionBind => ∀ domain codomain environment option function o f expression,
     Computes host representation environment option (.option domain) o →
     Computes host representation environment function (.function domain (.option codomain)) f →
-    Writes .optionBind [option, function] expression →
+    Writes runtime .optionBind [option, function] expression →
     Computes host representation environment expression (.option codomain)
       (Primitive.denote.{0} .optionBind _ _ o f)
   | .naturalIterate => ∀ type environment function count initial f n x expression,
     Computes host representation environment function (.function type type) f →
     Computes host representation environment count .natural n →
     Computes host representation environment initial type x →
-    Writes .naturalIterate [function, count, initial] expression →
+    Writes runtime .naturalIterate [function, count, initial] expression →
     Computes host representation environment expression type
       (Primitive.denote.{0} .naturalIterate _ f n x)
   | .orderingLess => ∀ environment expression,
-    Writes .orderingLess [] expression →
+    Writes runtime .orderingLess [] expression →
     Computes host representation environment expression .ordering
       (Primitive.denote.{0} .orderingLess).down
   | .orderingEqual => ∀ environment expression,
-    Writes .orderingEqual [] expression →
+    Writes runtime .orderingEqual [] expression →
     Computes host representation environment expression .ordering
       (Primitive.denote.{0} .orderingEqual).down
   | .orderingGreater => ∀ environment expression,
-    Writes .orderingGreater [] expression →
+    Writes runtime .orderingGreater [] expression →
     Computes host representation environment expression .ordering
       (Primitive.denote.{0} .orderingGreater).down
   | .rationalCompare => ∀ environment left right x y expression,
     Computes host representation environment left .rational x →
     Computes host representation environment right .rational y →
-    Writes .rationalCompare [left, right] expression →
+    Writes runtime .rationalCompare [left, right] expression →
     Computes host representation environment expression .ordering
       ((Primitive.denote.{0} .rationalCompare).down x y)
   | .orderingCases => ∀ type environment ordering less equal greater o x y z expression,
@@ -602,18 +603,18 @@ def Assumption : Primitive → Prop
     Computes host representation environment less type x →
     Computes host representation environment equal type y →
     Computes host representation environment greater type z →
-    Writes .orderingCases [ordering, less, equal, greater] expression →
+    Writes runtime .orderingCases [ordering, less, equal, greater] expression →
     Computes host representation environment expression type
       (Primitive.denote.{0} .orderingCases _ o x y z)
   | .arrayLength => ∀ item environment list xs expression,
     Computes host representation environment list (.array item) xs →
-    Writes .arrayLength [list] expression →
+    Writes runtime .arrayLength [list] expression →
     Computes host representation environment expression .natural
       (Primitive.denote.{0} .arrayLength _ xs)
   | .arrayEvery => ∀ item environment list predicate xs p expression,
     Computes host representation environment list (.array item) xs →
     Computes host representation environment predicate (.function item .boolean) p →
-    Writes .arrayEvery [list, predicate] expression →
+    Writes runtime .arrayEvery [list, predicate] expression →
     Computes host representation environment expression .boolean
       (Primitive.denote.{0} .arrayEvery _ xs p)
   | .arrayContains => ∀ item (equality : BEq (item.Denotation interpretation.types)),
@@ -621,36 +622,36 @@ def Assumption : Primitive → Prop
     ∀ environment list value xs x expression,
     Computes host representation environment list (.array item) xs →
     Computes host representation environment value item x →
-    Writes .arrayContains [list, value] expression →
+    Writes runtime .arrayContains [list, value] expression →
     Computes host representation environment expression .boolean
       (letI := equality; Primitive.denote.{0} .arrayContains (item.Denotation interpretation.types)
         xs x)
   | .arrayHead => ∀ item environment list xs expression,
     Computes host representation environment list (.array item) xs →
-    Writes .arrayHead [list] expression →
+    Writes runtime .arrayHead [list] expression →
     Computes host representation environment expression (.option item)
       (Primitive.denote.{0} .arrayHead _ xs)
   | .arrayLast => ∀ item environment list xs expression,
     Computes host representation environment list (.array item) xs →
-    Writes .arrayLast [list] expression →
+    Writes runtime .arrayLast [list] expression →
     Computes host representation environment expression (.option item)
       (Primitive.denote.{0} .arrayLast _ xs)
   | .arrayTakeWhile => ∀ item environment predicate list p xs expression,
     Computes host representation environment predicate (.function item .boolean) p →
     Computes host representation environment list (.array item) xs →
-    Writes .arrayTakeWhile [predicate, list] expression →
+    Writes runtime .arrayTakeWhile [predicate, list] expression →
     Computes host representation environment expression (.array item)
       (Primitive.denote.{0} .arrayTakeWhile _ p xs)
   | .arrayMap => ∀ domain codomain environment function list f xs expression,
     Computes host representation environment function (.function domain codomain) f →
     Computes host representation environment list (.array domain) xs →
-    Writes .arrayMap [function, list] expression →
+    Writes runtime .arrayMap [function, list] expression →
     Computes host representation environment expression (.array codomain)
       (Primitive.denote.{0} .arrayMap _ _ f xs)
   | .streamMap => ∀ domain codomain environment function stream f s expression,
     Computes host representation environment function (.function domain codomain) f →
     Computes host representation environment stream (.stream domain) s →
-    Writes .streamMap [function, stream] expression →
+    Writes runtime .streamMap [function, stream] expression →
     Computes host representation environment expression (.stream codomain)
       (Primitive.denote.{0} .streamMap _ _ f s)
   | .streamMapAccum => ∀ stateType input output environment step state inputs f s xs expression,
@@ -658,7 +659,7 @@ def Assumption : Primitive → Prop
       (.function stateType (.function input (.product none output stateType))) f →
     Computes host representation environment state stateType s →
     Computes host representation environment inputs (.stream input) xs →
-    Writes .streamMapAccum [step, state, inputs] expression →
+    Writes runtime .streamMapAccum [step, state, inputs] expression →
     Computes host representation environment expression (.stream output)
       (Primitive.denote.{0} .streamMapAccum _ _ _ f s xs)
   | .streamScan => ∀ stateType input environment step state inputs f s xs expression,
@@ -666,47 +667,47 @@ def Assumption : Primitive → Prop
       (.function stateType (.function input stateType)) f →
     Computes host representation environment state stateType s →
     Computes host representation environment inputs (.stream input) xs →
-    Writes .streamScan [step, state, inputs] expression →
+    Writes runtime .streamScan [step, state, inputs] expression →
     Computes host representation environment expression (.stream stateType)
       (Primitive.denote.{0} .streamScan _ _ f s xs)
   | .streamUnfold => ∀ stateType output environment step state f s expression,
     Computes host representation environment step
       (.function stateType (.product none output stateType)) f →
     Computes host representation environment state stateType s →
-    Writes .streamUnfold [step, state] expression →
+    Writes runtime .streamUnfold [step, state] expression →
     Computes host representation environment expression (.stream output)
       (Primitive.denote.{0} .streamUnfold _ _ f s)
   | .sequenceUnfold => ∀ stateType output environment step state f s expression,
     Computes host representation environment step
       (.function stateType (.option (.product none output stateType))) f →
     Computes host representation environment state stateType s →
-    Writes .sequenceUnfold [step, state] expression →
+    Writes runtime .sequenceUnfold [step, state] expression →
     Computes host representation environment expression (.sequence output)
       (Primitive.denote.{0} .sequenceUnfold _ _ f s)
   | .resumptionUnfold => ∀ stateType output result environment step state f s expression,
     Computes host representation environment step
       (.function stateType (.sum result (.product none output stateType))) f →
     Computes host representation environment state stateType s →
-    Writes .resumptionUnfold [step, state] expression →
+    Writes runtime .resumptionUnfold [step, state] expression →
     Computes host representation environment expression (.resumption output result)
       (Primitive.denote.{0} .resumptionUnfold _ _ _ f s)
   | .monadPure => ∀ item environment value x expression,
     Computes host representation environment value item x →
-    Writes .monadPure [value] expression →
+    Writes runtime .monadPure [value] expression →
     Computes host representation environment expression (.monadic item)
       (letI := interpretation.monadInstance;
         Primitive.denote.{0} .monadPure interpretation.types.monad _ x)
   | .monadMap => ∀ domain codomain environment function computation f c expression,
     Computes host representation environment function (.function domain codomain) f →
     Computes host representation environment computation (.monadic domain) c →
-    Writes .monadMap [function, computation] expression →
+    Writes runtime .monadMap [function, computation] expression →
     Computes host representation environment expression (.monadic codomain)
       (letI := interpretation.monadInstance;
         Primitive.denote.{0} .monadMap interpretation.types.monad _ _ f c)
   | .monadBind => ∀ domain codomain environment computation function c f expression,
     Computes host representation environment computation (.monadic domain) c →
     Computes host representation environment function (.function domain (.monadic codomain)) f →
-    Writes .monadBind [computation, function] expression →
+    Writes runtime .monadBind [computation, function] expression →
     Computes host representation environment expression (.monadic codomain)
       (letI := interpretation.monadInstance;
         Primitive.denote.{0} .monadBind interpretation.types.monad _ _ c f)
@@ -715,7 +716,7 @@ def Assumption : Primitive → Prop
       (.function first (.function second codomain)) f →
     Computes host representation environment left (.monadic first) x →
     Computes host representation environment right (.monadic second) y →
-    Writes .monadMap₂ [function, left, right] expression →
+    Writes runtime .monadMap₂ [function, left, right] expression →
     Computes host representation environment expression (.monadic codomain)
       (letI := interpretation.monadInstance;
         Primitive.denote.{0} .monadMap₂ interpretation.types.monad _ _ _ f x y)
@@ -723,7 +724,7 @@ def Assumption : Primitive → Prop
     Computes host representation environment step
       (.function stateType (.monadic (.product none output stateType))) f →
     Computes host representation environment state stateType s →
-    Writes .monadicStreamUnfold [step, state] expression →
+    Writes runtime .monadicStreamUnfold [step, state] expression →
     Computes host representation environment expression (.monadicStream output)
       (letI := interpretation.monadInstance;
         Primitive.denote.{0} .monadicStreamUnfold interpretation.types.monad _ _ f s)
@@ -731,7 +732,7 @@ def Assumption : Primitive → Prop
     Computes host representation environment step
       (.function stateType (.monadic (.option (.product none output stateType)))) f →
     Computes host representation environment state stateType s →
-    Writes .monadicStreamUnfoldOption [step, state] expression →
+    Writes runtime .monadicStreamUnfoldOption [step, state] expression →
     Computes host representation environment expression (.monadicStream output)
       (letI := interpretation.monadInstance;
         Primitive.denote.{0} .monadicStreamUnfoldOption interpretation.types.monad _ _ f s)
@@ -741,7 +742,7 @@ def Assumption : Primitive → Prop
       (.function stateType (.function input (.monadic (.product none output stateType)))) f →
     Computes host representation environment state stateType s →
     Computes host representation environment inputs (.stream input) xs →
-    Writes .monadicStreamMapAccum [step, state, inputs] expression →
+    Writes runtime .monadicStreamMapAccum [step, state, inputs] expression →
     Computes host representation environment expression (.monadicStream output)
       (letI := interpretation.monadInstance;
         Primitive.denote.{0} .monadicStreamMapAccum interpretation.types.monad _ _ _ f s xs)
@@ -750,14 +751,14 @@ def Assumption : Primitive → Prop
       (.function stateType (.function input (.monadic stateType))) f →
     Computes host representation environment state stateType s →
     Computes host representation environment inputs (.stream input) xs →
-    Writes .monadicStreamScan [step, state, inputs] expression →
+    Writes runtime .monadicStreamScan [step, state, inputs] expression →
     Computes host representation environment expression (.monadicStream stateType)
       (letI := interpretation.monadInstance;
         Primitive.denote.{0} .monadicStreamScan interpretation.types.monad _ _ f s xs)
   | .monadicStreamMap => ∀ domain codomain environment function stream f s expression,
     Computes host representation environment function (.function domain codomain) f →
     Computes host representation environment stream (.monadicStream domain) s →
-    Writes .monadicStreamMap [function, stream] expression →
+    Writes runtime .monadicStreamMap [function, stream] expression →
     Computes host representation environment expression (.monadicStream codomain)
       (letI := interpretation.monadInstance;
         Primitive.denote.{0} .monadicStreamMap interpretation.types.monad _ _ f s)
@@ -766,121 +767,134 @@ def Assumption : Primitive → Prop
     Computes host representation environment step
       (.function stateType (.monadic (.sum result (.product none output stateType)))) f →
     Computes host representation environment state stateType s →
-    Writes .monadicResumptionUnfold [step, state] expression →
+    Writes runtime .monadicResumptionUnfold [step, state] expression →
     Computes host representation environment expression (.monadicResumption output result)
       (letI := interpretation.monadInstance;
         Primitive.denote.{0} .monadicResumptionUnfold interpretation.types.monad _ _ _ f s)
   | .sequenceMap => ∀ domain codomain environment function sequence f s expression,
     Computes host representation environment function (.function domain codomain) f →
     Computes host representation environment sequence (.sequence domain) s →
-    Writes .sequenceMap [function, sequence] expression →
+    Writes runtime .sequenceMap [function, sequence] expression →
     Computes host representation environment expression (.sequence codomain)
       (Primitive.denote.{0} .sequenceMap _ _ f s)
   | .streamZip => ∀ firstType secondType environment first second s t expression,
     Computes host representation environment first (.stream firstType) s →
     Computes host representation environment second (.stream secondType) t →
-    Writes .streamZip [first, second] expression →
+    Writes runtime .streamZip [first, second] expression →
     Computes host representation environment expression
       (.stream (.product none firstType secondType))
       (Primitive.denote.{0} .streamZip _ _ _ Prod.mk s t)
   | .streamCons => ∀ item environment head tail x s expression,
     Computes host representation environment head item x →
     Computes host representation environment tail (.stream item) s →
-    Writes .streamCons [head, tail] expression →
+    Writes runtime .streamCons [head, tail] expression →
     Computes host representation environment expression (.stream item)
       (Primitive.denote.{0} .streamCons _ x s)
   | .streamTail => ∀ item environment stream s expression,
     Computes host representation environment stream (.stream item) s →
-    Writes .streamTail [stream] expression →
+    Writes runtime .streamTail [stream] expression →
     Computes host representation environment expression (.stream item)
       (Primitive.denote.{0} .streamTail _ s)
   | .sequenceDestruct => ∀ item environment sequence s expression,
     Computes host representation environment sequence (.sequence item) s →
-    Writes .sequenceDestruct [sequence] expression →
+    Writes runtime .sequenceDestruct [sequence] expression →
     Computes host representation environment expression
       (.option (.product none item (.sequence item)))
       (Primitive.denote.{0} .sequenceDestruct _ s)
   | .streamConst => ∀ item environment value x expression,
     Computes host representation environment value item x →
-    Writes .streamConst [value] expression →
+    Writes runtime .streamConst [value] expression →
     Computes host representation environment expression (.stream item)
       (Primitive.denote.{0} .streamConst _ x)
   | .sequenceNil => ∀ item environment expression,
-    Writes .sequenceNil [] expression →
+    Writes runtime .sequenceNil [] expression →
     Computes host representation environment expression (.sequence item)
       (Primitive.denote.{0} .sequenceNil (item.Denotation interpretation.types))
   | .sequenceCons => ∀ item environment head tail x s expression,
     Computes host representation environment head item x →
     Computes host representation environment tail (.sequence item) s →
-    Writes .sequenceCons [head, tail] expression →
+    Writes runtime .sequenceCons [head, tail] expression →
     Computes host representation environment expression (.sequence item)
       (Primitive.denote.{0} .sequenceCons _ x s)
   | .resumptionOutputs => ∀ item result environment resumption r expression,
     Computes host representation environment resumption (.resumption item result) r →
-    Writes .resumptionOutputs [resumption] expression →
+    Writes runtime .resumptionOutputs [resumption] expression →
     Computes host representation environment expression (.sequence item)
       (Primitive.denote.{0} .resumptionOutputs _ _ r)
   | .monadicResumptionOutputs => ∀ item result environment resumption r expression,
     Computes host representation environment resumption (.monadicResumption item result) r →
-    Writes .monadicResumptionOutputs [resumption] expression →
+    Writes runtime .monadicResumptionOutputs [resumption] expression →
     Computes host representation environment expression (.monadicStream item)
       (letI := interpretation.monadInstance;
         Primitive.denote.{0} .monadicResumptionOutputs interpretation.types.monad _ _ r)
-  | .computationFail => False
+  | .computationFail => ∀ errorType failing, interpretation.failure = some ⟨errorType, failing⟩ →
+    ∀ item environment error e expression,
+    Computes host representation environment error errorType e →
+    Writes runtime .computationFail [error] expression →
+    Computes host representation environment expression (.monadic item)
+      (letI := failing;
+        Primitive.denote.{0} .computationFail _ interpretation.types.monad
+          (item.Denotation interpretation.types) e)
 
 /-- The rule of the boolean that holds writes the literal {lit}`true`, so its assumption holds in
 the model. -/
-theorem assumption_booleanTrue : Assumption host representation .booleanTrue := by
+theorem assumption_booleanTrue : Assumption .effect host representation .booleanTrue := by
   intro environment expression ⟨template, trust, ruled, instantiated⟩
-  simp only [Effect.rule, Target.Realization.implemented.injEq] at ruled
+  simp only [Target.JavaScript.Runtime.rule, Effect.rule, Target.Realization.implemented.injEq]
+    at ruled
   obtain ⟨rfl, rfl⟩ := ruled
   cases instantiated
   exact ⟨_, .literal, rfl⟩
 
 /-- The rule of the boolean that does not hold writes the literal {lit}`false`, so its assumption
 holds in the model. -/
-theorem assumption_booleanFalse : Assumption host representation .booleanFalse := by
+theorem assumption_booleanFalse : Assumption .effect host representation .booleanFalse := by
   intro environment expression ⟨template, trust, ruled, instantiated⟩
-  simp only [Effect.rule, Target.Realization.implemented.injEq] at ruled
+  simp only [Target.JavaScript.Runtime.rule, Effect.rule, Target.Realization.implemented.injEq]
+    at ruled
   obtain ⟨rfl, rfl⟩ := ruled
   cases instantiated
   exact ⟨_, .literal, rfl⟩
 
 /-- The rule of the ordering less than writes the literal {lit}`-1`, so its assumption holds in the
 model. -/
-theorem assumption_orderingLess : Assumption host representation .orderingLess := by
+theorem assumption_orderingLess : Assumption .effect host representation .orderingLess := by
   intro environment expression ⟨template, trust, ruled, instantiated⟩
-  simp only [Effect.rule, Target.Realization.implemented.injEq] at ruled
+  simp only [Target.JavaScript.Runtime.rule, Effect.rule, Target.Realization.implemented.injEq]
+    at ruled
   obtain ⟨rfl, rfl⟩ := ruled
   cases instantiated
   exact ⟨_, .literal, rfl⟩
 
 /-- The rule of the ordering equal to writes the literal {lit}`0`, so its assumption holds in the
 model. -/
-theorem assumption_orderingEqual : Assumption host representation .orderingEqual := by
+theorem assumption_orderingEqual : Assumption .effect host representation .orderingEqual := by
   intro environment expression ⟨template, trust, ruled, instantiated⟩
-  simp only [Effect.rule, Target.Realization.implemented.injEq] at ruled
+  simp only [Target.JavaScript.Runtime.rule, Effect.rule, Target.Realization.implemented.injEq]
+    at ruled
   obtain ⟨rfl, rfl⟩ := ruled
   cases instantiated
   exact ⟨_, .literal, rfl⟩
 
 /-- The rule of the ordering greater than writes the literal {lit}`1`, so its assumption holds in
 the model. -/
-theorem assumption_orderingGreater : Assumption host representation .orderingGreater := by
+theorem assumption_orderingGreater : Assumption .effect host representation .orderingGreater := by
   intro environment expression ⟨template, trust, ruled, instantiated⟩
-  simp only [Effect.rule, Target.Realization.implemented.injEq] at ruled
+  simp only [Target.JavaScript.Runtime.rule, Effect.rule, Target.Realization.implemented.injEq]
+    at ruled
   obtain ⟨rfl, rfl⟩ := ruled
   cases instantiated
   exact ⟨_, .literal, rfl⟩
 
 /-- The rule of the choice of three values by an ordering writes {lit}`===` at the literals of the
 orderings and {lit}`? :`, so its assumption holds in the model. -/
-theorem assumption_orderingCases : Assumption host representation .orderingCases := by
+theorem assumption_orderingCases : Assumption .effect host representation .orderingCases := by
   intro type environment ordering less equal greater o x y z expression
     ⟨orderingValue, orderingEvaluates, orderingRepresents⟩
     ⟨lessValue, lessEvaluates, lessRepresents⟩ ⟨equalValue, equalEvaluates, equalRepresents⟩
     ⟨greaterValue, greaterEvaluates, greaterRepresents⟩ ⟨template, trust, ruled, instantiated⟩
-  simp only [Effect.rule, Target.Realization.implemented.injEq] at ruled
+  simp only [Target.JavaScript.Runtime.rule, Effect.rule, Target.Realization.implemented.injEq]
+    at ruled
   obtain ⟨rfl, rfl⟩ := ruled
   cases instantiated
   obtain rfl : orderingValue = .ofLiteral (.ofOrdering o) := orderingRepresents
@@ -896,10 +910,11 @@ theorem assumption_orderingCases : Assumption host representation .orderingCases
 
 /-- The rule of the conjunction of two booleans writes {lit}`&&`, so its assumption holds in the
 model. -/
-theorem assumption_booleanAnd : Assumption host representation .booleanAnd := by
+theorem assumption_booleanAnd : Assumption .effect host representation .booleanAnd := by
   intro environment left right x y expression ⟨leftValue, leftEvaluates, leftRepresents⟩
     ⟨rightValue, rightEvaluates, rightRepresents⟩ ⟨template, trust, ruled, instantiated⟩
-  simp only [Effect.rule, Target.Realization.implemented.injEq] at ruled
+  simp only [Target.JavaScript.Runtime.rule, Effect.rule, Target.Realization.implemented.injEq]
+    at ruled
   obtain ⟨rfl, rfl⟩ := ruled
   cases instantiated
   obtain rfl : leftValue = .boolean x := leftRepresents
@@ -909,10 +924,11 @@ theorem assumption_booleanAnd : Assumption host representation .booleanAnd := by
 
 /-- The rule of the disjunction of two booleans writes {lit}`||`, so its assumption holds in the
 model. -/
-theorem assumption_booleanOr : Assumption host representation .booleanOr := by
+theorem assumption_booleanOr : Assumption .effect host representation .booleanOr := by
   intro environment left right x y expression ⟨leftValue, leftEvaluates, leftRepresents⟩
     ⟨rightValue, rightEvaluates, rightRepresents⟩ ⟨template, trust, ruled, instantiated⟩
-  simp only [Effect.rule, Target.Realization.implemented.injEq] at ruled
+  simp only [Target.JavaScript.Runtime.rule, Effect.rule, Target.Realization.implemented.injEq]
+    at ruled
   obtain ⟨rfl, rfl⟩ := ruled
   cases instantiated
   obtain rfl : leftValue = .boolean x := leftRepresents
@@ -922,12 +938,13 @@ theorem assumption_booleanOr : Assumption host representation .booleanOr := by
 
 /-- The rule of the choice of two values by a boolean writes {lit}`? :`, so its assumption holds in
 the model. -/
-theorem assumption_booleanCond : Assumption host representation .booleanCond := by
+theorem assumption_booleanCond : Assumption .effect host representation .booleanCond := by
   intro type environment condition whenTrue whenFalse c x y expression
     ⟨conditionValue, conditionEvaluates, conditionRepresents⟩
     ⟨trueValue, trueEvaluates, trueRepresents⟩ ⟨falseValue, falseEvaluates, falseRepresents⟩
     ⟨template, trust, ruled, instantiated⟩
-  simp only [Effect.rule, Target.Realization.implemented.injEq] at ruled
+  simp only [Target.JavaScript.Runtime.rule, Effect.rule, Target.Realization.implemented.injEq]
+    at ruled
   obtain ⟨rfl, rfl⟩ := ruled
   cases instantiated
   obtain rfl : conditionValue = .boolean c := conditionRepresents
@@ -936,10 +953,11 @@ theorem assumption_booleanCond : Assumption host representation .booleanCond := 
   · exact ⟨_, .conditionalTrue conditionEvaluates trueEvaluates, trueRepresents⟩
 
 /-- The rule of the negation of a boolean writes {lit}`!`, so its assumption holds in the model. -/
-theorem assumption_booleanNot : Assumption host representation .booleanNot := by
+theorem assumption_booleanNot : Assumption .effect host representation .booleanNot := by
   intro environment boolean x expression ⟨value, evaluates, represents⟩
     ⟨template, trust, ruled, instantiated⟩
-  simp only [Effect.rule, Target.Realization.implemented.injEq] at ruled
+  simp only [Target.JavaScript.Runtime.rule, Effect.rule, Target.Realization.implemented.injEq]
+    at ruled
   obtain ⟨rfl, rfl⟩ := ruled
   cases instantiated
   obtain rfl : value = .boolean x := represents
@@ -947,10 +965,11 @@ theorem assumption_booleanNot : Assumption host representation .booleanNot := by
 
 /-- The rule of the material implication of two booleans writes {lit}`!a || b`, so its assumption
 holds in the model. -/
-theorem assumption_booleanImplies : Assumption host representation .booleanImplies := by
+theorem assumption_booleanImplies : Assumption .effect host representation .booleanImplies := by
   intro environment left right x y expression ⟨leftValue, leftEvaluates, leftRepresents⟩
     ⟨rightValue, rightEvaluates, rightRepresents⟩ ⟨template, trust, ruled, instantiated⟩
-  simp only [Effect.rule, Target.Realization.implemented.injEq] at ruled
+  simp only [Target.JavaScript.Runtime.rule, Effect.rule, Target.Realization.implemented.injEq]
+    at ruled
   obtain ⟨rfl, rfl⟩ := ruled
   cases instantiated
   obtain rfl : leftValue = .boolean x := leftRepresents
@@ -963,10 +982,12 @@ theorem assumption_booleanImplies : Assumption host representation .booleanImpli
 
 /-- The rule of the exclusive or of two booleans writes {lit}`!==`, so its assumption holds in the
 model. -/
-theorem assumption_booleanExclusiveOr : Assumption host representation .booleanExclusiveOr := by
+theorem assumption_booleanExclusiveOr :
+    Assumption .effect host representation .booleanExclusiveOr := by
   intro environment left right x y expression ⟨leftValue, leftEvaluates, leftRepresents⟩
     ⟨rightValue, rightEvaluates, rightRepresents⟩ ⟨template, trust, ruled, instantiated⟩
-  simp only [Effect.rule, Target.Realization.implemented.injEq] at ruled
+  simp only [Target.JavaScript.Runtime.rule, Effect.rule, Target.Realization.implemented.injEq]
+    at ruled
   obtain ⟨rfl, rfl⟩ := ruled
   cases instantiated
   obtain rfl : leftValue = .boolean x := leftRepresents
@@ -976,10 +997,12 @@ theorem assumption_booleanExclusiveOr : Assumption host representation .booleanE
 
 /-- The rule of the equivalence of two booleans writes {lit}`===`, so its assumption holds in the
 model. -/
-theorem assumption_booleanEquivalent : Assumption host representation .booleanEquivalent := by
+theorem assumption_booleanEquivalent :
+    Assumption .effect host representation .booleanEquivalent := by
   intro environment left right x y expression ⟨leftValue, leftEvaluates, leftRepresents⟩
     ⟨rightValue, rightEvaluates, rightRepresents⟩ ⟨template, trust, ruled, instantiated⟩
-  simp only [Effect.rule, Target.Realization.implemented.injEq] at ruled
+  simp only [Target.JavaScript.Runtime.rule, Effect.rule, Target.Realization.implemented.injEq]
+    at ruled
   obtain ⟨rfl, rfl⟩ := ruled
   cases instantiated
   obtain rfl : leftValue = .boolean x := leftRepresents
@@ -989,10 +1012,12 @@ theorem assumption_booleanEquivalent : Assumption host representation .booleanEq
 
 /-- The rule of the difference of two booleans writes {lit}`a && !b`, so its assumption holds in
 the model. -/
-theorem assumption_booleanDifference : Assumption host representation .booleanDifference := by
+theorem assumption_booleanDifference :
+    Assumption .effect host representation .booleanDifference := by
   intro environment left right x y expression ⟨leftValue, leftEvaluates, leftRepresents⟩
     ⟨rightValue, rightEvaluates, rightRepresents⟩ ⟨template, trust, ruled, instantiated⟩
-  simp only [Effect.rule, Target.Realization.implemented.injEq] at ruled
+  simp only [Target.JavaScript.Runtime.rule, Effect.rule, Target.Realization.implemented.injEq]
+    at ruled
   obtain ⟨rfl, rfl⟩ := ruled
   cases instantiated
   obtain rfl : leftValue = .boolean x := leftRepresents
@@ -1005,10 +1030,11 @@ theorem assumption_booleanDifference : Assumption host representation .booleanDi
 
 /-- The rule of the order of two natural numbers writes {lit}`<=`, so its assumption holds in the
 model. -/
-theorem assumption_naturalLessEqual : Assumption host representation .naturalLessEqual := by
+theorem assumption_naturalLessEqual : Assumption .effect host representation .naturalLessEqual := by
   intro environment left right x y expression ⟨leftValue, leftEvaluates, leftRepresents⟩
     ⟨rightValue, rightEvaluates, rightRepresents⟩ ⟨template, trust, ruled, instantiated⟩
-  simp only [Effect.rule, Target.Realization.implemented.injEq] at ruled
+  simp only [Target.JavaScript.Runtime.rule, Effect.rule, Target.Realization.implemented.injEq]
+    at ruled
   obtain ⟨rfl, rfl⟩ := ruled
   cases instantiated
   obtain rfl : leftValue = .number (Int.ofNat x) := leftRepresents
@@ -1018,11 +1044,12 @@ theorem assumption_naturalLessEqual : Assumption host representation .naturalLes
 
 /-- The rule of the equality of two characters writes {lit}`===`, so its assumption holds in the
 model. -/
-theorem assumption_characterEquals : Assumption host representation .characterEquals := by
+theorem assumption_characterEquals : Assumption .effect host representation .characterEquals := by
   intro environment left right (x : Char) (y : Char) expression
     ⟨leftValue, leftEvaluates, leftRepresents⟩ ⟨rightValue, rightEvaluates, rightRepresents⟩
     ⟨template, trust, ruled, instantiated⟩
-  simp only [Effect.rule, Target.Realization.implemented.injEq] at ruled
+  simp only [Target.JavaScript.Runtime.rule, Effect.rule, Target.Realization.implemented.injEq]
+    at ruled
   obtain ⟨rfl, rfl⟩ := ruled
   cases instantiated
   obtain rfl : leftValue = .string (String.singleton x) := leftRepresents
@@ -1034,11 +1061,13 @@ theorem assumption_characterEquals : Assumption host representation .characterEq
 
 /-- The rule of the inequality of two characters writes {lit}`!==`, so its assumption holds in the
 model. -/
-theorem assumption_characterNotEquals : Assumption host representation .characterNotEquals := by
+theorem assumption_characterNotEquals :
+    Assumption .effect host representation .characterNotEquals := by
   intro environment left right (x : Char) (y : Char) expression
     ⟨leftValue, leftEvaluates, leftRepresents⟩ ⟨rightValue, rightEvaluates, rightRepresents⟩
     ⟨template, trust, ruled, instantiated⟩
-  simp only [Effect.rule, Target.Realization.implemented.injEq] at ruled
+  simp only [Target.JavaScript.Runtime.rule, Effect.rule, Target.Realization.implemented.injEq]
+    at ruled
   obtain ⟨rfl, rfl⟩ := ruled
   cases instantiated
   obtain rfl : leftValue = .string (String.singleton x) := leftRepresents
@@ -1053,16 +1082,41 @@ theorem assumption_characterNotEquals : Assumption host representation .characte
     rw [beq_eq_false_iff_ne.mpr differ, bne_iff_ne.mpr same]
     rfl
 
-/-- The target Effect implements the first element and the rest of a sequence by no rule, so its
-rule writes no expression. -/
+/-- No runtime implements the first element and the rest of a sequence by a rule, so its rule
+writes no expression. -/
 theorem not_writes_sequenceDestruct {arguments : List TypeScript.Expression}
-    {expression : TypeScript.Expression} : ¬Writes .sequenceDestruct arguments expression := by
+    {expression : TypeScript.Expression} :
+    ¬Writes runtime .sequenceDestruct arguments expression := by
   intro ⟨template, trust, ruled, _⟩
-  simp only [Effect.rule, reduceCtorEq] at ruled
+  cases runtime <;>
+    simp only [Target.JavaScript.Runtime.rule, Effect.rule, Plain.rule, reduceCtorEq] at ruled
 
 /-- The rule of the first element and the rest of a sequence writes no expression, so its
 assumption holds in the model. -/
-theorem assumption_sequenceDestruct : Assumption host representation .sequenceDestruct :=
-  fun _ _ _ _ _ _ writes ↦ absurd writes not_writes_sequenceDestruct
+theorem assumption_sequenceDestruct : Assumption runtime host representation .sequenceDestruct :=
+  fun _ _ _ _ _ _ writes ↦ absurd writes (not_writes_sequenceDestruct runtime)
+
+/-- The assumption of a primitive holds in a runtime where it holds in another runtime whose rule of
+the primitive is the same. -/
+theorem assumption_iff_of_rule_eq {other : Target.JavaScript.Runtime} {primitive : Primitive}
+    (same : runtime.rule primitive = other.rule primitive) :
+    Assumption runtime host representation primitive ↔
+      Assumption other host representation primitive := by
+  have writes : ∀ arguments expression, Writes runtime primitive arguments expression ↔
+      Writes other primitive arguments expression := fun _ _ ↦ by simp only [Writes, same]
+  cases primitive <;> simp only [Assumption, writes]
+
+/-- The assumption of a primitive that a runtime does not implement holds, as its rule writes no
+expression. -/
+theorem assumption_of_unavailable {primitive : Primitive} {reason : String}
+    (unavailable : runtime.rule primitive = .unavailable reason) :
+    Assumption runtime host representation primitive := by
+  have writes : ∀ arguments expression, ¬Writes runtime primitive arguments expression :=
+    fun _ _ ⟨_, _, ruled, _⟩ ↦ by rw [unavailable] at ruled; cases ruled
+  cases primitive
+  case computationFail =>
+    cases runtime <;>
+      simp [Target.JavaScript.Runtime.rule, Effect.rule, Plain.rule] at unavailable
+  all_goals simp [Assumption, writes]
 
 end Translator.Correctness

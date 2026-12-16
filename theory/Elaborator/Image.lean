@@ -13,7 +13,7 @@ import Design.Operation
 import Lean.AddDecl
 import Design.Palette
 import Elaborator.Refusal
-import Translator.Target.Effect.Rules
+import Translator.Target.JavaScript.Effect
 import Translator.Core.Json
 import Translator.Core.References
 import Translator.Lean.Body

@@ -305,7 +305,7 @@ def Sound (lowering : Effect.TermContext) (term : Term) (expression : TypeScript
     (names : List String) (environment : Environment), term.primitives ⊆ primitives →
     term.globals ⊆ globals →
     term.boundNames ⊆ names →
-    (∀ primitive ∈ primitives, Assumption host representation primitive) →
+    (∀ primitive ∈ primitives, Assumption lowering.runtime host representation primitive) →
     (∀ global ∈ globals, ∀ scope : Environment, (∀ entry ∈ scope, entry.1 ∈ names) →
       Global host representation lowering (scope ++ environment) global) →
     ((∀ reference interpreted, interpretation.structure? reference = some interpreted →
@@ -501,7 +501,7 @@ variable {lowering : Effect.TermContext} {primitives : List Primitive}
   {globals : List (Lean.Name × List (String × TypeTerm) × Option ℕ)} {names : List String}
   {environment : Environment}
   {context : Context} {values : context.Denotation interpretation.types}
-  (assumed : ∀ primitive ∈ primitives, Assumption host representation primitive)
+  (assumed : ∀ primitive ∈ primitives, Assumption lowering.runtime host representation primitive)
   (named : ∀ global ∈ globals, ∀ scope : Environment, (∀ entry ∈ scope, entry.1 ∈ names) →
     Global host representation lowering (scope ++ environment) global)
   (structured : (∀ reference interpreted, interpretation.structure? reference = some interpreted →
@@ -824,6 +824,19 @@ theorem lowerBody_construct {lowering : Effect.TermContext} {reference : Lean.Na
     cases module : lowering.module <;> simp only [module] at lowered ⊢ <;> cases lowered <;>
       exact ⟨properties, _, rfl, rfl, rfl⟩
 
+/-- The failure of a computation with an error means the failure with the meaning of the error
+where the computations of the interpretation fail, and nothing otherwise. -/
+theorem denote_computationFail {context : Context} {error : Term} {item : SemanticType} :
+    Term.denote interpretation context (.primitive .computationFail [error]) (.monadic item) =
+      match interpretation.failure with
+      | some ⟨errorType, failing⟩ =>
+        (Term.denote interpretation context error errorType).bind fun errorValue ↦
+          some fun values ↦ letI := failing
+            Primitive.denote.{0} .computationFail _ interpretation.types.monad _
+              (errorValue values)
+      | none => none :=
+  rfl
+
 /-- The expression that the rule of a primitive other than the rational literal, the rational
 fraction, and the integer literal writes from expressions that keep the meanings of the arguments
 keeps the meaning of the application, given the assumption of the primitive. -/
@@ -834,8 +847,8 @@ theorem keeps_primitive {environment : Environment} {context : Context}
     (integer : primitive ≠ .integerLiteral)
     (keeps : List.Forall₂ (Keeps host representation environment context values) terms
       expressions)
-    (writes : Writes primitive expressions expression)
-    (assumed : Assumption host representation primitive) :
+    {runtime : Target.JavaScript.Runtime} (writes : Writes runtime primitive expressions expression)
+    (assumed : Assumption runtime host representation primitive) :
     Keeps host representation environment context values (.primitive primitive terms)
       expression := by
   intro type meaning denoted
@@ -1308,8 +1321,22 @@ theorem keeps_primitive {environment : Environment} {context : Context}
     cases denoted
     exact assumed environment _ _ _ _ _ _ _ (first _ _ firstDenoted) (second _ _ secondDenoted)
       (third _ _ thirdDenoted) writes
-  case sequenceDestruct => exact absurd writes not_writes_sequenceDestruct
-  case computationFail => exact False.elim assumed
+  case sequenceDestruct => exact absurd writes (not_writes_sequenceDestruct runtime)
+  case computationFail =>
+    rcases keeps with _ | ⟨first, _ | ⟨_, _⟩⟩ <;> try cases denoted
+    cases type <;> try cases denoted
+    rename_i item
+    rw [denote_computationFail] at denoted
+    revert denoted
+    cases failure : interpretation.failure with
+    | none => exact fun denoted ↦ by cases denoted
+    | some found =>
+      obtain ⟨errorType, failing⟩ := found
+      intro denoted
+      obtain ⟨firstMeaning, firstDenoted, denoted⟩ := Option.bind_eq_some_iff.mp denoted
+      cases denoted
+      exact assumed errorType failing failure item environment _ _ _ (first _ _ firstDenoted)
+        writes
 
 /-- The lowering of a function of one parameter without readers binds no name {lit}`undefined` and
 gives an arrow function of the parameter that its pattern binds, or of none for the one value of the
@@ -1908,8 +1935,9 @@ theorem sound_of_lowerBody {lowering : Effect.TermContext} (readers : lowering.r
     | ok expressions =>
     simp only [Effect.lowerBody, loweredTerms, bind, Except.bind] at lowered
     obtain ⟨expression, writes, rfl⟩ :
-        ∃ expression, Writes primitive expressions expression ∧ body = .expression expression := by
-      cases ruled : Effect.rule primitive with
+        ∃ expression, Writes lowering.runtime primitive expressions expression ∧
+          body = .expression expression := by
+      cases ruled : lowering.runtime.rule primitive with
       | unavailable _ =>
         simp only [ruled] at lowered
         cases lowered
@@ -2126,7 +2154,8 @@ theorem computes_of_lowerBody {lowering : Effect.TermContext} (readers : lowerin
     (free : term.captureFree interpretation lowering.namingOf lowering.module)
     {body : TypeScript.Body} (lowered : Effect.lowerBody lowering term = .ok body)
     {environment : Environment}
-    (assumed : ∀ primitive ∈ term.primitives, Assumption host representation primitive)
+    (assumed : ∀ primitive ∈ term.primitives,
+      Assumption lowering.runtime host representation primitive)
     (named : ∀ global ∈ term.globals, Global host representation lowering environment global)
     (structured : ∀ reference interpreted,
       interpretation.structure? reference = some interpreted →

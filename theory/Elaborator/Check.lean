@@ -7,7 +7,7 @@ module
 
 public import Elaborator.Elaborate
 
-import Translator.Target.Effect.Rules
+import Translator.Target.JavaScript.Effect
 import Elaborator.Elaborate.Library
 import Elaborator.Elaborate.Wiring
 import Design.Package

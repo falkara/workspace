@@ -5,27 +5,35 @@ Authors: Filip Falcon
 -/
 module
 
-public import Correctness.Assumption
+public import Correctness.Effect
+public import Correctness.Plain
 
 /-!
 # Status
 
-The module defines what the certificate holds of the assumption of every primitive: that it proves
-the assumption in the model of JavaScript, that it assumes it, or that it does not state it yet,
-by one function that names every primitive, and the primitives of each status as the primitives of
-{name}`Translator.Core.Primitive.all` of that status. The module proves the assumption of every
-primitive whose assumption the certificate proves, and that the assumption of every primitive whose
-assumption it does not state is the proposition that is false.
+The module defines what the certificate holds of the assumption of every primitive in every
+runtime: that it proves the assumption in the model of JavaScript, that it proves it given the
+hypothesis of the runtime, that it assumes it, or that it does not state it yet, by one function for
+every runtime that names every primitive, the hypothesis of every runtime, and the primitives of
+each status as the primitives of {name}`Translator.Core.Primitive.all` of that status. The module
+proves the assumption of every primitive whose assumption the certificate proves, the assumption of
+every primitive whose assumption the certificate proves given the hypothesis of its runtime under
+the hypothesis, and that the assumption of every primitive whose assumption it does not state is
+the proposition that is false.
 
 ## Implementation Notes
 
-The function takes every primitive by a case of its own, with no case for the rest, so a primitive
+Each function takes every primitive by a case of its own, with no case for the rest, so a primitive
 that the vocabulary adds is no case of it until its status is given, which the elaboration of the
 function refuses. The theorems tie the status to the assumptions: a primitive whose assumption the
-certificate proves takes its theorem, and a primitive whose assumption the certificate does not
-state takes the proposition that is false, so neither status names a primitive that it does not
-hold of. A primitive whose assumption the certificate assumes takes a proposition that the module
-states and the theorem that applies the certificate rests on.
+certificate proves takes its theorem, a primitive whose assumption the certificate proves given
+the hypothesis of the runtime takes its theorem under the hypothesis, and a primitive whose
+assumption the certificate does not state takes the proposition that is false, so no status names
+a primitive that it does not hold of. A primitive whose assumption the certificate assumes takes a
+proposition that the module states and the theorem that applies the certificate rests on.
+
+The certificate proves the assumption of a primitive that a runtime does not implement, as its rule
+writes no expression, so such a primitive is proved, and the rule tells it apart.
 -/
 
 @[expose] public section
@@ -34,34 +42,38 @@ namespace Translator.Correctness
 
 open Core
 
-/-- What the certificate holds of the assumption of the rule of Effect of a primitive. -/
+/-- What the certificate holds of the assumption of the rule of a primitive in a runtime. -/
 inductive Status where
   /-- The certificate proves the assumption in the model of JavaScript. -/
   | proved
+  /-- The certificate proves the assumption in the model of JavaScript given the hypothesis of the
+  runtime. -/
+  | conditional
   /-- The certificate states the assumption, which a theorem that applies it rests on. -/
   | assumed
   /-- The certificate does not state the assumption yet, which is the proposition that is false. -/
   | unstated
   deriving Repr, DecidableEq
 
-/-- Gives what the certificate holds of the assumption of a primitive. -/
-def _root_.Translator.Core.Primitive.status : Primitive → Status
+/-- Gives what the certificate holds of the assumption of the rule of a primitive in the runtime
+Effect. -/
+def Status.ofEffect : Primitive → Status
   | .booleanTrue | .booleanFalse | .booleanAnd | .booleanNot | .naturalLessEqual
   | .characterEquals | .characterNotEquals | .booleanOr | .booleanCond | .booleanImplies
   | .booleanExclusiveOr | .booleanEquivalent | .booleanDifference
   | .sequenceDestruct | .orderingLess | .orderingEqual | .orderingGreater
   | .orderingCases => .proved
-  | .computationFail => .unstated
+  | .monadPure | .monadMap | .monadBind | .monadMap₂ | .computationFail => .conditional
   | .sequenceMap | .streamZip | .streamCons | .streamTail | .streamConst | .sequenceNil
   | .sequenceCons | .resumptionOutputs | .monadicResumptionOutputs | .rationalLiteral
   | .rationalFraction | .rationalNegate | .rationalAdd | .rationalSubtract
   | .rationalMultiply | .optionSome | .optionNone | .streamMap | .optionMap | .streamUnfold
-  | .sequenceUnfold | .sumGetRight | .sumRight | .streamMapAccum | .streamScan | .monadPure
-  | .monadMap | .monadBind | .monadicStreamUnfold | .monadicStreamUnfoldOption
+  | .sequenceUnfold | .sumGetRight | .sumRight | .streamMapAccum | .streamScan
+  | .monadicStreamUnfold | .monadicStreamUnfoldOption
   | .monadicStreamMapAccum | .monadicStreamScan | .monadicStreamMap | .optionGetD | .sumMap
   | .sumLeft | .resumptionUnfold | .monadicResumptionUnfold | .rationalDivide | .rationalQuotient
   | .rationalMinimum | .rationalMaximum | .rationalLessThan | .rationalLessEqual | .rationalEquals
-  | .optionMap₂ | .monadMap₂ | .stringCharacters | .stringOfCharacters | .arrayLength
+  | .optionMap₂ | .stringCharacters | .stringOfCharacters | .arrayLength
   | .arrayEvery | .arrayContains | .arrayHead | .arrayLast | .optionAny | .arrayTakeWhile
   | .arrayMap | .characterToUpper | .integerLiteral | .integerOfNatural | .integerNegate
   | .integerAdd | .integerSubtract | .integerMultiply | .integerFloorDivide | .integerModulo
@@ -71,18 +83,59 @@ def _root_.Translator.Core.Primitive.status : Primitive → Status
   | .integerNthRoot | .integerToNatural | .rationalLogarithm | .optionBind | .naturalIterate
   | .rationalPower | .rationalNthRoot | .rationalCompare => .assumed
 
-/-- Gives the primitives of a status, in the order of their declaration. -/
-def primitivesOf (status : Status) : List Primitive :=
-  Primitive.all.filter (·.status == status)
+/-- Gives what the certificate holds of the assumption of the rule of a primitive in the runtime of
+plain objects. -/
+def Status.ofPlain : Primitive → Status
+  | .booleanTrue | .booleanFalse | .booleanAnd | .booleanNot | .naturalLessEqual
+  | .characterEquals | .characterNotEquals | .booleanOr | .booleanCond | .booleanImplies
+  | .booleanExclusiveOr | .booleanEquivalent | .booleanDifference | .orderingLess
+  | .orderingEqual | .orderingGreater | .orderingCases => .proved
+  | .monadPure | .monadMap | .monadBind | .monadMap₂ | .computationFail => .conditional
+  | .rationalLiteral | .rationalFraction | .rationalNegate | .rationalAdd | .rationalSubtract
+  | .rationalMultiply | .rationalDivide | .rationalQuotient | .rationalMinimum | .rationalMaximum
+  | .rationalLessThan | .rationalLessEqual | .rationalEquals | .rationalOfInteger | .rationalFloor
+  | .rationalCeil | .rationalLogarithm | .rationalPower | .rationalNthRoot | .rationalCompare
+  | .optionSome | .optionNone | .optionMap | .optionMap₂ | .optionGetD | .optionAny
+  | .optionBind | .sumLeft | .sumRight | .sumGetRight | .sumMap | .sequenceDestruct | .streamMap
+  | .sequenceMap | .streamZip | .streamCons | .streamTail | .streamConst | .sequenceNil
+  | .sequenceCons | .streamUnfold | .sequenceUnfold | .streamMapAccum | .streamScan
+  | .monadicStreamUnfold | .monadicStreamUnfoldOption | .monadicStreamMapAccum
+  | .monadicStreamScan | .monadicStreamMap | .resumptionOutputs | .monadicResumptionOutputs
+  | .resumptionUnfold | .monadicResumptionUnfold | .stringCharacters | .stringOfCharacters
+  | .arrayLength | .arrayEvery | .arrayContains | .arrayHead | .arrayLast | .arrayTakeWhile
+  | .arrayMap | .characterToUpper | .integerLiteral | .integerOfNatural | .integerNegate
+  | .integerAdd | .integerSubtract | .integerMultiply | .integerFloorDivide | .integerModulo
+  | .integerShiftLeft | .integerLessThan | .integerLessEqual | .integerEquals | .naturalAdd
+  | .naturalSubtract | .naturalMultiply | .integerSize | .integerNthRoot | .integerToNatural
+  | .naturalIterate => .proved
+
+/-- Gives what the certificate holds of the assumption of the rule of a primitive in a runtime. -/
+def _root_.Translator.Core.Primitive.status (primitive : Primitive) :
+    Target.JavaScript.Runtime → Status
+  | .effect => Status.ofEffect primitive
+  | .plain => Status.ofPlain primitive
+
+/-- Gives the primitives of a status in a runtime, in the order of their declaration. -/
+def primitivesOf (runtime : Target.JavaScript.Runtime) (status : Status) : List Primitive :=
+  Primitive.all.filter (·.status runtime == status)
 
 variable {interpretation : Interpretation} (host : JavaScript.Host)
   (representation : Representation interpretation)
 
-/-- The certificate proves the assumption of every primitive whose status says so. -/
-theorem assumption_of_status_proved {primitive : Primitive} (proved : primitive.status = .proved) :
-    Assumption host representation primitive := by
-  cases primitive <;> simp only [Primitive.status, reduceCtorEq] at proved
-  exacts [assumption_sequenceDestruct host representation,
+/-- The hypothesis of a runtime under which the certificate proves the assumptions of the
+primitives whose status is conditional: that the host runs the model of the fiber of Effect, and
+the hypothesis on the representation for plain objects. -/
+def Hypothesis : Target.JavaScript.Runtime → Type 1
+  | .effect => Effect.Hypothesis host representation
+  | .plain => Plain.Hypothesis host representation
+
+/-- The certificate proves the assumption of every primitive whose status in the runtime Effect
+says so. -/
+theorem assumption_of_statusOfEffect_proved {primitive : Primitive}
+    (proved : Status.ofEffect primitive = .proved) :
+    Assumption .effect host representation primitive := by
+  cases primitive <;> simp only [Status.ofEffect, reduceCtorEq] at proved
+  exacts [assumption_sequenceDestruct .effect host representation,
     assumption_booleanOr host representation, assumption_booleanCond host representation,
     assumption_booleanTrue host representation, assumption_booleanFalse host representation,
     assumption_naturalLessEqual host representation, assumption_booleanAnd host representation,
@@ -96,11 +149,40 @@ theorem assumption_of_status_proved {primitive : Primitive} (proved : primitive.
     assumption_orderingGreater host representation,
     assumption_orderingCases host representation]
 
-/-- The assumption of every primitive whose assumption the certificate does not state is the
-proposition that is false. -/
-theorem not_assumption_of_status_unstated {primitive : Primitive}
-    (unstated : primitive.status = .unstated) : ¬Assumption host representation primitive := by
-  cases primitive <;> simp only [Primitive.status, reduceCtorEq] at unstated
-  exact fun assumed ↦ assumed
+/-- The certificate proves the assumption of every primitive whose status in a runtime says so. -/
+theorem assumption_of_status_proved (runtime : Target.JavaScript.Runtime) {primitive : Primitive}
+    (proved : primitive.status runtime = .proved) :
+    Assumption runtime host representation primitive := by
+  cases runtime
+  · exact assumption_of_statusOfEffect_proved host representation proved
+  · cases primitive <;> simp only [Primitive.status, Status.ofPlain, reduceCtorEq] at proved
+    all_goals first
+      | exact assumption_of_unavailable .plain host representation rfl
+      | exact (assumption_iff_of_rule_eq .plain host representation (other := .effect) rfl).mpr
+          (assumption_of_statusOfEffect_proved host representation rfl)
+
+/-- The certificate proves the assumption of every primitive whose status in a runtime is
+conditional under the hypothesis of the runtime. -/
+theorem assumption_of_status_conditional (runtime : Target.JavaScript.Runtime)
+    (hypothesis : Hypothesis host representation runtime) {primitive : Primitive}
+    (conditional : primitive.status runtime = .conditional) :
+    Assumption runtime host representation primitive := by
+  cases runtime
+  · cases primitive <;> simp only [Primitive.status, Status.ofEffect, reduceCtorEq] at conditional
+    exacts [Effect.assumption_monadPure hypothesis, Effect.assumption_monadMap hypothesis,
+      Effect.assumption_monadBind hypothesis, Effect.assumption_computationFail hypothesis,
+      Effect.assumption_monadMap₂ hypothesis]
+  · cases primitive <;> simp only [Primitive.status, Status.ofPlain, reduceCtorEq] at conditional
+    exacts [Plain.assumption_monadPure hypothesis, Plain.assumption_monadMap hypothesis,
+      Plain.assumption_monadBind hypothesis, Plain.assumption_computationFail hypothesis,
+      Plain.assumption_monadMap₂ hypothesis]
+
+/-- The assumption of every primitive whose assumption the certificate does not state in a runtime
+is the proposition that is false. -/
+theorem not_assumption_of_status_unstated (runtime : Target.JavaScript.Runtime)
+    {primitive : Primitive} (unstated : primitive.status runtime = .unstated) :
+    ¬Assumption runtime host representation primitive := by
+  cases runtime <;> cases primitive <;>
+    simp only [Primitive.status, Status.ofEffect, Status.ofPlain, reduceCtorEq] at unstated
 
 end Translator.Correctness

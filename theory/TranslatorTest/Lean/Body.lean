@@ -1,6 +1,6 @@
 module
 
-meta import Translator.Target.Effect.Rules
+meta import Translator.Target.JavaScript.Effect
 meta import Translator.Lean.Body
 meta import Translator.Package
 meta import Translator.Translate

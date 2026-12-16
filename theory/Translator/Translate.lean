@@ -16,7 +16,7 @@ import Translator.Lean.Reify.Vector
 import Translator.Lean.ToCore.Declaration
 import Translator.Target.Effect.Declaration
 import Translator.Target.Effect.Declaration.Basic
-import Translator.Target.Effect.Rules
+import Translator.Target.JavaScript.Effect
 import Translator.Target.Effect.Schema
 import Translator.TypeScript.Print
 

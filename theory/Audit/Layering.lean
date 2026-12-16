@@ -14,15 +14,17 @@ import ImportGraph.Imports.ImportGraph
 
 The module defines the layers of the package and what each may import: the table of the layers of
 the core, the theory, the catalog, the translation, the binding, the syntax of TypeScript, the
-checker, the translator, the design and its palette, the export, the semantics, the correctness of
-the lowering, the audit, and the sample theory, each with the layers whose modules a module of it
-may import, and the violations of a table in an environment, which the module {lit}`Layering` of
-every library of checks holds empty for the table of the package: every module of a library of the
-package lies in a layer, which its longest prefix in the table names; a module imports a module of
-its own layer or of a layer that the table lists for its layer, and no other; no module imports the
-root module of a library; a module imports the whole of a module, its private declarations and
-proofs included, by {lit}`import all`, within its own layer alone or along an edge that the table of the whole imports allows; and a layer lists no layer that no module of
-it imports, so the table states the imports of the package and nothing beside them.
+checker, the translator, the runtimes of its target JavaScript, the design and its palette, the
+export, the semantics, the correctness of the lowering, the audit, and the sample theory, each with
+the layers whose modules a module of it may import, and the violations of a table in an
+environment, which the module {lit}`Layering` of every library of checks holds empty for the table
+of the package: every module of a library of the package lies in a layer, which its longest prefix
+in the table names; a module imports a module of its own layer or of a layer that the table lists
+for its layer, and no other; no module imports the root module of a library; a module imports the
+whole of a module, its private declarations and proofs included, by {lit}`import all`, within its
+own layer alone or along an edge that the table of the whole imports allows; and a layer lists no
+layer that no module of it imports, so the table states the imports of the package and nothing
+beside them.
 
 ## Implementation Notes
 
@@ -95,11 +97,13 @@ def layers : List Layer := [
   ⟨"Checker", [`Checker], ["Design", "ImageLayout"]⟩,
   ⟨"Path", [`Translator.Path], []⟩,
   ⟨"Support", [`Translator.Refusal, `Translator.Target], ["Core", "Export", "TypeScript"]⟩,
+  ⟨"JavaScript", [`Translator.Target.JavaScript], ["Support"]⟩,
   ⟨"Reading", [`Translator.Lean], ["Core", "Support", "Rule"]⟩,
   ⟨"Effect", [`Translator.Target.Effect],
-    ["Core", "Export", "Path", "Support", "Rule", "TypeScript"]⟩,
+    ["Core", "Export", "JavaScript", "Path", "Support", "Rule", "TypeScript"]⟩,
   ⟨"LeanTarget", [`Translator.Target.Lean], ["Core", "Rule"]⟩,
-  ⟨"Translate", [`Translator.Translate], ["Core", "Effect", "Reading", "TypeScript"]⟩,
+  ⟨"Translate", [`Translator.Translate],
+    ["Core", "Effect", "JavaScript", "Reading", "TypeScript"]⟩,
   ⟨"Write", [`Translator.Write], ["Support"]⟩,
   ⟨"Package", [`Translator.Package],
     ["Core", "Effect", "Path", "Reading", "Translate", "TypeScript", "Write"]⟩,
@@ -109,23 +113,24 @@ def layers : List Layer := [
     ["Conformance", "Package", "Reading", "Translate", "Write"]⟩,
   ⟨"DesignPrimitive",
     [`Design.Grammar, `Design.Primitive, `Design.Operation, `Design.Exportable],
-    ["Design", "Effect", "Export", "Support", "Rule", "TypeScript"]⟩,
+    ["Design", "Effect", "Export", "JavaScript", "Support", "Rule", "TypeScript"]⟩,
   ⟨"DesignPalette", [`Design.Palette],
     ["Design", "DesignPrimitive", "Package", "Translate", "TypeScript"]⟩,
   ⟨"Elaborator", [`Elaborator], []⟩,
   ⟨"ElaboratorImage", [`Elaborator.Image],
-    ["Core", "DesignPalette", "DesignPrimitive", "Effect", "Elaborator", "ImageLayout", "Reading",
-      "Translate"]⟩,
+    ["Core", "DesignPalette", "DesignPrimitive", "Elaborator", "ImageLayout", "JavaScript",
+      "Reading", "Translate"]⟩,
   ⟨"ElaboratorCheck", [`Elaborator.Elaborate, `Elaborator.Check],
-    ["Checker", "Design", "DesignPalette", "DesignPrimitive", "DesignProgram", "Effect", "Path",
-      "Reading", "Translate", "TypeScript"]⟩,
+    ["Checker", "Design", "DesignPalette", "DesignPrimitive", "DesignProgram", "JavaScript",
+      "Path", "Reading", "Translate", "TypeScript"]⟩,
   ⟨"ElaboratorProgram", [`Elaborator.Main],
     ["Checker", "DesignExports", "DesignPalette", "DesignProgram", "DesignSchema", "Elaborator",
       "ElaboratorCheck", "ElaboratorImage", "Package", "Translate", "TypeScript", "Write"]⟩,
   ⟨"CheckerProgram", [`Checker.Program, `Checker.Main],
     ["Checker", "Core", "Design", "DesignProgram", "Effect", "ImageLayout", "TypeScript"]⟩,
   ⟨"Semantics", [`Semantics], ["Core", "Mathlib", "Simulation"]⟩,
-  ⟨"Correctness", [`Correctness], ["Effect", "Mathlib", "Semantics", "TypeScript"]⟩,
+  ⟨"Correctness", [`Correctness],
+    ["Effect", "JavaScript", "Mathlib", "Semantics", "TypeScript"]⟩,
   ⟨"Audit", [`Audit], []⟩,
   ⟨"Fixture", [`Fixture], ["ExportCommand", "Rule"]⟩]
 
@@ -138,8 +143,9 @@ def wholeImports : List ((String × String) × String) := [
     with their proofs, as a theorem imported without its proof is an axiom, which the command \
     `translation_value` refuses."),
   (("Correctness", "Effect"), "The correctness proves a theorem of the lowering of a term, which \
-    unfolds its definition, and the assumptions of the rules whose templates are operators or \
-    literals, which unfolds the rules."),
+    unfolds its definition."),
+  (("Correctness", "JavaScript"), "The correctness proves the assumptions of the rules of a \
+    runtime whose templates it reads, which unfolds the rules."),
   (("Correctness", "TypeScript"), "The correctness proves the assumptions of the rules whose \
     templates are operators or literals, which unfolds the instantiation of a template.")]
 

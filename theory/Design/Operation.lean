@@ -10,7 +10,7 @@ public import Design.Primitive
 public import Translator.Rule.Basic
 public import Translator.TypeScript.Syntax
 
-import Translator.Target.Effect.Rules
+import Translator.Target.JavaScript.Effect
 import Lean.Meta.FunInfo
 import Lean.Meta.Tactic.Delta
 import Translator.TypeScript.Name

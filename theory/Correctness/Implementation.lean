@@ -352,7 +352,8 @@ theorem represents_of_implementationOf {context : Effect.Context} {bundles : Lis
     (free : body.lambda.captureFree interpretation context.namingOf
       (some context.mainModule))
     {environment : Environment}
-    (assumed : ∀ primitive ∈ body.lambda.primitives, Assumption host representation primitive)
+    (assumed : ∀ primitive ∈ body.lambda.primitives,
+      Assumption .effect host representation primitive)
     (named : ∀ global ∈ body.lambda.globals, Global host representation
       { theory := context.theory, namingOf := context.namingOf,
         parametersOf := context.parametersOf, readers := [],

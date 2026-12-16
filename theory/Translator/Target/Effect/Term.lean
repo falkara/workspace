@@ -8,7 +8,7 @@ module
 public import Translator.Refusal
 public import Translator.Target.Effect.Declaration.Basic
 public import Translator.Target.Effect.Declaration.Bundled
-public import Translator.Target.Effect.Rules
+public import Translator.Target.JavaScript.Runtime
 
 import Translator.Path
 
@@ -25,7 +25,7 @@ parameter takes a pair apart as an array or an object and annotates its type whe
 one, a value bound to a name as a constant of a block that returns the body, a structure by the
 constructor of its module, or by the primitive constructor of its module where it is bundled and
 the term is the body of a function of its module, a function of the theory by its name in its
-module, and a primitive by the rule of Effect.
+module, and a primitive by the rule of its runtime.
 
 ## Implementation Notes
 
@@ -92,6 +92,8 @@ structure TermContext where
   /-- The monad that the function whose body the term is is written at, where it is written at
   one, at which the body calls every function in a monad. -/
   monad : Option Core.FunctionMonad := none
+  /-- The runtime whose rules write the primitives. -/
+  runtime : Target.JavaScript.Runtime := .effect
 
 /-- Gives the symbol of a member of the module of the package that holds a declaration, which a
 test imports as a namespace after the last word of the module of the theory. -/
@@ -254,7 +256,7 @@ def lowerBody (context : TermContext) : Core.Term → Except Refusal TypeScript.
           else .call (theoryMemberOf context.theory module naming name) arguments)
   | .primitive primitive arguments => do
     let arguments ← lowerTerms context arguments
-    match Effect.rule primitive with
+    match context.runtime.rule primitive with
     | .implemented template _ =>
       match template.instantiate arguments with
       | .ok expression => return .expression expression

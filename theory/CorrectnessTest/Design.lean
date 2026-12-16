@@ -58,11 +58,13 @@ and {lit}`Threshold`: for every binding of the program, the term of a leaf box, 
 state, the inputs, and the outputs, the kernel of Lean checks the theorem that the expression that
 the lowering gives the term of the binding evaluates, in an environment that represents the
 bindings that the term names, to a value that represents the term of Lean that the program
-{lit}`elaborator` checks, given the assumptions that the model of JavaScript does not prove of the
-primitives that the term applies, the representation of the declarations of the theory that the
-term names at the types that it takes them at, of the structures, and of the bundled structures,
-in the environment alone, and an environment that binds no name {lit}`undefined`. The check lists,
-for every binding, the assumptions and the declarations that the theorem rests on.
+{lit}`elaborator` checks, given the hypothesis of the runtime of the lowering, the assumptions that
+the model of JavaScript does not prove of the other primitives that the term applies, the
+representation of the declarations of the theory that the term names at the types that it takes
+them at, of the structures, and of the bundled structures, in the environment alone, and an
+environment that binds no name {lit}`undefined`. The check lists, for every binding, the
+assumptions, the primitives that rest on the model of the runtime, and the declarations that the
+theorem rests on.
 
 ## Implementation Notes
 
@@ -147,7 +149,7 @@ def certifyBinding (interpretation : Lean.Expr) (term : Core.Term) (context : Co
     (type : Core.SemanticType) (meaning : Lean.Expr) :
     Lean.Elab.TermElabM (Except String String) := do
   unless term.covered do return .error "the term lies outside the covered fragment"
-  if term.primitives.any (·.status == .unstated) then
+  if term.primitives.any (·.status .effect == .unstated) then
     return .error "the term applies a primitive whose assumption the certificate does not state"
   let typesOf := Lean.mkApp (Lean.mkConst ``Core.Interpretation.types) interpretation
   let values := Lean.mkApp2 (Lean.mkConst ``Core.Context.Denotation) typesOf (Lean.toExpr context)
@@ -175,8 +177,10 @@ def certifyBinding (interpretation : Lean.Expr) (term : Core.Term) (context : Co
           (values : Core.Context.Denotation interpretation.types context),
         lowering.readers = [] → lowering.module = none →
         Effect.lowerBody lowering term = .ok body →
-        (∀ primitive ∈ term.primitives, primitive.status ≠ .proved →
-          Correctness.Assumption host representation primitive) →
+        Correctness.Hypothesis host representation lowering.runtime →
+        (∀ primitive ∈ term.primitives, primitive.status lowering.runtime ≠ .proved →
+          primitive.status lowering.runtime ≠ .conditional →
+          Correctness.Assumption lowering.runtime host representation primitive) →
         (∀ global ∈ term.globals, Correctness.Global host representation lowering environment
           global) →
         (∀ reference interpreted, interpretation.structure? reference = some interpreted →
@@ -189,13 +193,17 @@ def certifyBinding (interpretation : Lean.Expr) (term : Core.Term) (context : Co
         Correctness.Computes host representation environment (Effect.expressionOf body) type
           (meaning values))
       let proof ← `(fun host representation lowering body environment values readers inModule
-          lowered assumed named structured bundled represented unbound ↦
+          lowered hypothesis assumed named structured bundled represented unbound ↦
         Correctness.computes_of_lowerBody host representation readers rfl
           (by rw [inModule]; exact captureFree_none _ _ _) lowered
           (fun primitive member ↦
-            if isProved : primitive.status = .proved then
-              Correctness.assumption_of_status_proved host representation isProved
-            else assumed primitive member isProved)
+            if isProved : primitive.status lowering.runtime = .proved then
+              Correctness.assumption_of_status_proved host representation lowering.runtime
+                isProved
+            else if isConditional : primitive.status lowering.runtime = .conditional then
+              Correctness.assumption_of_status_conditional host representation lowering.runtime
+                hypothesis isConditional
+            else assumed primitive member isProved isConditional)
           named structured bundled represented unbound denoted)
       let statementExpression ← Lean.Elab.Term.elabType statement
       let proofExpression ← Lean.Elab.Term.elabTermEnsuringType proof (some statementExpression)
@@ -216,13 +224,18 @@ def certifyBinding (interpretation : Lean.Expr) (term : Core.Term) (context : Co
     unless reduced.isAppOfArity ``Option.some 2 do
       return .error "the term means no value at its type"
     return .error "the kernel refuses the certificate"
-  let assumed := (term.primitives.eraseDups.filter (·.status != .proved)).map (·.word)
+  let assumed := (term.primitives.eraseDups.filter (·.status .effect == .assumed)).map (·.word)
+  let modeled := (term.primitives.eraseDups.filter (·.status .effect == .conditional)).map
+    (·.word)
   let named := (term.globals.map fun (reference, _, arity) ↦ (reference, arity)).eraseDups.map
     fun
       | (reference, none) => s!"{reference}/0"
       | (reference, some 0) => s!"{reference}()"
       | (reference, some arity) => s!"{reference}/{arity}"
-  return .ok s!"certified by the assumptions {assumed} and the declarations {named}"
+  if modeled.isEmpty then
+    return .ok s!"certified by the assumptions {assumed} and the declarations {named}"
+  return .ok s!"certified by the assumptions {assumed}, the model of the runtime for {modeled}, \
+    and the declarations {named}"
 
 /-- Gives how the certificate of the lowering applies to every binding of the program of a diagram
 of signals of a name whose file holds a text, by the name of the binding, or the reason why the

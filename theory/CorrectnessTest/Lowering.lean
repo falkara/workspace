@@ -59,13 +59,14 @@ Lean checks the theorem that the declaration that the implementation of the func
 it is one, gives, in an environment of its module, a value that, called with a value for every
 parameter, gives a value that represents the definition applied to the values of the arguments,
 for every type of every type parameter and carrier and every monad where the monad is a parameter,
-given the assumptions that the model of JavaScript does not prove of the primitives that the body
-applies, the assumption of {lit}`Function.dual` where the declaration calls it, the
-representation of the declarations of the theory, of the structures, and of the bundled structures
-that the body names, in the environment alone, and an environment that binds no name
-{lit}`undefined`. The check lists, for every function, the form of its declaration and the
-assumptions and the declarations that the theorem rests on, and for every function that it leaves
-out, the reason.
+given the hypothesis that the host runs the model of the fiber of Effect, which proves the
+assumptions of the operations of a monad, the assumptions that the model of JavaScript does not
+prove of the other primitives that the body applies, the assumption of {lit}`Function.dual` where
+the declaration calls it, the representation of the declarations of the theory, of the structures,
+and of the bundled structures that the body names, in the environment alone, and an environment
+that binds no name {lit}`undefined`. The check lists, for every function, the form of its
+declaration, the assumptions, the primitives that rest on the model of the runtime, and the
+declarations that the theorem rests on, and for every function that it leaves out, the reason.
 
 ## Implementation Notes
 
@@ -142,7 +143,7 @@ def certify (quantified : Array Lean.Expr) (interpretation : Lean.Expr) (body : 
     (meaning : Lean.Expr) (module : Lean.Name) (naming : Lean.Expr)
     (declaration : Option Lean.Name := none) :
     Lean.Elab.TermElabM (Except String String) := do
-  if body.lambda.primitives.any (·.status == .unstated) then
+  if body.lambda.primitives.any (·.status .effect == .unstated) then
     return .error "the body applies a primitive whose assumption the certificate does not state"
   let written := Effect.parametersAndResultOf signature
   let form := Effect.formOf written.1 written.2
@@ -232,8 +233,10 @@ def certify (quantified : Array Lean.Expr) (interpretation : Lean.Expr) (body : 
         context.mainModule = written →
         context.namingOf = naming →
         ∀ (environment : JavaScript.Environment),
-        (∀ primitive ∈ term.primitives, primitive.status ≠ .proved →
-          Correctness.Assumption host representation primitive) →
+        Correctness.Hypothesis host representation .effect →
+        (∀ primitive ∈ term.primitives, primitive.status .effect ≠ .proved →
+          primitive.status .effect ≠ .conditional →
+          Correctness.Assumption .effect host representation primitive) →
         (∀ global ∈ term.globals, Correctness.Global host representation
           { theory := context.theory, namingOf := context.namingOf,
             parametersOf := context.parametersOf, readers := [],
@@ -254,16 +257,19 @@ def certify (quantified : Array Lean.Expr) (interpretation : Lean.Expr) (body : 
             (types := types) (result := result) implemented covered
             (by rw [writtenIn, namedIn]; exact free)
             (fun primitive member ↦
-              if isProved : primitive.status = .proved then
-                Correctness.assumption_of_status_proved host representation isProved
-              else assumed primitive member isProved)
+              if isProved : primitive.status .effect = .proved then
+                Correctness.assumption_of_status_proved host representation .effect isProved
+              else if isConditional : primitive.status .effect = .conditional then
+                Correctness.assumption_of_status_conditional host representation .effect
+                  hypothesis isConditional
+              else assumed primitive member isProved isConditional)
             named structured bundled unbound $dual $streams rfl denoted)
       let proof ← if form == .dual then
-          `(fun host representation _ _ _ _ _ _ _ _ formed implemented writtenIn namedIn _ assumed
-            named structured bundled unbound dualAssumed ↦ $certificate)
+          `(fun host representation _ _ _ _ _ _ _ _ formed implemented writtenIn namedIn _
+            hypothesis assumed named structured bundled unbound dualAssumed ↦ $certificate)
         else
-          `(fun host representation _ _ _ _ _ _ _ _ formed implemented writtenIn namedIn _ assumed
-            named structured bundled unbound ↦ $certificate)
+          `(fun host representation _ _ _ _ _ _ _ _ formed implemented writtenIn namedIn _
+            hypothesis assumed named structured bundled unbound ↦ $certificate)
       let statementExpression ← Lean.Elab.Term.elabType statement
       let proofExpression ← Lean.Elab.Term.elabTermEnsuringType proof (some statementExpression)
       Lean.Elab.Term.synthesizeSyntheticMVarsNoPostponing
@@ -280,7 +286,9 @@ def certify (quantified : Array Lean.Expr) (interpretation : Lean.Expr) (body : 
       return (← Lean.getEnv).addDeclCore (Lean.Core.getMaxHeartbeats options).toUSize
         (Lean.maxRecDepth.get options).toUSize declaration none matches .ok _
   let assumed := (if form == .dual then ["Function.dual"] else []) ++
-    (body.lambda.primitives.eraseDups.filter (·.status != .proved)).map (·.word)
+    (body.lambda.primitives.eraseDups.filter (·.status .effect == .assumed)).map (·.word)
+  let modeled := (body.lambda.primitives.eraseDups.filter
+    (·.status .effect == .conditional)).map (·.word)
   -- A declaration by its number of arguments, `0` where the term names it without a call, and
   -- `()` where it calls it with none.
   let calls := body.lambda.globals.map fun (reference, _, arity) ↦ (reference, arity)
@@ -292,8 +300,11 @@ def certify (quantified : Array Lean.Expr) (interpretation : Lean.Expr) (body : 
     | .plain => "an arrow function"
     | .dual => "the function that Function.dual gives"
     | .pipeable => "a function that a stream pipes into"
-  let certified :=
-    s!"certified as {declared} by the assumptions {assumed} and the declarations {named}"
+  let certified := if modeled.isEmpty then
+      s!"certified as {declared} by the assumptions {assumed} and the declarations {named}"
+    else
+      s!"certified as {declared} by the assumptions {assumed}, the model of the runtime for \
+        {modeled}, and the declarations {named}"
   if ← accepts (← Lean.Meta.mkEqRefl denotation) then return .ok certified
   -- The term means the definition by the congruence of the unfold that both apply, at steps that
   -- differ by the eta rule of pairs within an option, as the round trip closes it, stated of the
@@ -398,21 +409,21 @@ info: [("Falkara.Simulation.MealyMachine.behavior",
   ("Falkara.Simulation.MealyMachine.steps",
     "certified as a function that a stream pipes into by the assumptions [streamMapAccum] and the declarations []"),
   ("Falkara.Simulation.MealyMachine.mapOutput",
-    "certified as the function that Function.dual gives by the assumptions [Function.dual, monadMap] and the declarations []"),
+    "certified as the function that Function.dual gives by the assumptions [Function.dual], the model of the runtime for [monadMap], and the declarations []"),
   ("Falkara.Simulation.MealyMachine.mapOutput at the identity monad",
     "certified as the function that Function.dual gives by the assumptions [Function.dual] and the declarations []"),
   ("Falkara.Simulation.MealyMachine.mapInput",
     "certified as the function that Function.dual gives by the assumptions [Function.dual] and the declarations []"),
   ("Falkara.Simulation.MealyMachine.series",
-    "certified as the function that Function.dual gives by the assumptions [Function.dual, monadBind, monadMap] and the declarations []"),
+    "certified as the function that Function.dual gives by the assumptions [Function.dual], the model of the runtime for [monadBind, monadMap], and the declarations []"),
   ("Falkara.Simulation.MealyMachine.series at the identity monad",
     "certified as the function that Function.dual gives by the assumptions [Function.dual] and the declarations []"),
   ("Falkara.Simulation.MealyMachine.parallel",
-    "certified as the function that Function.dual gives by the assumptions [Function.dual, monadMap₂] and the declarations []"),
+    "certified as the function that Function.dual gives by the assumptions [Function.dual], the model of the runtime for [monadMap₂], and the declarations []"),
   ("Falkara.Simulation.MealyMachine.parallel at the identity monad",
     "certified as the function that Function.dual gives by the assumptions [Function.dual] and the declarations []"),
   ("Falkara.Simulation.MealyMachine.ofFunction",
-    "certified as an arrow function by the assumptions [monadPure] and the declarations []"),
+    "certified as an arrow function by the assumptions [], the model of the runtime for [monadPure], and the declarations []"),
   ("Falkara.Simulation.MealyMachine.ofFunction at the identity monad",
     "certified as an arrow function by the assumptions [] and the declarations []"),
   ("Falkara.Simulation.MealyMachine.identity",
@@ -420,13 +431,13 @@ info: [("Falkara.Simulation.MealyMachine.behavior",
   ("Falkara.Simulation.MealyMachine.identity at the identity monad",
     "certified as an arrow function by the assumptions [] and the declarations [Falkara.Simulation.MealyMachine.ofFunction/1]"),
   ("Falkara.Simulation.MealyMachine.feedback",
-    "certified as an arrow function by the assumptions [monadMap] and the declarations []"),
+    "certified as an arrow function by the assumptions [], the model of the runtime for [monadMap], and the declarations []"),
   ("Falkara.Simulation.MealyMachine.feedback at the identity monad",
     "certified as an arrow function by the assumptions [] and the declarations []"),
   ("Falkara.Simulation.MealyMachine.behaviorM",
-    "certified as a function that a stream pipes into by the assumptions [monadicStreamMapAccum, monadMap] and the declarations []"),
+    "certified as a function that a stream pipes into by the assumptions [monadicStreamMapAccum], the model of the runtime for [monadMap], and the declarations []"),
   ("Falkara.Simulation.MealyMachine.stepsM",
-    "certified as a function that a stream pipes into by the assumptions [monadicStreamMapAccum, monadMap] and the declarations []"),
+    "certified as a function that a stream pipes into by the assumptions [monadicStreamMapAccum], the model of the runtime for [monadMap], and the declarations []"),
   ("Falkara.Simulation.DeterministicAutomaton.behavior",
     "certified as a function that a stream pipes into by the assumptions [streamMap, streamScan] and the declarations []"),
   ("Falkara.Simulation.DeterministicAutomaton.mapOutput",
@@ -434,7 +445,7 @@ info: [("Falkara.Simulation.MealyMachine.behavior",
   ("Falkara.Simulation.DeterministicAutomaton.mapInput",
     "certified as the function that Function.dual gives by the assumptions [Function.dual] and the declarations []"),
   ("Falkara.Simulation.DeterministicAutomaton.toMealyMachine",
-    "certified as an arrow function by the assumptions [monadMap] and the declarations []"),
+    "certified as an arrow function by the assumptions [], the model of the runtime for [monadMap], and the declarations []"),
   ("Falkara.Simulation.DeterministicAutomaton.toMealyMachine at the identity monad",
     "certified as an arrow function by the assumptions [] and the declarations []"),
   ("Falkara.Simulation.DeterministicAutomaton.behaviorM",
@@ -444,15 +455,15 @@ info: [("Falkara.Simulation.MealyMachine.behavior",
   ("Falkara.Simulation.SequenceCoalgebra.steps",
     "certified as an arrow function by the assumptions [sequenceUnfold, optionMap] and the declarations []"),
   ("Falkara.Simulation.SequenceCoalgebra.mapOutput",
-    "certified as the function that Function.dual gives by the assumptions [Function.dual, monadMap, optionMap] and the declarations []"),
+    "certified as the function that Function.dual gives by the assumptions [Function.dual, optionMap], the model of the runtime for [monadMap], and the declarations []"),
   ("Falkara.Simulation.SequenceCoalgebra.mapOutput at the identity monad",
     "certified as the function that Function.dual gives by the assumptions [Function.dual, optionMap] and the declarations []"),
   ("Falkara.Simulation.SequenceCoalgebra.behaviorM",
-    "certified as an arrow function by the assumptions [monadicStreamUnfoldOption, monadMap, optionMap] and the declarations []"),
+    "certified as an arrow function by the assumptions [monadicStreamUnfoldOption, optionMap], the model of the runtime for [monadMap], and the declarations []"),
   ("Falkara.Simulation.SequenceCoalgebra.stepsM",
-    "certified as an arrow function by the assumptions [monadicStreamUnfoldOption, monadMap, optionMap] and the declarations []"),
+    "certified as an arrow function by the assumptions [monadicStreamUnfoldOption, optionMap], the model of the runtime for [monadMap], and the declarations []"),
   ("Falkara.Simulation.ResumptionCoalgebra.toSequenceCoalgebra",
-    "certified as an arrow function by the assumptions [monadMap, sumGetRight] and the declarations []"),
+    "certified as an arrow function by the assumptions [sumGetRight], the model of the runtime for [monadMap], and the declarations []"),
   ("Falkara.Simulation.ResumptionCoalgebra.toSequenceCoalgebra at the identity monad",
     "certified as an arrow function by the assumptions [sumGetRight] and the declarations []"),
   ("Falkara.Simulation.ResumptionCoalgebra.behavior",
@@ -466,21 +477,21 @@ info: [("Falkara.Simulation.MealyMachine.behavior",
   ("Falkara.Simulation.ResumptionCoalgebra.channel",
     "certified as an arrow function by the assumptions [resumptionUnfold, sumMap] and the declarations []"),
   ("Falkara.Simulation.ResumptionCoalgebra.channelM",
-    "certified as an arrow function by the assumptions [monadicResumptionUnfold, monadMap, sumMap] and the declarations []"),
+    "certified as an arrow function by the assumptions [monadicResumptionUnfold, sumMap], the model of the runtime for [monadMap], and the declarations []"),
   ("Falkara.Simulation.StreamCoalgebra.behavior",
     "certified as an arrow function by the assumptions [streamUnfold] and the declarations []"),
   ("Falkara.Simulation.StreamCoalgebra.steps",
     "certified as an arrow function by the assumptions [streamUnfold] and the declarations []"),
   ("Falkara.Simulation.StreamCoalgebra.mapOutput",
-    "certified as the function that Function.dual gives by the assumptions [Function.dual, monadMap] and the declarations []"),
+    "certified as the function that Function.dual gives by the assumptions [Function.dual], the model of the runtime for [monadMap], and the declarations []"),
   ("Falkara.Simulation.StreamCoalgebra.mapOutput at the identity monad",
     "certified as the function that Function.dual gives by the assumptions [Function.dual] and the declarations []"),
   ("Falkara.Simulation.StreamCoalgebra.toMealyMachine",
     "certified as an arrow function by the assumptions [] and the declarations []"),
   ("Falkara.Simulation.StreamCoalgebra.behaviorM",
-    "certified as an arrow function by the assumptions [monadicStreamUnfold, monadMap] and the declarations []"),
+    "certified as an arrow function by the assumptions [monadicStreamUnfold], the model of the runtime for [monadMap], and the declarations []"),
   ("Falkara.Simulation.StreamCoalgebra.stepsM",
-    "certified as an arrow function by the assumptions [monadicStreamUnfold, monadMap] and the declarations []")]
+    "certified as an arrow function by the assumptions [monadicStreamUnfold], the model of the runtime for [monadMap], and the declarations []")]
 -/
 #guard_msgs in
 #eval show Lean.Elab.TermElabM (List (String × String)) from do

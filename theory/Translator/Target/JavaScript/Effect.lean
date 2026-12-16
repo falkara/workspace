@@ -8,13 +8,13 @@ module
 public import Translator.Target.Realization
 
 /-!
-# Rules
+# Effect
 
-The module defines the rule by which Effect implements every primitive of the translator: the
-arithmetic of the rational numbers by the module {lit}`Rational`, the options by the module
-{lit}`Option`, the streams and the sequences by the module {lit}`Stream`, and the sums by the module
-{lit}`Result`, each a template of the call of its function on the explicit arguments of the
-primitive and the trust that the rule earns.
+The module defines the rule by which the runtime Effect of the target JavaScript implements every
+primitive of the translator: the arithmetic of the rational numbers by the module
+{lit}`Rational`, the options by the module {lit}`Option`, the streams and the sequences by the
+module {lit}`Stream`, and the sums by the module {lit}`Result`, each a template of the call of its
+function on the explicit arguments of the primitive and the trust that the rule earns.
 
 ## Implementation Notes
 
