@@ -101,7 +101,7 @@ def implementationOf (context : Context) (bundles : List Lean.Name)
       let name := valueNameOf naming
       pure (TypeScript.Statement.function (some (documentationOf documentation)) true name
         members generics written true
-        (.union [resultType, .function [] [lastParameter] resultType])
+        (some (.union [resultType, .function [] [lastParameter] resultType]))
         (.returnWhen (.binary .strictEquals (.identifier last) (.identifier "undefined"))
             (.arrow [] [.mk (.identifier "piped") none] .inline none
               (.expression (.call (.identifier name)

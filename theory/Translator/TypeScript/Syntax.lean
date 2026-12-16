@@ -327,10 +327,11 @@ inductive Statement where
   | «return» (value : Expression)
   /-- A function, exported or not, with its documentation comment, which its first overload takes,
   its overloads, and its implementation by its type parameters, its parameters, the last of them
-  optional where the overloads leave it out, its result, and the statements of its body. -/
+  optional where the overloads leave it out, its result, where it annotates one, and the
+  statements of its body. -/
   | function (documentation : Option Documentation) (exported : Bool) (name : String)
       (overloads : List Member) (typeParameters : List TypeParameter)
-      (parameters : List Parameter) (optional : Bool) (result : TypeExpression)
+      (parameters : List Parameter) (optional : Bool) (result : Option TypeExpression)
       (statements : List Statement)
   /-- The export of a binding under another name, {lit}`export { binding as name };`, as a binding
   whose name JavaScript reserves takes the name with {lit}`_` after it. -/

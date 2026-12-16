@@ -329,8 +329,9 @@ def Statement.print : Statement → String
       | parameter, _ => parameter.print
     s!"{(documentation.map (·.print)).getD ""}\
       {String.join (overloads.map fun overload ↦ s!"{export_}function {name}{overload.print};\n")}\
-      {export_}function {name}{generics}(\n{String.join (written.map (s!"{·},\n"))}): \
-      {result.print} \{\n{String.join (statements.map Statement.print)}}\n"
+      {export_}function {name}{generics}(\n{String.join (written.map (s!"{·},\n"))})\
+      {(result.map fun result ↦ s!": {result.print}").getD ""} \
+      \{\n{String.join (statements.map Statement.print)}}\n"
   | .exportAs binding name => s!"export \{ {binding} as {name} };\n"
   | .exportNamespace name path => s!"export * as {name} from '{path}';\n"
 

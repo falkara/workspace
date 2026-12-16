@@ -140,7 +140,7 @@ def Statement.symbols : Statement → List (Symbol × Usage)
   | .returnWhen condition value => condition.symbols ++ value.symbols
   | .function _ _ _ overloads typeParameters parameters _ result statements =>
     overloads.flatMap Member.symbols ++ typeParameters.flatMap TypeParameter.symbols ++
-      parameters.flatMap Parameter.symbols ++ result.symbols ++
+      parameters.flatMap Parameter.symbols ++ (result.map TypeExpression.symbols).getD [] ++
       statements.flatMap Statement.symbols
   | .exportAs .. | .exportNamespace .. => []
 

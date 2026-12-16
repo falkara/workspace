@@ -76,6 +76,7 @@ public import Translator.Target.Lean.Print
 public import Translator.Target.Realization
 public import Translator.Target.Trust
 public import Translator.Translate
+public import Translator.TypeScript.Erasure
 public import Translator.TypeScript.Imports
 public import Translator.TypeScript.Name
 public import Translator.TypeScript.Print

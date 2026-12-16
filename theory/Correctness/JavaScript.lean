@@ -394,7 +394,7 @@ inductive Declares (host : Host) (environment : Environment) : Statement → Val
   /-- A function the closure of its parameters and its statements over the environment. -/
   | function {documentation : Option Documentation} {exported : Bool} {name : String}
     {overloads : List Member} {typeParameters : List TypeParameter}
-    {parameters : List Parameter} {optional : Bool} {result : TypeExpression}
+    {parameters : List Parameter} {optional : Bool} {result : Option TypeExpression}
     {statements : List Statement} :
     Declares host environment
       (.function documentation exported name overloads typeParameters parameters optional result
