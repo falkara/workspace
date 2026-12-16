@@ -3,6 +3,7 @@ module  -- shake: keep-all --deprecated_module: ignore
 public import Falkara.Cli.Filename
 public import Falkara.Linter
 public import Falkara.Linter.Bibliography
+public import Falkara.Mathlib.Init.Control.Lawful.MonadExcept
 public import Falkara.Mathlib.Init.Data.Rat.Basic
 public import Falkara.Mathlib.Mathlib.CategoryTheory.Types.Basic
 public import Falkara.Mathlib.Mathlib.Control.Applicative
