@@ -14,10 +14,10 @@ import ImportGraph.Imports.ImportGraph
 
 The module defines the layers of the package and what each may import: the table of the layers of
 the core, the theory, the catalog, the translation, the binding, the syntax of TypeScript, the
-checker, the translator, the palette, the design, the export, the semantics, the correctness of the
-lowering, the audit, and the sample theory, each with the layers whose modules a module of it may
-import, and the violations of a table in an environment, which the module {lit}`Layering` of every
-library of checks holds empty for the table of the package: every module of a library of the
+checker, the translator, the design and its palette, the export, the semantics, the correctness of
+the lowering, the audit, and the sample theory, each with the layers whose modules a module of it
+may import, and the violations of a table in an environment, which the module {lit}`Layering` of
+every library of checks holds empty for the table of the package: every module of a library of the
 package lies in a layer, which its longest prefix in the table names; a module imports a module of
 its own layer or of a layer that the table lists for its layer, and no other; no module imports the
 root module of a library; a module imports the whole of a module, its private declarations and
@@ -41,11 +41,11 @@ the text of the files, so they see every import of every kind, {lit}`public`, {l
 read whether an import takes the whole of a module from the header of the environment.
 
 The root module of a library imports every module of the library and lies in no layer, so no
-module may import it. The programs of the translator, the palette, the design, and the checker
-each declare a {lit}`main`, which one environment holds once, so one check stands for each of them,
-and each holds the table at the modules that its environment holds. A layer lists a layer that no
-module of it imports where the environment holds the root module of the library of the layer,
-which holds every module of the layer, so every check tells of the layers that it sees whole.
+module may import it. The programs of the translator, the design, and the checker each declare a
+{lit}`main`, which one environment holds once, so one check stands for each of them, and each holds
+the table at the modules that its environment holds. A layer lists a layer that no module of it
+imports where the environment holds the root module of the library of the layer, which holds every
+module of the layer, so every check tells of the layers that it sees whole.
 
 The violations take the table as an argument, so that the checks of the audit give them a table
 that an import of the package breaks and see the violation named.
@@ -107,22 +107,21 @@ def layers : List Layer := [
     ["Core", "Effect", "Support", "Translate", "TypeScript"]⟩,
   ⟨"TranslatorProgram", [`Translator.Main],
     ["Conformance", "Package", "Reading", "Translate", "Write"]⟩,
-  ⟨"Palette", [`Palette],
+  ⟨"DesignPrimitive",
+    [`Design.Grammar, `Design.Primitive, `Design.Operation, `Design.Exportable],
     ["Design", "Effect", "Export", "Support", "Rule", "TypeScript"]⟩,
-  ⟨"PaletteTheory", [`Palette.Theory],
-    ["Design", "Package", "Palette", "Translate", "TypeScript"]⟩,
-  ⟨"PaletteImage", [`Palette.Image],
-    ["Core", "Effect", "ImageLayout", "Palette", "PaletteTheory", "Reading", "Translate"]⟩,
-  ⟨"PaletteProgram", [`Palette.Main], ["Checker", "PaletteImage",
-    "PaletteTheory", "Translate", "Write"]⟩,
+  ⟨"DesignPalette", [`Design.Palette],
+    ["Design", "DesignPrimitive", "Package", "Translate", "TypeScript"]⟩,
   ⟨"Elaborator", [`Elaborator], []⟩,
+  ⟨"ElaboratorImage", [`Elaborator.Image],
+    ["Core", "DesignPalette", "DesignPrimitive", "Effect", "Elaborator", "ImageLayout", "Reading",
+      "Translate"]⟩,
   ⟨"ElaboratorCheck", [`Elaborator.Elaborate, `Elaborator.Check],
-    ["Checker", "Design", "DesignProgram", "Effect", "Palette", "PaletteTheory", "Path",
+    ["Checker", "Design", "DesignPalette", "DesignPrimitive", "DesignProgram", "Effect", "Path",
       "Reading", "Translate", "TypeScript"]⟩,
   ⟨"ElaboratorProgram", [`Elaborator.Main],
-    ["DesignExports", "DesignProgram", "DesignSchema", "Elaborator", "ElaboratorCheck", "Package",
-      "Translate",
-      "TypeScript", "Write"]⟩,
+    ["Checker", "DesignExports", "DesignPalette", "DesignProgram", "DesignSchema", "Elaborator",
+      "ElaboratorCheck", "ElaboratorImage", "Package", "Translate", "TypeScript", "Write"]⟩,
   ⟨"CheckerProgram", [`Checker.Program, `Checker.Main],
     ["Checker", "Core", "Design", "DesignProgram", "Effect", "ImageLayout", "TypeScript"]⟩,
   ⟨"Semantics", [`Semantics], ["Core", "Mathlib", "Simulation"]⟩,
@@ -148,7 +147,7 @@ def wholeImports : List ((String × String) × String) := [
 library. -/
 def roots : List Name :=
   [`Falkara, `Examples, `Catalog, `Translator, `Translation, `Binding, `Semantics,
-    `Correctness, `Design, `Checker, `Palette, `Elaborator, `Audit, `Fixture]
+    `Correctness, `Design, `Checker, `Elaborator, `Audit, `Fixture]
 
 /-- Gives the layer of a module of a library of the package, the layer of its longest prefix in
 a table, or none where it is a root module or no prefix of the table names it. -/

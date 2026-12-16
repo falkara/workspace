@@ -205,9 +205,9 @@ export type OperationCategory = typeof OperationCategory.Type;
 export type Operation = {
   /** The primitive of the operation. */
   readonly primitive: Primitive;
-  /** The structure of Mathlib the operation belongs to, which the program `palette` writes from the theory. */
+  /** The structure of Mathlib the operation belongs to, which the program `elaborator` writes from the theory. */
   readonly category: OperationCategory;
-  /** The value of the operation at its operands, one to each input port of its primitive, in their order, each of the type of its port; the type takes every function the program `palette` writes, so a caller checks the operands against the ports. */
+  /** The value of the operation at its operands, one to each input port of its primitive, in their order, each of the type of its port; the type takes every function the program `elaborator` writes, so a caller checks the operands against the ports. */
   readonly operate: (
     ...operands: never
   ) => Rational.Rational | bigint | boolean | Ordering.Ordering;
@@ -216,7 +216,7 @@ export type Operation = {
 /**
  * The primitives the palette offers, in the order of their declarations in the theory: the Mealy machines of Simulation, their behavior, their steps, and the machines that a machine maps into or that two machines compose into, as `theory/Falkara/Simulation` states them and `@falkara/simulation` exports them. Every type is stated at the identity monad, the state space of a machine a type parameter of its own, as `MealyMachine<Input, Output, State>` of the package keeps it.
  *
- * The program `palette` writes them from the theory, `lake exe palette Simulation ../applications/editor/src/Palette.theory.ts ../applications/checker/assets/Simulation.export Falkara.Simulation.Coalgebra.MealyMachine` from `theory`, with the image of the checker: every primitive is a declaration of the theory, its input ports the arguments of a bundled kind, its parameters the other explicit arguments, and nothing else in the editor names a primitive.
+ * The program `elaborator` writes them from the theory, `lake exe elaborator palette Simulation ../applications/editor/src/Palette.theory.ts ../applications/checker/assets/Simulation.export Falkara.Simulation.Coalgebra.MealyMachine` from `theory`, with the image of the checker: every primitive is a declaration of the theory, its input ports the arguments of a bundled kind, its parameters the other explicit arguments, and nothing else in the editor names a primitive.
  */
 export { primitives } from '#src/Palette.theory';
 
@@ -248,14 +248,14 @@ export type Derived = {
 };
 
 /**
- * The derived forms of a diagram of signals, each a box that stands for a diagram of other boxes, as a derived form of a language stands for a phrase of its core: the accumulator, the running sum of a signal of rational numbers. The theory states them in `theory/Design/Derived.lean`, where the checker unfolds every derived box before it compiles a design, and the program `palette` writes them; `Design.unfold` unfolds them the same way in the editor, where a run and the action Expand need the boxes of their diagrams.
+ * The derived forms of a diagram of signals, each a box that stands for a diagram of other boxes, as a derived form of a language stands for a phrase of its core: the accumulator, the running sum of a signal of rational numbers. The theory states them in `theory/Design/Derived.lean`, where the checker unfolds every derived box before it compiles a design, and the program `elaborator` writes them; `Design.unfold` unfolds them the same way in the editor, where a run and the action Expand need the boxes of their diagrams.
  */
 export { derived } from '#src/Palette.theory';
 
 /**
  * The declarations of the theory that a library may export, in the order of the exports of their binding, which the palette offers while the design is a library.
  *
- * The program `palette` writes them from the binding of the theory, `Palette.declarationsOf`, with the declarations each needs first, and gives a declaration that the catalog of the theory holds the name and the place of its item.
+ * The program `elaborator` writes them from the binding of the theory, `Design.Exportable.declarationsOf`, with the declarations each needs first, and gives a declaration that the catalog of the theory holds the name and the place of its item.
  */
 export { declarations } from '#src/Palette.theory';
 
@@ -298,7 +298,7 @@ export const statedOf = (declaration: Exported): Exported =>
 export const declarationMatches = (declaration: Declaration, search: string): boolean =>
   declaration.title.toLowerCase().includes(search.trim().toLowerCase());
 
-/** The identity of the image of the theory that the checker of production holds, the hash of its bytes, as the program `palette` wrote the palette with it, which the checker gives at `/design/capabilities`: a checker of another image checks the designs against another theory. */
+/** The identity of the image of the theory that the checker of production holds, the hash of its bytes, as the program `elaborator` wrote the palette with it, which the checker gives at `/design/capabilities`: a checker of another image checks the designs against another theory. */
 export { image } from '#src/Palette.theory';
 
 /** Finds the primitive of a name, if the palette, the plumbing, the operations or the derived forms offer it. */
@@ -341,7 +341,7 @@ export const isSignals = (
 /**
  * The primitive of a box among boxes, by its name, as the boxes place it, by whether the checker elaborates the texts of Lean, if the palette or the plumbing offers it.
  *
- * In a diagram of signals, `isSignals`, a box of a primitive that gives the ports of a box of signals, `signals`, takes and gives those, as the program `palette` writes them from the compiler of the checker. Every other box, and every box of a design of machines, takes and gives what its primitive does.
+ * In a diagram of signals, `isSignals`, a box of a primitive that gives the ports of a box of signals, `signals`, takes and gives those, as the program `elaborator` writes them from the compiler of the checker. Every other box, and every box of a design of machines, takes and gives what its primitive does.
  */
 export const ofBox = (
   expert: boolean,
@@ -402,7 +402,7 @@ export const matches = (primitive: Primitive, search: string): boolean =>
     text.toLowerCase().includes(search.trim().toLowerCase()),
   );
 
-/** The category of a primitive, as the theory states it, whatever ports a diagram of signals gives a box of it, so that no file of the editor names a primitive: of the plumbing, the interface where it is an item of the catalog under `Catalog.Interface`, the product of the core where it is a declaration of the product of Mathlib, `Prod`, and the signals otherwise, the structure of Mathlib an operation belongs to, as the program `palette` writes it, the derived forms where it is one, else, read from the types of its ports, a run where an output is a stream, else by how many inputs it takes, a machine where none, a transformation where one, and a composition where more. */
+/** The category of a primitive, as the theory states it, whatever ports a diagram of signals gives a box of it, so that no file of the editor names a primitive: of the plumbing, the interface where it is an item of the catalog under `Catalog.Interface`, the product of the core where it is a declaration of the product of Mathlib, `Prod`, and the signals otherwise, the structure of Mathlib an operation belongs to, as the program `elaborator` writes it, the derived forms where it is one, else, read from the types of its ports, a run where an output is a stream, else by how many inputs it takes, a machine where none, a transformation where one, and a composition where more. */
 export const categoryOf = (primitive: Primitive): Category => {
   // The primitive as the theory states it, a primitive the palette lacks as it is.
   const stated = Option.getOrElse(find(primitive.name), () => primitive);

@@ -1,6 +1,6 @@
 module
 
-meta import Palette.Theory
+meta import Design.Palette
 import Translation.Rules
 -- The boxes, which the palette names and a program brings into its environment, whole, as this
 -- check runs the palette in its own environment and reads the comment of every box.
@@ -40,7 +40,7 @@ import all Mathlib.CategoryTheory.Endofunctor.Algebra
 import all Mathlib.CategoryTheory.Functor.Basic
 
 /-!
-# Theory
+# Palette
 
 The module defines the checks of the palettes of the editor that the program {lit}`palette` writes
 for the modules of the theory. The bell of the fixture {lit}`Bell` takes a primitive of its
@@ -93,13 +93,13 @@ export const image = '0123456789abcdef';
 -/
 #guard_msgs in
 #eval show Lean.MetaM Unit from do
-  IO.print (← Palette.paletteOf `Fixture `Geometry
+  IO.print (← Design.Palette.paletteOf `Fixture `Geometry
     [(`Fixture.Bell, include_str "../Fixture/Bell.lean")]
     "0123456789abcdef")
 
 /-- error: `Geometry.Carillon.tolls` has no primitive in the palette, as the palette has no type for a sum. -/
 #guard_msgs in
 #eval show Lean.MetaM Unit from do
-  IO.print (← Palette.paletteOf `Fixture `Geometry
+  IO.print (← Design.Palette.paletteOf `Fixture `Geometry
     [(`Fixture.Carillon, include_str "../Fixture/Carillon.lean")]
     "0123456789abcdef")

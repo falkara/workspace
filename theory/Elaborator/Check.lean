@@ -12,7 +12,7 @@ import Elaborator.Elaborate.Library
 import Elaborator.Elaborate.Wiring
 import Design.Package
 import Design.Program
-import Palette.Theory
+import Design.Palette
 import Translator.Path
 import Translator.Translate
 import Translator.TypeScript.Print
@@ -67,7 +67,7 @@ declaration of the name after the namespace of the theory, or the bundled struct
 names for the constructor of the structure, such as {lit}`MealyMachine` for
 {lit}`MealyMachine.make`, and no primitive for a name of no declaration. -/
 def designPrimitivesOf (theory : Lean.Name) (sources : List (Lean.Name × String))
-    (names : List String) : Lean.MetaM (List (String × Except String Palette.Primitive)) := do
+    (names : List String) : Lean.MetaM (List (String × Except String Design.Primitive)) := do
   let environment ← Lean.getEnv
   let moduleOf? := fun (name : String) ↦ do
     let declaration ← [theory ++ name.toName, (theory ++ name.toName).getPrefix].find?
@@ -75,18 +75,18 @@ def designPrimitivesOf (theory : Lean.Name) (sources : List (Lean.Name × String
     let index ← environment.getModuleIdxFor? declaration
     environment.header.moduleNames[index.toNat]?
   let names := names.eraseDups
-  let palettes : List (Lean.Name × Except String (List Palette.Primitive)) ←
+  let palettes : List (Lean.Name × Except String (List Design.Primitive)) ←
     (names.filterMap moduleOf?).eraseDups.mapM fun module ↦ do
       let some text := sources.lookup module
         | return (module, .error s!"`{module}` has no source.")
-      tryCatch (return (module, .ok (← Palette.modulePrimitivesOf theory theory module text)))
+      tryCatch (return (module, .ok (← Design.Palette.modulePrimitivesOf theory theory module text)))
         fun error ↦ return (module, .error (← error.toMessageData.toString))
   -- An operation takes its primitive from the operations of the palette.
   let rules ← Lean.rulesOf
   let typeOf := fun (former : Translator.Core.Former) ↦
     ((Translator.Rule.constantsOf rules (.type former)).take 1).map (Lean.mkConst ·)
   let operations ← ((typeOf .rational).zip (typeOf .boolean)).flatMapM
-    fun (rational, boolean) ↦ do (← Palette.operations).mapM fun operation ↦ do
+    fun (rational, boolean) ↦ do (← Design.operations).mapM fun operation ↦ do
       return (s!"Operation.{operation.name}",
         ← tryCatch (return Except.ok (← operation.primitiveOf rules rational boolean).1)
           fun error ↦ return .error (← error.toMessageData.toString))

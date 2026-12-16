@@ -6,8 +6,8 @@ Authors: Filip Falcon
 module
 
 public import Design.Derived
-public import Palette.Declaration
-public import Palette.Primitive
+public import Design.Exportable
+public import Design.Primitive
 
 import Translator.TypeScript.Imports
 
@@ -38,15 +38,15 @@ meets no failure to decode one.
 
 public section
 
-namespace Palette
+namespace Design.Palette
 
-open Design Translator
+open Translator
 
 mutual
 
-/-- Gives the expression of TypeScript that a type of the palette takes, an object that names its
+/-- Gives the expression of TypeScript that a type of a primitive takes, an object that names its
 case by {lit}`_tag`. -/
-def typeExpressionOf : TypeTerm → TypeScript.Expression
+def typeExpressionOf : Primitive.TypeTerm → TypeScript.Expression
   | .variable name =>
     .object [.mk none "_tag" (.literal (.string "Variable")),
       .mk none "name" (.literal (.string name))]
@@ -78,14 +78,14 @@ def typeExpressionOf : TypeTerm → TypeScript.Expression
       .mk none "parameters" (.array (typeExpressionsOf parameters)),
       .mk none "result" (typeExpressionOf result)]
 
-/-- Gives the expressions of TypeScript that types of the palette take, in order. -/
-def typeExpressionsOf : List TypeTerm → List TypeScript.Expression
+/-- Gives the expressions of TypeScript that types of a primitive take, in order. -/
+def typeExpressionsOf : List Primitive.TypeTerm → List TypeScript.Expression
   | [] => []
   | type :: rest => typeExpressionOf type :: typeExpressionsOf rest
 
 /-- Gives the expressions of TypeScript that the fields of a record take, each an object of its name
 and its type, in order. -/
-def fieldExpressionsOf : List (String × TypeTerm) → List TypeScript.Expression
+def fieldExpressionsOf : List (String × Primitive.TypeTerm) → List TypeScript.Expression
   | [] => []
   | (name, type) :: rest =>
     .object [.mk none "name" (.literal (.string name)), .mk none "type" (typeExpressionOf type)] ::
@@ -95,7 +95,7 @@ end
 
 /-- Gives the expression of TypeScript that a port or a parameter takes, an object of its name and
 its type. -/
-def portExpressionOf (port : Port) : TypeScript.Expression :=
+def portExpressionOf (port : Primitive.Port) : TypeScript.Expression :=
   .object [.mk none "name" (.literal (.string port.name)),
     .mk none "type" (typeExpressionOf port.type)]
 
@@ -180,7 +180,7 @@ the derived forms, the declarations that a library may export, and the identity 
 checker. -/
 def moduleOf (modules : List Lean.Name) (image : String) (primitives plumbing : List Primitive)
     (operations : List (Primitive × String × TypeScript.Expression))
-    (derived : List (Primitive × Design.Derived)) (declarations : List Declaration) :
+    (derived : List (Primitive × Design.Derived)) (declarations : List Exportable) :
     TypeScript.Module :=
   let named := ", ".intercalate (modules.map (s!"`{·}`"))
   let primitiveArray := some (.reference (.identifier "ReadonlyArray")
@@ -221,7 +221,7 @@ def moduleOf (modules : List Lean.Name) (image : String) (primitives plumbing : 
       true "declarations"
       (some (.reference (.identifier "ReadonlyArray")
         [.reference (.symbol (.package "Palette" "Palette" "Declaration")) []]))
-      (.array (declarations.map declarationExpressionOf)),
+      (.array (declarations.map Exportable.declarationExpressionOf)),
     .constant
       (some { text := "The identity of the image of the checker that the primitives go with, \
         which the checker gives on `/design/capabilities`.", addresses := [] })
@@ -232,4 +232,4 @@ def moduleOf (modules : List Lean.Name) (image : String) (primitives plumbing : 
     imports := TypeScript.importsOf (statements.flatMap TypeScript.Statement.symbols)
     statements }
 
-end Palette
+end Design.Palette

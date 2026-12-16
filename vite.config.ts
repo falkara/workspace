@@ -139,7 +139,7 @@ export default defineConfig(
         },
         'theory:palette': {
           command: [
-            'lake exe palette Simulation ../applications/editor/src/Palette.theory.ts ../applications/checker/assets/Simulation.export Falkara.Simulation.Coalgebra.MealyMachine',
+            'lake exe elaborator palette Simulation ../applications/editor/src/Palette.theory.ts ../applications/checker/assets/Simulation.export Falkara.Simulation.Coalgebra.MealyMachine',
             'lake exe elaborator schemas ../applications/editor/src',
           ],
           cwd: 'theory',

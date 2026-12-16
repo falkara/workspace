@@ -1,12 +1,12 @@
 module
 
 meta import Lean.Meta.Basic
-meta import Palette.Primitive
+meta import Design.Primitive
 
 /-!
 # Primitive
 
-The module defines the checks of the primitives of the palette that a module of the core takes: a
+The module defines the checks of the primitives that a module of the core takes: a
 name in camel case and one in Pascal case take their words as a title, a walker, a bundled
 structure with the monad of a kind of system at the identity, takes a primitive of its constructor
 without the monad among its type parameters, whose output port takes the last word of its name and
@@ -44,7 +44,7 @@ meta def geometryNamingOf : Lean.Name → Effect.Naming
 
 /-- info: ["Map output", "Mealy machine", "Behavior"] -/
 #guard_msgs in
-#eval ["mapOutput", "MealyMachine", "behavior"].map Palette.titleOf
+#eval ["mapOutput", "MealyMachine", "behavior"].map Design.Primitive.titleOf
 
 /--
 info: [("Walker.make",
@@ -84,7 +84,7 @@ info: [("Walker.make",
           .mk "reverse" (.function [] [.mk "input" (.parameter "Input")] (.parameter "Input"))]
           walkerOf)
         none] }
-  match Palette.primitivesOf `Geometry `Geometry geometryNamingOf (fun _ ↦ [])
+  match Design.Primitive.primitivesOf `Geometry `Geometry geometryNamingOf (fun _ ↦ [])
       [(`Geometry.Walker, "abbrev Walker"), (`Geometry.Walker.retrace, "def Walker.retrace")]
       module with
   | .ok primitives => IO.println (repr (primitives.map fun primitive ↦
@@ -96,7 +96,7 @@ info: [("Walker.make",
 /-- error: `Geometry.Walker.drift` has no primitive in the palette, as its type parameter `Trace` occurs in the type of no port and no parameter, so no wire determines it. -/
 #guard_msgs in
 #eval show Lean.MetaM Unit from do
-  if let .error refusal := Palette.primitivesOf `Geometry `Geometry geometryNamingOf (fun _ ↦ [])
+  if let .error refusal := Design.Primitive.primitivesOf `Geometry `Geometry geometryNamingOf (fun _ ↦ [])
       [(`Geometry.Walker.drift, "def Walker.drift")]
       { module := `Geometry.Walker, functorClass := none, declarations := [
         .function `Geometry.Walker.drift
@@ -109,15 +109,15 @@ info: [some (["input"], ["output"], ["factor"]), some (["input"], ["output"], ["
 -/
 #guard_msgs in
 #eval
-  let machine := fun (state : Palette.TypeTerm) ↦
+  let machine := fun (state : Design.Primitive.TypeTerm) ↦
     ({ name := "machine", type := .declared "MealyMachine" [.rational, .rational, state] } :
-      Palette.Port)
-  let primitiveOf := fun (inputs : List Palette.Port) (state : Palette.TypeTerm) ↦
+      Design.Primitive.Port)
+  let primitiveOf := fun (inputs : List Design.Primitive.Port) (state : Design.Primitive.TypeTerm) ↦
     ({  name := "MealyMachine.scale", declaration := .anonymous, title := "Scale"
         description := "", typeParameters := [], inputs, outputs := [machine state]
         parameters := [{ name := "factor", type := .rational }]
-        source := { lean := "", effect := "" } } : Palette.Primitive)
-  let namesOf := fun (signals : Palette.Signals) ↦
+        source := { lean := "", effect := "" } } : Design.Primitive)
+  let namesOf := fun (signals : Design.Primitive.Signals) ↦
     (signals.inputs.map (·.name), signals.outputs.map (·.name), signals.parameters.map (·.name))
   [primitiveOf [] .unit, primitiveOf [] .rational, primitiveOf [machine .unit] .unit].map
     (·.signals?.map namesOf)
@@ -125,7 +125,7 @@ info: [some (["input"], ["output"], ["factor"]), some (["input"], ["output"], ["
 /-- error: `Geometry.Walker.drift` has no primitive in the palette, as Lean holds no range of its source. -/
 #guard_msgs in
 #eval show Lean.MetaM Unit from do
-  if let .error refusal := Palette.primitivesOf `Geometry `Geometry geometryNamingOf (fun _ ↦ []) []
+  if let .error refusal := Design.Primitive.primitivesOf `Geometry `Geometry geometryNamingOf (fun _ ↦ []) []
       { module := `Geometry.Walker, functorClass := none, declarations := [
         .function `Geometry.Walker.drift
           ⟨"The state after a state.", []⟩ ["State"] [] none

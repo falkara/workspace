@@ -13,15 +13,15 @@ import Lean.DocString
 import Lean.Meta.InferType
 
 /-!
-# Declaration
+# Exportable
 
-The module defines the declarations of the theory that the palette offers a library: every
-declaration that the binding of a package exports, by its name in Lean, the path of the module of
-the package that the binding places it in, its title, its comment, whether it is a type, a function
-or a theorem, which the editor draws it in the color of, the declarations among them that it names,
-which the editor draws a wire from to its box in the frame of the library, and the declaration as a
-design exports it, as the binding states it; and the expression of TypeScript that each takes in
-the palette of the editor.
+The module defines the declarations of the theory that a library may export, which the palette
+offers it: every declaration that the binding of a package exports, by its name in Lean, the path of
+the module of the package that the binding places it in, its title, its comment, whether it is a
+type, a function or a theorem, which the editor draws it in the color of, the declarations among
+them that it names, which the editor draws a wire from to its box in the frame of the library, and
+the declaration as a design exports it, as the binding states it; and the expression of TypeScript
+that each takes in the palette of the editor.
 
 ## Implementation Notes
 
@@ -43,7 +43,7 @@ items in the environment that it runs in and imports no module of the catalog.
 
 public section
 
-namespace Palette
+namespace Design.Exportable
 
 /-- What a declaration of the theory is, which the editor draws it in the color of: a type, which
 defines a kind of thing, as a kind of system or a functor; a function, which does something with
@@ -101,9 +101,13 @@ def kindOf (name : Lean.Name) : Lean.MetaM Kind := do
   | some info => return if ← Lean.Meta.isTypeFormerType info.type then .type else .function
   | none => return .function
 
-/-- A declaration of the theory that the palette offers a library, as its box in the frame of the
-library takes it. -/
-structure Declaration where
+end Design.Exportable
+
+namespace Design
+
+/-- A declaration of the theory that a library may export, which the palette offers it, as its box
+in the frame of the library takes it. -/
+structure Exportable where
   /-- The name of the declaration in Lean. -/
   name : Lean.Name
   /-- The path of the module of the package that the binding places the declaration in, such as
@@ -124,9 +128,9 @@ structure Declaration where
   mathlib : Option String
   /-- Where the declaration comes from, Mathlib or the theory of Falkara, by the module that
   declares it. -/
-  source : Origin
+  source : Exportable.Origin
   /-- What the declaration is: a type, a function or a theorem. -/
-  kind : Kind
+  kind : Exportable.Kind
   /-- The word of the subkind of a type as the translator reads it, such as {lit}`bundled`, which
   tells what its package holds of the type, for a declaration that is a type. -/
   subkind : Option String
@@ -137,6 +141,10 @@ structure Declaration where
   of the functions derived from it, which a library that exports the declaration states in its
   design as the binding states them. -/
   exported : Translator.Export
+
+end Design
+
+namespace Design.Exportable
 
 /-- Gives a comment with every run of whitespace collapsed into one space, as a design writes it. -/
 def flatOf (text : String) : String :=
@@ -190,7 +198,7 @@ of the subkind of a type as the translator reads it, and what gives the declarat
 counterpart of a declaration names in the core of the translator. -/
 def declarationsOf (theory : Lean.Name)
     (subkindWordOf? : Lean.Name → Lean.MetaM (Option String))
-    (referencesOf : Lean.Name → Lean.MetaM (List Lean.Name)) : Lean.MetaM (List Declaration) := do
+    (referencesOf : Lean.Name → Lean.MetaM (List Lean.Name)) : Lean.MetaM (List Exportable) := do
   let environment ← Lean.getEnv
   let binding := theory.replacePrefix `Falkara `Binding
   let exported := (Translator.Export.exportsOf environment).filterMap fun declared ↦ do
@@ -256,7 +264,7 @@ def designExpressionOf (exported : Translator.Export) : Translator.TypeScript.Ex
 /-- Gives the expression of TypeScript that a declaration takes in the palette of the editor, an
 object of the type {lit}`Declaration` of the editor, with the declaration as a module of a design
 exports it. -/
-def declarationExpressionOf (declaration : Declaration) : Translator.TypeScript.Expression :=
+def declarationExpressionOf (declaration : Exportable) : Translator.TypeScript.Expression :=
   .object ([
     .mk none "declaration" (.literal (.string declaration.name.toString)),
     .mk none "module" (.literal (.string declaration.module))] ++
@@ -276,4 +284,4 @@ def declarationExpressionOf (declaration : Declaration) : Translator.TypeScript.
       (.array (declaration.references.map fun name ↦ .literal (.string name.toString))),
     .mk none "design" (designExpressionOf declaration.exported)])
 
-end Palette
+end Design.Exportable

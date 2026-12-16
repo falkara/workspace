@@ -6,7 +6,7 @@ Authors: Filip Falcon
 module
 
 public import Lean.CoreM
-public import Palette.Type
+public import Design.Primitive.Type
 public import Translator.Target.Effect.Naming
 
 import Design.Wiring
@@ -19,15 +19,15 @@ import Translator.TypeScript.Print
 /-!
 # Primitive
 
-The module defines the primitives of the palette of the editor, each a kind of box that a design
-places, and the primitives that a module of the core takes in the order of its declarations: the
-constructor of every bundled structure, whose fields are its parameters, and every function, whose
-explicit parameters of a bundled structure of the module are its input ports and whose other
-explicit parameters are its parameters, each with one output port. A primitive takes the name of
-its declaration after the namespace of the package, the words of the last component of that name as
-its title, the documentation of its counterpart as its description, and as its source the
-definition in Lean as the file of its module writes it and the declaration of TypeScript that the
-target Effect writes for it, printed without its documentation comment.
+The module defines the primitives of a design, each a kind of box that a design places, which the
+palette of the editor offers, and the primitives that a module of the core takes in the order of
+its declarations: the constructor of every bundled structure, whose fields are its parameters, and
+every function, whose explicit parameters of a bundled structure of the module are its input ports
+and whose other explicit parameters are its parameters, each with one output port. A primitive
+takes the name of its declaration after the namespace of the package, the words of the last
+component of that name as its title, the documentation of its counterpart as its description, and
+as its source the definition in Lean as the file of its module writes it and the declaration of
+TypeScript that the target Effect writes for it, printed without its documentation comment.
 
 ## Implementation Notes
 
@@ -71,9 +71,7 @@ compiler gives its kind.
 
 public section
 
-namespace Palette
-
-open Design Translator
+namespace Design.Primitive
 
 /-- A port or a parameter of a primitive by its name and its type. -/
 structure Port where
@@ -91,7 +89,11 @@ structure Source where
   effect : String
   deriving Repr, BEq
 
-/-- A primitive of the palette, a kind of box that a design places. -/
+end Design.Primitive
+
+namespace Design
+
+/-- A primitive, a kind of box that a design places. -/
 structure Primitive where
   /-- The name of the primitive after the namespace of the package, which a box names it by. -/
   name : String
@@ -104,17 +106,23 @@ structure Primitive where
   /-- The type parameters that the types of the ports and of the parameters name. -/
   typeParameters : List String
   /-- The input ports, each of which takes one wire. -/
-  inputs : List Port
+  inputs : List Primitive.Port
   /-- The output ports. -/
-  outputs : List Port
+  outputs : List Primitive.Port
   /-- The parameters, which a design writes by hand. -/
-  parameters : List Port
+  parameters : List Primitive.Port
   /-- The texts that declare the primitive. -/
-  source : Source
+  source : Primitive.Source
   /-- Whether the primitive is the delay of a diagram of signals, which gives at every step what
   its input took at the step before, so that a loop of wires through it closes over a step. -/
   delay : Bool := false
   deriving Repr, BEq
+
+end Design
+
+namespace Design.Primitive
+
+open Translator
 
 /-- The ports and the parameters that a box of a primitive takes in a diagram of signals. -/
 structure Signals where
@@ -133,7 +141,7 @@ def titleOf (name : String) : String :=
   | [] => ""
   | first :: rest => " ".intercalate (first.capitalize :: rest.map String.toLower)
 
-/-- Tells whether a type of the palette is a type of the values that the checker reads, a rational
+/-- Tells whether a type of a primitive is a type of the values that the checker reads, a rational
 number or a pair of such. -/
 def TypeTerm.isValue : TypeTerm → Bool
   | .rational => true
@@ -142,7 +150,7 @@ def TypeTerm.isValue : TypeTerm → Bool
 
 /-- Tells whether a primitive is a leaf that the checker takes: no type parameter, no input port,
 one output port that gives a machine, and a value for every parameter. -/
-def Primitive.isLeaf (primitive : Primitive) : Bool :=
+def isLeaf (primitive : Primitive) : Bool :=
   primitive.typeParameters.isEmpty && primitive.inputs.isEmpty &&
     primitive.outputs.map (·.name) == ["machine"] && primitive.parameters.all (·.type.isValue)
 
@@ -153,7 +161,7 @@ the checker takes it as a leaf: the inputs of the machine at the input of a leaf
 output of a leaf, and beside the parameters of the primitive the state that the machine starts
 from, where the state holds more than the one value of the type of one value; or none for every
 other primitive, whose box takes and gives what the primitive does. -/
-def Primitive.signals? (primitive : Primitive) : Option Signals :=
+def signals? (primitive : Primitive) : Option Signals :=
   match primitive.inputs, primitive.outputs with
   | [], [{ name := "machine", type := .declared _ [input, output, state] }] =>
     -- The ports of a leaf are those of its kind, whatever the types of its machine.
@@ -182,8 +190,9 @@ type parameters: the input with the stream of its values and the output, each an
 that its documentation describes, the constant with its value, the delay with its initial value,
 which is marked as the delay; and the product of the core, the pair and its first and its second
 component, each the declaration of Mathlib that the compiler applies at every step,
-{name}`Prod.mk`, {name}`Prod.fst` and {name}`Prod.snd`, with its text in Lean and the text that the
-target Effect writes for it. Fails where the environment holds no documentation of an item. -/
+{Lean.Doc.name}`Prod.mk`, {Lean.Doc.name}`Prod.fst` and {Lean.Doc.name}`Prod.snd`, with its text in
+Lean and the text that the target Effect writes for it. Fails where the environment holds no
+documentation of an item. -/
 def plumbing : Lean.CoreM (List Primitive) := do
   let value := TypeTerm.variable "Value"
   let first := TypeTerm.variable "First"
@@ -229,7 +238,7 @@ def primitivesOf (theory packageNamespace : Lean.Name) (namingOf : Lean.Name →
     (parametersOf : Lean.Name → List Effect.DeclaredParameter)
     (definitions : List (Lean.Name × String))
     (module : Core.Module Core.TypeTerm Core.Argument) :
-    Except PaletteRefusal (List Primitive) :=
+    Except Primitive.Refusal (List Primitive) :=
   let context : Effect.Context :=
     { theory, mainModule := module.module, namingOf, parametersOf, channels := false }
   -- A type takes in the palette the name that its declaration takes in Effect.
@@ -244,10 +253,10 @@ def primitivesOf (theory packageNamespace : Lean.Name) (namingOf : Lean.Name →
     ((Effect.wordsOf (lastOf name)).getLastD "").toLower
   let definitionOf := fun (name : Lean.Name) ↦ match definitions.lookup name with
     | some definition => pure definition
-    | none => throw (PaletteRefusal.noDefinition name)
+    | none => throw (Primitive.Refusal.noDefinition name)
   let loweredOf := fun (declaration : Core.Declaration Core.TypeTerm Core.Argument) ↦
     (Effect.lowerDeclaration context module.functorClass declaration).mapError
-      PaletteRefusal.translation
+      Primitive.Refusal.translation
   -- The source of TypeScript is the declaration that the target Effect writes, without its
   -- documentation comment, which the description of the primitive gives.
   let effectOf := fun (statements : List TypeScript.Statement) ↦
@@ -261,7 +270,7 @@ def primitivesOf (theory packageNamespace : Lean.Name) (namingOf : Lean.Name →
   let determine := fun (name : Lean.Name) (typeParameters : List String)
       (types : List Core.TypeTerm) ↦
     match typeParameters.find? fun parameter ↦ !types.any (Effect.TypeTerm.mentions parameter) with
-    | some parameter => throw (PaletteRefusal.undeterminedImplicit name parameter)
+    | some parameter => throw (Primitive.Refusal.undeterminedImplicit name parameter)
     | none => pure ()
   module.declarations.filterMapM fun declaration ↦ match declaration with
     | .bundled name documentation _ _ typeParameters _ fields => do
@@ -329,4 +338,4 @@ def primitivesOf (theory packageNamespace : Lean.Name) (namingOf : Lean.Name →
           effect := effectOf (← loweredOf declaration) } }
     | _ => pure none
 
-end Palette
+end Design.Primitive

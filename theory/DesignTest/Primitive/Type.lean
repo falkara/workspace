@@ -1,12 +1,12 @@
 module
 
 meta import Lean.Meta.Basic
-meta import Palette.Type
+meta import Design.Primitive.Type
 
 /-!
 # Type
 
-The module defines the checks of the types of the palette that the types of the core take: a
+The module defines the checks of the types of a primitive that the types of the core take: a
 function of a state into the object of the monad of a kind of system at a product that the curried
 functor of binary products presents, where the palette takes the monad at the identity, takes a
 function into a record named after the functor, and a declaration of the theory with a pair, a
@@ -32,15 +32,15 @@ meta def geometryNameOf : Lean.Name → String
   | declaration => declaration.toString
 
 /--
-info: Palette.TypeTerm.function
-  [Palette.TypeTerm.variable "State"]
-  (Palette.TypeTerm.record
+info: Design.Primitive.TypeTerm.function
+  [Design.Primitive.TypeTerm.variable "State"]
+  (Design.Primitive.TypeTerm.record
     "BinaryProductFunctor"
-    [("output", Palette.TypeTerm.variable "Output"), ("next", Palette.TypeTerm.variable "State")])
+    [("output", Design.Primitive.TypeTerm.variable "Output"), ("next", Design.Primitive.TypeTerm.variable "State")])
 -/
 #guard_msgs in
 #eval show Lean.MetaM Unit from do
-  match Palette.typeOf (fun _ ↦ []) geometryNameOf `Geometry.make ["Monad"]
+  match Design.Primitive.typeOf (fun _ ↦ []) geometryNameOf `Geometry.make ["Monad"]
       (.function [] [.mk "state" (.parameter "State")]
         (.object (.parameter "Monad")
           (.record `Geometry.binaryProductFunctor
@@ -49,15 +49,15 @@ info: Palette.TypeTerm.function
   | .error refusal => Lean.throwError refusal.render
 
 /--
-info: Palette.TypeTerm.declared
+info: Design.Primitive.TypeTerm.declared
   "Walker"
-  [Palette.TypeTerm.product (Palette.TypeTerm.rational) (Palette.TypeTerm.boolean),
-   Palette.TypeTerm.stream (Palette.TypeTerm.string),
-   Palette.TypeTerm.sequence (Palette.TypeTerm.unit)]
+  [Design.Primitive.TypeTerm.product (Design.Primitive.TypeTerm.rational) (Design.Primitive.TypeTerm.boolean),
+   Design.Primitive.TypeTerm.stream (Design.Primitive.TypeTerm.string),
+   Design.Primitive.TypeTerm.sequence (Design.Primitive.TypeTerm.unit)]
 -/
 #guard_msgs in
 #eval show Lean.MetaM Unit from do
-  match Palette.typeOf (fun _ ↦ []) geometryNameOf `Geometry.walk []
+  match Design.Primitive.typeOf (fun _ ↦ []) geometryNameOf `Geometry.walk []
       (.declared `Geometry.Walker
         [.type (.product .rational .boolean), .type (.stream .string),
           .type (.sequence .unit)]) with
@@ -67,19 +67,19 @@ info: Palette.TypeTerm.declared
 /-- error: `Geometry.walk` has no primitive in the palette, as the palette has no type for the object of a type constructor. -/
 #guard_msgs in
 #eval show Lean.MetaM Unit from do
-  if let .error refusal := Palette.typeOf (fun _ ↦ []) geometryNameOf `Geometry.walk []
+  if let .error refusal := Design.Primitive.typeOf (fun _ ↦ []) geometryNameOf `Geometry.walk []
       (.object (.parameter "Monad") .rational)
   then Lean.throwError refusal.render
 
 /-- error: `Geometry.walk` has no primitive in the palette, as the palette has no type for an option. -/
 #guard_msgs in
 #eval show Lean.MetaM Unit from do
-  if let .error refusal := Palette.typeOf (fun _ ↦ []) geometryNameOf `Geometry.walk [] (.option .rational) then
+  if let .error refusal := Design.Primitive.typeOf (fun _ ↦ []) geometryNameOf `Geometry.walk [] (.option .rational) then
     Lean.throwError refusal.render
 
 /-- error: `Geometry.walk` has no primitive in the palette, as the palette has no type for a type constructor as an argument. -/
 #guard_msgs in
 #eval show Lean.MetaM Unit from do
-  if let .error refusal := Palette.typeOf (fun _ ↦ []) geometryNameOf `Geometry.walk []
+  if let .error refusal := Design.Primitive.typeOf (fun _ ↦ []) geometryNameOf `Geometry.walk []
       (.declared `Geometry.Walker [.typeConstructor .option])
   then Lean.throwError refusal.render

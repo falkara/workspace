@@ -8,7 +8,7 @@ module
 public import Design.Core
 public import Design.Diagnostics
 public import Lean.Elab.Term.TermElabM
-public import Palette.Primitive
+public import Design.Primitive
 public import Translator.Lean.ToCore.Type
 public import Translator.Lean.Tree.Term
 
@@ -167,7 +167,7 @@ the function of nested parameters into a pair that its type of the palette state
 metavariable of the type parameter that it names, and the number of its nested parameters, or none
 where the type is no such function. -/
 def constructorTypeOf (rules : List Translator.Rule) (variables : List (String × Lean.Expr)) :
-    Palette.TypeTerm → Lean.MetaM (Option (Lean.Expr × Nat))
+    Design.Primitive.TypeTerm → Lean.MetaM (Option (Lean.Expr × Nat))
   | .function [.variable parameter] result => do
     let some domain := variables.lookup parameter | return none
     let some (codomain, depth) ← constructorTypeOf rules variables result | return none
@@ -182,7 +182,7 @@ def constructorTypeOf (rules : List Translator.Rule) (variables : List (String �
   | _ => return none
 
 /-- Gives the names of the type parameters that a type of the palette names, each once. -/
-def variablesOf : Palette.TypeTerm → List String
+def variablesOf : Design.Primitive.TypeTerm → List String
   | .variable name => [name]
   | .product first second => (variablesOf first ++ variablesOf second).eraseDups
   | .function [parameter] result => (variablesOf parameter ++ variablesOf result).eraseDups
@@ -207,7 +207,7 @@ built from the carrier and from the morphism that the text of its parameter give
 field, or refuses with the reason where a field is no function of nested parameters into a pair,
 the text does not elaborate, or a type parameter stays open. -/
 def elaborateConstructor (rules : List Translator.Rule) (box : Design.Box)
-    (primitive : Palette.Primitive) :
+    (primitive : Design.Primitive) :
     ExceptT DesignRefusal Lean.Elab.TermElabM (Lean.Expr × Lean.Expr) := do
   let environment ← Lean.getEnv
   let [parameter] := primitive.parameters
@@ -264,7 +264,7 @@ fixes its type parameters, and to the term of the text of every parameter, or re
 reason where a wire carries a type that its port does not take, a text does not elaborate, or a
 type parameter stays open. A monad that no wire fixes is the identity monad. -/
 def elaborateFunction (rules : List Translator.Rule) (box : Design.Box)
-    (primitive : Palette.Primitive) (wired : List (String × Checked))
+    (primitive : Design.Primitive) (wired : List (String × Checked))
     (valueOf : Value → Except String (Lean.Expr × Lean.Expr)) :
     ExceptT DesignRefusal Lean.Elab.TermElabM
       (Lean.Expr × List Argument × Lean.Expr × Lean.Expr) := do
@@ -330,7 +330,7 @@ refuses, or refuses with the reason where its primitive is unknown, a port is un
 port takes no wire, a parameter has no text, the elaboration refuses, or the kernel of Lean refuses
 its term. -/
 def checkedOf (rules : List Translator.Rule)
-    (primitives : List (String × Except String Palette.Primitive)) (design : Design.Diagram)
+    (primitives : List (String × Except String Design.Primitive)) (design : Design.Diagram)
     (checked : List Checked) (box : Design.Box)
     (valueOf : Value → Except String (Lean.Expr × Lean.Expr) := fun _ ↦
       .error "A design takes the texts of its parameters.") :
@@ -473,7 +473,7 @@ not, and the primitive of every name that a box of the design names, or the reas
 primitive has none. -/
 def elaborate (context : ToCore.Context) (packageNamespace : Lean.Name)
     (unavailable : Core.Primitive → Option String)
-    (primitives : List (String × Except String Palette.Primitive)) (design : Design.Diagram) :
+    (primitives : List (String × Except String Design.Primitive)) (design : Design.Diagram) :
     Lean.MetaM Outcome :=
   -- The names of the package read and print after its namespace.
   withTheReader Lean.Core.Context (fun core ↦ { core with currNamespace := packageNamespace }) do

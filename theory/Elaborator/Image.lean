@@ -8,10 +8,11 @@ module
 public import Lean.Meta.Basic
 
 import Checker.Image.Layout
+import Design.Grammar
+import Design.Operation
 import Lean.AddDecl
-import Palette.Grammar
-import Palette.Operation
-import Palette.Theory
+import Design.Palette
+import Elaborator.Refusal
 import Translator.Target.Effect.Rules
 import Translator.Core.Json
 import Translator.Core.References
@@ -35,12 +36,12 @@ which {lit}`LeanExport.dumpEnv` writes with every constant that they name, their
 ## Implementation Notes
 
 Every function here computes a value of an environment and reads and writes no file, so a check
-reaches it, and the program {lit}`palette` writes the image that it gives.
+reaches it, and the program {lit}`elaborator` writes the image that it gives.
 -/
 
 public section
 
-namespace Palette
+namespace Elaborator
 
 open Checker Design Translator Translator.Lean
 
@@ -52,11 +53,11 @@ fails where the rules of the translator give no grammar. -/
 def imageOf (theory : Lean.Name) (modules : List (Lean.Name × String)) :
     Lean.MetaM (Lean.Environment × List Lean.Name) := do
   let leaves := (← modules.flatMapM fun (module, text) ↦
-    modulePrimitivesOf theory theory module text).filter (·.isLeaf)
-  let some grammar ← Palette.grammarOf (← rulesOf) (theory ++ `MealyMachine.behavior)
-    | Lean.throwError PaletteRefusal.noGrammar.render
+    Design.Palette.modulePrimitivesOf theory theory module text).filter (·.isLeaf)
+  let some grammar ← Wiring.grammarOf (← rulesOf) (theory ++ `MealyMachine.behavior)
+    | Lean.throwError CheckRefusal.noGrammar.render
   let context ← contextOf
-  let cores ← (← Palette.operations).mapM fun operation ↦ do
+  let cores ← (← Design.operations).mapM fun operation ↦ do
     let term ← operation.termOf grammar.rational grammar.boolean
     -- The machine of the operation in the core, as the program `elaborator` reads the box of an
     -- operation.
@@ -110,4 +111,4 @@ def imageOf (theory : Lean.Name) (modules : List (Lean.Name × String)) :
       .abbrev .safe [name]))
   return (← Lean.getEnv, leaves.map (·.declaration) ++ definitions.map (·.1))
 
-end Palette
+end Elaborator

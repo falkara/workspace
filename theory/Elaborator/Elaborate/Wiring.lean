@@ -11,8 +11,8 @@ public import Lean.Elab.Term -- shake: keep
 import Checker.Image
 import Design.Program
 import Lean.Meta.Reduce
-import Palette.Grammar
-import Palette.Operation
+import Design.Grammar
+import Design.Operation
 import Translator.Lean.Reify
 
 /-!
@@ -40,7 +40,7 @@ at the identity monad is one at a pair of types. A parameter, the stream of an i
 initial value of a delay take a value in place of a text, and so does the value of a constant, which
 takes its type from its value, whose term the grammar gives, as the checker gives it.
 
-The grammar is the one of {module}`Palette.Grammar`, which the image of the checker holds as well,
+The grammar is the one of {module}`Design.Grammar`, which the image of the checker holds as well,
 so the checker and the program {lit}`elaborator` build the same terms.
 
 The run takes its first values by the reading of the checker, {name}`Checker.Image.valuesOf`, so
@@ -88,14 +88,14 @@ def valueTermOf (grammar : Wiring.Grammar) (box : Design.Box) (parameter : Strin
 reason where Lean refuses the box, the box gives no Mealy machine, or its state has no text and no
 value. -/
 def leafOf (rules : List Translator.Rule) (grammar : Wiring.Grammar)
-    (primitives : List (String × Except String Palette.Primitive)) (box : Design.Box) :
+    (primitives : List (String × Except String Design.Primitive)) (box : Design.Box) :
     ExceptT DesignRefusal Lean.Elab.TermElabM (Checked × Wiring.Leaf × Lean.Expr) := do
   let noMachine := DesignRefusal.untranslatable box.id s!"`{box.id}` gives no Mealy machine."
   -- An operation is the machine of the function that applies its term to the components of its
   -- input, the right-nested pair of its operands, upon a state that holds nothing, as the checker
   -- builds it.
   if let some name := Wiring.operationOf? box.primitive then
-    let some operation := (← Palette.operations).find? (·.name == name)
+    let some operation := (← Design.operations).find? (·.name == name)
       | throwThe DesignRefusal (.unknownPrimitive box.id box.primitive)
     let term ← operation.termOf grammar.rational grammar.boolean
     let some (machine, _, input, value) := grammar.machineOf term (← Lean.Meta.inferType term)
@@ -186,13 +186,13 @@ def constantOf (grammar : Wiring.Grammar) (box : Design.Box) :
 /-- Gives the checked boxes of a diagram of signals, its leaves and the bindings {lit}`machine`,
 {lit}`state`, {lit}`inputs`, and {lit}`outputs`, and its run, or refuses with the reasons. -/
 def bindingsOf (rules : List Translator.Rule)
-    (primitives : List (String × Except String Palette.Primitive)) (behavior : Option Lean.Name)
+    (primitives : List (String × Except String Design.Primitive)) (behavior : Option Lean.Name)
     (design : Design.Diagram) :
     ExceptT (List DesignRefusal) Lean.Elab.TermElabM (List Checked × Design.Run) := do
   let some behavior := behavior
     | throwThe (List DesignRefusal)
         [.untranslatable "outputs" "The palette has no behavior of a Mealy machine."]
-  let some grammar ← Palette.grammarOf rules behavior
+  let some grammar ← Design.Wiring.grammarOf rules behavior
     | throwThe (List DesignRefusal) [.untranslatable design.name "The rules of the translator \
         give no grammar of the wiring of machines."]
   -- The leaves and the inputs, every refusal of every box before any compilation.
@@ -219,7 +219,7 @@ def bindingsOf (rules : List Translator.Rule)
   unless refusals.isEmpty do throwThe (List DesignRefusal) refusals
   let leaves := leaves.filterMap fun (id, result) ↦ result.toOption.map (id, ·)
   let inputs := inputs.filterMap fun (id, result) ↦ result.toOption.map (id, ·)
-  let offered ← Palette.operations
+  let offered ← Design.operations
   let types : Wiring.Leaves := {
     machines := leaves.map fun (id, _, leaf, _) ↦ (id, leaf)
     inputs := inputs.map fun (id, _, element) ↦ (id, element)
@@ -316,7 +316,7 @@ does not, the primitive of every name that a box of the diagram names, or the re
 primitive has none, and the behavior of a Mealy machine, where the palette gives one. -/
 def elaborate (context : ToCore.Context) (packageNamespace : Lean.Name)
     (unavailable : Core.Primitive → Option String)
-    (primitives : List (String × Except String Palette.Primitive)) (behavior : Option Lean.Name)
+    (primitives : List (String × Except String Design.Primitive)) (behavior : Option Lean.Name)
     (design : Design.Diagram) : Lean.MetaM Outcome :=
   -- The names of the package read and print after its namespace.
   withTheReader Lean.Core.Context (fun core ↦ { core with currNamespace := packageNamespace }) do

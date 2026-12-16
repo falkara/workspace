@@ -5,11 +5,15 @@ Authors: Filip Falcon
 -/
 module
 
+import Checker.Image
 import Elaborator.Check
 import Design.Exports
+import Design.Palette
 import Design.Program
+import Elaborator.Image
 import Elaborator.Refusal
 import Design.Schema
+import LeanExport.Basic
 import Translator.Package
 import Translator.Translate
 import Translator.Write
@@ -48,6 +52,18 @@ diagnostics, and of a value of a parameter, {lit}`Design.theory.ts`, {lit}`Diagn
 and {lit}`Value.theory.ts`, which {module}`Design.Schema` states, the forms that the editor and Lean
 read and write.
 
+Given the word {lit}`palette`, the directory of the theory of a package, such as {lit}`Simulation`,
+the file of the palette of the editor, such as {lit}`applications/editor/src/Palette.theory.ts`, the
+file of the image of the checker, such as {lit}`applications/checker/assets/Simulation.export`, and
+modules of the theory, such as {lit}`Falkara.Simulation.Coalgebra.MealyMachine`, the program writes
+the image into its file first, as {module}`Elaborator.Image` gives it, the export of Lean of every
+leaf of the palettes of the modules, of the definitions of the grammar of the wiring of machines,
+and of every constant that they name, proofs included, and then the palette of
+{module}`Design.Palette` into its file, with the identity of the image that it wrote, so the palette
+and the image that the checker holds always go together. It writes no palette over a file by hand
+and fails for every file beside the palette that a run of the palette wrote and that the run writes
+no longer, such as a palette of an earlier name, until a person deletes it.
+
 ## Implementation Notes
 
 The program reads the design file and the modules of the theory, calls the functions of
@@ -60,9 +76,41 @@ the translator lie in a module of their own, which the theory never imports.
 -/
 
 /-- Checks a design file of the editor and writes its diagnostics and its program into a directory,
-or writes the schemas of a design file, of its diagnostics, and of a value of a parameter into the
-source of the editor. -/
+writes the schemas of a design file, of its diagnostics, and of a value of a parameter into the
+source of the editor, or writes the image of the checker and the palette of the editor that modules
+of the theory of a package take into their files. -/
 public def main (arguments : List String) : IO Unit := do
+  if let "palette" :: directoryOfTheory :: paletteFile :: imageFile :: moduleNames@(_ :: _) :=
+      arguments then
+    Lean.initSearchPath (← Lean.findSysroot)
+    let theory := Lean.Name.mkStr `Falkara directoryOfTheory
+    Translator.Lean.Source.enableInitializers
+    let environment ← Lean.importModules
+      -- The catalog, whose items the operations of the palette name, and which names and places
+      -- the declarations.
+      (((← Translator.Lean.Source.modulesOf directoryOfTheory) ++
+          [`Translation.Rules, `Catalog]).map ({ module := · })).toArray {}
+      (loadExts := true)
+    let modules ← moduleNames.mapM fun moduleName ↦ do
+      let module := moduleName.toName
+      return (module, ← IO.FS.readFile (Lean.modToFilePath "." module "lean"))
+    -- The image is the export of Lean of its constants and of every constant that they name.
+    let (imageEnvironment, roots) ←
+      Translator.runIn environment (Elaborator.imageOf theory modules)
+    IO.FS.withFile imageFile .write fun handle ↦
+      IO.withStdout (.ofHandle handle) (LeanExport.dumpEnv imageEnvironment roots)
+    let paletteFile := System.FilePath.mk paletteFile
+    let directory := paletteFile.parent.getD "."
+    -- Every file beside the palette, by a path of the same form as the path of the palette.
+    let held ← if ← directory.pathExists then do
+        pure ((← directory.readDir).toList.map (paletteFile.withFileName ·.fileName))
+      else pure []
+    -- The palette keeps the writer that its header names, so the schemas beside it are no files of
+    -- its run.
+    Translator.writeOwnFiles "the palette program" held
+      [(paletteFile, ← Translator.runIn environment (Design.Palette.paletteOf theory theory modules
+        (Checker.Image.identityOf (← IO.FS.readBinFile imageFile))))]
+    return
   if let ["schemas", directory] := arguments then
     let directory := System.FilePath.mk directory
     let held ← if ← directory.pathExists then do pure ((← directory.readDir).toList.map (·.path))

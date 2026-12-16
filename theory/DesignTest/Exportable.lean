@@ -4,10 +4,10 @@ import Catalog.System.Coalgebra
 import Fixture
 
 meta import Lean.Environment
-meta import Palette.Declaration
+meta import Design.Exportable
 
 /-!
-# Declaration
+# Exportable
 
 The module defines the check of the items that the palette finds in a catalog: the item
 {lit}`Fixture/Catalog/Number` of the sample catalog by the declaration that it forwards, its place,
@@ -22,13 +22,14 @@ time.
 
 /-- info: [{ declaration := `Nat, place := "", title := "Number" }] -/
 #guard_msgs in
-#eval show IO (List Palette.Item) from do
-  return Palette.itemsOf
+#eval show IO (List Design.Exportable.Item) from do
+  return Design.Exportable.itemsOf
     (← Lean.importModules #[{ module := `Fixture.Catalog.Number }] {}) `Fixture.Catalog
 
 /--
 info: [{ declaration := `CategoryTheory.Endofunctor.Coalgebra, place := "System", title := "Coalgebra" }]
 -/
 #guard_msgs in
-#eval show IO (List Palette.Item) from do
-  return Palette.itemsOf (← Lean.importModules #[{ module := `Catalog.System.Coalgebra }] {})
+#eval show IO (List Design.Exportable.Item) from do
+  return Design.Exportable.itemsOf
+    (← Lean.importModules #[{ module := `Catalog.System.Coalgebra }] {})

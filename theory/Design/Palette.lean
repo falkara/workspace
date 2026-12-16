@@ -7,21 +7,21 @@ module
 
 public import Design.Derived
 public import Lean.Meta.Basic
-public import Palette.Primitive
+public import Design.Primitive
 
-import Palette.Module
-import Palette.Operation
+import Design.Operation
+import Design.Palette.Module
 import Translator.Package
 import Translator.Translate
 import Translator.TypeScript.Print
 
 /-!
-# Theory
+# Palette
 
-The module defines what modules of the theory give the editor: the primitives of the palette that a
-module takes, as the translator reads the module into the core at the identity monad, each with the
-definition of its declaration as the file of the module writes it, and the file of TypeScript of the
-palette of the editor with the operations of the palette, such as
+The module defines the palette of the editor, what modules of the theory give it: the primitives of
+the palette that a module takes, as the translator reads the module into the core at the identity
+monad, each with the definition of its declaration as the file of the module writes it, and the file
+of TypeScript of the palette of the editor with the operations of the palette, such as
 {lit}`applications/editor/src/Palette.theory.ts`.
 
 ## Implementation Notes
@@ -33,22 +33,22 @@ checker that it writes, calls the functions, and writes what they give.
 
 public section
 
-namespace Palette
+namespace Design.Palette
 
-open Design Translator Translator.Lean
+open Translator Translator.Lean
 
 /-- Gives the primitives of the palette that a module of the theory of a package takes, given the
 namespaces of the theory and of the package and the text of the file of the module, whose lines give
 the definition of every declaration at the ranges that Lean holds of it, or fails with the reason of
 the first declaration without a primitive. -/
 def modulePrimitivesOf (theory packageNamespace module : Lean.Name) (text : String) :
-    Lean.MetaM (List Palette.Primitive) := do
+    Lean.MetaM (List Primitive) := do
   -- A design builds its systems in the identity monad.
   let core ← coreModuleOf module (identityAlone := true)
   let definitions ← (Lean.Source.moduleOf (← Lean.getEnv) module).declarations.filterMapM
     fun name ↦ return (← Lean.findDeclarationRanges? name).map fun ranges ↦
       (name, Lean.Source.definitionOf ranges text)
-  match Palette.primitivesOf theory packageNamespace (← namingOf packageNamespace)
+  match Primitive.primitivesOf theory packageNamespace (← namingOf packageNamespace)
       (← effectParametersOf) definitions core with
   | .ok primitives => return primitives
   | .error refusal => Lean.throwError refusal.render
@@ -57,8 +57,8 @@ def modulePrimitivesOf (theory packageNamespace module : Lean.Name) (text : Stri
 hold: an input port for every input of the diagram and an output port for every output, each by
 the id of its box and of the type of the port of the diagram that it is wired to, or fails where an
 input or an output is wired to no port of a primitive that the diagram may hold. -/
-def derivedPrimitiveOf (known : List Palette.Primitive) (form : Design.Derived) :
-    Lean.MetaM (Palette.Primitive × Design.Derived) := do
+def derivedPrimitiveOf (known : List Primitive) (form : Design.Derived) :
+    Lean.MetaM (Primitive × Design.Derived) := do
   -- The type of a port of the diagram, among the inputs or the outputs of the primitive of its box.
   let typeAt := fun (port : Design.Port) (isInput : Bool) ↦ do
     let some type := (form.design.boxes.find? (·.id == port.box)).bind fun box ↦
@@ -71,15 +71,15 @@ def derivedPrimitiveOf (known : List Palette.Primitive) (form : Design.Derived) 
   let inputs ← form.inputs.mapM fun box ↦ do
     let some wire := form.design.wires.find? (·.from.box == box.id)
       | Lean.throwError m!"The input `{box.id}` of the derived form `{form.name}` feeds no box."
-    return ({ name := box.id, type := ← typeAt wire.to true } : Palette.Port)
+    return ({ name := box.id, type := ← typeAt wire.to true } : Primitive.Port)
   let outputs ← form.outputs.mapM fun box ↦ do
     let some wire := form.design.wires.find? (·.to.box == box.id)
       | Lean.throwError m!"The output `{box.id}` of the derived form `{form.name}` takes no wire."
-    return ({ name := box.id, type := ← typeAt wire.from false } : Palette.Port)
-  let primitive : Palette.Primitive := {
+    return ({ name := box.id, type := ← typeAt wire.from false } : Primitive.Port)
+  let primitive : Primitive := {
     name := form.primitive
     declaration := Lean.Name.anonymous
-    title := Palette.titleOf form.name
+    title := Primitive.titleOf form.name
     description := form.description
     typeParameters := []
     inputs
@@ -100,17 +100,17 @@ def paletteOf (theory packageNamespace : Lean.Name) (modules : List (Lean.Name �
   let typeOf := fun (former : Translator.Core.Former) ↦
     ((Translator.Rule.constantsOf rules (.type former)).take 1).map (Lean.mkConst ·)
   let operations ← ((typeOf .rational).zip (typeOf .boolean)).flatMapM fun (rational, boolean) ↦
-    do (← Palette.operations).mapM fun operation ↦ do
+    do (← Design.operations).mapM fun operation ↦ do
       let (primitive, operate) ← operation.primitiveOf rules rational boolean
       return (primitive, operation.category.word, operate)
-  let plumbing ← Palette.plumbing
-  return (Palette.moduleOf (modules.map (·.1)) image (← modules.flatMapM fun (module, text) ↦
+  let plumbing ← Primitive.plumbing
+  return (moduleOf (modules.map (·.1)) image (← modules.flatMapM fun (module, text) ↦
       modulePrimitivesOf theory packageNamespace module text) plumbing operations
     -- A form may hold the boxes of a form before it, so every form knows the primitives of those.
     (← Design.derivedForms.foldlM (fun derived form ↦ do
         let known := plumbing ++ operations.map (·.1) ++ derived.map (·.1)
         return derived ++ [← derivedPrimitiveOf known form])
       [])
-    (← Palette.declarationsOf theory subkindWordOf? (referencesOf packageNamespace))).print
+    (← Exportable.declarationsOf theory subkindWordOf? (referencesOf packageNamespace))).print
 
-end Palette
+end Design.Palette

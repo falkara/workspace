@@ -22,7 +22,7 @@ type of one value and its value, the zip of two streams, the rational numbers, t
 stream that opens with a value and the stream of one value forever, by their actions, at the
 identity monad, whose instances Lean synthesizes once, the numeral, the negation, and the fraction
 of natural numbers as functions that Lean builds with the instances of the rational numbers, and the
-behavior of a machine, the primitive of the palette by its name, as a design names it.
+behavior of a machine, the primitive by its name, as a design names it.
 
 ## Implementation Notes
 
@@ -32,9 +32,9 @@ takes no elaborator of Lean.
 
 public section
 
-namespace Palette
+namespace Design.Wiring
 
-open Design Translator
+open Translator
 
 /-- Gives the number of the leading binders over types of a type, the type parameters of a
 combinator before its monad. -/
@@ -173,4 +173,4 @@ def grammarOf (rules : List Translator.Rule) (behavior : Lean.Name) :
     orderingEqual := literals.orderingEqual
     orderingGreater := literals.orderingGreater }
 
-end Palette
+end Design.Wiring

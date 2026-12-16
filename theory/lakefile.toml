@@ -98,9 +98,6 @@ name = "Checker"
 name = "Translator"
 
 [[lean_lib]]
-name = "Palette"
-
-[[lean_lib]]
 name = "Elaborator"
 
 [[lean_lib]]
@@ -110,10 +107,6 @@ globs = ["TranslatorTest.+"]
 [[lean_lib]]
 name = "CheckerTest"
 globs = ["CheckerTest.+"]
-
-[[lean_lib]]
-name = "PaletteTest"
-globs = ["PaletteTest.+"]
 
 [[lean_lib]]
 name = "ElaboratorTest"
@@ -136,11 +129,6 @@ globs = ["FixtureTest.+"]
 [[lean_exe]]
 name = "translator"
 root = "Translator.Main"
-supportInterpreter = true
-
-[[lean_exe]]
-name = "palette"
-root = "Palette.Main"
 supportInterpreter = true
 
 [[lean_exe]]
