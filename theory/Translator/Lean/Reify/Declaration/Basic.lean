@@ -38,7 +38,7 @@ with the parameter taken by {lit}`Opposite.op` where the curried functor maps th
 types, given the declaration and the type of the curried functor, or refuses where the definition
 names no object. -/
 def curriedObjectOf {m : Type → Type} [Monad m] [MonadControlT Lean.MetaM m]
-    [MonadLiftT Lean.MetaM m] {α : Type} (rules : List Translator.Rule) (declaration : Lean.Name)
+    [MonadLiftT Lean.MetaM m] {α : Type} (rules : List Translator.Lean.Rule) (declaration : Lean.Name)
     (functor functorType : Lean.Expr) (computation : Lean.Expr → Lean.Expr → m α) : m α := do
   let (.const _ levels, some source) := (functorType.getAppFn, functorType.getAppArgs[0]?)
     | monadLift (Lean.throwError (Refusal.render (.noFunctorType functorType)) : Lean.MetaM α)
@@ -73,7 +73,7 @@ the field {lit}`obj` or else as the field, and the type of every other field tha
 {name}`normalizedOf` reads it, and the statement of every field that is an axiom, given the type of
 the functors. -/
 def functorFieldsOf {m : Type → Type} [Monad m] [MonadControlT Lean.MetaM m]
-    [MonadLiftT Lean.MetaM m] {α : Type} (rules : List Translator.Rule) (functorType : Lean.Expr)
+    [MonadLiftT Lean.MetaM m] {α : Type} (rules : List Translator.Lean.Rule) (functorType : Lean.Expr)
     (computation : Lean.Expr → List (Lean.Name × Lean.Expr) → List (Lean.Name × Lean.Expr) →
       m α) : m α := do
   let .const structureName _ := functorType.getAppFn
@@ -124,7 +124,7 @@ def functorClassOf : Lean.MetaM (Option Lean.Name) := do
 /-- Gives the arguments of an application at the type parameters of its function, the binders over
 a type or over a functor on types, leaving out every category and its instance, such as {lit}`F`
 and {lit}`G` of {lit}`Functor.comp (Type u) _ (Type u) _ (Type u) _ F G`. -/
-def typeArgumentsOf (rules : List Translator.Rule) (function : Lean.Expr)
+def typeArgumentsOf (rules : List Translator.Lean.Rule) (function : Lean.Expr)
     (arguments : List Lean.Expr) : Lean.MetaM (List Lean.Expr) := do
   loop (← Lean.Meta.inferType function) arguments
 where
@@ -152,7 +152,7 @@ its binder, and the carrier of the argument at every bundled parameter, the fiel
 whose value is a type, named as {lit}`unbundledOf` names the type parameter of the field. A type
 parameter over a functor or over a type constructor takes no type, as the monad of the
 computations stands for it, and neither does a category nor an instance of a class. -/
-def instantiationSchemeOf (rules : List Translator.Rule) (declaration : Lean.Name) :
+def instantiationSchemeOf (rules : List Translator.Lean.Rule) (declaration : Lean.Name) :
     Lean.MetaM (List (String × Core.InstantiationSource)) := do
   let environment ← Lean.getEnv
   Lean.Meta.forallTelescope (← Lean.getConstInfo declaration).type fun binders _ ↦ do
@@ -210,7 +210,7 @@ def instantiationTypeAt (arguments : List Lean.Expr) :
 
 /-- Gives the types that an application of a function of the theory takes, by the names that the
 declaration of the function gives them, as {name}`instantiationSchemeOf` places them. -/
-def instantiationOf (rules : List Translator.Rule) (function : Lean.Expr)
+def instantiationOf (rules : List Translator.Lean.Rule) (function : Lean.Expr)
     (arguments : List Lean.Expr) : Lean.MetaM (List (String × Lean.Expr)) := do
   (← instantiationSchemeOf rules function.getAppFn.constName).filterMapM fun (name, source) ↦ do
     return (← instantiationTypeAt arguments source).map (name, ·)
@@ -497,7 +497,7 @@ editor does. A run of a system in a monad, a function that gives a stream or a r
 monad, is read at the monad of Effect alone, and not at all where the reading takes the identity
 monad alone. Gives none where the function takes no monad, and refuses where Lean synthesizes no
 instance or the theory gives the monad of Effect no counterpart. -/
-def functionMonadsOf (rules : List Translator.Rule) (information : Lean.ConstantInfo)
+def functionMonadsOf (rules : List Translator.Lean.Rule) (information : Lean.ConstantInfo)
     (identityAlone : Bool := false) (fuel : Nat := unfoldingDepth) :
     Lean.MetaM (Option (List (Lean.ConstantInfo × Core.FunctionMonad))) := do
   let .defnInfo definition := information | return none
@@ -587,7 +587,7 @@ structure Subject where
   /-- The environment that holds the declaration. -/
   environment : Lean.Environment
   /-- The rules of the translator. -/
-  rules : List Translator.Rule
+  rules : List Translator.Lean.Rule
   /-- The context that the types of the declaration are read in. -/
   context : Reify.Context
   /-- Whether the reading takes every function in a monad at the identity monad alone. -/

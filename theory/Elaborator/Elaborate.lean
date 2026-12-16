@@ -166,7 +166,7 @@ def elaborateText (box parameter text : String) (expected : Lean.Expr) :
 the function of nested parameters into a pair that its type of the palette states, each type a
 metavariable of the type parameter that it names, and the number of its nested parameters, or none
 where the type is no such function. -/
-def constructorTypeOf (rules : List Translator.Rule) (variables : List (String × Lean.Expr)) :
+def constructorTypeOf (rules : List Translator.Lean.Rule) (variables : List (String × Lean.Expr)) :
     Design.Primitive.TypeTerm → Lean.MetaM (Option (Lean.Expr × Nat))
   | .function [.variable parameter] result => do
     let some domain := variables.lookup parameter | return none
@@ -206,7 +206,7 @@ def morphismOf (applied : Lean.Expr) : Nat → Lean.MetaM Lean.Expr
 built from the carrier and from the morphism that the text of its parameter gives for every other
 field, or refuses with the reason where a field is no function of nested parameters into a pair,
 the text does not elaborate, or a type parameter stays open. -/
-def elaborateConstructor (rules : List Translator.Rule) (box : Design.Box)
+def elaborateConstructor (rules : List Translator.Lean.Rule) (box : Design.Box)
     (primitive : Design.Primitive) :
     ExceptT DesignRefusal Lean.Elab.TermElabM (Lean.Expr × Lean.Expr) := do
   let environment ← Lean.getEnv
@@ -263,7 +263,7 @@ the declaration applied to the term of the box of every wire that enters an inpu
 fixes its type parameters, and to the term of the text of every parameter, or refuses with the
 reason where a wire carries a type that its port does not take, a text does not elaborate, or a
 type parameter stays open. A monad that no wire fixes is the identity monad. -/
-def elaborateFunction (rules : List Translator.Rule) (box : Design.Box)
+def elaborateFunction (rules : List Translator.Lean.Rule) (box : Design.Box)
     (primitive : Design.Primitive) (wired : List (String × Checked))
     (valueOf : Value → Except String (Lean.Expr × Lean.Expr)) :
     ExceptT DesignRefusal Lean.Elab.TermElabM
@@ -329,7 +329,7 @@ def elaborateFunction (rules : List Translator.Rule) (box : Design.Box)
 refuses, or refuses with the reason where its primitive is unknown, a port is unknown, an input
 port takes no wire, a parameter has no text, the elaboration refuses, or the kernel of Lean refuses
 its term. -/
-def checkedOf (rules : List Translator.Rule)
+def checkedOf (rules : List Translator.Lean.Rule)
     (primitives : List (String × Except String Design.Primitive)) (design : Design.Diagram)
     (checked : List Checked) (box : Design.Box)
     (valueOf : Value → Except String (Lean.Expr × Lean.Expr) := fun _ ↦
@@ -423,7 +423,7 @@ def bindingOf (context : ToCore.Context)
 /-- Gives the check of a checked box whose term is a stream or a sequence, the values of its first
 five elements that the kernel of Lean computes, none for every other box, or refuses with the
 reason where an element has no value. -/
-def checkOf (rules : List Translator.Rule) (checked : Checked) :
+def checkOf (rules : List Translator.Lean.Rule) (checked : Checked) :
     Lean.MetaM (Except DesignRefusal (Option Design.Core.Check)) := do
   let isStream := match checked.type with
     | .app (.const former _) _ => Rule.formerOf? rules former == some .stream ||

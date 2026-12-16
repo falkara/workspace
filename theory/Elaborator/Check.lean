@@ -84,7 +84,7 @@ def designPrimitivesOf (theory : Lean.Name) (sources : List (Lean.Name × String
   -- An operation takes its primitive from the operations of the palette.
   let rules ← Lean.rulesOf
   let typeOf := fun (former : Translator.Core.Former) ↦
-    ((Translator.Rule.constantsOf rules (.type former)).take 1).map (Lean.mkConst ·)
+    ((Translator.Lean.Rule.constantsOf rules (.type former)).take 1).map (Lean.mkConst ·)
   let operations ← ((typeOf .rational).zip (typeOf .boolean)).flatMapM
     fun (rational, boolean) ↦ do (← Design.operations).mapM fun operation ↦ do
       return (s!"Operation.{operation.name}",

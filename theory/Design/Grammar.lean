@@ -7,7 +7,7 @@ module
 
 public import Design.Wiring
 public import Lean.Meta.Basic
-public import Translator.Rule.Basic
+public import Translator.Lean.Rule
 
 import Lean.Meta.SynthInstance
 
@@ -44,9 +44,9 @@ def typeParameterCountOf : Lean.Expr → Nat
 
 /-- Gives a combinator at a monad with the instances that Lean synthesizes at it, as a function of
 its type parameters, where the rules give the combinator a constant. -/
-def combinatorOf (rules : List Translator.Rule) (monad : Lean.Expr)
+def combinatorOf (rules : List Translator.Lean.Rule) (monad : Lean.Expr)
     (combinator : Core.Combinator) : Lean.MetaM (Option Lean.Expr) := do
-  let some constant := (Rule.constantsOf rules (.combinator combinator)).head?
+  let some constant := (Lean.Rule.constantsOf rules (.combinator combinator)).head?
     | return none
   let information ← Lean.getConstInfo constant
   let function := Lean.mkConst constant (information.levelParams.map fun _ ↦ .zero)
@@ -65,10 +65,10 @@ def combinatorOf (rules : List Translator.Rule) (monad : Lean.Expr)
 the booleans with their two values and the orderings with their three by their rules, and the
 numeral and the negation by the instances of the rational numbers and of the integers, with the
 fraction of natural numbers by those of the rational numbers, where the rules give every constant. -/
-def literalsOf (rules : List Translator.Rule) : Lean.MetaM (Option Wiring.Literals) := do
+def literalsOf (rules : List Translator.Lean.Rule) : Lean.MetaM (Option Wiring.Literals) := do
   let environment ← Lean.getEnv
-  let constantOf := fun (action : Rule.Action) ↦ do
-    let constant ← (Rule.constantsOf rules action).head?
+  let constantOf := fun (action : Lean.Rule.Action) ↦ do
+    let constant ← (Lean.Rule.constantsOf rules action).head?
     let information ← environment.find? constant
     return Lean.mkConst constant (information.levelParams.map fun _ ↦ .zero)
   let (some rational, some integer, some boolean, some booleanTrue, some booleanFalse) :=
@@ -114,16 +114,16 @@ def literalsOf (rules : List Translator.Rule) : Lean.MetaM (Option Wiring.Litera
 /-- Gives the grammar of the wiring of machines at the identity monad, every constant by its rule,
 the constants of the values by {name}`literalsOf`, and the behavior of a machine by its name, where
 the rules give every constant. -/
-def grammarOf (rules : List Translator.Rule) (behavior : Lean.Name) :
+def grammarOf (rules : List Translator.Lean.Rule) (behavior : Lean.Name) :
     Lean.MetaM (Option Wiring.Grammar) := do
   let environment ← Lean.getEnv
-  let constantOf := fun (action : Rule.Action) ↦ do
-    let constant ← (Rule.constantsOf rules action).head?
+  let constantOf := fun (action : Lean.Rule.Action) ↦ do
+    let constant ← (Lean.Rule.constantsOf rules action).head?
     let information ← environment.find? constant
     return Lean.mkConst constant (information.levelParams.map fun _ ↦ .zero)
   -- The type of one value and its value lie in a universe of their own, that of the types.
-  let oneOf := fun (action : Rule.Action) ↦
-    ((Rule.constantsOf rules action).head?).map (Lean.mkConst · [.succ .zero])
+  let oneOf := fun (action : Lean.Rule.Action) ↦
+    ((Lean.Rule.constantsOf rules action).head?).map (Lean.mkConst · [.succ .zero])
   let (some unit, some unitValue, some product, some pair, some first, some second, some zip,
       some monad) :=
       (oneOf (.type .unit), oneOf (.structural .unitValue), constantOf (.type .product),

@@ -13,7 +13,7 @@ public import Lean.EnvExtension
 
 The module defines the rules by which a translator reads the constants of Lean that the theory
 builds on, such as {name}`Rat`, {name}`Prod.mk`, or {lit}`CategoryTheory.Functor.obj`, and the
-record of every rule, which the command {lit}`translation_rule` of {lit}`Translator.Rule.Command` fills
+record of every rule, which the command {lit}`translation_rule` of {lit}`Translator.Lean.Rule.Command` fills
 while a module compiles and a translator reads when it runs. A rule names a constant, the number
 of arguments that an application of it takes, where it holds: at every type, at the type that its
 first argument names, such as the sum of rational numbers, or at a type constructor that is a
@@ -62,7 +62,7 @@ as every other function of the theory.
 
 public section
 
-namespace Translator.Rule
+namespace Translator.Lean.Rule
 
 /-- The action of a rule: what a translator reads an application of its constant as. -/
 inductive Action where
@@ -91,7 +91,7 @@ inductive Domain where
 
 /-- A rule of a translator: a constant of Lean, the number of arguments that an application of it
 takes, where it holds, and its action. -/
-structure _root_.Translator.Rule where
+structure _root_.Translator.Lean.Rule where
   /-- The constant of Lean. -/
   constant : Lean.Name
   /-- The number of arguments that an application of the constant takes. -/
@@ -253,4 +253,4 @@ def isStructural (rules : List Rule) (part : Translator.Core.Structural) (consta
     Bool :=
   rules.any fun rule ↦ rule.constant == constant && rule.action == .structural part
 
-end Translator.Rule
+end Translator.Lean.Rule

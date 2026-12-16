@@ -80,7 +80,7 @@ public def main (arguments : List String) : IO Unit := do
           `Translation.Instances, `Translation.Values]).map
         ({ module := · })).toArray {}
       (loadExts := true)
-    let refusals := Translator.Lean.coverageOf (Translator.Rule.rulesOf environment)
+    let refusals := Translator.Lean.coverageOf (Translator.Lean.Rule.rulesOf environment)
       (Translator.Lean.readExpressionsOf environment) ++
         (← Translator.runIn environment Translator.auditOf)
     unless refusals.isEmpty do

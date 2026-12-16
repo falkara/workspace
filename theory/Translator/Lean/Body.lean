@@ -54,16 +54,16 @@ given every projection of the carrier of a parameter with the name of its type p
 parameter for a carrier of a parameter, the type of one value for the type of one value, such as
 the carrier of the machine of a function, and the product of the types of its components for a
 product, or none for any other type. -/
-def carrierTypeOf (rules : List Translator.Rule)
+def carrierTypeOf (rules : List Translator.Lean.Rule)
     (carriers : List (Lean.Expr × String)) : Nat → Lean.Expr → Option Core.TypeTerm
   | 0, _ => none
   | fuel + 1, expression =>
     match carriers.lookup expression, expression.getAppFn, expression.getAppArgs with
     | some name, _, _ => some (.parameter name)
     | none, .const unit _, #[] =>
-      if Translator.Rule.formerOf? rules unit == some .unit then some .unit else none
+      if Translator.Lean.Rule.formerOf? rules unit == some .unit then some .unit else none
     | none, .const product _, #[first, second] =>
-      if Translator.Rule.formerOf? rules product == some .product then do
+      if Translator.Lean.Rule.formerOf? rules product == some .product then do
         return .product (← carrierTypeOf rules carriers fuel first)
           (← carrierTypeOf rules carriers fuel second)
       else none
@@ -179,7 +179,7 @@ the functor has no equation, the equation is no equality of a morphism at a valu
 side has no term of the core. -/
 def instanceBodyOf (context : ToCore.TermContext) (functor : Lean.Name) :
     Lean.MetaM (Except Refusal Core.Body) := do
-  let some equation := Translator.Rule.instanceEquationOf? (← Lean.getEnv) functor
+  let some equation := Translator.Lean.Rule.instanceEquationOf? (← Lean.getEnv) functor
     | return .error (.noInstanceEquation functor)
   Lean.Meta.forallTelescope (← Lean.getConstInfo equation).type fun binders statement ↦ do
     let some (_, left, right) := statement.eq? | return .error (.noInstanceEquality equation)

@@ -11,7 +11,7 @@ public import Falkara.Mathlib.Mathlib.Data.Rat.NthRoot.Defs
 public import Falkara.Simulation.MonadicResumption
 public import Mathlib.Data.Int.Log
 
-import Translator.Rule.Command
+import Translator.Lean.Rule.Command
 
 /-!
 # Vectors

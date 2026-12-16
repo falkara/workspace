@@ -623,7 +623,7 @@ type of Lean of every other variable of the equation. -/
 def instanceDenotationOf (package functor : Lean.Name) (body : Core.Body) :
     Lean.Elab.TermElabM (Except String String) := do
   let environment ← Lean.getEnv
-  let some equation := Translator.Rule.instanceEquationOf? environment functor
+  let some equation := Translator.Lean.Rule.instanceEquationOf? environment functor
     | return .error "the functor has no equation"
   let some object := (← declarationsOf functor).findSome? fun
       | .lambda _ _ _ object | .curried _ _ _ _ object _ => some object
@@ -929,14 +929,14 @@ info: [("CategoryTheory.Functor.id", "rfl by the denotation"),
     (`Falkara.Simulation).isPrefixOf module ||
       (`Binding.Simulation).isPrefixOf module
   let names := (modules.flatMap fun module ↦ (Source.moduleOf environment module).declarations)
-    |>.filter (Translator.Rule.instanceEquationOf? environment · |>.isSome)
+    |>.filter (Translator.Lean.Rule.instanceEquationOf? environment · |>.isSome)
   let context : ToCore.TermContext :=
     { rules, streams := [], unavailable := JavaScript.unavailableOf JavaScript.Effect.rule }
   let fields := [("structure", "str"), ("output", "1"), ("next", "2")]
   -- The printed action of an instance closes against the right side of its equation, at the
   -- morphism and the value of the equation.
   names.mapM fun name ↦ Lean.withCurrHeartbeats <| Lean.withoutModifyingEnv do
-    let some equation := Translator.Rule.instanceEquationOf? environment name
+    let some equation := Translator.Lean.Rule.instanceEquationOf? environment name
       | return (name.toString, "the functor has no equation")
     let .ok body ← instanceBodyOf context name
       | return (name.toString, "the instance has no body of the core")

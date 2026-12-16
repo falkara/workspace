@@ -6,7 +6,7 @@ Authors: Filip Falcon
 module
 
 public import Lean.Meta.Basic
-public import Translator.Rule.Basic
+public import Translator.Lean.Rule
 public import Translator.Lean.Tree.Term
 
 import Translator.Lean.Reify.Declaration.Basic
@@ -58,7 +58,7 @@ namespace Translator.Lean
 /-- Gives the failure, the requirements, and the value of a type of a computation of the monad of
 Effect, as the theory states it, by the declaration that states the monad of Effect, or as it
 unfolds, {lit}`ReaderT R (Except E) X`, where the type is one. -/
-def computationOf? (rules : List Translator.Rule) (type : Lean.Expr) :
+def computationOf? (rules : List Translator.Lean.Rule) (type : Lean.Expr) :
     Lean.MetaM (Option (Lean.Expr × Lean.Expr × Lean.Expr)) := do
   match type with
   | .app (.app (.app (.const head _) first) second) value =>
@@ -73,7 +73,7 @@ def computationOf? (rules : List Translator.Rule) (type : Lean.Expr) :
 
 /-- Gives the data that a test draws for a value of a type, as {name}`normalizedOf` reads the type,
 or refuses with the reason where the type has none or the fuel runs out. -/
-def drawOf (rules : List Translator.Rule) :
+def drawOf (rules : List Translator.Lean.Rule) :
     Nat → Lean.Expr → Lean.MetaM Core.Draw
   | 0, type => Lean.throwError (Refusal.render (.fuel type))
   | fuel + 1, type => do
@@ -137,7 +137,7 @@ def drawOf (rules : List Translator.Rule) :
 where
   /-- Gives the three values of a type variable or of the state space of a system that is a
   variable, such as {lit}`machine.V`, or refuses where the type is neither. -/
-  undrawn (rules : List Translator.Rule) (type : Lean.Expr) : Lean.MetaM Core.Draw := do
+  undrawn (rules : List Translator.Lean.Rule) (type : Lean.Expr) : Lean.MetaM Core.Draw := do
     if (← parameterObjectOf rules type).isSome then
       Lean.throwError (Refusal.render (.drawnMonadicSystem type))
     let environment ← Lean.getEnv
@@ -152,7 +152,7 @@ where
 /-- Gives the variable that a test draws for a binder of a theorem, with the hypothesis that it
 states where it is one, or neither where it binds a type variable or an instance, or refuses with
 the reason where it has no data or states no hypothesis that a test can skip the values of. -/
-def variableOf (rules : List Translator.Rule) (name : Lean.Name)
+def variableOf (rules : List Translator.Lean.Rule) (name : Lean.Name)
     (statements : List Lean.Expr) (effect : Bool) (binder : Lean.Expr) :
     Lean.MetaM (Option Core.Variable × Option (Bool × TermTree × TermTree)) := do
   let environment ← Lean.getEnv
@@ -242,7 +242,7 @@ def reifyTheorem {α : Type} (packageNamespace name : Lean.Name)
 where
   /-- Reads the theorem under its variables, at the monad of Effect where it holds in every lawful
   monad. -/
-  readUnder (rules : List Translator.Rule) (documentation : Except Refusal Core.Documentation)
+  readUnder (rules : List Translator.Lean.Rule) (documentation : Except Refusal Core.Documentation)
       (binders : List Lean.Expr) (conclusion : Lean.Expr) (effect : Bool) : Lean.MetaM α := do
     let statements := conclusion :: (← binders.mapM Lean.Meta.inferType)
     let read ← binders.mapM (variableOf rules name statements effect)
@@ -255,7 +255,7 @@ where
       (fuelOf conclusion) conclusion
   /-- Takes the leading {lit}`have`s of the conclusion one at a time, with a step of the fuel for
   every one, and runs the computation on the equation under them. -/
-  underHaves (rules : List Translator.Rule) (streams : List String) (testName : String)
+  underHaves (rules : List Translator.Lean.Rule) (streams : List String) (testName : String)
       (documentation : Except Refusal Core.Documentation) (variables : List Core.Variable)
       (hypotheses : List (Bool × TermTree × TermTree)) (haves : List (String × TermTree))
       (effect : Bool) (fuel : Nat) (conclusion : Lean.Expr) : Lean.MetaM α := do
@@ -329,7 +329,7 @@ functor and at the object, and the instance of a functor for its application to 
 every type argument that is no functor and at the instance of every functor among them, every type
 argument at the three values, or refuses with the reason where the functor applies no declaration or
 the fuel runs out. -/
-def lawInstanceOf (rules : List Translator.Rule) :
+def lawInstanceOf (rules : List Translator.Lean.Rule) :
     Nat → Lean.Expr → Lean.MetaM Core.LawInstance
   | 0, functor => Lean.throwError (Refusal.render (.fuel functor))
   | fuel + 1, functor => do

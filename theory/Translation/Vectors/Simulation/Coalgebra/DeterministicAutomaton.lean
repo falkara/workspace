@@ -7,7 +7,7 @@ module
 
 public import Falkara.Simulation.Coalgebra.DeterministicAutomaton
 
-import Translator.Rule.Command
+import Translator.Lean.Rule.Command
 
 /-!
 # Deterministic Automaton

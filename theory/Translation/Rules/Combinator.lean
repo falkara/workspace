@@ -8,7 +8,7 @@ module
 import Falkara.Simulation.Coalgebra.MealyMachine
 import Mathlib.Data.Finset.Attr
 import Mathlib.Data.Rat.Floor
-import Translator.Rule.Command
+import Translator.Lean.Rule.Command
 
 /-!
 # Combinator

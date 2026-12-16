@@ -98,7 +98,7 @@ def paletteOf (theory packageNamespace : Lean.Name) (modules : List (Lean.Name �
   -- The operations take the rational numbers and the booleans that the rules of the translator
   -- give.
   let typeOf := fun (former : Translator.Core.Former) ↦
-    ((Translator.Rule.constantsOf rules (.type former)).take 1).map (Lean.mkConst ·)
+    ((Translator.Lean.Rule.constantsOf rules (.type former)).take 1).map (Lean.mkConst ·)
   let operations ← ((typeOf .rational).zip (typeOf .boolean)).flatMapM fun (rational, boolean) ↦
     do (← Design.operations).mapM fun operation ↦ do
       let (primitive, operate) ← operation.primitiveOf rules rational boolean

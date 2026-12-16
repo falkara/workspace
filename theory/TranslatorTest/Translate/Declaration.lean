@@ -4,7 +4,7 @@ public import Fixture.Coordinate
 
 meta import Translator.Translate
 import Translator.Lean.Export.Command
-import Translator.Rule.Command
+import Translator.Lean.Rule.Command
 import Translation.Rules
 
 import all Fixture.Clock

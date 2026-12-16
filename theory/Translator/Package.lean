@@ -245,7 +245,7 @@ def functionVectorsOf (function : Lean.Name) :
     Lean.MetaM (List Core.FunctionVector) := do
   let environment ← Lean.getEnv
   let rules ← rulesOf
-  (Translator.Rule.functionVectorsOf environment function).mapM fun vector ↦ do
+  (Translator.Lean.Rule.functionVectorsOf environment function).mapM fun vector ↦ do
     let (term, expected) ← vectorTermOf vector.declaration
     let documentation := Lean.Source.documentationOf environment
       s!"Checks the value that the kernel of Lean computes for {
@@ -253,7 +253,7 @@ def functionVectorsOf (function : Lean.Name) :
     let computation := match (← Lean.getConstInfo vector.declaration).type.getAppFn with
       | .const former _ =>
         [some Core.Former.reader, some .monadicStream, some .monadicResumption].contains
-          (Translator.Rule.formerOf? rules former)
+          (Translator.Lean.Rule.formerOf? rules former)
       | _ => false
     return {
       name := match vector.declaration with

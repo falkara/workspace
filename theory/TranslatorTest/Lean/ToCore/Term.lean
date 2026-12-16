@@ -1,6 +1,6 @@
 module
 
-public meta import Translator.Rule.Basic
+public meta import Translator.Lean.Rule
 public meta import Translator.Lean.ToCore.Term
 public meta import Translator.Lean.Reify
 public meta import Translator.Lean.Reify.Term
@@ -42,7 +42,7 @@ open Translator Translator.Lean
 
 /-- The rules that the checks translate by, as the list of the rules of the translator gives
 them. -/
-meta def termRules : List Translator.Rule :=
+meta def termRules : List Translator.Lean.Rule :=
   [{ constant := `Prod.mk, arity := 4, domain := .every, action := .structural .pair },
     { constant := `Prod.fst, arity := 3, domain := .every, action := .structural .first },
     { constant := `Stream'.head, arity := 2, domain := .every, action := .structural .head },

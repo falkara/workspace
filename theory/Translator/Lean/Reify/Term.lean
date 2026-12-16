@@ -6,7 +6,7 @@ Authors: Filip Falcon
 module
 
 public import Lean.Meta.Basic
-public import Translator.Rule.Basic
+public import Translator.Lean.Rule
 public import Translator.Lean.Tree.Term
 
 import Lean.Meta.Match.MatcherApp.Basic
@@ -70,7 +70,7 @@ namespace Translator.Lean
 
 /-- Gives the names that the fields of an object of a functor take, where the declaration of the
 functor names them, by the names of the fields in the structure. -/
-def recordFieldsOf? (rules : List Translator.Rule) (type : Lean.Expr) :
+def recordFieldsOf? (rules : List Translator.Lean.Rule) (type : Lean.Expr) :
     Lean.MetaM (Option (List (Lean.Name × String))) := do
   return (← recordOf? rules type).map fun record ↦
     record.fields.map fun (field, name, _) ↦ (field, name)
@@ -78,7 +78,7 @@ def recordFieldsOf? (rules : List Translator.Rule) (type : Lean.Expr) :
 /-- Gives the type of a term of a theorem as a target reads it, as {name}`normalizedOf` gives the
 type of a declaration, or refuses with the reason where a morphism applies to no argument it takes,
 a pair is taken apart that is no pair, or the fuel runs out. -/
-def shapeOf (rules : List Translator.Rule) : Nat → Lean.Expr → Lean.MetaM Lean.Expr
+def shapeOf (rules : List Translator.Lean.Rule) : Nat → Lean.Expr → Lean.MetaM Lean.Expr
   | 0, expression => Lean.throwError (Refusal.render (.fuel expression))
   | fuel + 1, expression => do
     if let .fvar binder := expression then
@@ -130,7 +130,7 @@ a structure that the theory labels, the constructor of a structure that the theo
 counterpart, the constructor of a bundled structure that the theory labels at the declaration of
 the theory that the expected type names, a function or a value that the theory gives a
 counterpart with the types that the application takes, or nothing, in that order. -/
-def headOf (rules : List Translator.Rule) (function : Lean.Expr) (expected : Option Lean.Expr)
+def headOf (rules : List Translator.Lean.Rule) (function : Lean.Expr) (expected : Option Lean.Expr)
     (arguments : List Lean.Expr) : Lean.MetaM Head := do
   let name := function.constName
   let environment ← Lean.getEnv
@@ -193,7 +193,7 @@ type, which keeps the functor that names the fields of a pair where the binder o
 names the product of its components alone, and the type that the function is expected at, the
 function type of its parameters into a codomain, where the codomain is given and the function
 takes a parameter for every value. -/
-private def mappedFunctionOf (rules : List Translator.Rule) (fuel : Nat)
+private def mappedFunctionOf (rules : List Translator.Lean.Rule) (fuel : Nat)
     (codomain : Option Lean.Expr) :
     List Lean.Expr → Lean.Expr → Lean.MetaM (Lean.Expr × Option Lean.Expr)
   | [], function => return (function, codomain)
@@ -210,7 +210,7 @@ private def mappedFunctionOf (rules : List Translator.Rule) (fuel : Nat)
 /-- Gives the tree of a term of a theorem or a definition at the type that its place expects of it,
 where the place expects one, or refuses with the reason where the type of a pair that it takes
 apart or of a stream that it maps has no reading, or the fuel runs out. -/
-def reifyTerm (rules : List Translator.Rule) :
+def reifyTerm (rules : List Translator.Lean.Rule) :
     Nat → Option Lean.Expr → Lean.Expr → Lean.MetaM TermTree
   | 0, _, expression => Lean.throwError (Refusal.render (.fuel expression))
   | fuel + 1, expected, expression => do

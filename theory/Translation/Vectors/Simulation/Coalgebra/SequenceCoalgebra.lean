@@ -7,7 +7,7 @@ module
 
 public import Falkara.Simulation.Coalgebra.SequenceCoalgebra
 
-import Translator.Rule.Command
+import Translator.Lean.Rule.Command
 
 /-!
 # Sequence Coalgebra

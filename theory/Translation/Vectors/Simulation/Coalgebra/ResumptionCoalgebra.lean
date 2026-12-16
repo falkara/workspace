@@ -7,7 +7,7 @@ module
 
 public import Falkara.Simulation.Coalgebra.ResumptionCoalgebra
 
-import Translator.Rule.Command
+import Translator.Lean.Rule.Command
 
 /-!
 # Resumption Coalgebra

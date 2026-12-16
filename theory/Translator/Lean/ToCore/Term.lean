@@ -5,7 +5,7 @@ Authors: Filip Falcon
 -/
 module
 
-public import Translator.Rule.Basic
+public import Translator.Lean.Rule
 public import Translator.Lean.Tree.Term
 
 /-!
@@ -73,7 +73,7 @@ that the test draws, and the reason why the target does not implement a primitiv
 not. -/
 structure ToCore.TermContext where
   /-- The rules of the translator. -/
-  rules : List Translator.Rule
+  rules : List Translator.Lean.Rule
   /-- The streams that the test draws, by their names. -/
   streams : List String
   /-- The reason why the target does not implement a primitive, where it does not. -/

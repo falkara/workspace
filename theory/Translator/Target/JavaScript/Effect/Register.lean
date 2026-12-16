@@ -5,7 +5,7 @@ Authors: Filip Falcon
 -/
 module
 
-public import Translator.Rule.Basic
+public import Translator.Lean.Rule
 public import Translator.Target.JavaScript.Template
 
 import Translator.Target.JavaScript.Effect.Harness
@@ -45,7 +45,7 @@ public section
 
 namespace Translator.Target.JavaScript.Effect
 
-open Translator.Rule Translator.Target.JavaScript
+open Translator.Lean.Rule Translator.Target.JavaScript
 
 /-- Gives the expression that a template writes, with every argument a hole named after its index,
 such as {lit}`$0`, and every argument that it takes for a function that gives a function as the
@@ -75,7 +75,7 @@ the translator, the vectors of every primitive, the model of an effect, as its d
 to its parameters, its value, and its comment, where the binding gives one, the functions that the
 binding exports and no theorem that it exports states, the version of Lean, and the tag and the
 commit of Mathlib. -/
-def registerOf (rules : List Translator.Rule) (vectors : Core.Primitive → List Lean.Name)
+def registerOf (rules : List Translator.Lean.Rule) (vectors : Core.Primitive → List Lean.Name)
     (model : Option (String × String × String)) (unstated : List Lean.Name) (lean : String)
     (mathlib : String × String) : String :=
   -- The constants of Lean that read as a primitive, each with where its rule holds.

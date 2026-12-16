@@ -5,7 +5,7 @@ Authors: Filip Falcon
 -/
 module
 
-public import Translator.Rule.Basic
+public import Translator.Lean.Rule
 public import Translator.Refusal
 
 import Lean.Meta.Instances
@@ -96,7 +96,7 @@ where
 /-- Gives a refusal for every rule of the translator that no expression that it reads meets, by the
 text of its command, and for every word of a vocabulary of the core that no rule gives a constant,
 given the rules and the expressions. -/
-def coverageOf (rules : List Translator.Rule) (expressions : List Lean.Expr) : List Refusal :=
+def coverageOf (rules : List Translator.Lean.Rule) (expressions : List Lean.Expr) : List Refusal :=
   let unread := rules.filter fun rule ↦
     match rule.action with
     | .combinator combinator =>

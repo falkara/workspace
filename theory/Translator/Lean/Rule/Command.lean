@@ -6,10 +6,10 @@ Authors: Filip Falcon
 module
 
 public meta import Lean.Elab.Command
-public meta import Translator.Rule.Basic
+public meta import Translator.Lean.Rule
 
 import Lean.Message
-import Translator.Rule.Basic
+import Translator.Lean.Rule
 
 /-!
 # Command
@@ -56,12 +56,12 @@ a vector of a function refuses a declaration whose value never names the functio
 of a function applies it.
 
 The commands run while a module compiles, so they lie in a meta section, and they write into the
-record of {module}`Translator.Rule.Basic`, which they import at both phases.
+record of {module}`Translator.Lean.Rule`, which they import at both phases.
 -/
 
 public meta section
 
-namespace Translator.Rule.Command
+namespace Translator.Lean.Rule.Command
 
 /-- The syntax of the action of a rule: a former, a structural part, a primitive, or a combinator by
 its word, or the erasure of an application to the argument at an index. -/
@@ -161,7 +161,7 @@ def elaborateRule : Lean.Elab.Command.CommandElab := fun command ↦ do
     unless kept < arity.getNat do
       Lean.throwErrorAt command m!"An erasure keeps one of the {arity.getNat} arguments of the \
         application, so its index lies below {arity.getNat}."
-  let rule : Translator.Rule := { constant := name, arity := arity.getNat, domain, action }
+  let rule : Translator.Lean.Rule := { constant := name, arity := arity.getNat, domain, action }
   if (Rule.rulesOf (← Lean.getEnv)).any fun other ↦
       other.constant == rule.constant && other.arity == rule.arity && other.domain == rule.domain
   then
@@ -248,4 +248,4 @@ def elaborateValue : Lean.Elab.Command.CommandElab := fun command ↦ do
   Lean.modifyEnv (Rule.translationExtension.addEntry ·
     (.valueEquation { value, equation := equationName }))
 
-end Translator.Rule.Command
+end Translator.Lean.Rule.Command

@@ -1,6 +1,6 @@
 module
 
-public meta import Translator.Rule.Basic
+public meta import Translator.Lean.Rule
 public meta import Translator.Lean.Print
 
 /-!
@@ -57,7 +57,7 @@ info: [Except.ok "(ReaderT R (Except E) target)",
 /-- info: Except.ok "(PUnit.unit, ((Shelf.empty)))" -/
 #guard_msgs in
 #eval
-  let unit : Translator.Rule :=
+  let unit : Translator.Lean.Rule :=
     { constant := `PUnit.unit, arity := 0, domain := .every, action := .structural .unitValue }
   Translator.Lean.Term.toLean { printContext with rules := unit :: printContext.rules, fields := [] } 8
     (.pair none .unit (.call (.global `Shelf.empty [] []) []))

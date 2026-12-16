@@ -6,7 +6,7 @@ Authors: Filip Falcon
 module
 
 public import Lean.Meta.Basic
-public import Translator.Rule.Basic
+public import Translator.Lean.Rule
 
 import Translator.Lean.Reify
 
@@ -34,7 +34,7 @@ namespace Translator.Lean
 /-- Gives the type of the functors on types that a curried functor gives, a functor from types or
 from their opposite into the functors on types, such as {lit}`Type u ⥤ Type u ⥤ Type u`, where the
 type is the type of one. -/
-def curriedTargetOf? (rules : List Translator.Rule) (type : Lean.Expr) : Option Lean.Expr :=
+def curriedTargetOf? (rules : List Translator.Lean.Rule) (type : Lean.Expr) : Option Lean.Expr :=
   match type.getAppArgs with
   | #[source, _, target, _] =>
     let fromTypes := match source with

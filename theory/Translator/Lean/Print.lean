@@ -6,7 +6,7 @@ Authors: Filip Falcon
 module
 
 public import Translator.Core.Declaration
-public import Translator.Rule.Basic
+public import Translator.Lean.Rule
 
 /-!
 # Print
@@ -59,7 +59,7 @@ parameters that are functors, whose objects take the object of a functor, and th
 that stands for the object of a type lambda. -/
 structure Context where
   /-- The rules of the translator. -/
-  rules : List Translator.Rule
+  rules : List Translator.Lean.Rule
   /-- The type parameters that are functors. -/
   functors : List String
   /-- The name of the local that stands for the object of a type lambda. -/
@@ -70,8 +70,8 @@ structure Context where
 
 /-- Gives the text of the constant that the rules give an action, or the reason where they give
 none. -/
-def constantOf (context : Context) (action : Translator.Rule.Action) : Except String String :=
-  match (Translator.Rule.constantsOf context.rules action).head? with
+def constantOf (context : Context) (action : Translator.Lean.Rule.Action) : Except String String :=
+  match (Translator.Lean.Rule.constantsOf context.rules action).head? with
   | some constant => pure constant.toString
   | none => throw s!"the rules give no constant the action {repr action}"
 

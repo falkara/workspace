@@ -9,7 +9,7 @@ import Aesop.BuiltinRules
 import Falkara.Simulation.Resumption
 import Mathlib.CategoryTheory.Types.Basic
 import Mathlib.Data.Rat.Floor
-import Translator.Rule.Command
+import Translator.Lean.Rule.Command
 
 /-!
 # Structural

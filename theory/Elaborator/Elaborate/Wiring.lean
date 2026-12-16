@@ -87,7 +87,7 @@ def valueTermOf (grammar : Wiring.Grammar) (box : Design.Box) (parameter : Strin
 /-- Gives the checked box of a leaf, the types of its machine, and its state, or refuses with the
 reason where Lean refuses the box, the box gives no Mealy machine, or its state has no text and no
 value. -/
-def leafOf (rules : List Translator.Rule) (grammar : Wiring.Grammar)
+def leafOf (rules : List Translator.Lean.Rule) (grammar : Wiring.Grammar)
     (primitives : List (String × Except String Design.Primitive)) (box : Design.Box) :
     ExceptT DesignRefusal Lean.Elab.TermElabM (Checked × Wiring.Leaf × Lean.Expr) := do
   let noMachine := DesignRefusal.untranslatable box.id s!"`{box.id}` gives no Mealy machine."
@@ -145,7 +145,7 @@ def leafOf (rules : List Translator.Rule) (grammar : Wiring.Grammar)
 /-- Gives the stream of an input box with the type of its elements, or refuses with the reason where
 its stream has no text and no value, does not elaborate, is no stream, or leaves the type of its
 elements open. -/
-def inputOf (rules : List Translator.Rule) (grammar : Wiring.Grammar) (box : Design.Box) :
+def inputOf (rules : List Translator.Lean.Rule) (grammar : Wiring.Grammar) (box : Design.Box) :
     ExceptT DesignRefusal Lean.Elab.TermElabM (Lean.Expr × Lean.Expr) := do
   let some stream := (Rule.constantsOf rules (.type .stream)).head?
     | throwThe DesignRefusal (.untranslatable box.id "No rule of the translator names the streams.")
@@ -185,7 +185,7 @@ def constantOf (grammar : Wiring.Grammar) (box : Design.Box) :
 
 /-- Gives the checked boxes of a diagram of signals, its leaves and the bindings {lit}`machine`,
 {lit}`state`, {lit}`inputs`, and {lit}`outputs`, and its run, or refuses with the reasons. -/
-def bindingsOf (rules : List Translator.Rule)
+def bindingsOf (rules : List Translator.Lean.Rule)
     (primitives : List (String × Except String Design.Primitive)) (behavior : Option Lean.Name)
     (design : Design.Diagram) :
     ExceptT (List DesignRefusal) Lean.Elab.TermElabM (List Checked × Design.Run) := do

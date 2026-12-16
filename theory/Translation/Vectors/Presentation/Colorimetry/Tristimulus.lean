@@ -7,7 +7,7 @@ module
 
 public import Falkara.Presentation.Colorimetry.Tristimulus
 
-import Translator.Rule.Command
+import Translator.Lean.Rule.Command
 
 /-!
 # Tristimulus

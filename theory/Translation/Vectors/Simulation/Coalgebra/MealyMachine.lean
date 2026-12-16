@@ -7,7 +7,7 @@ module
 
 public import Falkara.Simulation.Coalgebra.MealyMachine
 
-import Translator.Rule.Command
+import Translator.Lean.Rule.Command
 
 /-!
 # Mealy Machine

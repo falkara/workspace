@@ -34,6 +34,8 @@ public import Translator.Lean.Reify.Kind.Value
 public import Translator.Lean.Reify.Term
 public import Translator.Lean.Reify.Theorem
 public import Translator.Lean.Reify.Vector
+public import Translator.Lean.Rule
+public import Translator.Lean.Rule.Command
 public import Translator.Lean.Source
 public import Translator.Lean.ToCore.Declaration
 public import Translator.Lean.ToCore.Term
@@ -45,8 +47,6 @@ public import Translator.Main
 public import Translator.Package
 public import Translator.Path
 public import Translator.Refusal
-public import Translator.Rule.Basic
-public import Translator.Rule.Command
 public import Translator.Target.JavaScript.Effect.Body
 public import Translator.Target.JavaScript.Effect.Declaration
 public import Translator.Target.JavaScript.Effect.Declaration.Alias

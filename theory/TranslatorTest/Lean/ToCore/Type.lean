@@ -1,6 +1,6 @@
 module
 
-public meta import Translator.Rule.Basic
+public meta import Translator.Lean.Rule
 meta import Lean.Meta.Basic
 meta import Translator.Lean.ToCore.Type
 
@@ -31,7 +31,7 @@ open Translator Translator.Lean
 
 /-- The rules of the formers that the checks read, as the list of the rules of the translator gives
 them. -/
-meta def formers : List Translator.Rule :=
+meta def formers : List Translator.Lean.Rule :=
   [(`Rat, 0, .rational), (`String, 0, .string), (`Bool, 0, .boolean), (`Option, 1, .option),
       (`Array, 1, .array), (`List, 1, .array), (`Sum, 2, .sum), (`ReaderT, 3, .reader),
       (`Except, 2, .except), (`Id, 1, .identity)].map

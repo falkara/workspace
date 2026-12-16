@@ -6,7 +6,7 @@ Authors: Filip Falcon
 module
 
 public import Translator.Core.Type
-public import Translator.Rule.Basic
+public import Translator.Lean.Rule
 public import Translator.Lean.Tree
 public import Translator.Refusal
 
@@ -25,7 +25,7 @@ Every other tree refuses with the reason.
 
 ## Implementation Notes
 
-The translation names no constant of Lean, as the rules of {module}`Translator.Rule.Basic`, which resolve
+The translation names no constant of Lean, as the rules of {module}`Translator.Lean.Rule`, which resolve
 every constant when the theory compiles, give it the former of every constant. A former gives a
 type of data where it forms one: the rational numbers, the strings, the booleans, and the options
 and the arrays of a type of data.
@@ -50,11 +50,11 @@ public section
 namespace Translator.Lean
 
 /-- What a translation of a tree knows beyond the tree: the rules of the translator, as the record
-of {module}`Translator.Rule.Basic` gives them, and the declaration that labels the identity functor, the
+of {module}`Translator.Lean.Rule` gives them, and the declaration that labels the identity functor, the
 functor of the identity monad, where the theory gives one a counterpart. -/
 structure ToCore.Context where
   /-- The rules of the translator. -/
-  rules : List Translator.Rule
+  rules : List Translator.Lean.Rule
   /-- The declaration that labels the identity functor. -/
   identity : Option Lean.Name
   /-- The declaration that states the monad of Effect, where the theory gives one a counterpart. -/
@@ -67,7 +67,7 @@ def Tree.toType (context : ToCore.Context) : Tree → Except Refusal Core.TypeTe
   | .parameter name _ => pure (.parameter name)
   | .lambdaParameter _ => pure .lambdaParameter
   | .constant name arguments _ =>
-    match Translator.Rule.formerOf? context.rules name, arguments with
+    match Translator.Lean.Rule.formerOf? context.rules name, arguments with
     | some .rational, [] => pure .rational
     | some .string, [] => pure .string
     | some .boolean, [] => pure .boolean
@@ -88,7 +88,7 @@ def Tree.toType (context : ToCore.Context) : Tree → Except Refusal Core.TypeTe
       return .sum (← left.toType context) right
     | some .reader, [requirements, .constant except [failure] _, success] =>
       -- A computation reads its requirements in the monad of a result that may fail.
-      if Translator.Rule.formerOf? context.rules except == some .except then do
+      if Translator.Lean.Rule.formerOf? context.rules except == some .except then do
         let success ← success.toType context
         let failure ← failure.toType context
         return .computation success failure (← requirements.toType context)
@@ -104,8 +104,8 @@ def Tree.toType (context : ToCore.Context) : Tree → Except Refusal Core.TypeTe
       else throw (Refusal.foreignMonadicStream monad.source)
     | some .monadicStream,
         [monad@(.constant reader [requirements, .constant except [failure] _] _), element] =>
-      if Translator.Rule.formerOf? context.rules reader == some Core.Former.reader &&
-          Translator.Rule.formerOf? context.rules except == some Core.Former.except then do
+      if Translator.Lean.Rule.formerOf? context.rules reader == some Core.Former.reader &&
+          Translator.Lean.Rule.formerOf? context.rules except == some Core.Former.except then do
         let element ← element.toType context
         let failure ← failure.toType context
         return .computationStream element failure (← requirements.toType context)
@@ -128,8 +128,8 @@ def Tree.toType (context : ToCore.Context) : Tree → Except Refusal Core.TypeTe
     | some .monadicResumption,
         [monad@(.constant reader [requirements, .constant except [failure] _] _), element,
           result] =>
-      if Translator.Rule.formerOf? context.rules reader == some Core.Former.reader &&
-          Translator.Rule.formerOf? context.rules except == some Core.Former.except then do
+      if Translator.Lean.Rule.formerOf? context.rules reader == some Core.Former.reader &&
+          Translator.Lean.Rule.formerOf? context.rules except == some Core.Former.except then do
         let element ← element.toType context
         let result ← result.toType context
         let failure ← failure.toType context
@@ -169,7 +169,7 @@ def Tree.toType (context : ToCore.Context) : Tree → Except Refusal Core.TypeTe
 def Tree.toTypeConstructor (context : ToCore.Context) : Tree → Except Refusal Core.TypeConstructor
   | .parameter name _ => pure (.parameter name)
   | .constant name _ source =>
-    match Translator.Rule.formerOf? context.rules name, context.identity with
+    match Translator.Lean.Rule.formerOf? context.rules name, context.identity with
     | some .option, _ => pure .option
     | some .identity, some label => pure (.identity label)
     | some .identity, none => throw (.noIdentityLabel source)
@@ -234,7 +234,7 @@ def Tree.toDataType (context : ToCore.Context) : Tree → Except Refusal Core.Ty
   | .function _ _ source | .dependent _ source | .implicit _ source | .generic _ _ source =>
     throw (.functionNotData source)
   | .constant name arguments source =>
-    match Translator.Rule.formerOf? context.rules name, arguments with
+    match Translator.Lean.Rule.formerOf? context.rules name, arguments with
     | some .rational, [] => pure .rational
     | some .string, [] => pure .string
     | some .boolean, [] => pure .boolean

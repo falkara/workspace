@@ -1,7 +1,7 @@
 module
 
 meta import Translator.Target.JavaScript.Runtime.Effect
-meta import Translator.Rule.Basic
+meta import Translator.Lean.Rule
 meta import Translator.Target.JavaScript.Runtime.Audit
 meta import Translator.Target.JavaScript.Print
 import Translation.Vectors
@@ -169,5 +169,5 @@ orderingCases: a === -1 ? b : (a === 0 ? c : d) (assumption)
   -- The check imports no theory of a package, so it audits no function, which the mode `rules` of
   -- the program `translator` audits over the theories of the packages.
   return (JavaScript.audit JavaScript.Effect.rule
-    (fun primitive ↦ !(Translator.Rule.vectorsOf environment primitive).isEmpty)
+    (fun primitive ↦ !(Translator.Lean.Rule.vectorsOf environment primitive).isEmpty)
     [] fun _ ↦ true).length

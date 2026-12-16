@@ -43,7 +43,7 @@ or fails with the reason where a vector has no term or no value. -/
 def vectorsOf : Lean.MetaM (List Core.Vector) := do
   let environment ← Lean.getEnv
   Core.Primitive.all.flatMapM fun primitive ↦
-    (Translator.Rule.vectorsOf environment primitive).mapM fun vector ↦ do
+    (Translator.Lean.Rule.vectorsOf environment primitive).mapM fun vector ↦ do
       let (term, expected) ← vectorTermOf vector.declaration
       return { primitive, term, expected }
 
@@ -61,9 +61,9 @@ exports, by the vectors that the records of the translation hold. -/
 def auditOf : Lean.MetaM (List Refusal) := do
   let environment ← Lean.getEnv
   return JavaScript.audit JavaScript.Effect.rule
-    (fun primitive ↦ !(Translator.Rule.vectorsOf environment primitive).isEmpty)
+    (fun primitive ↦ !(Translator.Lean.Rule.vectorsOf environment primitive).isEmpty)
     (← exportedFunctionsOf)
-    fun function ↦ !(Translator.Rule.functionVectorsOf environment function).isEmpty
+    fun function ↦ !(Translator.Lean.Rule.functionVectorsOf environment function).isEmpty
 
 /-- Gives the file of the tests of every vector of the rules of the translator, or fails with the
 reason where a vector has no test. -/
@@ -108,7 +108,7 @@ def registerFileOf (mathlib : String × String) : Lean.MetaM String := do
     | some (.thmInfo theorem_) => theorem_.type.getUsedConstants.toList
     | _ => []
   return JavaScript.Effect.registerOf rules
-    (fun primitive ↦ (Translator.Rule.vectorsOf environment primitive).map (·.declaration))
+    (fun primitive ↦ (Translator.Lean.Rule.vectorsOf environment primitive).map (·.declaration))
     model ((← exportedFunctionsOf).filter (!stated.contains ·)) Lean.versionString mathlib
 
 end Translator

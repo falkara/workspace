@@ -7,7 +7,7 @@ module
 
 public import Falkara.Simulation.Coalgebra.StreamCoalgebra
 
-import Translator.Rule.Command
+import Translator.Lean.Rule.Command
 
 /-!
 # Stream Coalgebra

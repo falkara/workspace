@@ -80,7 +80,7 @@ def layers : List Layer := [
   ⟨"Cli", [`Falkara.Cli], []⟩,
   ⟨"Examples", [`Examples], ["Linter"]⟩,
   ⟨"Catalog", [`Catalog], ["Mathlib"]⟩,
-  ⟨"Rule", [`Translator.Rule], ["Core"]⟩,
+  ⟨"Rule", [`Translator.Lean.Rule], ["Core"]⟩,
   ⟨"Translation", [`Translation], ["Cli", "Mathlib", "Presentation", "Simulation", "Rule"]⟩,
   ⟨"Export", [`Translator.Lean.Export], []⟩,
   ⟨"ExportCommand", [`Translator.Lean.Export.Command], ["Export"]⟩,

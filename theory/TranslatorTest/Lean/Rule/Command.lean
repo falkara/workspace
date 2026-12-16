@@ -1,7 +1,7 @@
 module
 
-meta import Translator.Rule.Basic
-import Translator.Rule.Command
+meta import Translator.Lean.Rule
+import Translator.Lean.Rule.Command
 import Translation.Rules
 
 /-!
@@ -77,8 +77,8 @@ translation_sample Checks.scale Checks.doubled
 /-- info: [some `Checks.doubled, none] -/
 #guard_msgs in
 #eval show Lean.CoreM (List (Option Lean.Name)) from do
-  return [Translator.Rule.instanceSampleOf? (← Lean.getEnv) ``Checks.scale,
-    Translator.Rule.instanceSampleOf? (← Lean.getEnv) ``Checks.doubled]
+  return [Translator.Lean.Rule.instanceSampleOf? (← Lean.getEnv) ``Checks.scale,
+    Translator.Lean.Rule.instanceSampleOf? (← Lean.getEnv) ``Checks.doubled]
 
 /-- error: `Checks.doubledThree_eq` is no definition. -/
 #guard_msgs in
@@ -97,8 +97,8 @@ translation_sample Checks.scale Checks.doubled
 /-- info: [some `Checks.doubledThree_eq, none] -/
 #guard_msgs in
 #eval show Lean.CoreM (List (Option Lean.Name)) from do
-  return [Translator.Rule.valueEquationOf? (← Lean.getEnv) ``Checks.doubledThree,
-    Translator.Rule.valueEquationOf? (← Lean.getEnv) ``Checks.scale]
+  return [Translator.Lean.Rule.valueEquationOf? (← Lean.getEnv) ``Checks.doubledThree,
+    Translator.Lean.Rule.valueEquationOf? (← Lean.getEnv) ``Checks.scale]
 
 /-- error: `Checks.scale` is no theorem. -/
 #guard_msgs in
@@ -117,50 +117,50 @@ translation_value Checks.doubledThree Checks.doubledThree_eq
 /--
 info: [{ constant := `Checks.scale,
    arity := 2,
-   domain := Translator.Rule.Domain.every,
-   action := Translator.Rule.Action.primitive (Translator.Core.Primitive.rationalMultiply) },
+   domain := Translator.Lean.Rule.Domain.every,
+   action := Translator.Lean.Rule.Action.primitive (Translator.Core.Primitive.rationalMultiply) },
  { constant := `Checks.scale,
    arity := 2,
-   domain := Translator.Rule.Domain.constant `Nat,
-   action := Translator.Rule.Action.erase 1 },
+   domain := Translator.Lean.Rule.Domain.constant `Nat,
+   action := Translator.Lean.Rule.Action.erase 1 },
  { constant := `Checks.scale,
    arity := 2,
-   domain := Translator.Rule.Domain.parameter,
-   action := Translator.Rule.Action.erase 0 },
+   domain := Translator.Lean.Rule.Domain.parameter,
+   action := Translator.Lean.Rule.Action.erase 0 },
  { constant := `Checks.scale,
    arity := 1,
-   domain := Translator.Rule.Domain.every,
-   action := Translator.Rule.Action.structural (Translator.Core.Structural.pair) }]
+   domain := Translator.Lean.Rule.Domain.every,
+   action := Translator.Lean.Rule.Action.structural (Translator.Core.Structural.pair) }]
 -/
 #guard_msgs in
-#eval show Lean.CoreM (List Translator.Rule) from do
-  return (Translator.Rule.rulesOf (← Lean.getEnv)).filter (·.constant == ``Checks.scale)
+#eval show Lean.CoreM (List Translator.Lean.Rule) from do
+  return (Translator.Lean.Rule.rulesOf (← Lean.getEnv)).filter (·.constant == ``Checks.scale)
 
 /--
-info: [some (Translator.Rule.Action.erase 1),
- some (Translator.Rule.Action.erase 0),
- some (Translator.Rule.Action.primitive (Translator.Core.Primitive.rationalMultiply))]
+info: [some (Translator.Lean.Rule.Action.erase 1),
+ some (Translator.Lean.Rule.Action.erase 0),
+ some (Translator.Lean.Rule.Action.primitive (Translator.Core.Primitive.rationalMultiply))]
 -/
 #guard_msgs in
-#eval show Lean.CoreM (List (Option Translator.Rule.Action)) from do
-  let rules := Translator.Rule.rulesOf (← Lean.getEnv)
-  return [(Translator.Rule.ruleOf? rules ``Checks.scale 2 (.constant ``Nat)).map (·.action),
-    (Translator.Rule.ruleOf? rules ``Checks.scale 2 .parameter).map (·.action),
-    (Translator.Rule.ruleOf? rules ``Checks.scale 2 (.constant ``Int)).map (·.action)]
+#eval show Lean.CoreM (List (Option Translator.Lean.Rule.Action)) from do
+  let rules := Translator.Lean.Rule.rulesOf (← Lean.getEnv)
+  return [(Translator.Lean.Rule.ruleOf? rules ``Checks.scale 2 (.constant ``Nat)).map (·.action),
+    (Translator.Lean.Rule.ruleOf? rules ``Checks.scale 2 .parameter).map (·.action),
+    (Translator.Lean.Rule.ruleOf? rules ``Checks.scale 2 (.constant ``Int)).map (·.action)]
 
 /-- info: [{ primitive := Translator.Core.Primitive.rationalMultiply, declaration := `Checks.doubledThree }] -/
 #guard_msgs in
-#eval show Lean.CoreM (List Translator.Rule.Vector) from do
-  return Translator.Rule.vectorsOf (← Lean.getEnv) .rationalMultiply
+#eval show Lean.CoreM (List Translator.Lean.Rule.Vector) from do
+  return Translator.Lean.Rule.vectorsOf (← Lean.getEnv) .rationalMultiply
 
 translation_vector Checks.scale Checks.doubledThree
 
 /-- info: [[`Checks.doubledThree], []] -/
 #guard_msgs in
 #eval show Lean.CoreM (List (List Lean.Name)) from do
-  return [((Translator.Rule.functionVectorsOf (← Lean.getEnv) ``Checks.scale).map
+  return [((Translator.Lean.Rule.functionVectorsOf (← Lean.getEnv) ``Checks.scale).map
       (·.declaration)),
-    (Translator.Rule.functionVectorsOf (← Lean.getEnv) ``Checks.successor).map
+    (Translator.Lean.Rule.functionVectorsOf (← Lean.getEnv) ``Checks.successor).map
       (·.declaration)]
 
 /--
@@ -174,25 +174,25 @@ translation_vector Checks.successor Checks.doubledThree
 translation_vector rationalMultiplied Checks.doubledThree
 
 /--
-info: [some (Translator.Rule.Action.primitive (Translator.Core.Primitive.rationalAdd)), none]
+info: [some (Translator.Lean.Rule.Action.primitive (Translator.Core.Primitive.rationalAdd)), none]
 -/
 #guard_msgs in
-#eval show Lean.CoreM (List (Option Translator.Rule.Action)) from do
-  let rules := Translator.Rule.rulesOf (← Lean.getEnv)
-  return [(Translator.Rule.ruleOf? rules ``HAdd.hAdd 6 (.constant ``Rat)).map (·.action),
-    (Translator.Rule.ruleOf? rules ``HAdd.hAdd 6 (.constant ``Float)).map (·.action)]
+#eval show Lean.CoreM (List (Option Translator.Lean.Rule.Action)) from do
+  let rules := Translator.Lean.Rule.rulesOf (← Lean.getEnv)
+  return [(Translator.Lean.Rule.ruleOf? rules ``HAdd.hAdd 6 (.constant ``Rat)).map (·.action),
+    (Translator.Lean.Rule.ruleOf? rules ``HAdd.hAdd 6 (.constant ``Float)).map (·.action)]
 
 /--
-info: [some (Translator.Rule.Action.primitive (Translator.Core.Primitive.monadMap)),
- some (Translator.Rule.Action.primitive (Translator.Core.Primitive.monadMap)),
+info: [some (Translator.Lean.Rule.Action.primitive (Translator.Core.Primitive.monadMap)),
+ some (Translator.Lean.Rule.Action.primitive (Translator.Core.Primitive.monadMap)),
  none]
 -/
 #guard_msgs in
-#eval show Lean.CoreM (List (Option Translator.Rule.Action)) from do
-  let rules := Translator.Rule.rulesOf (← Lean.getEnv)
-  return [(Translator.Rule.ruleOf? rules ``Functor.map 6 .parameter).map (·.action),
-    (Translator.Rule.ruleOf? rules ``Functor.map 6 (.constant ``ReaderT)).map (·.action),
-    (Translator.Rule.ruleOf? rules ``Functor.map 6 (.constant ``Option)).map (·.action)]
+#eval show Lean.CoreM (List (Option Translator.Lean.Rule.Action)) from do
+  let rules := Translator.Lean.Rule.rulesOf (← Lean.getEnv)
+  return [(Translator.Lean.Rule.ruleOf? rules ``Functor.map 6 .parameter).map (·.action),
+    (Translator.Lean.Rule.ruleOf? rules ``Functor.map 6 (.constant ``ReaderT)).map (·.action),
+    (Translator.Lean.Rule.ruleOf? rules ``Functor.map 6 (.constant ``Option)).map (·.action)]
 
 /--
 info: [[`Falkara.Simulation.MealyMachine.identity], [`Falkara.Simulation.MealyMachine.ofFunction],
@@ -201,28 +201,28 @@ info: [[`Falkara.Simulation.MealyMachine.identity], [`Falkara.Simulation.MealyMa
 -/
 #guard_msgs in
 #eval show Lean.CoreM (List (List Lean.Name)) from do
-  let rules := Translator.Rule.rulesOf (← Lean.getEnv)
+  let rules := Translator.Lean.Rule.rulesOf (← Lean.getEnv)
   return Translator.Core.Combinator.all.map fun combinator ↦
-    Translator.Rule.constantsOf rules (.combinator combinator)
+    Translator.Lean.Rule.constantsOf rules (.combinator combinator)
 
 /--
-info: [none, some (Translator.Rule.Action.structural (Translator.Core.Structural.unitValue))]
+info: [none, some (Translator.Lean.Rule.Action.structural (Translator.Core.Structural.unitValue))]
 -/
 #guard_msgs in
-#eval show Lean.CoreM (List (Option Translator.Rule.Action)) from do
-  let rules := Translator.Rule.rulesOf (← Lean.getEnv)
-  return [(Translator.Rule.ruleOf? rules `Falkara.Simulation.MealyMachine.series 8 .every).map
+#eval show Lean.CoreM (List (Option Translator.Lean.Rule.Action)) from do
+  let rules := Translator.Lean.Rule.rulesOf (← Lean.getEnv)
+  return [(Translator.Lean.Rule.ruleOf? rules `Falkara.Simulation.MealyMachine.series 8 .every).map
       (·.action),
-    (Translator.Rule.ruleOf? rules ``PUnit.unit 0 .every).map (·.action)]
+    (Translator.Lean.Rule.ruleOf? rules ``PUnit.unit 0 .every).map (·.action)]
 
 translation_rule Checks.doubled 1 combinator series
 
-/-- info: [some (Translator.Rule.Action.combinator (Translator.Core.Combinator.series)), none] -/
+/-- info: [some (Translator.Lean.Rule.Action.combinator (Translator.Core.Combinator.series)), none] -/
 #guard_msgs in
-#eval show Lean.CoreM (List (Option Translator.Rule.Action)) from do
-  let rules := Translator.Rule.rulesOf (← Lean.getEnv)
+#eval show Lean.CoreM (List (Option Translator.Lean.Rule.Action)) from do
+  let rules := Translator.Lean.Rule.rulesOf (← Lean.getEnv)
   return [((rules.find? (·.constant == ``Checks.doubled)).map (·.action)),
-    (Translator.Rule.ruleOf? rules ``Checks.doubled 1 .every).map (·.action)]
+    (Translator.Lean.Rule.ruleOf? rules ``Checks.doubled 1 .every).map (·.action)]
 
 /-- error: `serial` is no combinator, as the combinators are `identity`, `ofFunction`, `series`, `parallel`, `feedback`. -/
 #guard_msgs in

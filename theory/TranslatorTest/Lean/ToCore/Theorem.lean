@@ -1,6 +1,6 @@
 module
 
-public meta import Translator.Rule.Basic
+public meta import Translator.Lean.Rule
 public meta import Translator.Lean.ToCore.Theorem
 meta import Lean.Meta.Basic
 
