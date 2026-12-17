@@ -14,8 +14,7 @@ public import Correctness.Target.JavaScript.Runtime.Plain
 The module defines what the certificate holds of the assumption of every primitive in every
 runtime: that it proves the assumption in the model of JavaScript, that it proves it given the
 hypothesis of the runtime, that it assumes it, or that it does not state it yet, by one function for
-every runtime that names every primitive, the hypothesis of every runtime, and the primitives of
-each status as the primitives of {name}`Translator.Core.Primitive.all` of that status. The module
+every runtime that names every primitive, and the hypothesis of every runtime. The module
 proves the assumption of every primitive whose assumption the certificate proves, the assumption of
 every primitive whose assumption the certificate proves given the hypothesis of its runtime under
 the hypothesis, and that the assumption of every primitive whose assumption it does not state is
@@ -114,10 +113,6 @@ def _root_.Translator.Core.Primitive.status (primitive : Primitive) :
     JavaScript.Runtime → Status
   | .effect => Status.ofEffect primitive
   | .plain => Status.ofPlain primitive
-
-/-- Gives the primitives of a status in a runtime, in the order of their declaration. -/
-def primitivesOf (runtime : JavaScript.Runtime) (status : Status) : List Primitive :=
-  Primitive.all.filter (·.status runtime == status)
 
 variable {interpretation : Interpretation} (host : JavaScript.Host)
   (representation : Representation interpretation)

@@ -33,13 +33,6 @@ public section
 
 namespace Design
 
-/-- Gives the name of a library by the name of the file of its design, the name before
-{lit}`.library.json`, or none where the file is no design of a library. -/
-def libraryNameOf? (fileName : String) : Option String :=
-  match fileName.splitOn ".library.json" with
-  | [name, ""] => if name.isEmpty then none else some name
-  | _ => none
-
 /-- Gives the namespace of the binding of a library by the name of the library, such as
 {lit}`Binding.Simulation`. -/
 def bindingOf (name : String) : Lean.Name :=
