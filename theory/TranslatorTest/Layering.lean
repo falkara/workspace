@@ -1,5 +1,6 @@
 module
 
+import Program.Translator
 import Translator
 
 meta import Audit.Layering
@@ -9,8 +10,8 @@ meta import Lean.CoreM
 # Layering
 
 The module defines the check of the layers at the program of the translator: the environment of
-the root module of {module}`Translator` holds no violation of the table of
-{lit}`Audit/Layering`.
+the root module of {module}`Translator` and of the program {module}`Program.Translator` holds no
+violation of the table of {lit}`Audit/Layering`.
 
 ## Implementation Notes
 

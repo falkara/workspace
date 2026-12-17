@@ -1,4 +1,4 @@
-# The checker of designs, the executable `checker` of the theory (`Checker.Main`), built for
+# The checker of designs, the executable `checker` of the theory (`Program.Checker`), built for
 # WebAssembly as the Worker of `applications/checker` runs it: `checker.mjs`, the ES-module glue of
 # Emscripten for the web, and `checker.wasm` beside it, both in `applications/checker/build`.
 #
@@ -90,9 +90,9 @@ include $(WORK)/modules.mk
 # The C of the checker, which Lake writes for its main and every module of the package it imports.
 # The imports that Lake lists hold those of `meta import` as well, such as Mathlib, whose C lies in
 # the packages and which no program initializes, so the list keeps the modules of the package alone.
-CHECKER_MODULES := Checker.Main $(shell cd $(THEORY) && lake query +Checker.Main:transImports 2>/dev/null)
+CHECKER_MODULES := Program.Checker $(shell cd $(THEORY) && lake query +Program.Checker:transImports 2>/dev/null)
 CHECKER_C := $(patsubst $(IR)/%.c,%,$(wildcard $(foreach module,$(CHECKER_MODULES),$(IR)/$(subst .,/,$(module)).c)))
-ifeq ($(filter Checker/Main,$(CHECKER_C)),)
+ifeq ($(filter Program/Checker,$(CHECKER_C)),)
 $(error No C of the checker in $(IR): run `lake build Checker checker` in theory first)
 endif
 

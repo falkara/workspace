@@ -44,11 +44,13 @@ the text of the files, so they see every import of every kind, {lit}`public`, {l
 read whether an import takes the whole of a module from the header of the environment.
 
 The root module of a library imports every module of the library and lies in no layer, so no
-module may import it. The programs of the translator, the design, and the checker each declare a
-{lit}`main`, which one environment holds once, so one check stands for each of them, and each holds
-the table at the modules that its environment holds. A layer lists a layer that no module of it
-imports where the environment holds the root module of the library of the layer, which holds every
-module of the layer, so every check tells of the layers that it sees whole.
+module may import it. The programs of the translator, the elaborator, and the checker each declare
+a {lit}`main`, which one environment holds once, so they lie in the library {lit}`Program`, which
+has no root module, and the check of the layers of the translator, of the elaborator, and of the
+checker each imports its program beside its root module, and holds the table at the modules that
+its environment holds. A layer lists a layer that no module of it imports where the environment
+holds the root module of the library of the layer, which holds every module of the layer, or the
+program itself for a layer of a program, so every check tells of the layers that it sees whole.
 
 The violations take the table as an argument, so that the checks of the audit give them a table
 that an import of the package breaks and see the violation named.
@@ -110,7 +112,7 @@ def layers : List Layer := [
     ["Core", "Effect", "JavaScript", "Path", "Reading", "Translate", "Write"]⟩,
   ⟨"Conformance", [`Translator.Conformance],
     ["Core", "Effect", "JavaScript", "Runtime", "Support", "Translate"]⟩,
-  ⟨"TranslatorProgram", [`Translator.Main],
+  ⟨"TranslatorProgram", [`Program.Translator],
     ["Conformance", "Package", "Reading", "Translate", "Write"]⟩,
   ⟨"DesignPrimitive",
     [`Design.Grammar, `Design.Primitive, `Design.Operation, `Design.Exportable],
@@ -124,10 +126,10 @@ def layers : List Layer := [
   ⟨"ElaboratorCheck", [`Elaborator.Elaborate, `Elaborator.Check],
     ["Checker", "Design", "DesignPalette", "DesignPrimitive", "DesignProgram", "JavaScript",
       "Path", "Reading", "Runtime", "Translate"]⟩,
-  ⟨"ElaboratorProgram", [`Elaborator.Main],
+  ⟨"ElaboratorProgram", [`Program.Elaborator],
     ["Checker", "DesignExports", "DesignPalette", "DesignProgram", "DesignSchema", "Elaborator",
       "ElaboratorCheck", "ElaboratorImage", "JavaScript", "Package", "Translate", "Write"]⟩,
-  ⟨"CheckerProgram", [`Checker.Program, `Checker.Main],
+  ⟨"CheckerProgram", [`Checker.Program, `Program.Checker],
     ["Checker", "Core", "Design", "DesignProgram", "Effect", "ImageLayout", "JavaScript"]⟩,
   ⟨"Semantics", [`Translator.Core.Semantics], ["Core", "Mathlib", "Simulation"]⟩,
   ⟨"Correctness", [`Correctness],
@@ -156,6 +158,10 @@ def roots : List Name :=
   [`Falkara, `Examples, `Catalog, `Translator, `Translation, `Binding, `Correctness, `Design,
     `Checker, `Elaborator, `Audit, `Fixture]
 
+/-- The library of the programs, which has no root module, as each program declares a
+{lit}`main`, which one environment holds once. -/
+def programs : Name := `Program
+
 /-- Gives the layer of a module of a library of the package, the layer of its longest prefix in
 a table, or none where it is a root module or no prefix of the table names it. -/
 def layerOf? (table : List Layer) (module : Name) : Option Layer :=
@@ -175,7 +181,8 @@ whole imports, and every layer that a layer lists and no module of it imports, w
 environment holds the root module of its library. -/
 def violationsOf (environment : Environment) (table : List Layer := layers) : List String :=
   let layerOf? := layerOf? table
-  let ours := fun (module : Name) ↦ roots.any (·.isPrefixOf module)
+  let ours := fun (module : Name) ↦
+    programs.isPrefixOf module || roots.any (·.isPrefixOf module)
   let graph := environment.importGraph.toList.filter fun (module, _) ↦
     ours module && !roots.contains module
   let edges := graph.flatMap fun (module, imports) ↦
@@ -204,9 +211,10 @@ def violationsOf (environment : Environment) (table : List Layer := layers) : Li
     match layerOf? module, layerOf? imported with
     | some layer, some importedLayer => some (layer.name, importedLayer.name)
     | _, _ => none
-  -- A layer is whole where the environment holds the root module of its library.
+  -- A layer is whole where the environment holds the root module of its library, or the program
+  -- itself for a program, which no root module imports.
   let seen := table.filter fun layer ↦ layer.prefixes.all fun name ↦
-    (environment.getModuleIdx? name.getRoot).isSome
+    (environment.getModuleIdx? (if programs.isPrefixOf name then name else name.getRoot)).isSome
   let stale := seen.flatMap fun layer ↦ layer.imports.filterMap fun imported ↦
     if used.contains (layer.name, imported) then none
     else some s!"the layer {layer.name} may import the layer {imported}, which no module of it \

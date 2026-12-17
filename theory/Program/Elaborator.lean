@@ -20,7 +20,7 @@ import Translator.Write
 import Translator.Target.JavaScript.Print
 
 /-!
-# Main
+# Elaborator
 
 The module defines the program {lit}`elaborator`, which checks a design file of the editor, as
 {module}`Elaborator.Check` gives the check. The program takes the directory of the theory of a package,

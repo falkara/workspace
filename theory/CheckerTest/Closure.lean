@@ -4,6 +4,7 @@ public import Lean.Environment
 public meta import Lean.Environment
 
 import Checker
+import Program.Checker
 
 meta import Lean.CoreM
 meta import Lean.ToExpr
@@ -12,12 +13,12 @@ meta import Lean.ToExpr
 # Closure
 
 The module defines the check of the closure of the checker: every module that the program
-{lit}`checker` initializes as it runs, every module that the library {module}`Checker` imports
-along its imports that are no {lit}`meta import`, lies under {lit}`Init`, {lit}`Std`, {lit}`Lean`,
-{lit}`LeanExport`, or a library of the package that the program of a diagram takes, {lit}`Checker`,
-{lit}`Design`, or {lit}`Translator`, and none under the elaborator, the parser, the
-printer, the server, or the linters of Lean, so the checker that runs as WebAssembly links the
-kernel of Lean and no elaborator, and neither Mathlib nor any other package.
+{lit}`checker` initializes as it runs, every module that its root {module}`Program.Checker` imports
+along its imports that are no {lit}`meta import`, is the program itself or lies under {lit}`Init`,
+{lit}`Std`, {lit}`Lean`, {lit}`LeanExport`, or a library of the package that the program of a
+diagram takes, {lit}`Checker`, {lit}`Design`, or {lit}`Translator`, and none under the elaborator,
+the parser, the printer, the server, or the linters of Lean, so the checker that runs as
+WebAssembly links the kernel of Lean and no elaborator, and neither Mathlib nor any other package.
 
 ## Implementation Notes
 
@@ -26,8 +27,10 @@ rather than the text of the files. A {lit}`meta import`, such as that of {lit}`M
 linters of Mathlib as the modules of the checker compile, runs at the compilation alone, and Lean
 initializes it in no program, so the closure leaves it out.
 
-The module imports the library {module}`Checker` alone, the root of the program {lit}`checker`, as
-its program and the translator each declare a {lit}`main`, and no module imports both.
+The module imports the program {module}`Program.Checker`, the root of the program {lit}`checker`,
+and the library {module}`Checker`, whose public imports give the header the imports of every module
+of the checker, which the program imports privately. It imports no other program, as each declares
+a {lit}`main`, and no module imports two.
 
 The check compares the result with its expected value by {lit}`#guard_msgs` on {lit}`#eval`, as
 {lit}`#guard` emits no message on success, which the linter {lit}`linter.hashCommand` of Mathlib
@@ -39,7 +42,8 @@ public section
 open Lean
 
 /-- The prefixes of the modules that the checker may link. -/
-def checkerLinks : List Name := [`Init, `Std, `Lean, `LeanExport, `Checker, `Design, `Translator]
+def checkerLinks : List Name :=
+  [`Program.Checker, `Init, `Std, `Lean, `LeanExport, `Checker, `Design, `Translator]
 
 /-- The prefixes of the modules of Lean that the checker never links: the elaborator, the parser,
 the printer, the server, and the linters. -/
@@ -62,7 +66,7 @@ def runtimeClosureOf (header : EnvironmentHeader) (root : Name) : List Name :=
 
 /-- Gives every module of the closure of the checker that it may not link, as a sentence. -/
 def checkerViolationsOf (header : EnvironmentHeader) : List String :=
-  (runtimeClosureOf header `Checker).filterMap fun module ↦
+  (runtimeClosureOf header `Program.Checker).filterMap fun module ↦
     if checkerLinks.any (·.isPrefixOf module) && !checkerExcludes.any (·.isPrefixOf module) then
       none
     else some s!"the checker links `{module}`"
@@ -77,7 +81,7 @@ def checkerViolationsOf (header : EnvironmentHeader) : List String :=
 /-- info: (true, true, true, true, false) -/
 #guard_msgs in
 #eval show CoreM (Bool × Bool × Bool × Bool × Bool) from do
-  let closure := runtimeClosureOf (← getEnv).header `Checker
-  return (closure.contains `Checker.Main, closure.contains `Lean.Replay,
+  let closure := runtimeClosureOf (← getEnv).header `Program.Checker
+  return (closure.contains `Checker.Program, closure.contains `Lean.Replay,
     closure.contains `LeanExport.Parse, closure.contains `Translator.Target.JavaScript.Print,
     closure.any (`Mathlib).isPrefixOf)

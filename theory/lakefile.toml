@@ -86,6 +86,11 @@ name = "Translator"
 name = "Elaborator"
 
 [[lean_lib]]
+name = "Program"
+# The programs, each of which declares a `main`, which one environment holds once, so no root module imports them.
+globs = ["Program.+"]
+
+[[lean_lib]]
 name = "TranslatorTest"
 globs = ["TranslatorTest.+"]
 
@@ -113,14 +118,14 @@ globs = ["FixtureTest.+"]
 
 [[lean_exe]]
 name = "translator"
-root = "Translator.Main"
+root = "Program.Translator"
 supportInterpreter = true
 
 [[lean_exe]]
 name = "elaborator"
-root = "Elaborator.Main"
+root = "Program.Elaborator"
 supportInterpreter = true
 
 [[lean_exe]]
 name = "checker"
-root = "Checker.Main"
+root = "Program.Checker"

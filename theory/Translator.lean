@@ -46,7 +46,6 @@ public import Translator.Lean.ToCore.Theorem
 public import Translator.Lean.ToCore.Type
 public import Translator.Lean.Tree
 public import Translator.Lean.Tree.Term
-public import Translator.Main
 public import Translator.Package
 public import Translator.Path
 public import Translator.Refusal

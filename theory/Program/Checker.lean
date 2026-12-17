@@ -10,7 +10,7 @@ import Checker.Program
 meta import Mathlib.Init -- shake: keep
 
 /-!
-# Main
+# Checker
 
 The module defines the program {lit}`checker`, which checks diagrams of signals against an image
 with the kernel of Lean alone, natively and as WebAssembly in a Worker of Cloudflare. It takes

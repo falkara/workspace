@@ -12,7 +12,7 @@ import Translator.Translate
 import Translator.Write
 
 /-!
-# Main
+# Translator
 
 The module defines the program {lit}`translator`, which writes the declarations of the theory of a
 package that the binding exports by the command {lit}`export_api` into files of TypeScript,

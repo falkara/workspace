@@ -1,6 +1,7 @@
 module
 
 import Elaborator
+import Program.Elaborator
 
 meta import Audit.Layering
 meta import Lean.CoreM
@@ -9,7 +10,8 @@ meta import Lean.CoreM
 # Layering
 
 The module defines the check of the layers at the program of the design: the environment of the
-root module of {module}`Elaborator` holds no violation of the table of {lit}`Audit/Layering`.
+root module of {module}`Elaborator` and of the program {module}`Program.Elaborator` holds no
+violation of the table of {lit}`Audit/Layering`.
 
 ## Implementation Notes
 

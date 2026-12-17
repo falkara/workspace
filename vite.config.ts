@@ -16,7 +16,7 @@ const theory = [
   '!theory/.lake/**',
 ];
 
-// What the tasks read of the package of the theory: its default targets, its test driver, its libraries, of which the checks alone take globs, as they have no root module, and its programs.
+// What the tasks read of the package of the theory: its default targets, its test driver, its libraries, of which the checks and the programs alone take globs, as they have no root module, and its programs.
 const Lakefile = Schema.Struct({
   defaultTargets: Schema.Array(Schema.String),
   testDriver: Schema.String,
@@ -38,18 +38,20 @@ const libraries = lakefile.lean_lib
   .filter((library) => library.globs === undefined)
   .map((library) => library.name);
 
-// The libraries of the checks, which take every module under their directories.
-const checks = lakefile.lean_lib
-  .filter((library) => library.globs !== undefined)
-  .map((library) => library.name);
-
 // The programs of the theory.
 const programs = lakefile.lean_exe.map((program) => program.name);
 
-// The libraries that hold the root module of a program, each of which declares a `main`, which one environment holds once.
-const programLibraries = libraries.filter((library) =>
-  lakefile.lean_exe.some((program) => program.root.split('.')[0] === library),
-);
+// The root modules of the programs, each of which declares a `main`, which one environment holds once, so the linters take each in a process of its own.
+const programModules = lakefile.lean_exe.map((program) => program.root);
+
+// The libraries of the checks, which take every module under their directories, save the library that holds the root modules of the programs.
+const checks = lakefile.lean_lib
+  .filter(
+    (library) =>
+      library.globs !== undefined &&
+      !programModules.some((module) => module.split('.')[0] === library.name),
+  )
+  .map((library) => library.name);
 
 // Every module of the checks, which no root module imports, so the linters take each by name.
 const checkModules = checks
@@ -101,15 +103,16 @@ export default defineConfig(
         },
         'theory:lint': {
           command: [
-            // The linters of the environment on the default targets, which the lint driver lints, and on every other library.
+            // The linters of the environment on the default targets, which the lint driver lints, on every other library, and on every program.
             'lake lint',
             ...libraries
               .filter((library) => !lakefile.defaultTargets.includes(library))
               .map((library) => `lake exe runLinter ${library}`),
+            ...programModules.map((module) => `lake exe runLinter ${module}`),
             ...libraries.map((library) => `lake exe mk_all --check --lib ${library}`),
-            // Every library that holds the root module of a program takes a run of its own, as each program declares a `main`, which one environment holds once.
-            `lake shake ${libraries.filter((library) => !programLibraries.includes(library)).join(' ')}`,
-            ...programLibraries.map((library) => `lake shake ${library}`),
+            // Every program takes a run of its own, as each declares a `main`, which one environment holds once.
+            `lake shake ${libraries.join(' ')}`,
+            ...programModules.map((module) => `lake shake ${module}`),
             // Each module of the checks is linted in a process of its own, as the environments that one process imports add up past the memory of the runner.
             ...checkModules.map((module) => `lake exe runLinter ${module}`),
           ],
