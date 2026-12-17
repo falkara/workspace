@@ -6,7 +6,7 @@ Authors: Filip Falcon
 module
 
 public import Lean.CoreM
-public import Design.Primitive.Type
+public import Design.Palette.Primitive.Type
 public import Translator.Target.JavaScript.Effect.Naming
 
 import Design.Wiring

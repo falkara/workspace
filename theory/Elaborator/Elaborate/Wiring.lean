@@ -9,10 +9,10 @@ public import Elaborator.Elaborate
 public import Lean.Elab.Term -- shake: keep
 
 import Checker.Image
-import Design.Program
+import Design.Emit.Program
+import Design.Palette.Operation
+import Design.Wiring.Grammar
 import Lean.Meta.Reduce
-import Design.Grammar
-import Design.Operation
 import Translator.Lean.Reify
 
 /-!
@@ -40,8 +40,8 @@ at the identity monad is one at a pair of types. A parameter, the stream of an i
 initial value of a delay take a value in place of a text, and so does the value of a constant, which
 takes its type from its value, whose term the grammar gives, as the checker gives it.
 
-The grammar is the one of {module}`Design.Grammar`, which the image of the checker holds as well,
-so the checker and the program {lit}`elaborator` build the same terms.
+The grammar is the one of {module}`Design.Wiring.Grammar`, which the image of the checker holds as
+well, so the checker and the program {lit}`elaborator` build the same terms.
 
 The run takes its first values by the reading of the checker, {name}`Checker.Image.valuesOf`, so
 that the first values of the run that the program {lit}`elaborator` writes are the ones that the
@@ -100,7 +100,7 @@ def leafOf (rules : List Translator.Lean.Rule) (grammar : Wiring.Grammar)
     let term ← operation.termOf grammar.rational grammar.boolean
     let some (machine, _, input, value) := grammar.machineOf term (← Lean.Meta.inferType term)
       | throwThe DesignRefusal noMachine
-    let some bindingName := Program.bindingNameOf? box.id
+    let some bindingName := Emit.Program.bindingNameOf? box.id
       | throwThe DesignRefusal
           (.untranslatable box.id s!"`{box.id}` gives no name of TypeScript.")
     let checked : Checked := {

@@ -1,21 +1,21 @@
 module  -- shake: keep-all --deprecated_module: ignore
 
-public import Design.Core
-public import Design.Derived
 public import Design.Diagnostics
-public import Design.Exportable
-public import Design.Exports
-public import Design.Grammar
-public import Design.Operation
-public import Design.Package
+public import Design.Emit.Core
+public import Design.Emit.Exports
+public import Design.Emit.Package
+public import Design.Emit.Program
+public import Design.Format.Read
+public import Design.Format.Refusal
+public import Design.Format.Schema
+public import Design.Format.Value
 public import Design.Palette
+public import Design.Palette.Exportable
 public import Design.Palette.Module
-public import Design.Primitive
-public import Design.Primitive.Refusal
-public import Design.Primitive.Type
-public import Design.Program
-public import Design.Read
-public import Design.Refusal
-public import Design.Schema
-public import Design.Value
+public import Design.Palette.Operation
+public import Design.Palette.Primitive
+public import Design.Palette.Primitive.Refusal
+public import Design.Palette.Primitive.Type
 public import Design.Wiring
+public import Design.Wiring.Derived
+public import Design.Wiring.Grammar

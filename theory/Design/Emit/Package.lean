@@ -5,7 +5,7 @@ Authors: Filip Falcon
 -/
 module
 
-public import Design.Read
+public import Design.Format.Read
 public import Lean.Data.Json.Printer
 public import Translator.Target.JavaScript.Syntax
 
@@ -93,7 +93,7 @@ def Manifest.print (manifest : Manifest) : String :=
 
 /-- The manifest of the repository that holds the theory, which the build of the theory reads. -/
 def repositoryManifest : String :=
-  include_str "../../package.json"
+  include_str "../../../package.json"
 
 /-- The packages that every library checks and tests itself with, which its manifest takes as
 development dependencies at the versions of the repository. -/

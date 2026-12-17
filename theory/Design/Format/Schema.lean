@@ -5,7 +5,7 @@ Authors: Filip Falcon
 -/
 module
 
-public import Design.Read
+public import Design.Format.Read
 public import Translator.Target.JavaScript.Syntax
 
 import Translator.Lean.Export
@@ -16,9 +16,9 @@ import Translator.Target.JavaScript.Imports
 
 The module defines the forms of JSON that the editor and Lean exchange, each stated once: the design
 file, {lit}`<Name>.design.json` or {lit}`<Name>.wiring.json`, which the editor writes and the
-reading of {lit}`Design/Read` reads, its diagnostics, {lit}`<Name>.design.diagnostics.json`
+reading of {lit}`Design/Format/Read` reads, its diagnostics, {lit}`<Name>.design.diagnostics.json`
 or {lit}`<Name>.wiring.diagnostics.json`, which {lit}`Design/Diagnostics` writes and the
-editor reads, and a value of a parameter or of an output, which {lit}`Design/Value` reads and
+editor reads, and a value of a parameter or of an output, which {lit}`Design/Format/Value` reads and
 writes. Every form is a list of definitions, each an object of fields with the invariants that it
 holds, a union of objects that name their case by {lit}`_tag`, a union of a rational number and of
 objects that the fields they hold tell apart, or a list of names, and every field holds a string, a
@@ -60,7 +60,7 @@ the value that the editor holds.
 
 public section
 
-namespace Design.Schema
+namespace Design.Format.Schema
 
 open Translator Translator.Target
 
@@ -73,7 +73,7 @@ inductive Shape where
   /-- A finite number. -/
   | number
   /-- A value of a parameter or of an output, a rational number, a pair, or a stream, as
-  {lit}`Design/Value` reads and writes it and the form {lit}`value` states it. -/
+  {lit}`Design/Format/Value` reads and writes it and the form {lit}`value` states it. -/
   | value
   /-- One of the names that a list of names of the same form holds, by the name of the list. -/
   | literal (name : String)
@@ -562,8 +562,8 @@ def diagnostics : Form where
           shape := .record (.array (.named "ExportedDeclaration")), optional := true }]]
 
 /-- The form of a value of a parameter of a box or of an output of a diagram of signals, which the
-editor writes into a design file and reads from the diagnostics, and {lit}`Design/Value` reads and
-writes. -/
+editor writes into a design file and reads from the diagnostics, and {lit}`Design/Format/Value`
+reads and writes. -/
 def value : Form where
   name := "Value"
   definitions := [
@@ -809,4 +809,4 @@ def Form.moduleOf (form : Form) (declaration : Lean.Name) : JavaScript.Module :=
     imports := JavaScript.importsOf (statements.flatMap JavaScript.Statement.symbols)
     statements }
 
-end Design.Schema
+end Design.Format.Schema

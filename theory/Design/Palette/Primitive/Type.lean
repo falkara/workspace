@@ -5,7 +5,7 @@ Authors: Filip Falcon
 -/
 module
 
-public import Design.Primitive.Refusal
+public import Design.Palette.Primitive.Refusal
 public import Translator.Target.JavaScript.Effect.Parameter
 
 /-!

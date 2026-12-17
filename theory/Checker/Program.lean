@@ -6,14 +6,14 @@ Authors: Filip Falcon
 module
 
 public import Checker.Image
-public import Design.Core
+public import Design.Emit.Core
 public import Translator.Target.JavaScript.Effect.Parameter
 
 import Checker.Image.Layout
-import Design.Derived
+import Design.Emit.Program
+import Design.Wiring.Derived
 import Translator.Core.Carrier
 import Translator.Core.Json
-import Design.Program
 import Translator.Target.JavaScript.Print
 
 meta import Mathlib.Init -- shake: keep
@@ -29,7 +29,7 @@ the theory, and the machine, the state, the inputs, and the outputs of the diagr
 module builds from the compilation of the diagram, with the combinators by the declarations that
 the image names, each in the module that the image gives it, and checks the inputs and the outputs
 against the values that the kernel of Lean computes. The module lowers and prints the design as
-{module}`Design.Program` does for the program {lit}`elaborator`.
+{module}`Design.Emit.Program` does for the program {lit}`elaborator`.
 
 ## Implementation Notes
 
@@ -284,7 +284,7 @@ def designOf (image : Image) (design : Design.Diagram) (diagram : Image.Diagram)
     let some operation := (boxOf id).bind (Wiring.operationOf? ·.primitive)
       | throw (.untranslatable id s!"`{id}` is a leaf of the palette, whose program only the \
           program `elaborator` gives.")
-    let some name := Design.Program.bindingNameOf? id
+    let some name := Design.Emit.Program.bindingNameOf? id
       | throw (.untranslatable id s!"`{id}` gives no name of TypeScript.")
     let term ← (jsonOf image (Image.operationCoreName operation)).mapError
       (DesignRefusal.untranslatable id ·)
@@ -390,7 +390,7 @@ def programOf (image : Image) (name text : String) :
     let directory := match theory with
       | .str _ last => last
       | _ => ""
-    let header := Design.Program.designHeaderOf name
+    let header := Design.Emit.Program.designHeaderOf name
     -- The image gives the module and the type parameters of every declaration that the design
     -- names, or the design has no program.
     match do return (← modulesOf image core, ← parametersOf image core) with
@@ -401,13 +401,13 @@ def programOf (image : Image) (name text : String) :
       let namingOf := JavaScript.Effect.namingOf theory
         (fun declaration ↦ (modules.lookup declaration).getD .anonymous) fun _ ↦ none
       let parametersOf := fun declaration ↦ (parameters.lookup declaration).getD []
-      match Design.Program.designModuleOf theory namingOf parametersOf
-          (Design.Program.packageNameOf directory)
+      match Design.Emit.Program.designModuleOf theory namingOf parametersOf
+          (Design.Emit.Program.packageNameOf directory)
           header core with
       | .error refusal =>
         return .error [.untranslatable name (← refusal.render.toString)]
       | .ok program =>
         return .ok (program.print,
-          (Design.Program.designTestModuleOf namingOf header s!"./{name}.wiring" core).print)
+          (Design.Emit.Program.designTestModuleOf namingOf header s!"./{name}.wiring" core).print)
 
 end Checker.Program

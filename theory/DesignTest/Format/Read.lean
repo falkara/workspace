@@ -1,6 +1,6 @@
 module
 
-meta import Design.Read
+meta import Design.Format.Read
 
 /-!
 # Read
@@ -42,7 +42,7 @@ box-4 machine → box-5 machine
 #guard_msgs in
 #eval show IO Unit from do
   match Design.read "Twice"
-      (include_str "../../applications/editor/designs/Twice.design.json") with
+      (include_str "../../../applications/editor/designs/Twice.design.json") with
   | .ok design =>
     IO.println design.name
     design.boxes.forM fun box ↦ IO.println (" ".intercalate ([box.id, box.primitive] ++
@@ -145,7 +145,7 @@ a design
     \"package\":\{\"name\":\"p\",\"kind\":\"library\",\"modules\":[\{\"path\":\"M\",\
     \"declarations\":[{declarations}]}]}}"
   let effect := "{\"target\":\"effect\"}"
-  match Design.read "Coalgebra" (include_str "Coalgebra.library.json") with
+  match Design.read "Coalgebra" (include_str "../Coalgebra.library.json") with
   | .ok design => ((design.package.map (·.modules)).getD []).forM fun (module : Design.Module) ↦
     (module.declarations.getD []).forM fun (declaration : Design.Declaration) ↦ do
       -- The name of a declaration or of a clause of a target after `as`, where it gives one.

@@ -5,8 +5,8 @@ Authors: Filip Falcon
 -/
 module
 
-public import Design.Refusal
-public import Design.Value
+public import Design.Format.Refusal
+public import Design.Format.Value
 
 import Lean.Data.Json.Parser
 

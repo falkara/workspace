@@ -248,7 +248,7 @@ export type Derived = {
 };
 
 /**
- * The derived forms of a diagram of signals, each a box that stands for a diagram of other boxes, as a derived form of a language stands for a phrase of its core: the accumulator, the running sum of a signal of rational numbers. The theory states them in `theory/Design/Derived.lean`, where the checker unfolds every derived box before it compiles a design, and the program `elaborator` writes them; `Design.unfold` unfolds them the same way in the editor, where a run and the action Expand need the boxes of their diagrams.
+ * The derived forms of a diagram of signals, each a box that stands for a diagram of other boxes, as a derived form of a language stands for a phrase of its core: the accumulator, the running sum of a signal of rational numbers. The theory states them in `theory/Design/Wiring/Derived.lean`, where the checker unfolds every derived box before it compiles a design, and the program `elaborator` writes them; `Design.unfold` unfolds them the same way in the editor, where a run and the action Expand need the boxes of their diagrams.
  */
 export { derived } from '#src/Palette.theory';
 

@@ -2,7 +2,7 @@ module
 
 public import Lean.Environment
 
-import all Design.Program
+import all Design.Emit.Program
 import all Translator.Target.JavaScript.Effect.Test
 import all Translator.Target.JavaScript.Effect.Vector
 
@@ -41,7 +41,8 @@ open Lean
 
 /-- The modules that write a test of Effect. -/
 def testWriters : List Name :=
-  [`Translator.Target.JavaScript.Effect.Test, `Translator.Target.JavaScript.Effect.Vector, `Design.Program]
+  [`Translator.Target.JavaScript.Effect.Test, `Translator.Target.JavaScript.Effect.Vector,
+    `Design.Emit.Program]
 
 /-- Gives every declaration of a module that writes a test whose value satisfies a predicate, by its
 module and its name. -/

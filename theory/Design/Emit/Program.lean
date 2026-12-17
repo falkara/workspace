@@ -5,8 +5,8 @@ Authors: Filip Falcon
 -/
 module
 
-public import Design.Core
-public import Design.Read
+public import Design.Emit.Core
+public import Design.Format.Read
 public import Translator.Refusal
 public import Translator.Target.JavaScript.Effect.Naming
 public import Translator.Target.JavaScript.Effect.Parameter
@@ -45,7 +45,7 @@ member of the harness of {module}`Translator.Target.JavaScript.Effect.Harness`.
 
 public section
 
-namespace Design.Program
+namespace Design.Emit.Program
 
 open Translator Translator.Target Translator.Target.JavaScript.Effect
 
@@ -218,4 +218,4 @@ def designTestModuleOf (namingOf : Lean.Name → Naming) (header program : Strin
       [.namespaced false "Design" program]]
     statements }
 
-end Design.Program
+end Design.Emit.Program

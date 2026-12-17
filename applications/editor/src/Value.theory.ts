@@ -1,4 +1,4 @@
-// Written by the elaborator from `Design.Schema.value`, so every change by hand is lost when the elaborator runs.
+// Written by the elaborator from `Design.Format.Schema.value`, so every change by hand is lost when the elaborator runs.
 import { type Ordering, Rational, Schema, SchemaTransformation } from 'effect';
 
 /** A value of a parameter of a box or of an output of a diagram of signals: a rational number, an integer, a boolean, an ordering, a pair of two values, or a stream, which opens with values and goes on with one value forever. */

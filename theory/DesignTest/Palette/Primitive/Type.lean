@@ -1,7 +1,7 @@
 module
 
 meta import Lean.Meta.Basic
-meta import Design.Primitive.Type
+meta import Design.Palette.Primitive.Type
 
 /-!
 # Type

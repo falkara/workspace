@@ -1,6 +1,6 @@
 module
 
-meta import all Design.Read
+meta import all Design.Format.Read
 meta import all Design.Wiring
 
 /-!

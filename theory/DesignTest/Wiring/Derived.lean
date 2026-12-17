@@ -1,6 +1,6 @@
 module
 
-meta import Design.Derived
+meta import Design.Wiring.Derived
 
 /-!
 # Derived

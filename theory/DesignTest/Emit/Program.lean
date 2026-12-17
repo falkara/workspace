@@ -1,6 +1,6 @@
 module
 
-meta import Design.Program
+meta import Design.Emit.Program
 
 /-!
 # Program
@@ -20,4 +20,4 @@ Mathlib refuses.
 #guard_msgs in
 #eval show IO Unit from do
   IO.println (["box-1", "the-counter", "box", "1-box", "box 1", "new"].map
-    Design.Program.bindingNameOf?)
+    Design.Emit.Program.bindingNameOf?)

@@ -5,9 +5,9 @@ Authors: Filip Falcon
 -/
 module
 
-public import Design.Derived
-public import Design.Exportable
-public import Design.Primitive
+public import Design.Palette.Exportable
+public import Design.Palette.Primitive
+public import Design.Wiring.Derived
 
 import Translator.Target.JavaScript.Imports
 

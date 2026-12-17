@@ -17,8 +17,9 @@ The module defines the refusals of the translator, a failure for every declarati
 and theorem of the theory that has no counterpart in TypeScript, for a path that holds a file by
 hand, for a file that a program wrote and its run no longer writes, and for a call of the program
 with other arguments than it takes, each with the message that it renders. The refusals of a design
-of the editor lie in {lit}`Design/Refusal`, as the checker links them, and those of a primitive of
-the palette in {lit}`Design/Primitive/Refusal`, as the translator writes no palette.
+of the editor lie in {lit}`Design/Format/Refusal`, as the checker links them, and those of a
+primitive of the palette in {lit}`Design/Palette/Primitive/Refusal`, as the translator writes no
+palette.
 
 ## Implementation Notes
 

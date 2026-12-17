@@ -9,7 +9,7 @@ public import Design.Diagnostics
 public import Lean.Environment
 
 import Checker.Image.Layout
-import Design.Derived
+import Design.Wiring.Derived
 import Lean.Replay
 import LeanExport.Parse
 

@@ -6,7 +6,7 @@ Authors: Filip Falcon
 module
 
 public import Lean.Meta.Basic
-public import Design.Primitive
+public import Design.Palette.Primitive
 public import Translator.Lean.Rule
 public import Translator.Target.JavaScript.Syntax
 

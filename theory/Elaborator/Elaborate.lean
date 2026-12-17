@@ -5,14 +5,14 @@ Authors: Filip Falcon
 -/
 module
 
-public import Design.Core
 public import Design.Diagnostics
+public import Design.Emit.Core
+public import Design.Palette.Primitive
 public import Lean.Elab.Term.TermElabM
-public import Design.Primitive
 public import Translator.Lean.ToCore.Type
 public import Translator.Lean.Tree.Term
 
-import Design.Program
+import Design.Emit.Program
 import Lean.Elab.SyntheticMVars
 import Lean.Meta.Reduce
 import Translator.Lean.Body
@@ -339,7 +339,7 @@ def checkedOf (rules : List Translator.Lean.Rule)
   -- The box that every wire into the box leaves, which Lean checks before the box.
   let some sources := wires.mapM fun wire ↦ (checked.find? (·.box == wire.from.box)).map (wire, ·)
     | return none
-  let some name := Program.bindingNameOf? box.id
+  let some name := Emit.Program.bindingNameOf? box.id
     | throwThe DesignRefusal (.untranslatable box.id s!"`{box.id}` gives no name of TypeScript.")
   if checked.any (·.name == name) then
     throwThe DesignRefusal

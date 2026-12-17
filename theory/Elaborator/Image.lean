@@ -8,10 +8,10 @@ module
 public import Lean.Meta.Basic
 
 import Checker.Image.Layout
-import Design.Grammar
-import Design.Operation
-import Lean.AddDecl
 import Design.Palette
+import Design.Palette.Operation
+import Design.Wiring.Grammar
+import Lean.AddDecl
 import Elaborator.Refusal
 import Translator.Target.JavaScript.Runtime.Effect
 import Translator.Core.Json

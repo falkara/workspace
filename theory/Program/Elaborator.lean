@@ -7,12 +7,12 @@ module
 
 import Checker.Image
 import Elaborator.Check
-import Design.Exports
+import Design.Emit.Exports
+import Design.Emit.Program
+import Design.Format.Schema
 import Design.Palette
-import Design.Program
 import Elaborator.Image
 import Elaborator.Refusal
-import Design.Schema
 import LeanExport.Basic
 import Translator.Package
 import Translator.Translate
@@ -23,8 +23,8 @@ import Translator.Target.JavaScript.Print
 # Elaborator
 
 The module defines the program {lit}`elaborator`, which checks a design file of the editor, as
-{module}`Elaborator.Check` gives the check. The program takes the directory of the theory of a package,
-such as {lit}`Simulation`, a design file of the editor, such as
+{module}`Elaborator.Check` gives the check. The program takes the directory of the theory of a
+package, such as {lit}`Simulation`, a design file of the editor, such as
 {lit}`applications/editor/designs/Twice.design.json`, or a diagram of signals, such as
 {lit}`applications/editor/designs/Accumulator.wiring.json`, and a directory, and writes into the
 directory the diagnostics of the design, such as {lit}`Twice.design.diagnostics.json`, and, where
@@ -49,8 +49,8 @@ its diagnostics.
 Given the word {lit}`schemas` and the directory of the source of the editor, such as
 {lit}`applications/editor/src`, the program writes instead the schemas of a design file, of its
 diagnostics, and of a value of a parameter, {lit}`Design.theory.ts`, {lit}`Diagnostics.theory.ts`,
-and {lit}`Value.theory.ts`, which {module}`Design.Schema` states, the forms that the editor and Lean
-read and write.
+and {lit}`Value.theory.ts`, which {module}`Design.Format.Schema` states, the forms that the editor
+and Lean read and write.
 
 Given the word {lit}`palette`, the directory of the theory of a package, such as {lit}`Simulation`,
 the file of the palette of the editor, such as {lit}`applications/editor/src/Palette.theory.ts`, the
@@ -67,12 +67,12 @@ no longer, such as a palette of an earlier name, until a person deletes it.
 ## Implementation Notes
 
 The program reads the design file and the modules of the theory, calls the functions of
-{module}`Elaborator.Check` and {module}`Design.Schema`, and writes what they give. A check imports the
-modules of the theory and of its binding with their environment extensions and runs their
-initializers, which the parser of the texts of the parameters takes the notations of the imported
-modules from, and the program takes the interpreter of Lean for the elaboration of the texts. The
-primitives take the labels of their structures from every module of the theory, and the rules of
-the translator lie in a module of their own, which the theory never imports.
+{module}`Elaborator.Check` and {module}`Design.Format.Schema`, and writes what they give. A check
+imports the modules of the theory and of its binding with their environment extensions and runs
+their initializers, which the parser of the texts of the parameters takes the notations of the
+imported modules from, and the program takes the interpreter of Lean for the elaboration of the
+texts. The primitives take the labels of their structures from every module of the theory, and the
+rules of the translator lie in a module of their own, which the theory never imports.
 -/
 
 /-- Checks a design file of the editor and writes its diagnostics and its program into a directory,
@@ -116,9 +116,9 @@ public def main (arguments : List String) : IO Unit := do
     let held ← if ← directory.pathExists then do pure ((← directory.readDir).toList.map (·.path))
       else pure []
     Translator.writeOwnFiles "the elaborator" held
-      ([(Design.Schema.design, ``Design.Schema.design),
-          (Design.Schema.diagnostics, ``Design.Schema.diagnostics),
-          (Design.Schema.value, ``Design.Schema.value)].map
+      ([(Design.Format.Schema.design, ``Design.Format.Schema.design),
+          (Design.Format.Schema.diagnostics, ``Design.Format.Schema.diagnostics),
+          (Design.Format.Schema.value, ``Design.Format.Schema.value)].map
         fun (form, declaration) ↦
           (directory / s!"{form.name}.theory.ts", (form.moduleOf declaration).print))
     return
@@ -214,7 +214,8 @@ public def main (arguments : List String) : IO Unit := do
   let sources ← modules.mapM fun module ↦ do
     return (module, ← IO.FS.readFile (Lean.modToFilePath "." module "lean"))
   let files ← Translator.runIn environment (Elaborator.checkedFilesOf
-    (Lean.Name.mkStr `Falkara directoryOfTheory) (Design.Program.packageNameOf directoryOfTheory)
+    (Lean.Name.mkStr `Falkara directoryOfTheory)
+    (Design.Emit.Program.packageNameOf directoryOfTheory)
     sources
     name kind (← IO.FS.readFile file))
   let directory := System.FilePath.mk directory

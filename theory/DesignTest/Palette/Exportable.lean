@@ -4,7 +4,7 @@ import Catalog.System.Coalgebra
 import Fixture
 
 meta import Lean.Environment
-meta import Design.Exportable
+meta import Design.Palette.Exportable
 
 /-!
 # Exportable

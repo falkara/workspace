@@ -1,6 +1,6 @@
 module
 
-meta import Design.Package
+meta import Design.Emit.Package
 meta import Elaborator.Check
 import Translation.Rules
 -- The sample theory, whose module of coordinates the check of the exports reads.

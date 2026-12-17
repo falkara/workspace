@@ -5,7 +5,7 @@ Authors: Filip Falcon
 -/
 module
 
-public import Design.Read
+public import Design.Format.Read
 
 /-!
 # Derived

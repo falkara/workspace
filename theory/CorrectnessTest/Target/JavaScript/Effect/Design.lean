@@ -3,7 +3,7 @@ module
 meta import all TranslatorTest.Core.Semantics.RoundTrip
 meta import Correctness.Target.JavaScript.Effect.Lowering
 meta import Correctness.Target.JavaScript.Status
-meta import Design.Derived
+meta import Design.Wiring.Derived
 meta import Elaborator.Check
 meta import Elaborator.Elaborate.Wiring
 meta import Lean.Elab.Term

@@ -6,10 +6,10 @@ Authors: Filip Falcon
 module
 
 public import Elaborator.Elaborate
-public import Design.Operation
+public import Design.Palette.Operation
 
-import Design.Program
-import Design.Grammar
+import Design.Emit.Program
+import Design.Wiring.Grammar
 import Translator.Lean.Body
 
 /-!
@@ -104,7 +104,7 @@ def checkedOf (literals : Wiring.Literals) (operations : List Design.Operation) 
   let some exported := box.exported
     | throwThe DesignRefusal
         (.untranslatable box.id s!"No module of the library exports the value of `{box.id}`.")
-  unless Program.isBindingName exported.name do
+  unless Emit.Program.isBindingName exported.name do
     throwThe DesignRefusal (.untranslatable box.id s!"`{exported.name}` is no name of TypeScript.")
   -- A wire joins two boxes of one module.
   for wire in design.wires.filter (·.to.box == box.id) do

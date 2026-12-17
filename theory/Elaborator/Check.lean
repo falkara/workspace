@@ -10,8 +10,8 @@ public import Elaborator.Elaborate
 import Translator.Target.JavaScript.Runtime.Effect
 import Elaborator.Elaborate.Library
 import Elaborator.Elaborate.Wiring
-import Design.Package
-import Design.Program
+import Design.Emit.Package
+import Design.Emit.Program
 import Design.Palette
 import Translator.Path
 import Translator.Translate
@@ -105,7 +105,7 @@ def outcomeDiagnosticsOf (theory : Lean.Name) (name : String) (outcome : Elabora
   let namingOf ← namingOf theory
   let parametersOf ← effectParametersOf
   let lowered ← outcome.design.bindings.mapM fun binding ↦ do
-    match Program.bindingExpressionOf theory namingOf parametersOf binding with
+    match Emit.Program.bindingExpressionOf theory namingOf parametersOf binding with
     | .ok expression => return Except.ok (binding.box, binding.name, expression.print)
     | .error refusal =>
       return .error (DesignRefusal.untranslatable binding.box (← refusal.render.toString))
@@ -128,15 +128,15 @@ test imports the program by. -/
 def designFilesOf (theory : Lean.Name) (package extension name : String)
     (outcome : Elaborate.Outcome) : Lean.MetaM (String × Option (String × Option String)) := do
   let diagnostics ← outcomeDiagnosticsOf theory name outcome
-  let header := Program.designHeaderOf name
+  let header := Emit.Program.designHeaderOf name
   if !diagnostics.refusals.isEmpty then return (diagnostics.render, none)
   let namingOf ← namingOf theory
-  match Program.designModuleOf theory namingOf (← effectParametersOf) package header
+  match Emit.Program.designModuleOf theory namingOf (← effectParametersOf) package header
       outcome.design with
   | .ok program =>
     return (diagnostics.render, some (program.print,
       if outcome.design.checks.isEmpty then none
-      else some (Program.designTestModuleOf namingOf header s!"./{name}.{extension}"
+      else some (Emit.Program.designTestModuleOf namingOf header s!"./{name}.{extension}"
         outcome.design).print))
   | .error refusal =>
     return ({ diagnostics with refusals := [.untranslatable name (← refusal.render.toString)] }
@@ -203,14 +203,12 @@ def libraryExportsOf (theory : Lean.Name) (modules : List Lean.Name) :
 its path from the directory of the library and its text, given the modules of its theory: the
 diagnostics, {lit}`<Name>.library.diagnostics.json`, with the declarations that every module of the
 theory exports where the theory has a module, and, where Lean accepts the library, the module of
-every
-module of the library in its source, such as {lit}`src/Length.ts`, the test of every module whose
-values state properties, such as {lit}`src/Length.test.ts`, and, where the library names its
-package, every other file of the package that {module}`Design.Package` gives, or a refusal where
-the package lacks a field that the files take or a module that the boxes name. The namespace of the
-library is
-that of a theory of its name, such as {lit}`Falkara.Presentation`, which no declaration of the
-terms of a library lies under, as they are declarations of Mathlib. -/
+every module of the library in its source, such as {lit}`src/Length.ts`, the test of every module
+whose values state properties, such as {lit}`src/Length.test.ts`, and, where the library names its
+package, every other file of the package that {module}`Design.Emit.Package` gives, or a refusal
+where the package lacks a field that the files take or a module that the boxes name. The namespace
+of the library is that of a theory of its name, such as {lit}`Falkara.Presentation`, which no
+declaration of the terms of a library lies under, as they are declarations of Mathlib. -/
 def libraryFilesOf (modules : List Lean.Name) (name text : String) :
     Lean.MetaM (List (String × String)) := do
   let diagnosticsName := s!"{name}.library.diagnostics.json"
@@ -226,14 +224,14 @@ def libraryFilesOf (modules : List Lean.Name) (name text : String) :
       else some <$> libraryExportsOf theory modules
     let diagnostics := { ← outcomeDiagnosticsOf theory name outcome with modules := exports }
     if !diagnostics.refusals.isEmpty then return [(diagnosticsName, diagnostics.render)]
-    let header := Program.designHeaderOf name
+    let header := Emit.Program.designHeaderOf name
     let namingOf ← namingOf theory
     let parametersOf ← effectParametersOf
     match do
         return (
-          ← Program.libraryModulesOf theory namingOf parametersOf header design.boxes
+          ← Emit.Program.libraryModulesOf theory namingOf parametersOf header design.boxes
             outcome.design,
-          ← Program.libraryTestModulesOf theory namingOf parametersOf header design.boxes
+          ← Emit.Program.libraryTestModulesOf theory namingOf parametersOf header design.boxes
             outcome.design) with
     | .ok (modules, tests) =>
       let sources := modules.map (fun (module, program) ↦ (s!"src/{module}.ts", program.print)) ++

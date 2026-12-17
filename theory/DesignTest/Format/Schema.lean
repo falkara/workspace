@@ -1,7 +1,7 @@
 module
 
 meta import Design.Diagnostics
-meta import Design.Schema
+meta import Design.Format.Schema
 meta import Lean.Data.Json.Parser
 meta import Lean.Data.Json.Printer
 meta import Translator.Target.JavaScript.Print
@@ -33,14 +33,14 @@ filters, and decodes a rational number of a union of variants, whose type and JS
 The check of a value against a form reads the value as {name}`Lean.Json`, whose objects keep no
 order of their fields, so it checks which fields an object holds and not their order, which the
 diagnostics state in the order of the form by hand. A value of a parameter is checked by the
-reading of {lit}`Design/Value`, and one of a list of names by the list that the form holds.
+reading of {lit}`Design/Format/Value`, and one of a list of names by the list that the form holds.
 
 The checks compare the results with their expected values by {lit}`#guard_msgs` on {lit}`#eval`, as
 {lit}`#guard` emits no message on success, which the linter {option}`linter.hashCommand` of
 Mathlib refuses.
 -/
 
-open Design Design.Schema Translator
+open Design Design.Format.Schema Translator
 
 /-- info: [] -/
 #guard_msgs in
@@ -147,21 +147,21 @@ open Design Design.Schema Translator
     | .inr index :: rest, .arr values => .arr (values.modify index (withoutField field rest))
     | _, json => json
   let samples := [
-    ("Twice.design", include_str "../../applications/editor/designs/Twice.design.json"),
+    ("Twice.design", include_str "../../../applications/editor/designs/Twice.design.json"),
     ("missingInput.design",
-      include_str "../../applications/editor/designs/missingInput.design.json"),
+      include_str "../../../applications/editor/designs/missingInput.design.json"),
     ("parameterType.design",
-      include_str "../../applications/editor/designs/parameterType.design.json"),
+      include_str "../../../applications/editor/designs/parameterType.design.json"),
     ("wireMismatch.design",
-      include_str "../../applications/editor/designs/wireMismatch.design.json"),
+      include_str "../../../applications/editor/designs/wireMismatch.design.json"),
     ("Accumulator.wiring",
-      include_str "../../applications/editor/designs/Accumulator.wiring.json"),
-    ("Twice.wiring", include_str "../../applications/editor/designs/Twice.wiring.json"),
+      include_str "../../../applications/editor/designs/Accumulator.wiring.json"),
+    ("Twice.wiring", include_str "../../../applications/editor/designs/Twice.wiring.json"),
     ("Presentation.library",
-      include_str "../../libraries/presentation/Presentation.library.json"),
-    ("Simulation.library", include_str "../../libraries/simulation/Simulation.library.json"),
-    ("Length.library", include_str "../ElaboratorTest/Length.library.json"),
-    ("Coalgebra.library", include_str "Coalgebra.library.json")]
+      include_str "../../../libraries/presentation/Presentation.library.json"),
+    ("Simulation.library", include_str "../../../libraries/simulation/Simulation.library.json"),
+    ("Length.library", include_str "../../ElaboratorTest/Length.library.json"),
+    ("Coalgebra.library", include_str "../Coalgebra.library.json")]
   let parsed := samples.filterMap fun (name, text) ↦
     (Lean.Json.parse text).toOption.map (name, text, ·)
   -- Diagnostics with a refusal that names a box and a port, a box and a parameter, a box alone, and
@@ -217,7 +217,7 @@ open Design Design.Schema Translator
   let unwritten := diagnostics.flatMap fun diagnostics ↦
     match Lean.Json.parse diagnostics.render with
     | .error reason => [reason]
-    | .ok json => violationsOf Schema.diagnostics 64 (.named "Diagnostics") json
+    | .ok json => violationsOf Format.Schema.diagnostics 64 (.named "Diagnostics") json
   -- A rational number, an integer, every ordering, a pair, and a stream that Lean writes take the
   -- form of a value, and each without one of its fields refuses to read.
   let values : List Value := [.rational (-3) 2, .integer (-3), .ordering .lt, .ordering .eq,
@@ -225,7 +225,7 @@ open Design Design.Schema Translator
     .pair (.rational 1 1) (.pair (.rational 0 1) (.rational 5 7)),
     .stream [.rational 1 1, .rational 2 3] (.rational 0 1)]
   let unvalued := values.flatMap fun value ↦
-    violationsOf Schema.value 64 (.named "Value") value.toJson
+    violationsOf Format.Schema.value 64 (.named "Value") value.toJson
   let unrefused := values.flatMap fun value ↦ match value.toJson with
     | .obj entries => entries.toList.filterMap fun (field, _) ↦
       let without := Lean.Json.mkObj (entries.toList.filter (·.1 != field))

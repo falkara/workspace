@@ -5,12 +5,12 @@ Authors: Filip Falcon
 -/
 module
 
-public import Design.Derived
+public import Design.Palette.Primitive
+public import Design.Wiring.Derived
 public import Lean.Meta.Basic
-public import Design.Primitive
 
-import Design.Operation
 import Design.Palette.Module
+import Design.Palette.Operation
 import Translator.Package
 import Translator.Translate
 import Translator.Target.JavaScript.Print

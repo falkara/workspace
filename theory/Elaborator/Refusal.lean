@@ -14,7 +14,7 @@ The module defines the refusals of the program {lit}`elaborator` that are no ref
 call of the program with other arguments than it takes, and rules of the translator that give no
 grammar of the wiring of machines for the image of the checker, each with the message that it
 renders. A refusal of a design is a value of its diagnostics, {lit}`DesignRefusal` of
-{lit}`Design/Refusal`, which the program writes rather than fails with.
+{lit}`Design/Format/Refusal`, which the program writes rather than fails with.
 
 ## Implementation Notes
 
