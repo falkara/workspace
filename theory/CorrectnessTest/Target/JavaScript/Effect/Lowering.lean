@@ -1,6 +1,6 @@
 module
 
-meta import all SemanticsTest.RoundTrip
+meta import all TranslatorTest.Core.Semantics.RoundTrip
 public meta import Correctness.Target.JavaScript.Effect.Implementation
 meta import Correctness.Target.JavaScript.Status
 public meta import Lean.Elab.Term

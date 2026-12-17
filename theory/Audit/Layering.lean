@@ -32,9 +32,10 @@ The table states what a layer may import rather than what it may not, so a modul
 of the package that the table does not list, and what a layer reaches along its imports follows
 from the table: the checker beside its program reaches the design alone, the mathematics of the
 systems, of the colorimetry, and of the command line reach neither each other nor the translation,
-no layer of the translator reaches the theory, which the translation, the binding, the semantics,
-and the sample theory alone import, the semantics reaches the core and the theory alone, and the
-program of the checker reaches neither the reading of the theory nor another program.
+no layer of the translator but the semantics of the core reaches the theory, which the translation,
+the binding, the semantics, and the sample theory alone import, the semantics reaches the core and
+the theory alone, and the program of the checker reaches neither the reading of the theory nor
+another program.
 
 The violations read the graph of the imports of an environment that {name}`Lean.Environment.importGraph`
 of the package {lit}`importGraph` gives, the imports that Lean records of every module, rather than
@@ -128,7 +129,7 @@ def layers : List Layer := [
       "ElaboratorCheck", "ElaboratorImage", "JavaScript", "Package", "Translate", "Write"]⟩,
   ⟨"CheckerProgram", [`Checker.Program, `Checker.Main],
     ["Checker", "Core", "Design", "DesignProgram", "Effect", "ImageLayout", "JavaScript"]⟩,
-  ⟨"Semantics", [`Semantics], ["Core", "Mathlib", "Simulation"]⟩,
+  ⟨"Semantics", [`Translator.Core.Semantics], ["Core", "Mathlib", "Simulation"]⟩,
   ⟨"Correctness", [`Correctness],
     ["Effect", "JavaScript", "JavaScriptSemantics", "Mathlib", "Runtime", "Semantics"]⟩,
   ⟨"Audit", [`Audit], []⟩,
@@ -152,8 +153,8 @@ def wholeImports : List ((String × String) × String) := [
 /-- The root modules of the libraries of the package, each of which imports every module of its
 library. -/
 def roots : List Name :=
-  [`Falkara, `Examples, `Catalog, `Translator, `Translation, `Binding, `Semantics,
-    `Correctness, `Design, `Checker, `Elaborator, `Audit, `Fixture]
+  [`Falkara, `Examples, `Catalog, `Translator, `Translation, `Binding, `Correctness, `Design,
+    `Checker, `Elaborator, `Audit, `Fixture]
 
 /-- Gives the layer of a module of a library of the package, the layer of its longest prefix in
 a table, or none where it is a root module or no prefix of the table names it. -/

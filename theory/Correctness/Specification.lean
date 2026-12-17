@@ -5,7 +5,7 @@ Authors: Filip Falcon
 -/
 module
 
-public import Semantics.Term
+public import Translator.Core.Semantics.Term
 
 /-!
 # Specification

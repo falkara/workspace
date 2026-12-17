@@ -5,9 +5,9 @@ Authors: Filip Falcon
 -/
 module
 
+public import Translator.Core.Semantics.Term
 public import Translator.Target.JavaScript.Runtime
 public import Translator.Target.JavaScript.Semantics
-public import Semantics.Term
 
 import all Translator.Target.JavaScript.Runtime.Effect
 import all Translator.Target.JavaScript.Runtime

@@ -1,15 +1,7 @@
 name = "falkara"
 license = "MIT AND CC-BY-SA-4.0"
 reservoir = false
-defaultTargets = [
-  "Falkara",
-  "Catalog",
-  "Translator",
-  "Translation",
-  "Binding",
-  "Semantics",
-  "Correctness",
-]
+defaultTargets = ["Falkara", "Catalog", "Translator", "Translation", "Binding", "Correctness"]
 testDriver = "FalkaraTest"
 lintDriver = "batteries/runLinter"
 requiresModuleSystem = true
@@ -69,13 +61,6 @@ name = "Binding"
 [[lean_lib]]
 name = "BindingTest"
 globs = ["BindingTest.+"]
-
-[[lean_lib]]
-name = "Semantics"
-
-[[lean_lib]]
-name = "SemanticsTest"
-globs = ["SemanticsTest.+"]
 
 [[lean_lib]]
 name = "Correctness"
