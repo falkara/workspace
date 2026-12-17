@@ -2,7 +2,7 @@ module
 
 meta import Design.Check.Image
 meta import Design.Emit.Checked
-meta import Elaborator.Check
+meta import Design.Elaborate.Check
 import Binding.Simulation.Coalgebra
 import Binding.Simulation.Coalgebra.MealyMachine
 import Binding.Simulation.Functor
@@ -150,10 +150,10 @@ expect(actual).toEqual(expected);
 -/
 #guard_msgs in
 #eval show Lean.MetaM Unit from do
-  let (diagnostics, program) ← Elaborator.wiringOf `Falkara.Simulation "@falkara/simulation"
+  let (diagnostics, program) ← Design.Elaborate.wiringOf `Falkara.Simulation "@falkara/simulation"
     [(`Falkara.Simulation.Coalgebra.MealyMachine,
-      include_str "../../Falkara/Simulation/Coalgebra/MealyMachine.lean")]
-    "Accumulator" (include_str "../../../applications/editor/designs/Accumulator.wiring.json")
+      include_str "../../../Falkara/Simulation/Coalgebra/MealyMachine.lean")]
+    "Accumulator" (include_str "../../../../applications/editor/designs/Accumulator.wiring.json")
   IO.print diagnostics
   if let some (program, test) := program then
     IO.print program
@@ -166,11 +166,11 @@ the same values as the box `box-5` of the design: true
 #guard_msgs in
 #eval show Lean.MetaM Unit from do
   let sources := [(`Falkara.Simulation.Coalgebra.MealyMachine,
-    include_str "../../Falkara/Simulation/Coalgebra/MealyMachine.lean")]
-  let (_, wiring) ← Elaborator.wiringOf `Falkara.Simulation "@falkara/simulation" sources "Twice"
-    (include_str "../../../applications/editor/designs/Twice.wiring.json")
-  let (_, design) ← Elaborator.designOf `Falkara.Simulation "@falkara/simulation" sources "Twice"
-    (include_str "../../../applications/editor/designs/Twice.design.json")
+    include_str "../../../Falkara/Simulation/Coalgebra/MealyMachine.lean")]
+  let (_, wiring) ← Design.Elaborate.wiringOf `Falkara.Simulation "@falkara/simulation" sources
+    "Twice" (include_str "../../../../applications/editor/designs/Twice.wiring.json")
+  let (_, design) ← Design.Elaborate.designOf `Falkara.Simulation "@falkara/simulation" sources
+    "Twice" (include_str "../../../../applications/editor/designs/Twice.design.json")
   -- The values that the last test of a program checks, the outputs of the diagram and the stream
   -- of the box `box-5` of the design.
   let valuesOf := fun (program : Option (String × Option String)) ↦
@@ -264,9 +264,9 @@ info: {
       [("box-1", "signal", "box-4", "first"), ("box-2", "output", "box-4", "second"),
         ("box-4", "pair", "box-2", "input"), ("box-2", "output", "box-3", "signal")]]
   diagrams.forM fun text ↦ do
-    let (diagnostics, program) ← Elaborator.wiringOf `Falkara.Simulation "@falkara/simulation"
+    let (diagnostics, program) ← Design.Elaborate.wiringOf `Falkara.Simulation "@falkara/simulation"
       [(`Falkara.Simulation.Coalgebra.MealyMachine,
-        include_str "../../Falkara/Simulation/Coalgebra/MealyMachine.lean")]
+        include_str "../../../Falkara/Simulation/Coalgebra/MealyMachine.lean")]
       "Refused" text
     IO.print diagnostics
     if program.isSome then IO.println "a program"
@@ -344,9 +344,9 @@ compare: the same program of both: true
           (relation, diagramOf s!"Operation.{relation}"
             [("first", rational "1" "2", rational "2" "1"),
               ("second", rational "1" "2", rational "1" "1")]) do
-    let (diagnostics, program) ← Elaborator.wiringOf `Falkara.Simulation "@falkara/simulation"
+    let (diagnostics, program) ← Design.Elaborate.wiringOf `Falkara.Simulation "@falkara/simulation"
       [(`Falkara.Simulation.Coalgebra.MealyMachine,
-        include_str "../../Falkara/Simulation/Coalgebra/MealyMachine.lean")] "Power" text
+        include_str "../../../Falkara/Simulation/Coalgebra/MealyMachine.lean")] "Power" text
     if let some (program, test) := program then
       IO.println s!"{label}: {((program.splitOn "\n").find?
         (·.startsWith "export const box2")).getD "no term of the box"}"
@@ -369,22 +369,22 @@ Corrupted: refused
   let bytes ← IO.FS.readBinFile "../applications/checker/assets/Simulation.export"
   let .ok image ← Design.Check.Image.load bytes | IO.println "the image is refused"
   let sources := [(`Falkara.Simulation.Coalgebra.MealyMachine,
-    include_str "../../Falkara/Simulation/Coalgebra/MealyMachine.lean")]
+    include_str "../../../Falkara/Simulation/Coalgebra/MealyMachine.lean")]
   -- The run in the diagnostics of the translator and in those of the checker.
   let runOf := fun (text : String) ↦ (Lean.Json.parse text).toOption.bind
     fun json ↦ (json.getObjVal? "run").toOption
-  [("Accumulator", include_str "../../../applications/editor/designs/Accumulator.wiring.json"),
-    ("Twice", include_str "../../../applications/editor/designs/Twice.wiring.json"),
-    ("Threshold", include_str "../../../applications/editor/designs/Threshold.wiring.json")].forM
+  [("Accumulator", include_str "../../../../applications/editor/designs/Accumulator.wiring.json"),
+    ("Twice", include_str "../../../../applications/editor/designs/Twice.wiring.json"),
+    ("Threshold", include_str "../../../../applications/editor/designs/Threshold.wiring.json")].forM
     fun (name, text) ↦ do
-      let (local_, _) ← Elaborator.wiringOf `Falkara.Simulation "@falkara/simulation" sources
+      let (local_, _) ← Design.Elaborate.wiringOf `Falkara.Simulation "@falkara/simulation" sources
         name text
       let checked := (image.check name text).render
       IO.println s!"{name}: accepted by both, the same run: \
         {(runOf local_).isSome && runOf local_ == runOf checked}"
   -- A leaf with a text of Lean, which the checker does not elaborate.
   let text :=
-    (include_str "../../../applications/editor/designs/Accumulator.wiring.json").replace
+    (include_str "../../../../applications/editor/designs/Accumulator.wiring.json").replace
     "\"primitive\": \"Operation.add\",\n      \"name\": \"Sum\",\n      \"position\": {\n        \
       \"x\": 320,\n        \"y\": 128\n      },\n      \"parameters\": {}"
     "\"primitive\": \"Operation.add\",\n      \"name\": \"Sum\",\n      \"position\": {\n        \

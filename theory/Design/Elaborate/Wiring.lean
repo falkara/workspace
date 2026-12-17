@@ -5,7 +5,7 @@ Authors: Filip Falcon
 -/
 module
 
-public import Elaborator.Elaborate
+public import Design.Elaborate
 public import Lean.Elab.Term -- shake: keep
 
 import Design.Check.Image
@@ -53,7 +53,7 @@ as the program binds the term of every leaf once, while the kernel of Lean check
 
 public section
 
-namespace Elaborator.Elaborate.Wiring
+namespace Design.Elaborate.Wiring
 
 open Design Design.Check Translator Translator.Lean
 
@@ -331,4 +331,4 @@ def elaborate (context : ToCore.Context) (packageNamespace : Lean.Name)
         terms := []
         design := { name := design.name, bindings := [], checks := [] } }
 
-end Elaborator.Elaborate.Wiring
+end Design.Elaborate.Wiring

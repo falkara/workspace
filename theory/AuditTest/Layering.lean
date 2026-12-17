@@ -5,7 +5,6 @@ import Binding
 import Catalog
 import Correctness
 import Design
-import Elaborator
 import Examples
 import Falkara
 import Fixture

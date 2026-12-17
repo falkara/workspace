@@ -3,9 +3,9 @@ module
 meta import all TranslatorTest.Core.Semantics.RoundTrip
 meta import Correctness.Target.JavaScript.Effect.Lowering
 meta import Correctness.Target.JavaScript.Status
+meta import Design.Elaborate.Check
+meta import Design.Elaborate.Wiring
 meta import Design.Wiring.Derived
-meta import Elaborator.Check
-meta import Elaborator.Elaborate.Wiring
 meta import Lean.Elab.Term
 meta import Translator.Core.Carrier
 import Binding.Simulation.Coalgebra
@@ -249,7 +249,7 @@ def designCertificatesOf (name text : String) :
   let sources := [(`Falkara.Simulation.Coalgebra.MealyMachine,
     include_str "../../../../Falkara/Simulation/Coalgebra/MealyMachine.lean")]
   let behaviorName := "MealyMachine.behavior"
-  let primitives ← Elaborator.designPrimitivesOf package sources
+  let primitives ← Design.Elaborate.designPrimitivesOf package sources
     (design.boxes.map (·.primitive) ++ [behaviorName])
   let behavior := match primitives.lookup behaviorName with
     | some (.ok primitive) => some primitive.declaration
@@ -258,9 +258,9 @@ def designCertificatesOf (name text : String) :
   -- The names of the package read and print after its namespace, as the elaborator reads them.
   withTheReader Lean.Core.Context (fun core ↦ { core with currNamespace := package }) do
   let .ok (checked, _) ←
-      (Elaborator.Elaborate.Wiring.bindingsOf context.rules primitives behavior design).run
+      (Design.Elaborate.Wiring.bindingsOf context.rules primitives behavior design).run
     | return .error "the elaboration refuses the design"
-  let outcome ← Elaborator.Elaborate.outcomeOf context
+  let outcome ← Design.Elaborate.outcomeOf context
     (JavaScript.unavailableOf JavaScript.Effect.rule) design.name [] checked
   unless outcome.refusals.isEmpty do return .error "a binding has no term of the core"
   let some outputs := checked.find? (·.box == "outputs") | return .error "the design has no outputs"
@@ -275,7 +275,7 @@ def designCertificatesOf (name text : String) :
   let types := Lean.mkApp (Lean.mkConst ``Core.Interpretation.types) interpretation
   -- Every binding in order, with the semantic type of each binding before it.
   let (_, certificates) ← outcome.design.bindings.foldlM (init := ([], []))
-      fun ((typed : List (String × Core.SemanticType × Elaborator.Elaborate.Checked)),
+      fun ((typed : List (String × Core.SemanticType × Design.Elaborate.Checked)),
         certificates) binding ↦ do
     let some boxChecked := checked.find? (·.name == binding.name)
       | return (typed, certificates ++ [(binding.name, "the binding has no term of Lean")])

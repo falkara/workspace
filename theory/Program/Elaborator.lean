@@ -6,13 +6,13 @@ Authors: Filip Falcon
 module
 
 import Design.Check.Image
-import Elaborator.Check
+import Design.Elaborate.Check
+import Design.Elaborate.Image
+import Design.Elaborate.Refusal
 import Design.Emit.Exports
 import Design.Emit.Program
 import Design.Format.Schema
 import Design.Palette
-import Elaborator.Image
-import Elaborator.Refusal
 import LeanExport.Basic
 import Translator.Package
 import Translator.Translate
@@ -23,7 +23,7 @@ import Translator.Target.JavaScript.Print
 # Elaborator
 
 The module defines the program {lit}`elaborator`, which checks a design file of the editor, as
-{module}`Elaborator.Check` gives the check. The program takes the directory of the theory of a
+{module}`Design.Elaborate.Check` gives the check. The program takes the directory of the theory of a
 package, such as {lit}`Simulation`, a design file of the editor, such as
 {lit}`applications/editor/designs/Twice.design.json`, or a diagram of signals, such as
 {lit}`applications/editor/designs/Accumulator.wiring.json`, and a directory, and writes into the
@@ -56,9 +56,9 @@ Given the word {lit}`palette`, the directory of the theory of a package, such as
 the file of the palette of the editor, such as {lit}`applications/editor/src/Palette.theory.ts`, the
 file of the image of the checker, such as {lit}`applications/checker/assets/Simulation.export`, and
 modules of the theory, such as {lit}`Falkara.Simulation.Coalgebra.MealyMachine`, the program writes
-the image into its file first, as {module}`Elaborator.Image` gives it, the export of Lean of every
-leaf of the palettes of the modules, of the definitions of the grammar of the wiring of machines,
-and of every constant that they name, proofs included, and then the palette of
+the image into its file first, as {module}`Design.Elaborate.Image` gives it, the export of Lean of
+every leaf of the palettes of the modules, of the definitions of the grammar of the wiring of
+machines, and of every constant that they name, proofs included, and then the palette of
 {module}`Design.Palette` into its file, with the identity of the image that it wrote, so the palette
 and the image that the checker holds always go together. It writes no palette over a file by hand
 and fails for every file beside the palette that a run of the palette wrote and that the run writes
@@ -67,9 +67,9 @@ no longer, such as a palette of an earlier name, until a person deletes it.
 ## Implementation Notes
 
 The program reads the design file and the modules of the theory, calls the functions of
-{module}`Elaborator.Check` and {module}`Design.Format.Schema`, and writes what they give. A check
-imports the modules of the theory and of its binding with their environment extensions and runs
-their initializers, which the parser of the texts of the parameters takes the notations of the
+{module}`Design.Elaborate.Check` and {module}`Design.Format.Schema`, and writes what they give. A
+check imports the modules of the theory and of its binding with their environment extensions and
+runs their initializers, which the parser of the texts of the parameters takes the notations of the
 imported modules from, and the program takes the interpreter of Lean for the elaboration of the
 texts. The primitives take the labels of their structures from every module of the theory, and the
 rules of the translator lie in a module of their own, which the theory never imports.
@@ -96,7 +96,7 @@ public def main (arguments : List String) : IO Unit := do
       return (module, ← IO.FS.readFile (Lean.modToFilePath "." module "lean"))
     -- The image is the export of Lean of its constants and of every constant that they name.
     let (imageEnvironment, roots) ←
-      Translator.runIn environment (Elaborator.imageOf theory modules)
+      Translator.runIn environment (Design.Elaborate.imageOf theory modules)
     IO.FS.withFile imageFile .write fun handle ↦
       IO.withStdout (.ofHandle handle) (LeanExport.dumpEnv imageEnvironment roots)
     let paletteFile := System.FilePath.mk paletteFile
@@ -124,8 +124,8 @@ public def main (arguments : List String) : IO Unit := do
     return
   if let [file, directory] := arguments then
     let some (name, "library") :=
-        Elaborator.designFileOf? ((System.FilePath.mk file).fileName.getD "")
-      | throw (IO.userError (← Elaborator.CheckRefusal.arguments.render.toString))
+        Design.Elaborate.designFileOf? ((System.FilePath.mk file).fileName.getD "")
+      | throw (IO.userError (← Design.Elaborate.CheckRefusal.arguments.render.toString))
     Lean.initSearchPath (← Lean.findSysroot)
     Translator.Lean.Source.enableInitializers
     let text ← IO.FS.readFile file
@@ -169,7 +169,7 @@ public def main (arguments : List String) : IO Unit := do
     let sources := Design.sourcesOf name modules exports
     let environment := Design.withExports environment exports
     let some files ← (some <$> Translator.runIn environment
-        (Elaborator.libraryFilesOf sources name text)).tryCatch fun error ↦ do
+        (Design.Elaborate.libraryFilesOf sources name text)).tryCatch fun error ↦ do
           refused (toString error)
           pure none
       | return
@@ -199,11 +199,12 @@ public def main (arguments : List String) : IO Unit := do
       Translator.writeOwnFiles "the translator" held translated
     return
   let [directoryOfTheory, file, directory] := arguments
-    | throw (IO.userError (← Elaborator.CheckRefusal.arguments.render.toString))
-  let some (name, kind) := Elaborator.designFileOf? ((System.FilePath.mk file).fileName.getD "")
-    | throw (IO.userError (← Elaborator.CheckRefusal.arguments.render.toString))
+    | throw (IO.userError (← Design.Elaborate.CheckRefusal.arguments.render.toString))
+  let some (name, kind) :=
+      Design.Elaborate.designFileOf? ((System.FilePath.mk file).fileName.getD "")
+    | throw (IO.userError (← Design.Elaborate.CheckRefusal.arguments.render.toString))
   if kind == "library" then
-    throw (IO.userError (← Elaborator.CheckRefusal.arguments.render.toString))
+    throw (IO.userError (← Design.Elaborate.CheckRefusal.arguments.render.toString))
   Lean.initSearchPath (← Lean.findSysroot)
   Translator.Lean.Source.enableInitializers
   let modules ← Translator.Lean.Source.modulesOf directoryOfTheory
@@ -213,7 +214,7 @@ public def main (arguments : List String) : IO Unit := do
     (loadExts := true)
   let sources ← modules.mapM fun module ↦ do
     return (module, ← IO.FS.readFile (Lean.modToFilePath "." module "lean"))
-  let files ← Translator.runIn environment (Elaborator.checkedFilesOf
+  let files ← Translator.runIn environment (Design.Elaborate.checkedFilesOf
     (Lean.Name.mkStr `Falkara directoryOfTheory)
     (Design.Emit.Program.packageNameOf directoryOfTheory)
     sources

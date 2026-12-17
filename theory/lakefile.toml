@@ -68,9 +68,6 @@ globs = ["DesignTest.+"]
 name = "Translator"
 
 [[lean_lib]]
-name = "Elaborator"
-
-[[lean_lib]]
 name = "Program"
 # The programs, each of which declares a `main`, which one environment holds once, so no root module imports them.
 globs = ["Program.+"]
@@ -78,10 +75,6 @@ globs = ["Program.+"]
 [[lean_lib]]
 name = "TranslatorTest"
 globs = ["TranslatorTest.+"]
-
-[[lean_lib]]
-name = "ElaboratorTest"
-globs = ["ElaboratorTest.+"]
 
 [[lean_lib]]
 name = "Audit"

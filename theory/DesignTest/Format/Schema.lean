@@ -160,7 +160,7 @@ open Design Design.Format.Schema Translator
     ("Presentation.library",
       include_str "../../../libraries/presentation/Presentation.library.json"),
     ("Simulation.library", include_str "../../../libraries/simulation/Simulation.library.json"),
-    ("Length.library", include_str "../../ElaboratorTest/Length.library.json"),
+    ("Length.library", include_str "../Elaborate/Length.library.json"),
     ("Coalgebra.library", include_str "../Coalgebra.library.json")]
   let parsed := samples.filterMap fun (name, text) ↦
     (Lean.Json.parse text).toOption.map (name, text, ·)

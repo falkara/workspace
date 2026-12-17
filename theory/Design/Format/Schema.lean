@@ -31,7 +31,7 @@ its type, which the editor reads and writes the files by.
 ## Implementation Notes
 
 A form states what the editor and Lean read and write, and the checks of
-{lit}`ElaboratorTest` hold the reading of a design, the diagnostics that Lean writes to it,
+{lit}`DesignTest/Elaborate` hold the reading of a design, the diagnostics that Lean writes to it,
 and the reading and the writing of a value to it: every sample design file of the editor takes the
 form, a design file without a field that the form requires refuses, one without an optional field
 reads, the diagnostics take the form, with no field that the form lacks, and so do the values that

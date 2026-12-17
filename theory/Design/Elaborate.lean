@@ -65,7 +65,7 @@ its systems in the identity monad.
 
 public section
 
-namespace Elaborator.Elaborate
+namespace Design.Elaborate
 
 open Design Translator Translator.Lean
 
@@ -488,4 +488,4 @@ def elaborate (context : ToCore.Context) (packageNamespace : Lean.Name)
     let outcome ← outcomeOf context unavailable design.name [] checked
     return { outcome with refusals := refusals ++ cycle ++ outcome.refusals }
 
-end Elaborator.Elaborate
+end Design.Elaborate

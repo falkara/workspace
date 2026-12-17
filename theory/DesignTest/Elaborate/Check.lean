@@ -1,6 +1,6 @@
 module
 
-meta import Elaborator.Check
+meta import Design.Elaborate.Check
 import Binding.Simulation.Coalgebra
 import Binding.Simulation.Coalgebra.MealyMachine
 import Binding.Simulation.Functor
@@ -135,10 +135,10 @@ expect(actual).toEqual(expected);
 -/
 #guard_msgs in
 #eval show Lean.MetaM Unit from do
-  let (diagnostics, program) ← Elaborator.designOf `Falkara.Simulation "@falkara/simulation"
+  let (diagnostics, program) ← Design.Elaborate.designOf `Falkara.Simulation "@falkara/simulation"
     [(`Falkara.Simulation.Coalgebra.MealyMachine,
-      include_str "../Falkara/Simulation/Coalgebra/MealyMachine.lean")]
-    "Twice" (include_str "../../applications/editor/designs/Twice.design.json")
+      include_str "../../Falkara/Simulation/Coalgebra/MealyMachine.lean")]
+    "Twice" (include_str "../../../applications/editor/designs/Twice.design.json")
   IO.print diagnostics
   if let some (program, test) := program then
     IO.print program
@@ -205,13 +205,13 @@ info: {
 #guard_msgs in
 #eval show Lean.MetaM Unit from do
   let designs := [
-    ("wireMismatch", include_str "../../applications/editor/designs/wireMismatch.design.json"),
-    ("parameterType", include_str "../../applications/editor/designs/parameterType.design.json"),
-    ("missingInput", include_str "../../applications/editor/designs/missingInput.design.json")]
+    ("wireMismatch", include_str "../../../applications/editor/designs/wireMismatch.design.json"),
+    ("parameterType", include_str "../../../applications/editor/designs/parameterType.design.json"),
+    ("missingInput", include_str "../../../applications/editor/designs/missingInput.design.json")]
   designs.forM fun (name, text) ↦ do
-    let (diagnostics, program) ← Elaborator.designOf `Falkara.Simulation "@falkara/simulation"
+    let (diagnostics, program) ← Design.Elaborate.designOf `Falkara.Simulation "@falkara/simulation"
       [(`Falkara.Simulation.Coalgebra.MealyMachine,
-        include_str "../Falkara/Simulation/Coalgebra/MealyMachine.lean")]
+        include_str "../../Falkara/Simulation/Coalgebra/MealyMachine.lean")]
       name text
     IO.print diagnostics
     if program.isSome then IO.println "a program"
@@ -354,8 +354,8 @@ info: {
     designOf [("box-1", counter), ("box-2", "MealyMachine.mapOutput", [("f", "fun x => x⁻¹")])]
       [("box-1", "box-2", "machine")]]
   designs.forM fun text ↦ do
-    let (diagnostics, _) ← Elaborator.designOf `Falkara.Simulation "@falkara/simulation"
+    let (diagnostics, _) ← Design.Elaborate.designOf `Falkara.Simulation "@falkara/simulation"
       [(`Falkara.Simulation.Coalgebra.MealyMachine,
-        include_str "../Falkara/Simulation/Coalgebra/MealyMachine.lean")]
+        include_str "../../Falkara/Simulation/Coalgebra/MealyMachine.lean")]
       "Refused" text
     IO.print diagnostics

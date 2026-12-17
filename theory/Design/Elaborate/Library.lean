@@ -5,7 +5,7 @@ Authors: Filip Falcon
 -/
 module
 
-public import Elaborator.Elaborate
+public import Design.Elaborate
 public import Design.Palette.Operation
 
 import Design.Emit.Program
@@ -37,7 +37,7 @@ its modules export and no other.
 
 public section
 
-namespace Elaborator.Elaborate.Library
+namespace Design.Elaborate.Library
 
 open Design Translator Translator.Lean
 
@@ -288,4 +288,4 @@ def elaborate (context : ToCore.Context)
       falseProperties
     design := { outcome.design with properties } }
 
-end Elaborator.Elaborate.Library
+end Design.Elaborate.Library

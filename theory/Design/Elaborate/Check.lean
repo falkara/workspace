@@ -5,11 +5,11 @@ Authors: Filip Falcon
 -/
 module
 
-public import Elaborator.Elaborate
+public import Design.Elaborate
 
+import Design.Elaborate.Library
+import Design.Elaborate.Wiring
 import Translator.Target.JavaScript.Runtime.Effect
-import Elaborator.Elaborate.Library
-import Elaborator.Elaborate.Wiring
 import Design.Emit.Package
 import Design.Emit.Program
 import Design.Palette
@@ -45,7 +45,7 @@ the functions, and writes what they give.
 
 public section
 
-namespace Elaborator
+namespace Design.Elaborate
 
 open Design Translator Translator.Target
 
@@ -281,4 +281,4 @@ def checkedFilesOf (theory : Lean.Name) (package : String) (sources : List (Lean
     | some (program, test) =>
       (s!"{name}.{kind}.ts", program) :: (test.map (s!"{name}.{kind}.test.ts", ·)).toList
 
-end Elaborator
+end Design.Elaborate

@@ -120,11 +120,11 @@ def layers : List Layer := [
     ["Design", "Effect", "Export", "JavaScript", "Rule", "Runtime", "Support"]⟩,
   ⟨"DesignPalette", [`Design.Palette],
     ["Design", "DesignPrimitive", "JavaScript", "Package", "Translate"]⟩,
-  ⟨"Elaborator", [`Elaborator], []⟩,
-  ⟨"ElaboratorImage", [`Elaborator.Image],
+  ⟨"Elaborator", [`Design.Elaborate.Refusal], []⟩,
+  ⟨"ElaboratorImage", [`Design.Elaborate.Image],
     ["Core", "DesignPalette", "DesignPrimitive", "Elaborator", "ImageLayout", "Reading",
       "Runtime", "Translate"]⟩,
-  ⟨"ElaboratorCheck", [`Elaborator.Elaborate, `Elaborator.Check],
+  ⟨"ElaboratorCheck", [`Design.Elaborate],
     ["Checker", "DesignPalette", "DesignPrimitive", "DesignProgram", "JavaScript", "Path",
       "Reading", "Runtime", "Translate"]⟩,
   ⟨"ElaboratorProgram", [`Program.Elaborator],
@@ -157,7 +157,7 @@ def wholeImports : List ((String × String) × String) := [
 library. -/
 def roots : List Name :=
   [`Falkara, `Examples, `Catalog, `Translator, `Translation, `Binding, `Correctness, `Design,
-    `Elaborator, `Audit, `Fixture]
+    `Audit, `Fixture]
 
 /-- The library of the programs, which has no root module, as each program declares a
 {lit}`main`, which one environment holds once. -/

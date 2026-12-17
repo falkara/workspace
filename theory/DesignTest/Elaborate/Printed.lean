@@ -1,6 +1,6 @@
 module
 
-meta import Elaborator.Elaborate
+meta import Design.Elaborate
 meta import Mathlib.Data.Rat.Init
 
 /-!
@@ -22,4 +22,4 @@ refuses.
 #guard_msgs in
 #eval show Lean.MetaM (String × String) from do
   let type := Lean.mkConst ``Rat
-  return (← Elaborator.Elaborate.printedOf type, toString (← Lean.Meta.ppExpr type))
+  return (← Design.Elaborate.printedOf type, toString (← Lean.Meta.ppExpr type))

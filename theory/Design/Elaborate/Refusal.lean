@@ -24,7 +24,7 @@ translator does.
 
 public section
 
-namespace Elaborator
+namespace Design.Elaborate
 
 /-- A reason why the program {lit}`elaborator` writes nothing. -/
 inductive CheckRefusal where
@@ -50,4 +50,4 @@ def CheckRefusal.render : CheckRefusal → Lean.MessageData
       whose declarations the palette offers, such as `Falkara.Simulation.Coalgebra.MealyMachine`."
   | .noGrammar => m!"The rules of the translator give no grammar of the wiring of machines."
 
-end Elaborator
+end Design.Elaborate

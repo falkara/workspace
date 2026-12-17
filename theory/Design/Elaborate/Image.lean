@@ -12,7 +12,7 @@ import Design.Palette
 import Design.Palette.Operation
 import Design.Wiring.Grammar
 import Lean.AddDecl
-import Elaborator.Refusal
+import Design.Elaborate.Refusal
 import Translator.Target.JavaScript.Runtime.Effect
 import Translator.Core.Json
 import Translator.Core.References
@@ -41,7 +41,7 @@ reaches it, and the program {lit}`elaborator` writes the image that it gives.
 
 public section
 
-namespace Elaborator
+namespace Design.Elaborate
 
 open Design Design.Check Translator Translator.Lean Translator.Target
 
@@ -111,4 +111,4 @@ def imageOf (theory : Lean.Name) (modules : List (Lean.Name × String)) :
       .abbrev .safe [name]))
   return (← Lean.getEnv, leaves.map (·.declaration) ++ definitions.map (·.1))
 
-end Elaborator
+end Design.Elaborate
