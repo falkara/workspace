@@ -1,11 +1,11 @@
 module  -- shake: keep-all --deprecated_module: ignore
 
-public import Correctness.Assumption
-public import Correctness.Effect
-public import Correctness.Erasure
-public import Correctness.Fiber
-public import Correctness.Implementation
-public import Correctness.Lowering
-public import Correctness.Plain
 public import Correctness.Specification
-public import Correctness.Status
+public import Correctness.Target.JavaScript.Assumption
+public import Correctness.Target.JavaScript.Effect.Implementation
+public import Correctness.Target.JavaScript.Effect.Lowering
+public import Correctness.Target.JavaScript.Erasure
+public import Correctness.Target.JavaScript.Runtime.Effect
+public import Correctness.Target.JavaScript.Runtime.Fiber
+public import Correctness.Target.JavaScript.Runtime.Plain
+public import Correctness.Target.JavaScript.Status

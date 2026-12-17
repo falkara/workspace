@@ -73,10 +73,10 @@ expression and its assumption, which the module states, holds of every expressio
 
 @[expose] public section
 
-namespace Translator.Correctness
+namespace Translator.Correctness.Target.JavaScript
 
 open Core hiding Value
-open Target Target.JavaScript
+open Translator.Target Translator.Target.JavaScript
 
 /-- The values of the host that represent the data of Effect, the structures of the theory, the type
 parameters, and the computations, and what the host observes of a stream and of a resumption. -/
@@ -1119,4 +1119,4 @@ theorem assumption_of_unavailable {primitive : Primitive} {reason : String}
       simp [JavaScript.Runtime.rule, JavaScript.Effect.rule, Plain.rule] at unavailable
   all_goals simp [Assumption, writes]
 
-end Translator.Correctness
+end Translator.Correctness.Target.JavaScript

@@ -5,9 +5,9 @@ Authors: Filip Falcon
 -/
 module
 
-public import Correctness.Assumption
-public import Correctness.Fiber
 public import Correctness.Specification
+public import Correctness.Target.JavaScript.Assumption
+public import Correctness.Target.JavaScript.Runtime.Fiber
 
 import all Translator.Target.JavaScript.Runtime.Effect
 import all Translator.Target.JavaScript.Runtime
@@ -41,10 +41,10 @@ computation that reads one value and may fail with a value of JavaScript.
 
 @[expose] public section
 
-namespace Translator.Correctness.Effect
+namespace Translator.Correctness.Target.JavaScript.Runtime.Effect
 
 open Core hiding Value
-open Target Target.JavaScript
+open Translator.Target Translator.Target.JavaScript
 
 variable {interpretation : Interpretation} (host : Host)
 
@@ -293,4 +293,4 @@ theorem assumption_monadMap₂ (hypothesis : Hypothesis host representation) :
         middleRepresents .undefined other b [] otherRepresents
       exact ⟨mapped, calls_uncurried middleCalls mappedCalls, mappedRepresents⟩
 
-end Translator.Correctness.Effect
+end Translator.Correctness.Target.JavaScript.Runtime.Effect

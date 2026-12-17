@@ -1,6 +1,6 @@
 module
 
-public import Correctness.Effect
+public import Correctness.Target.JavaScript.Runtime.Effect
 
 /-!
 # Effect
@@ -20,9 +20,10 @@ The host tells the nodes apart by the length of the array and the value at its h
 
 @[expose] public section
 
-namespace Translator.CorrectnessTest.Effect
+namespace Translator.CorrectnessTest.Target.JavaScript.Runtime.Effect
 
-open Translator.Correctness Translator.Target.JavaScript
+open Translator.Correctness.Target.JavaScript Translator.Correctness.Target.JavaScript.Runtime
+  Translator.Target.JavaScript
 
 /-- The value of the function of Effect of a name, a number of its own for every function that the
 hypothesis names. -/
@@ -93,7 +94,7 @@ def representation : Representation interpretation where
   steps _ _ _ _ := False
 
 /-- The host and the representation satisfy the hypothesis of the runtime Effect. -/
-def hypothesis : Correctness.Effect.Hypothesis host representation where
+def hypothesis : Runtime.Effect.Hypothesis host representation where
   Environment := Unit
   Error := Value
   run c := c
@@ -120,7 +121,7 @@ def hypothesis : Correctness.Effect.Hypothesis host representation where
 theorem nonempty_hypothesis :
     ∃ (interpretation : Core.Interpretation) (host : Host)
       (representation : Representation interpretation),
-      Nonempty (Correctness.Effect.Hypothesis host representation) :=
+      Nonempty (Runtime.Effect.Hypothesis host representation) :=
   ⟨_, _, _, ⟨hypothesis⟩⟩
 
-end Translator.CorrectnessTest.Effect
+end Translator.CorrectnessTest.Target.JavaScript.Runtime.Effect

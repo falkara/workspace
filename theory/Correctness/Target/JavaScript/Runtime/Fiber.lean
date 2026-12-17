@@ -56,9 +56,9 @@ nowhere.
 
 @[expose] public section
 
-namespace Translator.Correctness.Fiber
+namespace Translator.Correctness.Target.JavaScript.Runtime.Fiber
 
-open Target Target.JavaScript
+open Translator.Target Translator.Target.JavaScript
 
 /-- A continuation of a success, the continuation and the payload of a node that waits for a
 success. -/
@@ -429,4 +429,4 @@ theorem agrees_catch {handler : Value} {c : ReaderT Environment (Except Error) �
     exact ⟨final, .onFailure innerFound
       (runs_frame host node? innerRuns (.handle calls nextFound finalRuns)), finalOf⟩
 
-end Translator.Correctness.Fiber
+end Translator.Correctness.Target.JavaScript.Runtime.Fiber

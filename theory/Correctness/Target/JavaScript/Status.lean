@@ -5,8 +5,8 @@ Authors: Filip Falcon
 -/
 module
 
-public import Correctness.Effect
-public import Correctness.Plain
+public import Correctness.Target.JavaScript.Runtime.Effect
+public import Correctness.Target.JavaScript.Runtime.Plain
 
 /-!
 # Status
@@ -38,9 +38,9 @@ writes no expression, so such a primitive is proved, and the rule tells it apart
 
 @[expose] public section
 
-namespace Translator.Correctness
+namespace Translator.Correctness.Target.JavaScript
 
-open Core Target
+open Core Translator.Target
 
 /-- What the certificate holds of the assumption of the rule of a primitive in a runtime. -/
 inductive Status where
@@ -126,8 +126,8 @@ variable {interpretation : Interpretation} (host : JavaScript.Host)
 primitives whose status is conditional: that the host runs the model of the fiber of Effect, and
 the hypothesis on the representation for plain objects. -/
 def Hypothesis : JavaScript.Runtime → Type 1
-  | .effect => Effect.Hypothesis host representation
-  | .plain => Plain.Hypothesis host representation
+  | .effect => Runtime.Effect.Hypothesis host representation
+  | .plain => Runtime.Plain.Hypothesis host representation
 
 /-- The certificate proves the assumption of every primitive whose status in the runtime Effect
 says so. -/
@@ -169,13 +169,17 @@ theorem assumption_of_status_conditional (runtime : JavaScript.Runtime)
     Assumption runtime host representation primitive := by
   cases runtime
   · cases primitive <;> simp only [Primitive.status, Status.ofEffect, reduceCtorEq] at conditional
-    exacts [Effect.assumption_monadPure hypothesis, Effect.assumption_monadMap hypothesis,
-      Effect.assumption_monadBind hypothesis, Effect.assumption_computationFail hypothesis,
-      Effect.assumption_monadMap₂ hypothesis]
+    exacts [Runtime.Effect.assumption_monadPure hypothesis,
+      Runtime.Effect.assumption_monadMap hypothesis,
+      Runtime.Effect.assumption_monadBind hypothesis,
+      Runtime.Effect.assumption_computationFail hypothesis,
+      Runtime.Effect.assumption_monadMap₂ hypothesis]
   · cases primitive <;> simp only [Primitive.status, Status.ofPlain, reduceCtorEq] at conditional
-    exacts [Plain.assumption_monadPure hypothesis, Plain.assumption_monadMap hypothesis,
-      Plain.assumption_monadBind hypothesis, Plain.assumption_computationFail hypothesis,
-      Plain.assumption_monadMap₂ hypothesis]
+    exacts [Runtime.Plain.assumption_monadPure hypothesis,
+      Runtime.Plain.assumption_monadMap hypothesis,
+      Runtime.Plain.assumption_monadBind hypothesis,
+      Runtime.Plain.assumption_computationFail hypothesis,
+      Runtime.Plain.assumption_monadMap₂ hypothesis]
 
 /-- The assumption of every primitive whose assumption the certificate does not state in a runtime
 is the proposition that is false. -/
@@ -185,4 +189,4 @@ theorem not_assumption_of_status_unstated (runtime : JavaScript.Runtime)
   cases runtime <;> cases primitive <;>
     simp only [Primitive.status, Status.ofEffect, Status.ofPlain, reduceCtorEq] at unstated
 
-end Translator.Correctness
+end Translator.Correctness.Target.JavaScript

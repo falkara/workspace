@@ -1,6 +1,6 @@
 module
 
-public meta import Correctness.Status
+public meta import Correctness.Target.JavaScript.Status
 
 /-!
 # Status

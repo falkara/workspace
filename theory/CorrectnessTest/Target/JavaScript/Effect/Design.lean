@@ -1,8 +1,8 @@
 module
 
 meta import all SemanticsTest.RoundTrip
-meta import Correctness.Lowering
-meta import Correctness.Status
+meta import Correctness.Target.JavaScript.Effect.Lowering
+meta import Correctness.Target.JavaScript.Status
 meta import Design.Derived
 meta import Elaborator.Check
 meta import Elaborator.Elaborate.Wiring
@@ -14,8 +14,8 @@ import Binding.Simulation.Functor
 import Binding.Simulation.Functor.BinaryProductFunctor
 import Binding.Simulation.Functor.EffectFunctor
 import Binding.Simulation.Functor.ExponentFunctor
-public import Correctness.Lowering
-import Correctness.Status
+public import Correctness.Target.JavaScript.Effect.Lowering
+import Correctness.Target.JavaScript.Status
 import Translation.Rules
 import all Falkara.Simulation.Functor.EffectFunctor
 import all Falkara.Simulation.Coalgebra.MealyMachine
@@ -171,38 +171,39 @@ def certifyBinding (interpretation : Lean.Expr) (term : Core.Term) (context : Co
     Lean.Meta.withLetDecl `denoted denotedType reflexivity
       fun denotedVariable ↦ do
       let statement ← `(∀ (host : JavaScript.Host)
-          (representation : Correctness.Representation interpretation)
+          (representation : Correctness.Target.JavaScript.Representation interpretation)
           (lowering : JavaScript.Effect.TermContext) (body : JavaScript.Body)
           (environment : JavaScript.Environment)
           (values : Core.Context.Denotation interpretation.types context),
         lowering.readers = [] → lowering.module = none →
         JavaScript.Effect.lowerBody lowering term = .ok body →
-        Correctness.Hypothesis host representation lowering.runtime →
+        Correctness.Target.JavaScript.Hypothesis host representation lowering.runtime →
         (∀ primitive ∈ term.primitives, primitive.status lowering.runtime ≠ .proved →
           primitive.status lowering.runtime ≠ .conditional →
-          Correctness.Assumption lowering.runtime host representation primitive) →
-        (∀ global ∈ term.globals, Correctness.Global host representation lowering environment
-          global) →
+          Correctness.Target.JavaScript.Assumption lowering.runtime host representation primitive) →
+        (∀ global ∈ term.globals, Correctness.Target.JavaScript.Effect.Global host representation
+          lowering environment global) →
         (∀ reference interpreted, interpretation.structure? reference = some interpreted →
-          Correctness.Structure host representation lowering environment reference
-            interpreted) →
-        (∀ reference ∈ interpretation.bundles, Correctness.Bundle host lowering environment
-          reference) →
-        Correctness.RepresentsContext host representation environment context values →
+          Correctness.Target.JavaScript.Effect.Structure host representation lowering environment
+            reference interpreted) →
+        (∀ reference ∈ interpretation.bundles, Correctness.Target.JavaScript.Effect.Bundle host
+          lowering environment reference) →
+        Correctness.Target.JavaScript.RepresentsContext host representation environment context
+          values →
         environment.lookup "undefined" = none →
-        Correctness.Computes host representation environment
+        Correctness.Target.JavaScript.Computes host representation environment
           (JavaScript.Effect.expressionOf body) type (meaning values))
       let proof ← `(fun host representation lowering body environment values readers inModule
           lowered hypothesis assumed named structured bundled represented unbound ↦
-        Correctness.computes_of_lowerBody host representation readers rfl
+        Correctness.Target.JavaScript.Effect.computes_of_lowerBody host representation readers rfl
           (by rw [inModule]; exact captureFree_none _ _ _) lowered
           (fun primitive member ↦
             if isProved : primitive.status lowering.runtime = .proved then
-              Correctness.assumption_of_status_proved host representation lowering.runtime
-                isProved
+              Correctness.Target.JavaScript.assumption_of_status_proved host representation
+                lowering.runtime isProved
             else if isConditional : primitive.status lowering.runtime = .conditional then
-              Correctness.assumption_of_status_conditional host representation lowering.runtime
-                hypothesis isConditional
+              Correctness.Target.JavaScript.assumption_of_status_conditional host representation
+                lowering.runtime hypothesis isConditional
             else assumed primitive member isProved isConditional)
           named structured bundled represented unbound denoted)
       let statementExpression ← Lean.Elab.Term.elabType statement
@@ -246,7 +247,7 @@ def designCertificatesOf (name text : String) :
   let .ok design := (Design.read name text).map Design.Diagram.unfold
     | return .error "the design does not read"
   let sources := [(`Falkara.Simulation.Coalgebra.MealyMachine,
-    include_str "../Falkara/Simulation/Coalgebra/MealyMachine.lean")]
+    include_str "../../../../Falkara/Simulation/Coalgebra/MealyMachine.lean")]
   let behaviorName := "MealyMachine.behavior"
   let primitives ← Elaborator.designPrimitivesOf package sources
     (design.boxes.map (·.primitive) ++ [behaviorName])
@@ -360,7 +361,7 @@ info: Except.ok [("box3",
 -/
 #guard_msgs in
 #eval designCertificatesOf "Twice"
-  (include_str "../../applications/editor/designs/Twice.wiring.json")
+  (include_str "../../../../../applications/editor/designs/Twice.wiring.json")
 
 /--
 info: Except.ok [("box3",
@@ -373,7 +374,7 @@ info: Except.ok [("box3",
 -/
 #guard_msgs in
 #eval designCertificatesOf "Accumulator"
-  (include_str "../../applications/editor/designs/Accumulator.wiring.json")
+  (include_str "../../../../../applications/editor/designs/Accumulator.wiring.json")
 
 /--
 info: Except.ok [("box3",
@@ -389,4 +390,4 @@ info: Except.ok [("box3",
 -/
 #guard_msgs in
 #eval designCertificatesOf "Threshold"
-  (include_str "../../applications/editor/designs/Threshold.wiring.json")
+  (include_str "../../../../../applications/editor/designs/Threshold.wiring.json")

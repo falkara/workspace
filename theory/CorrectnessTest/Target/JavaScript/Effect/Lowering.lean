@@ -1,8 +1,8 @@
 module
 
 meta import all SemanticsTest.RoundTrip
-public meta import Correctness.Implementation
-meta import Correctness.Status
+public meta import Correctness.Target.JavaScript.Effect.Implementation
+meta import Correctness.Target.JavaScript.Status
 public meta import Lean.Elab.Term
 meta import Lean.Elab.Tactic
 meta import Translator.Lean.Body
@@ -23,8 +23,8 @@ import Binding.Simulation.Functor.BinaryCoproductFunctor
 import Binding.Simulation.Functor.BinaryProductFunctor
 import Binding.Simulation.Functor.EffectFunctor
 import Binding.Simulation.Functor.ExponentFunctor
-import Correctness.Implementation
-import Correctness.Status
+import Correctness.Target.JavaScript.Effect.Implementation
+import Correctness.Target.JavaScript.Status
 import Translation.Instances
 import Translation.Rules
 import all Falkara.Cli.Filename
@@ -187,9 +187,10 @@ def certify (quantified : Array Lean.Expr) (interpretation : Lean.Expr) (body : 
   -- The assumption of `Function.dual` where the declaration calls it, and every other form ruled
   -- out by the form of the declaration.
   let conclusion ← `(∃ value, JavaScript.Declares host environment statement value ∧
-    Correctness.RepresentsCall host representation value [] body.parameters.length type
-      (meaning ()))
-  let conclusion ← if form == .dual then `(Correctness.Dual host → $conclusion)
+    Correctness.Target.JavaScript.RepresentsCall host representation value []
+      body.parameters.length type (meaning ()))
+  let conclusion ← if form == .dual then
+      `(Correctness.Target.JavaScript.Effect.Dual host → $conclusion)
     else pure conclusion
   let dual ← if form == .dual then `(fun _ ↦ dualAssumed)
     else `(fun isDual ↦ absurd (formed.symm.trans isDual) (by decide))
@@ -222,7 +223,7 @@ def certify (quantified : Array Lean.Expr) (interpretation : Lean.Expr) (body : 
       fun freeVariable ↦
     Lean.Meta.withLetDecl `denoted denotedType denotedValue fun denotedVariable ↦ do
       let statement ← `(∀ (host : JavaScript.Host)
-          (representation : Correctness.Representation interpretation)
+          (representation : Correctness.Target.JavaScript.Representation interpretation)
           (context : JavaScript.Effect.Context) (bundles : List Lean.Name)
           (functions : List (Lean.Name × String)) (reference : Lean.Name)
           (documentation : Core.Documentation) (typeParameters : List String)
@@ -234,35 +235,36 @@ def certify (quantified : Array Lean.Expr) (interpretation : Lean.Expr) (body : 
         context.mainModule = written →
         context.namingOf = naming →
         ∀ (environment : JavaScript.Environment),
-        Correctness.Hypothesis host representation .effect →
+        Correctness.Target.JavaScript.Hypothesis host representation .effect →
         (∀ primitive ∈ term.primitives, primitive.status .effect ≠ .proved →
           primitive.status .effect ≠ .conditional →
-          Correctness.Assumption .effect host representation primitive) →
-        (∀ global ∈ term.globals, Correctness.Global host representation
+          Correctness.Target.JavaScript.Assumption .effect host representation primitive) →
+        (∀ global ∈ term.globals, Correctness.Target.JavaScript.Effect.Global host representation
           { theory := context.theory, namingOf := context.namingOf,
             parametersOf := context.parametersOf, readers := [],
             module := some context.mainModule, bundles, functions, monad } environment global) →
         (∀ reference interpreted, interpretation.structure? reference = some interpreted →
-          Correctness.Structure host representation
+          Correctness.Target.JavaScript.Effect.Structure host representation
             { theory := context.theory, namingOf := context.namingOf,
               parametersOf := context.parametersOf, readers := [],
               module := some context.mainModule, bundles, functions, monad }
             environment reference interpreted) →
-        (∀ reference ∈ interpretation.bundles, Correctness.Bundle host
+        (∀ reference ∈ interpretation.bundles, Correctness.Target.JavaScript.Effect.Bundle host
           { theory := context.theory, namingOf := context.namingOf,
             parametersOf := context.parametersOf, readers := [],
             module := some context.mainModule, bundles, functions, monad }
           environment reference) →
         environment.lookup "undefined" = none → $conclusion)
-      let certificate ← `(Correctness.represents_of_implementationOf host representation
-            (types := types) (result := result) implemented covered
+      let certificate ← `(Correctness.Target.JavaScript.Effect.represents_of_implementationOf host
+            representation (types := types) (result := result) implemented covered
             (by rw [writtenIn, namedIn]; exact free)
             (fun primitive member ↦
               if isProved : primitive.status .effect = .proved then
-                Correctness.assumption_of_status_proved host representation .effect isProved
+                Correctness.Target.JavaScript.assumption_of_status_proved host representation
+                  .effect isProved
               else if isConditional : primitive.status .effect = .conditional then
-                Correctness.assumption_of_status_conditional host representation .effect
-                  hypothesis isConditional
+                Correctness.Target.JavaScript.assumption_of_status_conditional host representation
+                  .effect hypothesis isConditional
               else assumed primitive member isProved isConditional)
             named structured bundled unbound $dual $streams rfl denoted)
       let proof ← if form == .dual then
@@ -546,24 +548,24 @@ expression that represents its value, given its representation as a call without
 the kernel of Lean checks with the covered fragment, the freedom of capture, and the meaning of the
 term by definition. -/
 example (host : JavaScript.Host)
-    (representation : Correctness.Representation calledInterpretation)
+    (representation : Correctness.Target.JavaScript.Representation calledInterpretation)
     (lowering : JavaScript.Effect.TermContext) (readers : lowering.readers = [])
     (body : JavaScript.Body) (lowered : JavaScript.Effect.lowerBody lowering
       (.call (.global calledReference [("α", .natural)] []) []) = .ok body)
     (environment : JavaScript.Environment)
-    (named : Correctness.Global host representation lowering environment
+    (named : Correctness.Target.JavaScript.Effect.Global host representation lowering environment
       (calledReference, [("α", .natural)], some 0))
     (unbound : environment.lookup "undefined" = none) :
-    Correctness.Computes host representation environment (JavaScript.Effect.expressionOf body)
-      .natural (3 : ℕ) :=
-  Correctness.computes_of_lowerBody (context := []) (type := .natural)
+    Correctness.Target.JavaScript.Computes host representation environment
+      (JavaScript.Effect.expressionOf body) .natural (3 : ℕ) :=
+  Correctness.Target.JavaScript.Effect.computes_of_lowerBody (context := []) (type := .natural)
     (meaning := fun _ ↦ (3 : ℕ)) host representation readers rfl rfl lowered
     (fun _ member ↦ nomatch member)
     (fun global member ↦ by
       simp only [Core.Term.globals, List.mem_singleton] at member
       exact member ▸ named)
     (fun _ _ found ↦ nomatch found) (fun _ member ↦ nomatch member)
-    (Correctness.representsContext_nil host representation) unbound rfl
+    (Correctness.Target.JavaScript.Effect.representsContext_nil host representation) unbound rfl
 
 /-- info: [true, true, false, true, true] -/
 #guard_msgs in

@@ -5,7 +5,7 @@ Authors: Filip Falcon
 -/
 module
 
-public import Correctness.Assumption
+public import Correctness.Target.JavaScript.Assumption
 public import Translator.Target.JavaScript.Effect.Term
 
 import all Translator.Target.JavaScript.Effect.Declaration.Basic
@@ -233,10 +233,10 @@ def Term.captureFree (interpretation : Interpretation)
 
 end Translator.Core
 
-namespace Translator.Correctness
+namespace Translator.Correctness.Target.JavaScript.Effect
 
 open Core hiding Value
-open Target Target.JavaScript
+open Translator.Target Translator.Target.JavaScript
 
 /-- The decision whether two names of declarations are one that the meaning of a term takes. -/
 local instance (priority := high) decidableEqName : DecidableEq Lean.Name := nameDecEq
@@ -2226,4 +2226,4 @@ theorem computes_of_lowerBody {lowering : Effect.TermContext} (readers : lowerin
       (constructs reference (List.mem_append_right _ member) constructor emptyLowered) function
       evaluated, calls⟩
 
-end Translator.Correctness
+end Translator.Correctness.Target.JavaScript.Effect

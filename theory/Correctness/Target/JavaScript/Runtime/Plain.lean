@@ -5,8 +5,8 @@ Authors: Filip Falcon
 -/
 module
 
-public import Correctness.Assumption
 public import Correctness.Specification
+public import Correctness.Target.JavaScript.Assumption
 
 import all Translator.Target.JavaScript.Runtime.Plain
 import all Translator.Target.JavaScript.Runtime
@@ -34,10 +34,10 @@ one.
 
 @[expose] public section
 
-namespace Translator.Correctness.Plain
+namespace Translator.Correctness.Target.JavaScript.Runtime.Plain
 
 open Core hiding Value
-open Target Target.JavaScript
+open Translator.Target Translator.Target.JavaScript
 
 variable {interpretation : Interpretation} (host : Host)
 
@@ -324,4 +324,4 @@ theorem assumption_monadMap₂ (hypothesis : Hypothesis host representation) :
   rw [mapped]
   exact isOutcome
 
-end Translator.Correctness.Plain
+end Translator.Correctness.Target.JavaScript.Runtime.Plain
