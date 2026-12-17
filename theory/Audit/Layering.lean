@@ -17,8 +17,8 @@ the core, the theory, the catalog, the translation, the binding, the syntax of J
 semantics, the checker, the translator, the runtimes of JavaScript, the design and its palette, the
 export, the semantics, the correctness of the lowering, the audit, and the sample theory, each with
 the layers whose modules a module of it may import, and the violations of a table in an
-environment, which the module {lit}`Layering` of every library of checks holds empty for the table
-of the package: every module of a library of the package lies in a layer, which its longest prefix
+environment, which the checks of {lit}`AuditTest/Layering` hold empty for the table of the
+package: every module of a library of the package lies in a layer, which its longest prefix
 in the table names; a module imports a module of its own layer or of a layer that the table lists
 for its layer, and no other; no module imports the root module of a library; a module imports the
 whole of a module, its private declarations and proofs included, by {lit}`import all`, within its
@@ -46,11 +46,12 @@ read whether an import takes the whole of a module from the header of the enviro
 The root module of a library imports every module of the library and lies in no layer, so no
 module may import it. The programs of the translator, the elaborator, and the checker each declare
 a {lit}`main`, which one environment holds once, so they lie in the library {lit}`Program`, which
-has no root module, and the check of the layers of the translator, of the elaborator, and of the
-checker each imports its program beside its root module, and holds the table at the modules that
-its environment holds. A layer lists a layer that no module of it imports where the environment
-holds the root module of the library of the layer, which holds every module of the layer, or the
-program itself for a layer of a program, so every check tells of the layers that it sees whole.
+has no root module. One check holds the table at the root modules of every library together, and
+one check for each program imports the program beside the root module of its library, and holds the
+table at the modules that its environment holds. A layer lists a layer that no module of it
+imports where the environment holds the root module of the library of the layer, which holds every
+module of the layer, or the program itself for a layer of a program, so every check tells of the
+layers that it sees whole.
 
 The violations take the table as an argument, so that the checks of the audit give them a table
 that an import of the package breaks and see the violation named.

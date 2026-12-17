@@ -1,7 +1,17 @@
 module
 
 import Audit
+import Binding
+import Catalog
+import Checker
+import Correctness
+import Design
+import Elaborator
+import Examples
+import Falkara
 import Fixture
+import Translation
+import Translator
 
 meta import Audit.Layering
 meta import Lake.Toml.Load
@@ -10,15 +20,20 @@ meta import Lean.CoreM
 /-!
 # Layering
 
-The module defines the checks of the layers at the audit: the environment of the root modules of
-{module}`Audit` and of {module}`Fixture` holds no violation of the table of {lit}`Audit/Layering`,
-the violations of a table that sets the module of the bell of the sample theory in a layer of
+The module defines the checks of the layers at the package: the environment of the root modules of
+every library of the package holds no violation of the table of {lit}`Audit/Layering`, the
+violations of a table that sets the module of the bell of the sample theory in a layer of
 its own name the two imports between that layer and the rest of the sample theory, the clock that
 the bell imports and the bell that the organ imports, and no other, and the root modules of the
 table are the libraries that {lit}`lakefile.toml` declares without globs, the one place that names
 the libraries of the package, as Lake reads it.
 
 ## Implementation Notes
+
+The environment holds no program, as each program declares a {lit}`main`, which one environment
+holds once, so a module of {lit}`AuditTest/Layering` for every program, such as
+{lit}`AuditTest/Layering/Translator`, holds the table over the program beside the root module of
+its library.
 
 The checks compare the result with its expected value by {lit}`#guard_msgs` on {lit}`#eval`, as
 {lit}`#guard` emits no message on success, which the linter {option}`linter.hashCommand` of Mathlib

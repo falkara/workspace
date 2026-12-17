@@ -32,10 +32,6 @@ name = "Falkara"
 name = "Examples"
 
 [[lean_lib]]
-name = "ExamplesTest"
-globs = ["ExamplesTest.+"]
-
-[[lean_lib]]
 name = "Catalog"
 
 [[lean_lib]]
@@ -52,15 +48,7 @@ globs = ["FalkaraTest.+"]
 name = "Translation"
 
 [[lean_lib]]
-name = "TranslationTest"
-globs = ["TranslationTest.+"]
-
-[[lean_lib]]
 name = "Binding"
-
-[[lean_lib]]
-name = "BindingTest"
-globs = ["BindingTest.+"]
 
 [[lean_lib]]
 name = "Correctness"
@@ -111,10 +99,6 @@ globs = ["AuditTest.+"]
 
 [[lean_lib]]
 name = "Fixture"
-
-[[lean_lib]]
-name = "FixtureTest"
-globs = ["FixtureTest.+"]
 
 [[lean_exe]]
 name = "translator"
