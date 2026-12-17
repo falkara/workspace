@@ -8,7 +8,7 @@
 #
 # - elan, with the toolchain that `theory/lean-toolchain` names, which fixes the version of Lean
 #   every other input is taken at;
-# - Emscripten 7.0.1: `emcc`, `em++` and `emar`;
+# - Emscripten 7.0.5: `emcc`, `em++` and `emar`;
 # - git, which fetches the sources of Lean and of libuv at their tags;
 # - the C that Lake writes into `theory/.lake/build/ir` for every module of the package that the
 #   checker imports, by `lake build checker` in `theory`, whose modules `lake query` lists.
@@ -42,7 +42,7 @@ LIBUV := $(WORK)/libuv
 LIBUV_TAG = $(shell sed -n '/GIT_REPOSITORY https:\/\/github.com\/libuv\/libuv/,/GIT_TAG/s/^ *GIT_TAG //p' $(SRC)/CMakeLists.txt)
 IR := $(THEORY)/.lake/build/ir
 
-EMSCRIPTEN_VERSION := 7.0.1
+EMSCRIPTEN_VERSION := 7.0.5
 ifneq ($(firstword $(subst -, ,$(shell emcc -dumpversion))),$(EMSCRIPTEN_VERSION))
 $(error Emscripten $(EMSCRIPTEN_VERSION) is needed, and `emcc -dumpversion` gives $(shell emcc -dumpversion))
 endif

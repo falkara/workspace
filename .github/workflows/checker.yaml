@@ -48,7 +48,7 @@ jobs:
         # Installs Emscripten at the version the recipe asks for, and keeps the SDK in the cache of the workflow.
         uses: emscripten-core/setup-emsdk@4528d102f7230f0e7b276855c01ea1159be0e984 # v16
         with:
-          version: 7.0.1
+          version: 7.0.5
           actions-cache-folder: emsdk-cache
       - name: Set up Node
         uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0

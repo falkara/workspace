@@ -1,4 +1,4 @@
-The changes the runtime of Lean needs to compile and link for wasm32 with Emscripten 7.0.1 and no
+The changes the runtime of Lean needs to compile and link for wasm32 with Emscripten 7.0.5 and no
 threads, applied by the Makefile to the sources of Lean at the tag of the toolchain of the theory.
 
 - `runtime/thread.h`: the build without threads defines `unique_lock` with `std::adopt_lock_t`, which
