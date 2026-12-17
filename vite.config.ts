@@ -195,7 +195,7 @@ export default defineConfig(
         },
         'checker:build': {
           // Fails the build on every warning that remains, as the builds of Mathlib do. At most four modules built at once by Lake, as each holds Mathlib in memory.
-          command: 'LEAN_NUM_THREADS=4 lake build --wfail Checker checker',
+          command: 'LEAN_NUM_THREADS=4 lake build --wfail checker',
           cwd: 'theory',
           // Built files kept by Lake under `theory/.lake` instead.
           cache: { input: theory, output: [] },

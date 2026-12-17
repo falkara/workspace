@@ -1,6 +1,9 @@
 module  -- shake: keep-all --deprecated_module: ignore
 
-public import Design.Diagnostics
+public import Design.Check.Diagnostics
+public import Design.Check.Image
+public import Design.Check.Image.Layout
+public import Design.Emit.Checked
 public import Design.Emit.Core
 public import Design.Emit.Exports
 public import Design.Emit.Package

@@ -5,7 +5,7 @@ Authors: Filip Falcon
 -/
 module
 
-public import Design.Diagnostics
+public import Design.Check.Diagnostics
 public import Design.Emit.Core
 public import Design.Palette.Primitive
 public import Lean.Elab.Term.TermElabM

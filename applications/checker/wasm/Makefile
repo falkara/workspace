@@ -11,7 +11,7 @@
 # - Emscripten 7.0.1: `emcc`, `em++` and `emar`;
 # - git, which fetches the sources of Lean and of libuv at their tags;
 # - the C that Lake writes into `theory/.lake/build/ir` for every module of the package that the
-#   checker imports, by `lake build Checker checker` in `theory`, whose modules `lake query` lists.
+#   checker imports, by `lake build checker` in `theory`, whose modules `lake query` lists.
 #
 # Everything else the recipe makes in `applications/checker/build/wasm`, which nothing commits:
 #
@@ -93,7 +93,7 @@ include $(WORK)/modules.mk
 CHECKER_MODULES := Program.Checker $(shell cd $(THEORY) && lake query +Program.Checker:transImports 2>/dev/null)
 CHECKER_C := $(patsubst $(IR)/%.c,%,$(wildcard $(foreach module,$(CHECKER_MODULES),$(IR)/$(subst .,/,$(module)).c)))
 ifeq ($(filter Program/Checker,$(CHECKER_C)),)
-$(error No C of the checker in $(IR): run `lake build Checker checker` in theory first)
+$(error No C of the checker in $(IR): run `lake build checker` in theory first)
 endif
 
 all: $(BUILD)/checker.mjs

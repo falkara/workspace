@@ -21,11 +21,15 @@ that a term of the core names, and the namespace of the boxes of the palette.
 
 The palette writes the image and the checker reads it, so both take every name from here, and a
 name that one of them changes alone leaves the image that the other reads.
+
+The names under {lit}`Checker.Image` are names of the definitions that the image holds, data that
+the image and the tests of the checker in {lit}`applications/checker` share, and not the namespace
+of a module of the package, so they keep their prefix wherever the modules of the checker lie.
 -/
 
 public section
 
-namespace Checker.Image
+namespace Design.Check.Image
 
 /-- Gives the name of the definition of the image that holds a field of the grammar, such as
 {lit}`Checker.Image.series` for {lit}`series`. -/
@@ -70,4 +74,4 @@ parameters of every declaration that a term of the core of the image names, as t
 pairs of the declarations and their type parameters. -/
 def parametersName : Lean.Name := `Checker.Image.parameters
 
-end Checker.Image
+end Design.Check.Image

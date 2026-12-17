@@ -65,9 +65,6 @@ name = "DesignTest"
 globs = ["DesignTest.+"]
 
 [[lean_lib]]
-name = "Checker"
-
-[[lean_lib]]
 name = "Translator"
 
 [[lean_lib]]
@@ -81,10 +78,6 @@ globs = ["Program.+"]
 [[lean_lib]]
 name = "TranslatorTest"
 globs = ["TranslatorTest.+"]
-
-[[lean_lib]]
-name = "CheckerTest"
-globs = ["CheckerTest.+"]
 
 [[lean_lib]]
 name = "ElaboratorTest"

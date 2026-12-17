@@ -7,7 +7,7 @@ module
 
 public import Lean.Meta.Basic
 
-import Checker.Image.Layout
+import Design.Check.Image.Layout
 import Design.Palette
 import Design.Palette.Operation
 import Design.Wiring.Grammar
@@ -43,7 +43,7 @@ public section
 
 namespace Elaborator
 
-open Checker Design Translator Translator.Lean Translator.Target
+open Design Design.Check Translator Translator.Lean Translator.Target
 
 /-- Gives the environment with the definitions of the image of the checker, every field of the
 grammar of the wiring of machines at the identity monad and the namespace of the boxes, and the

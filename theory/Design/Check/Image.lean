@@ -5,10 +5,10 @@ Authors: Filip Falcon
 -/
 module
 
-public import Design.Diagnostics
+public import Design.Check.Diagnostics
 public import Lean.Environment
 
-import Checker.Image.Layout
+import Design.Check.Image.Layout
 import Design.Wiring.Derived
 import Lean.Replay
 import LeanExport.Parse
@@ -61,7 +61,7 @@ of a diagram is bounded where the checker takes it, by the size of the request.
 
 public section
 
-namespace Checker
+namespace Design.Check
 
 open Design
 
@@ -541,4 +541,4 @@ def Image.check (image : Image) (name text : String) : Design.Diagnostics :=
       { design := name, refusals := [], types := diagram.types, terms := [], run := diagram.run }
     | .error refusals => { design := name, refusals, types := [], terms := [] }
 
-end Checker
+end Design.Check

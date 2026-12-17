@@ -1,7 +1,7 @@
 module
 
-meta import Checker.Image
-meta import Checker.Program
+meta import Design.Check.Image
+meta import Design.Emit.Checked
 meta import Elaborator.Check
 import Binding.Simulation.Coalgebra
 import Binding.Simulation.Coalgebra.MealyMachine
@@ -302,7 +302,7 @@ compare: the same program of both: true
 #guard_msgs in
 #eval show Lean.MetaM Unit from do
   let bytes ← IO.FS.readBinFile "../applications/checker/assets/Simulation.export"
-  let .ok image ← Checker.Image.load bytes | IO.println "the image is refused"
+  let .ok image ← Design.Check.Image.load bytes | IO.println "the image is refused"
   let rational := fun (numerator denominator : String) ↦
     s!"\{\"numerator\":\"{numerator}\",\"denominator\":\"{denominator}\"}"
   let integer := fun (value : String) ↦ s!"\{\"integer\":\"{value}\"}"
@@ -350,7 +350,7 @@ compare: the same program of both: true
     if let some (program, test) := program then
       IO.println s!"{label}: {((program.splitOn "\n").find?
         (·.startsWith "export const box2")).getD "no term of the box"}"
-      let same ← match ← Checker.Program.programOf image "Power" text with
+      let same ← match ← Design.Emit.Checked.programOf image "Power" text with
         | .ok (checked, checkedTest) => pure (checked == program && some checkedTest == test)
         | .error _ => pure false
       IO.println s!"{label}: the same program of both: {same}"
@@ -367,7 +367,7 @@ Corrupted: refused
 #guard_msgs in
 #eval show Lean.MetaM Unit from do
   let bytes ← IO.FS.readBinFile "../applications/checker/assets/Simulation.export"
-  let .ok image ← Checker.Image.load bytes | IO.println "the image is refused"
+  let .ok image ← Design.Check.Image.load bytes | IO.println "the image is refused"
   let sources := [(`Falkara.Simulation.Coalgebra.MealyMachine,
     include_str "../../Falkara/Simulation/Coalgebra/MealyMachine.lean")]
   -- The run in the diagnostics of the translator and in those of the checker.
@@ -399,6 +399,6 @@ Corrupted: refused
     ((json.getObjValD "def").getObjValD name).getNum?.toOption).map toString
   let (some type, some value) := (field "type", field "value") | IO.println "no definition"
   let corrupted := text.replace last (last.replace s!"\"value\":{value}" s!"\"value\":{type}")
-  match ← Checker.Image.load corrupted.toUTF8 with
+  match ← Design.Check.Image.load corrupted.toUTF8 with
   | .ok _ => IO.println "Corrupted: accepted"
   | .error _ => IO.println "Corrupted: refused"

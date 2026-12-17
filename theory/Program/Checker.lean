@@ -5,7 +5,7 @@ Authors: Filip Falcon
 -/
 module
 
-import Checker.Program
+import Design.Emit.Checked
 
 meta import Mathlib.Init -- shake: keep
 
@@ -37,7 +37,7 @@ every diagram after against it. The name of a diagram is the name of its file be
 -/
 
 /-- The image that the program holds between its commands and between the calls of its main. -/
-initialize heldImage : IO.Ref (Option Checker.Image) ← IO.mkRef none
+initialize heldImage : IO.Ref (Option Design.Check.Image) ← IO.mkRef none
 
 /-- Runs the commands one after another, or exits with {lit}`1` where the kernel refuses an image,
 and with {lit}`2` where a command is unknown, its file cannot be read, or a check finds no image
@@ -50,7 +50,7 @@ def runCommands : List String → IO UInt32
       IO.eprintln s!"The image `{path}` cannot be read: {error}"
       return 2
     | .ok bytes =>
-      match ← Checker.Image.load bytes with
+      match ← Design.Check.Image.load bytes with
       | .error reason =>
         IO.println (Lean.Json.mkObj [("refused", reason)]).compress
         return 1
@@ -81,7 +81,7 @@ def runCommands : List String → IO UInt32
       return 2
     | .ok text =>
       let name := (((System.FilePath.mk path).fileName.getD path).splitOn ".").headD path
-      match ← Checker.Program.programOf image name text with
+      match ← Design.Emit.Checked.programOf image name text with
       | .ok (program, test) =>
         IO.println (Lean.Json.mkObj [("program", program), ("test", test)]).compress
       | .error refusals =>

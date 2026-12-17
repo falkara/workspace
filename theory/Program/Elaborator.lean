@@ -5,7 +5,7 @@ Authors: Filip Falcon
 -/
 module
 
-import Checker.Image
+import Design.Check.Image
 import Elaborator.Check
 import Design.Emit.Exports
 import Design.Emit.Program
@@ -109,7 +109,7 @@ public def main (arguments : List String) : IO Unit := do
     -- its run.
     Translator.writeOwnFiles "the palette program" held
       [(paletteFile, ← Translator.runIn environment (Design.Palette.paletteOf theory theory modules
-        (Checker.Image.identityOf (← IO.FS.readBinFile imageFile))))]
+        (Design.Check.Image.identityOf (← IO.FS.readBinFile imageFile))))]
     return
   if let ["schemas", directory] := arguments then
     let directory := System.FilePath.mk directory

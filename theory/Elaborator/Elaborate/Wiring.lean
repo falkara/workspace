@@ -8,7 +8,7 @@ module
 public import Elaborator.Elaborate
 public import Lean.Elab.Term -- shake: keep
 
-import Checker.Image
+import Design.Check.Image
 import Design.Emit.Program
 import Design.Palette.Operation
 import Design.Wiring.Grammar
@@ -43,8 +43,8 @@ takes its type from its value, whose term the grammar gives, as the checker give
 The grammar is the one of {module}`Design.Wiring.Grammar`, which the image of the checker holds as
 well, so the checker and the program {lit}`elaborator` build the same terms.
 
-The run takes its first values by the reading of the checker, {name}`Checker.Image.valuesOf`, so
-that the first values of the run that the program {lit}`elaborator` writes are the ones that the
+The run takes its first values by the reading of the checker, {name}`Design.Check.Image.valuesOf`,
+so that the first values of the run that the program {lit}`elaborator` writes are the ones that the
 checker gives.
 
 The term of the machine in the core names every leaf by the local that binds the term of the leaf,
@@ -55,7 +55,7 @@ public section
 
 namespace Elaborator.Elaborate.Wiring
 
-open Checker Design Translator Translator.Lean
+open Design Design.Check Translator Translator.Lean
 
 /-- Gives a refusal of a design that a refusal of the compiler takes, every type as Lean prints
 it. -/

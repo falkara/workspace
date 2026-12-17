@@ -5,11 +5,11 @@ Authors: Filip Falcon
 -/
 module
 
-public import Checker.Image
+public import Design.Check.Image
 public import Design.Emit.Core
 public import Translator.Target.JavaScript.Effect.Parameter
 
-import Checker.Image.Layout
+import Design.Check.Image.Layout
 import Design.Emit.Program
 import Design.Wiring.Derived
 import Translator.Core.Carrier
@@ -19,7 +19,7 @@ import Translator.Target.JavaScript.Print
 meta import Mathlib.Init -- shake: keep
 
 /-!
-# Program
+# Checked
 
 The module defines the program of Effect of a diagram of signals that the checker gives with the
 kernel of Lean alone, {lit}`<Name>.wiring.ts`, and its test, {lit}`<Name>.wiring.test.ts`, the same
@@ -47,9 +47,9 @@ expression of a fraction.
 
 public section
 
-namespace Checker.Program
+namespace Design.Emit.Checked
 
-open Design Translator Translator.Target
+open Design Design.Check Translator Translator.Target
 
 /-- Gives the string that a definition of the image holds, or none where it holds none. -/
 def stringOf? (image : Image) (name : Lean.Name) : Option String :=
@@ -314,7 +314,7 @@ def designOf (image : Image) (design : Design.Diagram) (diagram : Image.Diagram)
     let some (application, _, _) := Wiring.Term.toExpr image.grammar diagram.leafTypes
         (diagram.machines.lookup ·) term
       | throw s!"The combinator `{field}` has no term of Lean."
-    Checker.Program.instantiationOf image field application
+    Design.Emit.Checked.instantiationOf image field application
   let names : Names := {
     references, instantiationOf, valueTypes := diagram.run.valueTypes, constants, constantTypes
     leaves := operations.map fun binding ↦ (binding.box, binding.name) }
@@ -326,7 +326,7 @@ def designOf (image : Image) (design : Design.Diagram) (diagram : Image.Diagram)
     | throw (.untranslatable "inputs" s!"`{design.name}` has no input box.")
   let behavior ← (names.referenceOf "behavior").mapError (DesignRefusal.untranslatable "outputs" ·)
   let behaviorInstantiation ←
-      (Checker.Program.instantiationOf image "behavior" diagram.outputs).mapError
+      (Design.Emit.Checked.instantiationOf image "behavior" diagram.outputs).mapError
     (DesignRefusal.untranslatable "outputs" ·)
   -- The first values of the inputs and the outputs that the kernel of Lean computes.
   let inputValues ← (image.valuesOf Value.depth diagram.compiled.input
@@ -410,4 +410,4 @@ def programOf (image : Image) (name text : String) :
         return .ok (program.print,
           (Design.Emit.Program.designTestModuleOf namingOf header s!"./{name}.wiring" core).print)
 
-end Checker.Program
+end Design.Emit.Checked

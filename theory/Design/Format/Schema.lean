@@ -17,7 +17,7 @@ import Translator.Target.JavaScript.Imports
 The module defines the forms of JSON that the editor and Lean exchange, each stated once: the design
 file, {lit}`<Name>.design.json` or {lit}`<Name>.wiring.json`, which the editor writes and the
 reading of {lit}`Design/Format/Read` reads, its diagnostics, {lit}`<Name>.design.diagnostics.json`
-or {lit}`<Name>.wiring.diagnostics.json`, which {lit}`Design/Diagnostics` writes and the
+or {lit}`<Name>.wiring.diagnostics.json`, which {lit}`Design/Check/Diagnostics` writes and the
 editor reads, and a value of a parameter or of an output, which {lit}`Design/Format/Value` reads and
 writes. Every form is a list of definitions, each an object of fields with the invariants that it
 holds, a union of objects that name their case by {lit}`_tag`, a union of a rational number and of

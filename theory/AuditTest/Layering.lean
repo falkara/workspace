@@ -3,7 +3,6 @@ module
 import Audit
 import Binding
 import Catalog
-import Checker
 import Correctness
 import Design
 import Elaborator

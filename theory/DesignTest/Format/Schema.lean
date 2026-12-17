@@ -1,6 +1,6 @@
 module
 
-meta import Design.Diagnostics
+meta import Design.Check.Diagnostics
 meta import Design.Format.Schema
 meta import Lean.Data.Json.Parser
 meta import Lean.Data.Json.Printer
