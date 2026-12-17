@@ -462,6 +462,20 @@ def Grammar.componentsOf (grammar : Grammar) : Lean.Expr → Option (Lean.Expr �
     if product == grammar.product then some (first, second) else none
   | _ => none
 
+/-- Gives the text of a type of the values of a diagram, a product between its components, and every
+other type as Lean prints it without notation. -/
+def Grammar.printedOf (grammar : Grammar) : Nat → Lean.Expr → String
+  | 0, type => toString type
+  | fuel + 1, type =>
+    match grammar.componentsOf type with
+    | some (first, second) =>
+      let firstText := grammar.printedOf fuel first
+      s!"{if (grammar.componentsOf first).isSome then s!"({firstText})" else firstText} × \
+        {grammar.printedOf fuel second}"
+    | none => match type.getAppFn with
+      | .const name _ => if type.getAppArgs.isEmpty then name.toString else toString type
+      | _ => toString type
+
 /-- Gives the right-nested product of types, the type itself for one, and none for none. -/
 def Grammar.productOf (grammar : Grammar) : List Lean.Expr → Option Lean.Expr
   | [] => none
@@ -816,6 +830,49 @@ def compile (grammar : Grammar) (leaves : Leaves) (design : Design.Diagram) :
     state := term.stateOf loops
     inputs := inputs.map (·.id)
     delays := delays.map (·.id) |>.zip delayTypes }
+
+/-- The closed terms of a compiled diagram of signals: its machine with the types of its inputs and
+its outputs, its state with the type of the state, the stream of its inputs, the behavior of a
+machine of its types, and its outputs, the behavior applied to the machine, the state, and the
+inputs. -/
+structure Closed where
+  /-- The machine of the diagram. -/
+  machine : Lean.Expr
+  /-- The type of the inputs of the machine. -/
+  input : Lean.Expr
+  /-- The type of the outputs of the machine. -/
+  output : Lean.Expr
+  /-- The state that the machine starts from. -/
+  state : Lean.Expr
+  /-- The type of the state. -/
+  stateType : Lean.Expr
+  /-- The stream of the inputs. -/
+  inputs : Lean.Expr
+  /-- The behavior of a machine of the types of the machine. -/
+  behavior : Lean.Expr
+  /-- The outputs, the behavior of the machine from the state upon the inputs. -/
+  outputs : Lean.Expr
+
+/-- Gives the closed terms of a compiled diagram of signals of a name, given the term of the machine
+and of the state of every leaf by its id, the initial value of every delay by its id, and the stream
+of every input with the type of its elements by its id, or refuses with the binding of the diagram,
+{lit}`machine`, {lit}`state`, or {lit}`inputs`, that the compilation gives no term. -/
+def Grammar.closedOf (grammar : Grammar) (leaves : Leaves) (name : String) (compiled : Compiled)
+    (machines states initials : String → Option Lean.Expr)
+    (inputs : String → Option (Lean.Expr × Lean.Expr)) : Except DesignRefusal Closed := do
+  let fault := fun (binding : String) ↦ DesignRefusal.untranslatable binding
+    s!"The compilation of `{name}` gives `{binding}` no term."
+  let some (machine, input, output) := Term.toExpr grammar leaves machines compiled.term
+    | throw (fault "machine")
+  let some (state, stateType) :=
+      State.toExpr grammar leaves compiled.delays states initials compiled.state
+    | throw (fault "state")
+  let some (stream, _) := grammar.inputsOf (compiled.inputs.filterMap inputs)
+    | throw (fault "inputs")
+  let behavior := Lean.mkApp2 grammar.behavior input output
+  return {
+    machine, input, output, state, stateType, inputs := stream, behavior
+    outputs := Lean.mkApp3 behavior machine state stream }
 
 /-- Gives the JSON of a selection, an object that names its case by {lit}`_tag`. -/
 def Selection.toJson : Selection → Lean.Json

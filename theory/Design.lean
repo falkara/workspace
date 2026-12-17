@@ -3,6 +3,7 @@ module  -- shake: keep-all --deprecated_module: ignore
 public import Design.Check.Diagnostics
 public import Design.Check.Image
 public import Design.Check.Image.Layout
+public import Design.Check.Reduce
 public import Design.Elaborate
 public import Design.Elaborate.Check
 public import Design.Elaborate.Image

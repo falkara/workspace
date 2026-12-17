@@ -10,6 +10,7 @@ public import Design.Emit.Core
 public import Translator.Target.JavaScript.Effect.Parameter
 
 import Design.Check.Image.Layout
+import Design.Check.Reduce
 import Design.Emit.Program
 import Design.Wiring.Derived
 import Translator.Core.Carrier
@@ -270,9 +271,6 @@ def inputsTermOf : List Core.Term → Option Core.Term
   | [stream] => some stream
   | stream :: rest => (inputsTermOf rest).map fun rest ↦ .primitive .streamZip [stream, rest]
 
-/-- The number of the first elements of a stream that a test of a design checks. -/
-def checkedCount : Nat := 5
-
 /-- Gives the design of the core of a diagram of signals that the kernel of Lean checks against the
 image, or refuses with the reason where a leaf box is no operation or a term has no term of the
 core. -/
@@ -329,8 +327,9 @@ def designOf (image : Image) (design : Design.Diagram) (diagram : Image.Diagram)
       (Design.Emit.Checked.instantiationOf image "behavior" diagram.outputs).mapError
     (DesignRefusal.untranslatable "outputs" ·)
   -- The first values of the inputs and the outputs that the kernel of Lean computes.
-  let inputValues ← (image.valuesOf Value.depth diagram.compiled.input
-        ((List.range checkedCount).map fun index ↦ Lean.mkApp diagram.inputs (Lean.mkNatLit index))
+  let inputValues ← (Reduce.valuesOf image.environment image.grammar Value.depth
+        diagram.compiled.input ((List.range Reduce.checkedCount).map fun index ↦
+          Lean.mkApp diagram.inputs (Lean.mkNatLit index))
       >>= (·.mapM coreValueOf)).mapError
     fun reason ↦ DesignRefusal.untranslatable "inputs"
       s!"The kernel of Lean computes no value of the inputs: {reason}."

@@ -59,7 +59,9 @@ sum that falls back to 0 once it exceeds a constant 5, by a comparison and a cho
 image whose last definition takes its type as its value, which the kernel refuses as it replays the
 image. Lean refuses a delay without an initial value, a text of a leaf that does not elaborate, a
 wire of a type that its leaf does not take, and a loop through no delay, each with its kind, its
-box, its port or its parameter, and its message.
+box, its port or its parameter, and its message. A box whose id gives the name of a binding of the
+diagram, {lit}`machine`, Lean refuses with the check of the diagram, and the checker with its
+program alone, as the check of the checker binds no name.
 
 ## Implementation Notes
 
@@ -402,3 +404,40 @@ Corrupted: refused
   match ← Design.Check.Image.load corrupted.toUTF8 with
   | .ok _ => IO.println "Corrupted: accepted"
   | .error _ => IO.println "Corrupted: refused"
+
+/--
+info: Lean: {
+  "design": "Named",
+  "accepted": false,
+  "refusals": [
+    {
+      "kind": "untranslatable",
+      "box": "machine",
+      "message": "The term of `machine` has no program: A box takes the name `machine` of a binding of the diagram."
+    }
+  ],
+  "types": {},
+  "terms": {}
+}
+
+The check of the checker: []
+The program of the checker: [untranslatable The term of `machine` has no program: A box takes the name `machine` of a binding of the diagram.]
+-/
+#guard_msgs in
+#eval show Lean.MetaM Unit from do
+  let bytes ← IO.FS.readBinFile "../applications/checker/assets/Simulation.export"
+  let .ok image ← Design.Check.Image.load bytes | IO.println "the image is refused"
+  -- The sum of the accumulator in a box whose id gives the name of the binding `machine`.
+  let text :=
+    (include_str "../../../../applications/editor/designs/Accumulator.wiring.json").replace
+      "\"box-3\"" "\"machine\""
+  let refusalsOf := fun (refusals : List Design.DesignRefusal) ↦
+    refusals.map fun refusal ↦ s!"{refusal.kind} {refusal.render}"
+  let (diagnostics, _) ← Design.Elaborate.wiringOf `Falkara.Simulation "@falkara/simulation"
+    [(`Falkara.Simulation.Coalgebra.MealyMachine,
+      include_str "../../../Falkara/Simulation/Coalgebra/MealyMachine.lean")] "Named" text
+  IO.println s!"Lean: {diagnostics}"
+  IO.println s!"The check of the checker: {refusalsOf (image.check "Named" text).refusals}"
+  match ← Design.Emit.Checked.programOf image "Named" text with
+  | .ok _ => IO.println "The program of the checker: accepted"
+  | .error refusals => IO.println s!"The program of the checker: {refusalsOf refusals}"

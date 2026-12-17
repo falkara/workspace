@@ -8,7 +8,7 @@ module
 public import Design.Elaborate
 public import Lean.Elab.Term -- shake: keep
 
-import Design.Check.Image
+import Design.Check.Reduce
 import Design.Emit.Program
 import Design.Palette.Operation
 import Design.Wiring.Grammar
@@ -43,9 +43,11 @@ takes its type from its value, whose term the grammar gives, as the checker give
 The grammar is the one of {module}`Design.Wiring.Grammar`, which the image of the checker holds as
 well, so the checker and the program {lit}`elaborator` build the same terms.
 
-The run takes its first values by the reading of the checker, {name}`Design.Check.Image.valuesOf`,
-so that the first values of the run that the program {lit}`elaborator` writes are the ones that the
-checker gives.
+The closed terms of the machine, the state, the inputs, and the outputs are those of
+{name}`Design.Wiring.Grammar.closedOf`, and the run takes its first values by the reading of the
+checker, {name}`Design.Check.Reduce.outputValuesOf`, in the environment of the elaboration, so that
+the terms and the first values of the run that the program {lit}`elaborator` writes are the ones
+that the checker gives.
 
 The term of the machine in the core names every leaf by the local that binds the term of the leaf,
 as the program binds the term of every leaf once, while the kernel of Lean checks the closed term.
@@ -249,19 +251,11 @@ def bindingsOf (rules : List Translator.Lean.Rule)
   unless refusals.isEmpty do throwThe (List DesignRefusal) refusals
   let initials := initials.filterMap fun (id, result) ↦ result.toOption.map (id, ·)
   -- The closed terms of the machine, the state, the inputs, and the outputs.
-  let fault := fun (box : String) ↦ [DesignRefusal.untranslatable box
-    s!"The compilation of `{design.name}` gives `{box}` no term."]
-  let some (machine, input, output) := Wiring.Term.toExpr grammar types
-      (fun id ↦ (leaves.lookup id).map (·.1.value)) compiled.term
-    | throwThe (List DesignRefusal) (fault "machine")
-  let some (state, stateType) := Wiring.State.toExpr grammar types compiled.delays
-      (fun id ↦ (leaves.lookup id).map (·.2.2)) (fun id ↦ initials.lookup id) compiled.state
-    | throwThe (List DesignRefusal) (fault "state")
-  let some (stream, _) :=
-      grammar.inputsOf (compiled.inputs.filterMap fun id ↦ inputs.lookup id)
-    | throwThe (List DesignRefusal) (fault "inputs")
-  let run := Lean.mkApp2 grammar.behavior input output
-  let outputs := Lean.mkApp3 run machine state stream
+  let closed ← match grammar.closedOf types design.name compiled
+      (fun id ↦ (leaves.lookup id).map (·.1.value)) (fun id ↦ (leaves.lookup id).map (·.2.2))
+      (initials.lookup ·) (inputs.lookup ·) with
+    | .ok closed => pure closed
+    | .error refusal => throwThe (List DesignRefusal) [refusal]
   -- The term of the machine in the core names every leaf by its local.
   let named := leaves.map fun (id, checked, _) ↦ (id, checked)
   let function ← Lean.Meta.withLocalDeclsDND (named.map fun (_, checked) ↦
@@ -270,18 +264,20 @@ def bindingsOf (rules : List Translator.Lean.Rule)
         (fun id ↦ (named.findIdx? (·.1 == id)).bind (locals[·]?)) compiled.term
       | return none
     return some (← Lean.Meta.mkLambdaFVars locals term)
-  let some function := function | throwThe (List DesignRefusal) (fault "machine")
+  let some function := function
+    | throwThe (List DesignRefusal) [.untranslatable "machine"
+        s!"The compilation of `{design.name}` gives `machine` no term."]
   let bindings : List Checked := [
     { box := "machine", name := "machine", outputs := [], function,
-      arguments := named.map fun (id, _) ↦ .wire id, type := ← Lean.Meta.inferType machine,
-      value := machine },
-    { box := "state", name := "state", outputs := [], function := state, arguments := [],
-      type := stateType, value := state },
-    { box := "inputs", name := "inputs", outputs := [], function := stream, arguments := [],
-      type := ← Lean.Meta.inferType stream, value := stream },
-    { box := "outputs", name := "outputs", outputs := [], function := run,
+      arguments := named.map fun (id, _) ↦ .wire id, type := ← Lean.Meta.inferType closed.machine,
+      value := closed.machine },
+    { box := "state", name := "state", outputs := [], function := closed.state, arguments := [],
+      type := closed.stateType, value := closed.state },
+    { box := "inputs", name := "inputs", outputs := [], function := closed.inputs,
+      arguments := [], type := ← Lean.Meta.inferType closed.inputs, value := closed.inputs },
+    { box := "outputs", name := "outputs", outputs := [], function := closed.behavior,
       arguments := [.wire "machine", .wire "state", .wire "inputs"],
-      type := ← Lean.Meta.inferType outputs, value := outputs }]
+      type := ← Lean.Meta.inferType closed.outputs, value := closed.outputs }]
   -- The bindings take names that no leaf takes, and the kernel of Lean checks every term.
   for binding in bindings do
     if named.any (·.2.name == binding.name) then
@@ -291,18 +287,15 @@ def bindingsOf (rules : List Translator.Lean.Rule)
       throwThe (List DesignRefusal)
         [.kernelRefusal binding.box (← (error.toMessageData (← Lean.getOptions)).toString)]
   -- The first values of the outputs, read as the checker reads them.
-  let environment ← Lean.getEnv
-  let image : Image := { environment, grammar, package := .anonymous, identity := "" }
-  let values ← match image.valuesOf Value.depth output
-      ((List.range 5).map fun index ↦ Lean.mkApp outputs (Lean.mkNatLit index)) with
+  let values ← match Reduce.outputValuesOf (← Lean.getEnv) grammar closed.output
+      closed.outputs with
     | .ok values => pure values
-    | .error reason => throwThe (List DesignRefusal) [.untranslatable "outputs"
-        s!"The kernel of Lean computes no value of the outputs: {reason}."]
+    | .error refusal => throwThe (List DesignRefusal) [refusal]
   -- The type of the values of every type of the plumbing, read as the checker reads it.
   let valueTypes ← match grammar.valueTypesOf compiled.term with
     | .ok valueTypes => pure valueTypes
     | .error type => throwThe (List DesignRefusal) [.untranslatable "machine" s!"The plumbing \
-        carries `{image.printedOf Value.depth type}`, which is no type of a signal."]
+        carries `{grammar.printedOf Value.depth type}`, which is no type of a signal."]
   return (named.map (·.2) ++ bindings, {
     term := compiled.term
     valueTypes

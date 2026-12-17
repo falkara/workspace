@@ -9,6 +9,7 @@ public import Design.Check.Diagnostics
 public import Lean.Environment
 
 import Design.Check.Image.Layout
+import Design.Check.Reduce
 import Design.Wiring.Derived
 import Lean.Replay
 import LeanExport.Parse
@@ -42,14 +43,8 @@ The checker holds no elaborator and no environment extension, as the image holds
 it types a leaf by the kernel, {name}`Lean.Kernel.check`, matches its type against the type of the
 machine of a function that the grammar gives, syntactically, and gives its state space by the
 reduction of the kernel of the first projection of the structure of the machine. A parameter that
-holds a text of Lean refuses, as no elaboration reads it.
-
-The first values reduce by the kernel, {name}`Lean.Kernel.whnf`, a rational number by the
-projections of its numerator and its denominator, and a pair by the projections of its components,
-every structure by the name that the grammar gives it. Every value is read from natural numbers,
-which one term takes one after another by the recursor of the natural numbers, so that the kernel
-checks the term and reduces it once, and reduces once the steps of the machine that the values
-share.
+holds a text of Lean refuses, as no elaboration reads it. The first values reduce by the kernel, as
+{module}`Design.Check.Reduce` reads them.
 
 The identity of an image is the hash of its bytes, {name}`ByteArray.hash`, which the palette of the
 editor holds as well, so that the editor offers the check of a checker that holds the image of its
@@ -63,7 +58,7 @@ public section
 
 namespace Design.Check
 
-open Design
+open Design Design.Check.Reduce
 
 /-- The image of the checker, loaded and checked by the kernel of Lean: the environment of its
 constants, the grammar that its definitions give, the namespace of the boxes of the palette, and
@@ -82,22 +77,6 @@ structure Image where
 def Image.identityOf (bytes : ByteArray) : String :=
   let digits := Nat.toDigits 16 bytes.hash.toNat
   String.ofList (List.replicate (16 - digits.length) '0' ++ digits)
-
-/-- Gives the message of a refusal of the kernel of Lean, by its kind. -/
-def Image.describe : Lean.Kernel.Exception → String
-  | .unknownConstant _ name => s!"the constant `{name}` is unknown"
-  | .appTypeMismatch .. => "an argument has another type than its function takes"
-  | .funExpected .. => "a term that is no function is applied"
-  | .typeExpected .. => "a term that is no type stands for a type"
-  | .exprTypeMismatch .. | .letTypeMismatch .. | .declTypeMismatch .. =>
-    "a term has another type than it is given"
-  | .invalidProj .. => "a projection names no field of its structure"
-  | .other message => message
-  | .deterministicTimeout => "the check runs out of its heartbeats"
-  | .excessiveMemory => "the check runs out of memory"
-  | .deepRecursion => "the check recurses too deeply"
-  | .interrupted => "the check is interrupted"
-  | _ => "the term is ill-typed"
 
 /-- Gives the image of the bytes of an export, every constant replayed through the kernel of Lean
 with the check of the quotient that {lit}`leanchecker` makes, or refuses with the reason where the
@@ -130,165 +109,6 @@ def Image.load (bytes : ByteArray) : IO (Except String Image) := do
       return .ok {
         environment, grammar, package := package.toName, identity := Image.identityOf bytes }
     | _, _ => return .error "The image holds no grammar of the wiring of machines."
-
-/-- Gives the text of a type of the values of a diagram, a product between its components, and every
-other type as Lean prints it without notation. -/
-def Image.printedOf (image : Image) : Nat → Lean.Expr → String
-  | 0, type => toString type
-  | fuel + 1, type =>
-    match image.grammar.componentsOf type with
-    | some (first, second) =>
-      let firstText := image.printedOf fuel first
-      s!"{if (image.grammar.componentsOf first).isSome then s!"({firstText})" else firstText} × \
-        {image.printedOf fuel second}"
-    | none => match type.getAppFn with
-      | .const name _ => if type.getAppArgs.isEmpty then name.toString else toString type
-      | _ => toString type
-
-/-- Gives the natural number that the kernel of Lean reduces an expression to, or refuses where it
-reduces to none or the fuel runs out. -/
-def Image.naturalOf (image : Image) : Nat → Lean.Expr → Except String Nat
-  | 0, _ => throw "the reduction of a natural number runs out of fuel"
-  | _ + 1, .lit (.natVal value) => pure value
-  | fuel + 1, expression =>
-    match Lean.Kernel.whnf image.environment {} expression with
-    | .ok (.lit (.natVal value)) => pure value
-    | .ok (.const ``Nat.zero _) => pure 0
-    | .ok (.app (.const ``Nat.succ _) predecessor) =>
-      return (← image.naturalOf fuel predecessor) + 1
-    | .ok _ => throw "an expression reduces to no natural number"
-    | .error error => throw (Image.describe error)
-
-/-- Gives the natural numbers that a value of a type is read from, as expressions: of a rational
-number whether its numerator is negative, the natural number that its numerator holds, and its
-denominator, of an integer the first two, of a boolean or an ordering which value it is, and of a
-pair those of its components, or refuses where the type is none of these or the fuel runs out. -/
-def Image.naturalsOf (image : Image) : Nat → Lean.Expr → Lean.Expr → Except String (List Lean.Expr)
-  | 0, _, _ => throw "the reduction of a value runs out of fuel"
-  | fuel + 1, type, expression =>
-    let natural := Lean.mkConst ``Nat
-    let zero := Lean.mkConst ``Nat.zero
-    let one := Lean.mkApp (Lean.mkConst ``Nat.succ) zero
-    match image.grammar.componentsOf type, image.grammar.rational.constName?,
-        image.grammar.product.constName? with
-    | some (firstType, secondType), _, some product =>
-      return (← image.naturalsOf fuel firstType (.proj product 0 expression)) ++
-        (← image.naturalsOf fuel secondType (.proj product 1 expression))
-    | none, some rational, _ =>
-      let constants :=
-        if type == image.grammar.boolean then
-          [image.grammar.booleanFalse, image.grammar.booleanTrue]
-        else if type == image.grammar.ordering then
-          [image.grammar.orderingLess, image.grammar.orderingEqual, image.grammar.orderingGreater]
-        else []
-      if !constants.isEmpty then
-        -- The recursor of the booleans or of the orderings gives a natural number for every value,
-        -- its place among the values that the grammar names.
-        match type.constName?.bind image.environment.find? with
-        | some (.inductInfo information) => do
-          unless information.levelParams.isEmpty &&
-              information.numParams + information.numIndices == 0 do
-            throw "the type has no value"
-          let values := information.ctors.map fun constructor ↦
-            (constants.idxOf (Lean.mkConst constructor)).repeat
-              (Lean.mkApp (Lean.mkConst ``Nat.succ)) zero
-          pure [Lean.mkAppN (Lean.mkConst (Lean.mkRecName information.name) [Lean.Level.one])
-            (#[Lean.mkLambda `_ .default type natural] ++ values ++ #[expression])]
-        | _ => throw "the type has no value"
-      else
-        -- The recursor of the integers gives a natural number for every integer: whether it is
-        -- negative, and the natural number that it holds.
-        let ofInteger := fun (integer nonNegative negative : Lean.Expr) ↦
-          Lean.mkApp4 (Lean.mkConst ``Int.rec [Lean.Level.one])
-            (Lean.mkLambda `_ .default (Lean.mkConst ``Int) natural)
-            (Lean.mkLambda `value .default natural nonNegative)
-            (Lean.mkLambda `value .default natural negative) integer
-        let naturalsOfInteger := fun (integer : Lean.Expr) ↦
-          [ofInteger integer zero one, ofInteger integer (.bvar 0) (.bvar 0)]
-        if type == image.grammar.integer then pure (naturalsOfInteger expression)
-        else if type == image.grammar.rational then
-          pure (naturalsOfInteger (.proj rational 0 expression) ++ [.proj rational 1 expression])
-        else throw "the type has no value"
-    | _, _, _ => throw "the type has no value"
-
-/-- Gives the natural numbers that the kernel of Lean reduces expressions to, by one reduction of
-one term, so that the kernel reduces once what the expressions share, or refuses where an
-expression reduces to none or the fuel runs out. The term takes the natural numbers one after
-another by the recursor of the natural numbers, which reduces each, and gives the function that
-applies its argument to all of them. -/
-def Image.forcedOf (image : Image) (fuel : Nat) (expressions : List Lean.Expr) :
-    Except String (List Nat) := do
-  let natural := Lean.mkConst ``Nat
-  let count := expressions.length
-  let taker := (List.replicate count natural).foldr (Lean.mkForall `_ .default) natural
-  let result := Lean.mkForall `take .default taker natural
-  let rest := Lean.mkForall `value .default natural result
-  let step := Lean.mkForall `rest .default rest result
-  let zero := Lean.mkLambda `rest .default rest (Lean.mkApp (.bvar 0) (Lean.mkConst ``Nat.zero))
-  let successor := Lean.mkLambda `predecessor .default natural (Lean.mkLambda `_ .default step
-    (Lean.mkLambda `rest .default rest
-      (Lean.mkApp (.bvar 0) (Lean.mkApp (Lean.mkConst ``Nat.succ) (.bvar 2)))))
-  let all := Lean.mkLambda `take .default taker
-    (Lean.mkAppN (.bvar 0) ((List.range count).reverse.map (.bvar <| · + 1)).toArray)
-  let term := expressions.foldr (fun expression rest ↦
-    Lean.mkApp5 (Lean.mkConst ``Nat.rec [Lean.Level.one]) (Lean.mkLambda `_ .default natural step)
-      zero successor expression (Lean.mkLambda `value .default natural rest)) all
-  -- The kernel of Lean checks the term before it reduces it, as the reduction checks no type.
-  if let .error error := Lean.Kernel.check image.environment {} term then
-    throw (Image.describe error)
-  match Lean.Kernel.whnf image.environment {} term with
-  | .ok (.lam _ _ body _) =>
-    unless body.getAppFn == .bvar 0 && body.getAppNumArgs == count do
-      throw "an expression reduces to no natural number"
-    body.getAppArgs.toList.mapM (image.naturalOf fuel)
-  | .ok _ => throw "an expression reduces to no natural number"
-  | .error error => throw (Image.describe error)
-
-/-- Gives the value of a type that natural numbers hold, as {name}`Image.naturalsOf` gives them,
-with the natural numbers after it, or refuses where they hold none or the fuel runs out. -/
-def Image.readOf (image : Image) : Nat → Lean.Expr → List Nat → Except String (Value × List Nat)
-  | 0, _, _ => throw "the reduction of a value runs out of fuel"
-  | fuel + 1, type, naturals =>
-    match image.grammar.componentsOf type with
-    | some (firstType, secondType) => do
-      let (first, naturals) ← image.readOf fuel firstType naturals
-      let (second, naturals) ← image.readOf fuel secondType naturals
-      return (.pair first second, naturals)
-    | none =>
-      if type == image.grammar.boolean then
-        match naturals with
-        | 0 :: naturals => pure (.boolean false, naturals)
-        | 1 :: naturals => pure (.boolean true, naturals)
-        | _ => throw "the boolean reduces to neither value"
-      else if type == image.grammar.ordering then
-        match naturals with
-        | 0 :: naturals => pure (.ordering .lt, naturals)
-        | 1 :: naturals => pure (.ordering .eq, naturals)
-        | 2 :: naturals => pure (.ordering .gt, naturals)
-        | _ => throw "the ordering reduces to none of its values"
-      else if type == image.grammar.integer then
-        match naturals with
-        | 0 :: magnitude :: naturals => pure (.integer magnitude, naturals)
-        | _ :: magnitude :: naturals => pure (.integer (-(magnitude : Int) - 1), naturals)
-        | _ => throw "the integer reduces to no integer"
-      else match naturals with
-        | 0 :: numerator :: denominator :: naturals =>
-          pure (.rational numerator denominator, naturals)
-        | _ :: numerator :: denominator :: naturals =>
-          pure (.rational (-(numerator : Int) - 1) denominator, naturals)
-        | _ => throw "the numerator reduces to no integer"
-
-/-- Gives the values that the kernel of Lean reduces expressions of one type to, a rational number
-by its numerator and its denominator, an integer by itself, a boolean and an ordering by the value
-that it reduces to, and a pair by its components, all by one reduction, or refuses where the type is
-none of these or the fuel runs out. -/
-def Image.valuesOf (image : Image) (fuel : Nat) (type : Lean.Expr) (expressions : List Lean.Expr) :
-    Except String (List Value) := do
-  let naturals ← image.forcedOf fuel (← expressions.mapM (image.naturalsOf fuel type)).flatten
-  let (values, _) ← expressions.foldlM (init := (#[], naturals)) fun (values, naturals) _ ↦ do
-    let (value, naturals) ← image.readOf fuel type naturals
-    return (values.push value, naturals)
-  return values.toList
 
 /-- Gives the term of a box of an operation, the types of its machine, its state, and its input
 ports with the type of the operand of each: the machine of the function that applies the definition
@@ -338,18 +158,18 @@ def Image.leafOf (image : Image) (box : Design.Box) :
         return ← apply fuel rest (Lean.mkApp term argument) (body.instantiate1 argument)
       let some value := box.values.lookup parameter.toString
         | throw (.missingParameter box.id parameter.toString)
-      let printed := image.printedOf fuel expected
+      let printed := image.grammar.printedOf fuel expected
       let (argument, type) ← (grammar.valueOf value).mapError
         (.parameterType box.id parameter.toString printed ·)
       unless type == expected do
         throw (.parameterType box.id parameter.toString printed
-          s!"The value is of `{image.printedOf fuel type}`.")
+          s!"The value is of `{image.grammar.printedOf fuel type}`.")
       apply fuel monad (Lean.mkApp term argument) (body.instantiate1 argument)
     | _, _, term, _ => pure term
   let term ← apply fuel monad (Lean.mkConst name (information.levelParams.map fun _ ↦ .zero))
     information.type
   let type ← (Lean.Kernel.check image.environment {} term).mapError
-    (.kernelRefusal box.id <| Image.describe ·)
+    (.kernelRefusal box.id <| describe ·)
   let noMachine := DesignRefusal.untranslatable box.id
     s!"`{box.id}` gives no Mealy machine at the identity monad."
   -- The type of the machine of a function, whose arguments after its inputs and its outputs are the
@@ -372,11 +192,11 @@ def Image.leafOf (image : Image) (box : Design.Box) :
     match box.values.lookup "state" with
     | none => throw (.missingParameter box.id "state")
     | some value => do
-      let printed := image.printedOf fuel carrier
+      let printed := image.grammar.printedOf fuel carrier
       let (state, type) ← (grammar.valueOf value).mapError (.parameterType box.id "state" printed ·)
       unless type == carrier do
         throw (.parameterType box.id "state" printed
-          s!"The value is of `{image.printedOf fuel type}`.")
+          s!"The value is of `{image.grammar.printedOf fuel type}`.")
       pure state
   return (term, { input, output, state := carrier }, state)
 
@@ -388,13 +208,13 @@ def Image.parameterOf (image : Image) (box : Design.Box) (parameter : String)
   if !((box.parameters.lookup parameter).getD "").toList.all Char.isWhitespace then
     throw (.elaborationUnavailable box.id parameter)
   let some value := box.values.lookup parameter | throw (.missingParameter box.id parameter)
-  let printed := (expected.map (image.printedOf Value.depth)).getD "a value"
+  let printed := (expected.map (image.grammar.printedOf Value.depth)).getD "a value"
   let (term, type) ← (image.grammar.valueOf value).mapError
     (.parameterType box.id parameter printed ·)
   if let some expected := expected then
     unless type == expected do
       throw (.parameterType box.id parameter printed
-        s!"The value is of `{image.printedOf Value.depth type}`.")
+        s!"The value is of `{image.grammar.printedOf Value.depth type}`.")
   return (term, type)
 
 /-- A diagram of signals that the kernel of Lean checks: its compilation, the ids of its leaf boxes
@@ -468,8 +288,8 @@ def Image.diagramOf (image : Image) (design : Design.Diagram) :
   let compiled ← (Wiring.compile grammar types design).mapError fun
     | .design refusal => [refusal]
     | .wireMismatch box port actual expected =>
-      [.wireMismatch box port (image.printedOf fuel actual) (image.printedOf fuel expected)]
-    | .notAPair box port type => [.notAPair box port (image.printedOf fuel type)]
+      [.wireMismatch box port (grammar.printedOf fuel actual) (grammar.printedOf fuel expected)]
+    | .notAPair box port type => [.notAPair box port (grammar.printedOf fuel type)]
   -- The initial value of every delay at the type that the compilation gives it.
   let initials := compiled.delays.map fun (id, type) ↦
     (id, (match design.boxes.find? (fun (box : Design.Box) ↦ box.id == id) with
@@ -481,49 +301,38 @@ def Image.diagramOf (image : Image) (design : Design.Diagram) :
   unless refusals.isEmpty do throw refusals
   let initials := initials.filterMap fun (id, result) ↦ result.toOption.map (id, ·)
   -- The closed terms of the machine, the state, the inputs, and the outputs.
-  let fault := fun (box : String) ↦ [DesignRefusal.untranslatable box
-    s!"The compilation of `{design.name}` gives `{box}` no term."]
-  let some (machine, input, output) := Wiring.Term.toExpr grammar types
-      (fun id ↦ (leaves.lookup id).map (·.1)) compiled.term
-    | throw (fault "machine")
-  let some (state, stateType) := Wiring.State.toExpr grammar types compiled.delays
-      (fun id ↦ (leaves.lookup id).map (·.2.2)) (initials.lookup ·) compiled.state
-    | throw (fault "state")
-  let some (stream, _) :=
-      grammar.inputsOf (compiled.inputs.filterMap fun id ↦ inputs.lookup id)
-    | throw (fault "inputs")
-  let outputs := Lean.mkApp3 (Lean.mkApp2 grammar.behavior input output) machine state stream
+  let closed ← (grammar.closedOf types design.name compiled (fun id ↦ (leaves.lookup id).map (·.1))
+    (fun id ↦ (leaves.lookup id).map (·.2.2)) (initials.lookup ·) (inputs.lookup ·)).mapError ([·])
   -- The kernel of Lean checks every term: the outputs hold the machine, the state, and the inputs,
   -- so their check is the check of all four, and the check of each alone names the one it refuses.
-  if (Lean.Kernel.check image.environment {} outputs).toOption.isNone then
-    for (box, term) in [("machine", machine), ("state", state), ("inputs", stream),
-        ("outputs", outputs)] do
+  if (Lean.Kernel.check image.environment {} closed.outputs).toOption.isNone then
+    for (box, term) in [("machine", closed.machine), ("state", closed.state),
+        ("inputs", closed.inputs), ("outputs", closed.outputs)] do
       if let .error error := Lean.Kernel.check image.environment {} term then
-        throw [DesignRefusal.kernelRefusal box (Image.describe error)]
-  let values ← (image.valuesOf fuel output
-      ((List.range 5).map fun index ↦ Lean.mkApp outputs (Lean.mkNatLit index))).mapError
-      fun reason ↦ [DesignRefusal.untranslatable "outputs" s!"The kernel of Lean computes no value \
-        of the outputs: {reason}."]
+        throw [DesignRefusal.kernelRefusal box (describe error)]
+  let values ← (outputValuesOf image.environment grammar closed.output closed.outputs).mapError
+    ([·])
   let machineText := fun (input output : Lean.Expr) ↦
-    s!"MealyMachine ({image.printedOf fuel input}) ({image.printedOf fuel output}) Id"
+    s!"MealyMachine ({grammar.printedOf fuel input}) ({grammar.printedOf fuel output}) Id"
   let printed := leaves.map (fun (id, _, leaf, _) ↦ (id, machineText leaf.input leaf.output)) ++
-    [("machine", machineText input output), ("state", image.printedOf fuel stateType),
-      ("inputs", s!"Stream' ({image.printedOf fuel compiled.input})"),
-      ("outputs", s!"Stream' ({image.printedOf fuel output})")]
+    [("machine", machineText closed.input closed.output),
+      ("state", grammar.printedOf fuel closed.stateType),
+      ("inputs", s!"Stream' ({grammar.printedOf fuel compiled.input})"),
+      ("outputs", s!"Stream' ({grammar.printedOf fuel closed.output})")]
   -- The type of the values of every type of the plumbing, as every signal carries a rational
   -- number, an integer, a boolean, an ordering, the one value, or a pair of them.
   let valueTypes ← (grammar.valueTypesOf compiled.term).mapError fun type ↦
     [DesignRefusal.untranslatable "machine" s!"The plumbing of `{design.name}` carries \
-      `{image.printedOf fuel type}`, which is no type of a signal."]
+      `{grammar.printedOf fuel type}`, which is no type of a signal."]
   return {
     compiled
     leaves := leaves.map (·.1)
     operations := operations.map (·.1)
-    inputs := stream
+    inputs := closed.inputs
     types := printed
     leafTypes := types
     machines := leaves.map fun (id, machine, _) ↦ (id, machine)
-    outputs
+    outputs := closed.outputs
     run := {
       term := compiled.term
       valueTypes

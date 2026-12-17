@@ -12,6 +12,7 @@ public import Lean.Elab.Term.TermElabM
 public import Translator.Lean.ToCore.Type
 public import Translator.Lean.Tree.Term
 
+import Design.Check.Reduce
 import Design.Emit.Program
 import Lean.Elab.SyntheticMVars
 import Lean.Meta.Reduce
@@ -421,8 +422,8 @@ def bindingOf (context : ToCore.Context)
     fun error ↦ return .error (.untranslatable checked.box (← error.toMessageData.toString))
 
 /-- Gives the check of a checked box whose term is a stream or a sequence, the values of its first
-five elements that the kernel of Lean computes, none for every other box, or refuses with the
-reason where an element has no value. -/
+elements that the kernel of Lean computes, as many as {name}`Design.Check.Reduce.checkedCount`
+gives, none for every other box, or refuses with the reason where an element has no value. -/
 def checkOf (rules : List Translator.Lean.Rule) (checked : Checked) :
     Lean.MetaM (Except DesignRefusal (Option Design.Core.Check)) := do
   let isStream := match checked.type with
@@ -431,7 +432,7 @@ def checkOf (rules : List Translator.Lean.Rule) (checked : Checked) :
     | _ => false
   if !isStream then return .ok none
   match Evaluate.prefixOf (← Lean.getEnv) (.mkSimple checked.box) unfoldingDepth
-      checked.type checked.value 5 with
+      checked.type checked.value Design.Check.Reduce.checkedCount with
   | .ok values => return .ok (some { box := checked.box, name := checked.name, values })
   | .error refusal => return .error (.untranslatable checked.box
       (← (← Lean.addMessageContext refusal.render).toString))
