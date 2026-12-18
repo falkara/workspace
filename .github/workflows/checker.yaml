@@ -50,19 +50,13 @@ jobs:
         with:
           version: 7.0.5
           actions-cache-folder: emsdk-cache
-      - name: Set up Node
-        uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
+      - name: Set up Vite+ and install the dependencies
+        # Installs Vite+ at the version of the lockfile, Node.js and npm at the versions that devEngines names, and the dependencies by `npm ci`, as the build of the checker is a task of Vite+, which the root `vite.config.ts` states with its command and its order.
+        uses: voidzero-dev/setup-vp@18364cd6654b7cbd8e66ce9e864c858e19681f28 # v1.23.1
         with:
-          node-version: '^26.13.0'
-          # The cache lookup runs the preinstalled npm in the repository, which its devEngines refuse.
-          package-manager-cache: false
-      - name: Set up npm
-        # Run outside the repository, as its devEngines refuse the preinstalled npm.
-        working-directory: ${{ runner.temp }}
-        run: npm install --global npm@12
-      - name: Install the dependencies
-        # The build of the checker is a task of Vite+, which the root `vite.config.ts` states with its command and its order.
-        run: npm ci
+          cache: true
+          run-install: |
+            - args: ['--frozen-lockfile']
       - name: Build the checker for WebAssembly
         # Fetches the sources of Lean and of libuv at their tags, compiles what the C of the library lacks, and links the checker into applications/checker/build.
         run: npx vp run checker:wasm -j"$(nproc)"

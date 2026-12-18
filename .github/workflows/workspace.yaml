@@ -33,18 +33,13 @@ jobs:
     steps:
       - name: Check out the repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - name: Set up Node
-        uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
+      - name: Set up Vite+ and install the dependencies
+        # Installs Vite+ at the version of the lockfile, Node.js and npm at the versions that devEngines names, and the dependencies by `npm ci`.
+        uses: voidzero-dev/setup-vp@18364cd6654b7cbd8e66ce9e864c858e19681f28 # v1.23.1
         with:
-          node-version: '^26.13.0'
-          # The cache lookup runs the preinstalled npm in the repository, which its devEngines refuse.
-          package-manager-cache: false
-      - name: Set up npm
-        # Run outside the repository, as its devEngines refuse the preinstalled npm.
-        working-directory: ${{ runner.temp }}
-        run: npm install --global npm@12
-      - name: Install the dependencies
-        run: npm ci
+          cache: true
+          run-install: |
+            - args: ['--frozen-lockfile']
       - name: Pack the configuration of Workspace and the scaffolder
         # The test installs the configuration as npm would publish it and runs the scaffolder as it ships, with its templates beside its bundle.
         run: |

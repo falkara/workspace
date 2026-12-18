@@ -34,16 +34,12 @@ jobs:
     steps:
       - name: Check out the repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - name: Set up Node
-        uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
+      - name: Set up Vite+
+        # Installs Vite+ at the version of the lockfile, and Node.js and npm at the versions that devEngines names, and installs no dependency, as the suite takes effect at its version first.
+        uses: voidzero-dev/setup-vp@18364cd6654b7cbd8e66ce9e864c858e19681f28 # v1.23.1
         with:
-          node-version: '^26.13.0'
-          # The cache lookup runs the preinstalled npm in the repository, which its devEngines refuse.
-          package-manager-cache: false
-      - name: Set up npm
-        # Run outside the repository, as its devEngines refuse the preinstalled npm.
-        working-directory: ${{ runner.temp }}
-        run: npm install --global npm@12
+          cache: true
+          run-install: false
       - name: Find the version of effect
         id: effect
         env:
