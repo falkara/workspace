@@ -48,7 +48,7 @@ def testWriters : List Name :=
 module and its name. -/
 def writerDeclarationsWhere (environment : Environment) (predicate : Expr → Bool) :
     List (Name × Name) :=
-  environment.constants.map₁.toList.filterMap fun (name, information) ↦ do
+  environment.constants.map₁.toArray.toList.filterMap fun (name, information) ↦ do
     let index ← environment.getModuleIdxFor? name
     let module ← environment.header.moduleNames[index.toNat]?
     let value ← information.value?

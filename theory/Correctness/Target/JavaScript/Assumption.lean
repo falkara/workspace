@@ -209,6 +209,8 @@ def Writes (primitive : Primitive) (arguments : List JavaScript.Expression)
   ∃ template trust, runtime.rule primitive = .implemented template trust ∧
     template.instantiate arguments = .ok expression
 
+-- The assumption of every primitive, as long as the primitives are many.
+set_option linter.longDeclaration false in
 /-- The assumption of the rule of a runtime of a primitive: the expression that it writes evaluates
 to a value that represents the meaning of the primitive at the values that the expressions of its
 arguments represent, at every semantic type that it takes. -/

@@ -6,7 +6,6 @@ Authors: Filip Falcon
 module
 
 import Falkara.Simulation.Coalgebra.MealyMachine
-import Mathlib.Data.Finset.Attr
 import Mathlib.Data.Rat.Floor
 import Translator.Lean.Rule.Command
 

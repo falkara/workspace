@@ -1583,7 +1583,7 @@ export const declarations: ReadonlyArray<Palette.Declaration> = [
     title: 'Coalgebra',
     description:
       'A system that gives from every state its next step, in the shape that its endofunctor sets.',
-    mathlib: 'A coalgebra of an endofunctor; `str` stands for "structure morphism"',
+    mathlib: 'A coalgebra of an endofunctor; `str` stands for "structure morphism" ',
     source: 'Mathlib',
     kind: 'type',
     subkind: 'bundled',
@@ -3176,7 +3176,7 @@ export const declarations: ReadonlyArray<Palette.Declaration> = [
     description:
       'A functor, with its action on objects as its type parameter and its action on morphisms.',
     mathlib:
-      '`Functor C D` represents a functor between categories `C` and `D`.\n\nTo apply a functor `F` to an object use `F.obj X`, and to a morphism use `F.map f`.\n\nThe axiom `map_id` expresses preservation of identities, and\n`map_comp` expresses functoriality.',
+      '`Functor C D` represents a functor between categories `C` and `D`.\n\nTo apply a functor `F` to an object use `F.obj X`, and to a morphism use `F.map f`.\n\nThe axiom `map_id` expresses preservation of identities, and\n`map_comp` expresses functoriality.\n',
     source: 'Mathlib',
     kind: 'type',
     subkind: 'functorClass',
@@ -3212,7 +3212,7 @@ export const declarations: ReadonlyArray<Palette.Declaration> = [
     module: 'Functor',
     title: 'id',
     description: 'An identity functor, which maps every type to itself.',
-    mathlib: '`𝟭 C` is the identity functor on a category `C`.',
+    mathlib: '`𝟭 C` is the identity functor on a category `C`. ',
     source: 'Mathlib',
     kind: 'function',
     references: ['CategoryTheory.Functor'],
@@ -3228,7 +3228,8 @@ export const declarations: ReadonlyArray<Palette.Declaration> = [
     title: 'comp',
     description:
       'A composite of two endofunctors, which applies the first endofunctor and then the second endofunctor.',
-    mathlib: '`F ⋙ G` is the composition of a functor `F` and a functor `G` (`F` first, then `G`).',
+    mathlib:
+      '`F ⋙ G` is the composition of a functor `F` and a functor `G` \\(`F` first, then `G`\\).\n',
     source: 'Mathlib',
     kind: 'function',
     references: ['CategoryTheory.Functor'],
@@ -3294,7 +3295,7 @@ export const declarations: ReadonlyArray<Palette.Declaration> = [
     title: 'binaryProductFunctor',
     description:
       'A functor of binary products, which maps every type to its binary product with the factor.',
-    mathlib: 'The functor which sends `X, Y` to the product type `X × Y`.',
+    mathlib: 'The functor which sends `X, Y` to the product type `X × Y`. ',
     source: 'Mathlib',
     kind: 'function',
     references: ['CategoryTheory.Functor'],
@@ -3355,7 +3356,7 @@ export const declarations: ReadonlyArray<Palette.Declaration> = [
     title: 'exponentFunctor',
     description:
       'An exponent functor, which maps every type to the functions from the exponent into the type.',
-    mathlib: 'The co-Yoneda embedding, as a functor from `Cᵒᵖ` into co-presheaves on `C`.',
+    mathlib: 'The co-Yoneda embedding, as a functor from `Cᵒᵖ` into co-presheaves on `C`.\n',
     source: 'Mathlib',
     kind: 'function',
     references: ['CategoryTheory.Functor'],
@@ -3377,4 +3378,4 @@ export const declarations: ReadonlyArray<Palette.Declaration> = [
 ];
 
 /** The identity of the image of the checker that the primitives go with, which the checker gives on `/design/capabilities`. */
-export const image = '50ceb6f189cd18bb';
+export const image = '6b4464f275f70028';

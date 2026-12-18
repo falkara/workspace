@@ -1,0 +1,29 @@
+The changes libuv needs to compile and link for wasm32 with Emscripten 7.0.5 and no threads, applied
+by the Makefile to the sources of libuv at the tag that the sources of Lean build for Emscripten.
+
+- `src/unix/thread.c`: the libc of Emscripten without threads has no `pthread_setname_np`, so the
+  name of a thread is unsupported there, as libuv answers on AIX, and the checker names no thread.
+
+diff --git a/src/unix/thread.c b/src/unix/thread.c
+index 001b6d7..7f39985 100644
+--- a/src/unix/thread.c
++++ b/src/unix/thread.c
+@@ -895,7 +895,7 @@ void uv_key_set(uv_key_t* key, void* value) {
+     abort();
+ }
+
+-#if defined(_AIX) || defined(__MVS__) || defined(__PASE__)
++#if defined(_AIX) || defined(__MVS__) || defined(__PASE__) || defined(__EMSCRIPTEN__)
+ int uv__thread_setname(const char* name) {
+   return UV_ENOSYS;
+ }
+@@ -936,7 +936,8 @@ int uv__thread_setname(const char* name) {
+ #if (defined(__ANDROID_API__) && __ANDROID_API__ < 26) || \
+     defined(_AIX) || \
+     defined(__MVS__) || \
+-    defined(__PASE__)
++    defined(__PASE__) || \
++    defined(__EMSCRIPTEN__)
+ int uv__thread_getname(uv_thread_t* tid, char* name, size_t size) {
+   return UV_ENOSYS;
+ }

@@ -279,6 +279,8 @@ inductive Refusal where
   Effect no counterpart. -/
   | noEffectMonad (name : Lean.Name)
 
+-- One message for every refusal, as long as the refusals are many.
+set_option linter.longDeclaration false in
 /-- Gives the message of a refusal. -/
 def Refusal.render : Refusal → Lean.MessageData
   | .noComment name => m!"`{name}` has no documentation comment in TypeScript, as the theory \

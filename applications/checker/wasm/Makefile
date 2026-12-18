@@ -16,7 +16,8 @@
 # Everything else the recipe makes in `applications/checker/build/wasm`, which nothing commits:
 #
 # - the sources of Lean at the tag of the toolchain, `src` alone, with `lean4-wasm.patch` applied;
-# - the sources of libuv at the tag that `src/CMakeLists.txt` of Lean builds for Emscripten;
+# - the sources of libuv at the tag that `src/CMakeLists.txt` of Lean builds for Emscripten, with
+#   `libuv-wasm.patch` applied;
 # - the headers that CMake configures for a build of Lean from their templates in `src`;
 # - the C of the library of Lean, the modules of Init, Std, Lean and LeanExport, which the release
 #   binaries are built from and no release ships: the toolchain compiles every module to C with
@@ -66,12 +67,12 @@ UVFLAGS := -O2 -DNDEBUG -D_FILE_OFFSET_BITS=64 -D_LARGEFILE_SOURCE -I$(LIBUV)/in
 # `src/library/constructions` of Lean.
 RUNTIME := debug thread mpz utf8 object apply exception interrupt memory stackinfo compact init_module io \
   hash byteslice platform alloc allocprof sharecommon stack_overflow process object_ref mpn mutex libuv \
-  uv/net_addr uv/event_loop uv/timer uv/tcp uv/udp uv/dns uv/system uv/signal openssl cadical
+  uv/net_addr uv/event_loop uv/timer uv/tcp uv/udp uv/dns uv/system uv/signal uv/process openssl cadical
 UTIL := name escaped init_module timeit name_generator kvmap options option_declarations
 KERNEL := level expr expr_eq_fn for_each_fn replace_fn abstract instantiate local_ctx declaration environment \
   type_checker init_module quot inductive trace
 LIBRARY := expr_lt constants module dynlib util print init_module profiling time_task formatter \
-  elab_environment init_attribute llvm ir_interpreter instantiate_mvars
+  elab_environment init_attribute const_cache llvm ir_interpreter instantiate_mvars
 CONSTRUCTIONS := cases_on init_module util
 # The sources the CMakeLists.txt of libuv compiles on every system but Windows, and
 # `src/unix/no-proctitle.c`, which libuv ships and the patch of libuv in `src/CMakeLists.txt` of
@@ -120,9 +121,10 @@ $(LEAN_SOURCES)/.patched: lean4-wasm.patch
 	git -C $(LEAN_SOURCES) apply $(CURDIR)/lean4-wasm.patch
 	touch $@
 
-$(LIBUV)/.fetched: | $(LEAN_SOURCES)/.patched
+$(LIBUV)/.fetched: libuv-wasm.patch | $(LEAN_SOURCES)/.patched
 	rm -rf $(LIBUV)
 	git -c advice.detachedHead=false clone --quiet --depth 1 --branch $(LIBUV_TAG) https://github.com/libuv/libuv $(LIBUV)
+	git -C $(LIBUV) apply $(CURDIR)/libuv-wasm.patch
 	touch $@
 
 # Every source of libuv is there once libuv is fetched.

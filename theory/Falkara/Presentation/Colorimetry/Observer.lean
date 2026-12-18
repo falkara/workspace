@@ -59,6 +59,8 @@ structure ColorMatchingCoefficients where
   zBar : ℚ
   deriving DecidableEq
 
+-- The table of the standard, a line for every wavelength.
+set_option linter.longDeclaration false in
 /-- The color-matching coefficients that define the CIE 1931 standard colorimetric observer, at
 wavelengths from 360 nm to 830 nm in steps of 1 nm.
 

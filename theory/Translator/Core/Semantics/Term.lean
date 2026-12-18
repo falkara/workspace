@@ -293,6 +293,8 @@ def Term.argumentsType? (context : Context) : SemanticType → List Term → Opt
 
 end
 
+-- The meaning of every former of a term, by cases, as long as the formers are many.
+set_option linter.longDeclaration false in
 mutual
 
 /-- Gives the value that a term means at a semantic type, at the values of the variables of a

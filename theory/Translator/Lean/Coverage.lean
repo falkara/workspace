@@ -62,7 +62,7 @@ def readExpressionsOf (environment : Lean.Environment) : List Lean.Expr :=
         | .instanceSample sample => [sample.sample]
         | .valueEquation equation => [equation.equation]
         | .rule _ => [])
-  let read := environment.constants.map₁.toList.flatMap fun (name, information) ↦
+  let read := environment.constants.map₁.toArray.toList.flatMap fun (name, information) ↦
     if (List.range name.getNumParts).any fun up ↦
         roots.contains (Nat.repeat Lean.Name.getPrefix up name) then
       information.type :: match information with

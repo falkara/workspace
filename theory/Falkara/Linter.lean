@@ -8,7 +8,7 @@ module
 -- The public linter reads the citations of `cite` and the constants of `name`, whose instances of
 -- `TypeName` it takes when it compiles.
 public meta import Lean.Elab.DocString.Builtin -- shake: keep
-public import Batteries.Tactic.Lint.Basic
+public import Batteries.Linter.Basic
 public import Falkara.Linter.Bibliography
 
 import Lean.DocString.Types
@@ -116,7 +116,7 @@ private def statedTogether (inScope : Lean.Name → Bool) (environment : Lean.En
 names no source in its last paragraph, cites a work to which {lit}`docs/references.bib` gives no
 address, or cites a work in a link whose address extends neither the DOI nor the address of the
 work, given the scope. -/
-def sourcedIn (inScope : Lean.Name → Bool) : Batteries.Tactic.Lint.Linter where
+def sourcedIn (inScope : Lean.Name → Bool) : Batteries.Linter where
   noErrorsFound := "Every definition in the scope names its source."
   errorsFound := "DEFINITIONS IN THE SCOPE NAME NO SOURCE:"
   isLocal := true
@@ -124,7 +124,7 @@ def sourcedIn (inScope : Lean.Name → Bool) : Batteries.Tactic.Lint.Linter wher
     let environment ← Lean.getEnv
     unless inScope (moduleOf environment declaration) do
       return none
-    if (← Batteries.Tactic.Lint.isPrivateOrAutoDecl declaration) ||
+    if (← Batteries.Linter.isPrivateOrAutoDecl declaration) ||
         (← Lean.Meta.isInstance declaration) || (← Lean.Meta.isInstance declaration.getPrefix) then
       return none
     let information ← Lean.getConstInfo declaration
@@ -132,7 +132,7 @@ def sourcedIn (inScope : Lean.Name → Bool) : Batteries.Tactic.Lint.Linter wher
     | .defnInfo _ | .inductInfo _ | .opaqueInfo _ | .axiomInfo _ => pure ()
     | _ => return none
     if let some projection ← Lean.getProjectionFnInfo? declaration then
-      unless ← Batteries.Tactic.Lint.shouldBeLinted `sourced projection.ctorName.getPrefix do
+      unless ← Batteries.Linter.shouldBeLinted `sourced projection.ctorName.getPrefix do
         return none
     let some sources ← sourcesOf? environment declaration
       | return m!"its documentation ends in no paragraph of Verso that names its source"
@@ -165,7 +165,7 @@ its last paragraph, for the scope of the theory and of its examples, every modul
 with {lit}`Falkara` but this module and its bibliography, which are no theory, and every module
 whose name starts with {lit}`Examples`. -/
 @[env_linter]
-def sourced : Batteries.Tactic.Lint.Linter :=
+def sourced : Batteries.Linter :=
   sourcedIn fun module ↦ ((`Falkara).isPrefixOf module && !(`Falkara.Linter).isPrefixOf module) ||
     (`Examples).isPrefixOf module
 

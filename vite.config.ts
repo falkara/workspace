@@ -109,7 +109,8 @@ export default defineConfig(
               .filter((library) => !lakefile.defaultTargets.includes(library))
               .map((library) => `lake exe runLinter ${library}`),
             ...programModules.map((module) => `lake exe runLinter ${module}`),
-            ...libraries.map((library) => `lake exe mk_all --check --lib ${library}`),
+            // The root module of every library that has one, by one run of the generator of Mathlib, which takes the libraries apart by commas.
+            `lake exe mk_all --check --lib ${libraries.join(',')}`,
             // Every program takes a run of its own, as each declares a `main`, which one environment holds once.
             `lake shake ${libraries.join(' ')}`,
             ...programModules.map((module) => `lake shake ${module}`),

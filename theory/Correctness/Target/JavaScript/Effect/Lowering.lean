@@ -843,6 +843,8 @@ theorem denote_computationFail {context : Context} {error : Term} {item : Semant
       | none => none :=
   rfl
 
+-- A case for every primitive, as long as the primitives are many.
+set_option linter.longDeclaration false in
 /-- The expression that the rule of a primitive other than the rational literal, the rational
 fraction, and the integer literal writes from expressions that keep the meanings of the arguments
 keeps the meaning of the application, given the assumption of the primitive. -/
@@ -1393,6 +1395,8 @@ theorem lowerBody_lambda {lowering : Effect.TermContext} (readers : lowering.rea
         exact ⟨_, _, _, _, rfl, rfl, fun _ _ ↦ evaluatesBody_arrowBodyOf host,
           .inr ⟨_, _, rfl, rfl⟩⟩
 
+-- A case for every former of a covered term, as long as the formers are many.
+set_option linter.longDeclaration false in
 mutual
 
 /-- The expression of the body that the lowering without readers gives a covered term keeps the

@@ -57,9 +57,11 @@ structure Naming where
 the namespace of the package where the declaration lies in it, and else the words from the last
 word that names the module, such as {lit}`Functor` and {lit}`comp` for
 {lit}`CategoryTheory.Functor.comp` in the module {lit}`Functor`, or every word where none names
-it. -/
+it. A word is the text of its component as it stands, never escaped, which the kernel of Lean
+computes, as the certificate of a declaration that names others asks it to. -/
 def Naming.wordsOf (packageNamespace module declaration : Lean.Name) : List String :=
-  let words := (declaration.replacePrefix packageNamespace .anonymous).components.map (·.toString)
+  let words := (declaration.replacePrefix packageNamespace .anonymous).components.map
+    (·.toString (escape := false))
   match module with
   | .str _ last =>
     if packageNamespace.isPrefixOf declaration then words

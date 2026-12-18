@@ -3,8 +3,8 @@ module
 meta import Translator.Package
 meta import Translator.Translate
 meta import Lean.Elab.Term
-import Batteries.Tactic.Lint.Basic
-import Batteries.Tactic.Lint.Misc
+import Batteries.Linter.Basic
+import Batteries.Linter.Misc
 import Translator.Lean.Export.Command
 import Translation.Rules
 

@@ -36,14 +36,22 @@ import all Falkara.Simulation.Coalgebra.ResumptionCoalgebra
 import all Falkara.Simulation.Coalgebra.SequenceCoalgebra
 import all Falkara.Simulation.Coalgebra.StreamCoalgebra
 -- The kernel decides that a term is free of capture by the names that the lowering writes, which
--- the functions of the strings of Lean build.
+-- the functions of the strings of Lean build, and by the equality of the strings, which the order
+-- of the strings of Lean gives, from the comparison of their bytes.
+import all Init.Data.ByteArray.Lex
+import all Init.Data.Nat.Bitwise.Basic
+import all Init.Data.Order.Factories
+import all Init.Data.Repr
 import all Init.Data.String.Basic
 import all Init.Data.String.Defs
 import all Init.Data.String.Modify
 import all Init.Data.String.Pattern.Basic
+import all Init.Data.String.Pattern.Memcmp
 import all Init.Data.String.Pattern.String
 import all Init.Data.String.Slice
+import all Init.Data.String.Slice.Pattern
 import all Init.Data.String.TakeDrop
+import all Init.Prelude
 import all Translator.Target.JavaScript.Effect.Declaration.Basic
 import all Translator.Target.JavaScript.Effect.Declaration.Bundled
 import all Translator.Target.JavaScript.Effect.Term

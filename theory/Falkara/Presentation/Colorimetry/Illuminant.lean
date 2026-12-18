@@ -64,6 +64,8 @@ structure MonochromaticComponent where
   relativeSpectralPower : ℚ
   deriving DecidableEq
 
+-- The table of the standard, a line for every wavelength.
+set_option linter.longDeclaration false in
 /-- The monochromatic components that define the illuminant, at wavelengths from 300 nm to 830 nm
 in steps of 1 nm.
 

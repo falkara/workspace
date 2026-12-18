@@ -18,12 +18,12 @@ weak.linter.style.header.license = "Released under MIT license as described in t
 [[require]]
 name = "mathlib"
 scope = "leanprover-community"
-rev = "v4.36.0"
+rev = "v4.37.0"
 
 [[require]]
 name = "importGraph"
 scope = "leanprover-community"
-rev = "v4.36.0"
+rev = "v4.37.0"
 
 [[lean_lib]]
 name = "Falkara"
@@ -56,6 +56,8 @@ name = "Correctness"
 [[lean_lib]]
 name = "CorrectnessTest"
 globs = ["CorrectnessTest.+"]
+# The checks read the design files of the editor that they check, which the editor reads as well, so no constant of Lean copies them.
+leanOptions = { weak.linter.style.includeStr = false }
 
 [[lean_lib]]
 name = "Design"
@@ -63,6 +65,8 @@ name = "Design"
 [[lean_lib]]
 name = "DesignTest"
 globs = ["DesignTest.+"]
+# The checks read the design files of the editor and the libraries that they check, which the editor and the packages read as well, so no constant of Lean copies them.
+leanOptions = { weak.linter.style.includeStr = false }
 
 [[lean_lib]]
 name = "Translator"
