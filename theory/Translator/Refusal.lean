@@ -171,8 +171,6 @@ inductive Refusal where
   | noMorphismEquality (statement : Lean.Expr)
   /-- A functor has no instance, as the theory gives no class of functors a counterpart. -/
   | noInstanceClass (name : Lean.Name)
-  /-- A functor has no instance, as the theory gives the functor no value. -/
-  | valuelessInstance (name : Lean.Name)
   /-- A type has no declaration, as the theory gives it no value. -/
   | valuelessType (name : Lean.Name)
   /-- A functor has no declaration, as the theory gives it no value. -/
@@ -246,8 +244,6 @@ inductive Refusal where
   | streamOfStreams (equation : Lean.Expr)
   /-- The conclusion of a theorem equates streams and the theorem takes several streams. -/
   | severalStreams (equation : Lean.Expr) (name : Lean.Name)
-  /-- A module of the theory has no name that a test can import it under. -/
-  | noImportName (module : Lean.Name)
   /-- A function of the theory has no value in the environment. -/
   | noBody (name : Lean.Name)
   /-- The definition of a function of the theory opens no function for every parameter of its
@@ -396,8 +392,6 @@ def Refusal.render : Refusal → Lean.MessageData
       equates no morphisms."
   | .noInstanceClass name => m!"`{name}` has no instance in TypeScript, as the theory gives no \
       class of functors a counterpart in TypeScript."
-  | .valuelessInstance name => m!"`{name}` has no instance in TypeScript, as the theory gives the \
-      functor no value."
   | .valuelessType name => m!"`{name}` has no declaration in TypeScript, as the theory gives the \
       type no value."
   | .valuelessFunctor name => m!"`{name}` has no declaration in TypeScript, as the theory gives \
@@ -458,7 +452,6 @@ def Refusal.render : Refusal → Lean.MessageData
       compares a prefix of a stream and no stream of streams."
   | .severalStreams equation name => m!"`{equation}` is no equation that a test can check, as a \
       test compares a prefix as long as the one stream it draws and `{name}` takes several."
-  | .noImportName module => m!"`{module}` has no name that a test can import it under."
   | .noBody name => m!"`{name}` has no body in TypeScript, as it has no value in the environment."
   | .bodyParameters name => m!"`{name}` has no body in TypeScript, as its definition opens no \
       function for every parameter of its signature."
