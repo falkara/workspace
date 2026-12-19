@@ -60,6 +60,40 @@ jobs:
           fetch-depth: 0
           # Token of the workflow kept out of the checkout, as the action pushes with its own and the install scripts of the update run in the checkout.
           persist-credentials: false
+      - name: Fetch the diff of every package that the update changes
+        # The action denies npm to Claude on a pull request of Dependabot, as npm can run code of the update, so the step writes the diffs that Claude reads. npm compares the files of two releases of the registry and runs none of them, outside the repository, whose devEngines refuse the preinstalled npm. The names and the versions are those of the registry alone, as npm would build a package of Git by its own scripts. Source maps and the packages built for one system are left out.
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          PULL_REQUEST: ${{ github.event.issue.number || github.event.pull_request.number }}
+        run: |
+          mkdir -p /tmp/npm-diff/releases && cd /tmp/npm-diff
+          range="$(gh pr view "$PULL_REQUEST" --json baseRefName,headRefOid --jq '"\(.baseRefName)...\(.headRefOid)"')"
+          lockfile() {
+            gh api "repos/$GH_REPO/contents/package-lock.json?ref=$1" --header 'Accept: application/vnd.github.raw+json'
+          }
+          lockfile "$(gh api "repos/$GH_REPO/compare/$range" --jq .merge_base_commit.sha)" > before.json
+          lockfile "${range##*...}" > after.json
+          jq --null-input --raw-output --slurpfile before before.json --slurpfile after after.json '
+            def packages:
+              .packages | with_entries(
+                select((.value.resolved // "") | startswith("https://registry.npmjs.org/"))
+                | select(.value.os | not)
+                | .value |= {name, version}
+                | .value.name //= (.key | split("node_modules/") | last));
+            ($before[0] | packages) as $old
+            | [$after[0] | packages | to_entries[]
+              | [.value.name, $old[.key].version, .value.version]
+              | select(.[1] and .[1] != .[2])
+              | select(.[0] | test("\\A(@[a-z0-9][a-z0-9._-]*/)?[a-z0-9][a-z0-9._-]*\\z"; "i"))
+              | select(.[1:] | all(test("\\A[0-9]+[.][0-9]+[.][0-9]+[0-9A-Za-z.+-]*\\z")))]
+            | unique[] | @tsv' > changed.tsv
+          xargs -r -P 8 -L 1 bash -c '
+            file="releases/${1//\//+}@$2...$3.diff"
+            npm diff --diff="$1@$2" --diff="$1@$3" 2>&1 \
+              | awk "/^diff --git /{skip = /[.]map\$/} !skip" > "$file" \
+              || echo "npm diff failed, so the diff is incomplete." >> "$file"' _ < changed.tsv
+          ls -l releases
       - name: Set up Vite+ and install the dependencies
         # Installs Vite+ at the version of the lockfile, Node.js and npm at the versions that devEngines names, and the dependencies by `npm ci`.
         uses: voidzero-dev/setup-vp@18364cd6654b7cbd8e66ce9e864c858e19681f28 # v1.23.1
@@ -78,7 +112,7 @@ jobs:
           # Dependabot alone of the bots starts an adoption, as every other bot is refused by the action.
           allowed_bots: 'dependabot[bot]'
           # The tools that read the release, change the repository to adopt it, run its checks, and record the status, and no other command, as the release that the run reads is written by others.
-          claude_args: --model claude-opus-5-5 --effort medium --allowedTools "Bash(npm diff:*),Bash(npm run check),Bash(npm run check:fix),Bash(npm run test),Bash(npm run test:*),Bash(gh pr edit:*),Read,Edit,Write,Glob,Grep"
+          claude_args: --model claude-opus-5-5 --effort medium --add-dir /tmp/npm-diff --allowedTools "Bash(npm diff:*),Bash(npm run check),Bash(npm run check:fix),Bash(npm run test),Bash(npm run test:*),Bash(gh pr edit:*),Read,Edit,Write,Glob,Grep"
       - name: Mark the adoption as failed
         if: failure()
         env:
