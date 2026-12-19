@@ -59,8 +59,15 @@ globs = ["CorrectnessTest.+"]
 # The checks read the design files of the editor that they check, which the editor reads as well, so no constant of Lean copies them.
 leanOptions = { weak.linter.style.includeStr = false }
 
+[[input_dir]]
+name = "templates"
+path = "Design/Emit/Templates"
+text = true
+
 [[lean_lib]]
 name = "Design"
+# Lake follows no file that `include_str` reads, so the library names the templates that it holds and is built anew when one changes.
+needs = ["templates"]
 
 [[lean_lib]]
 name = "DesignTest"

@@ -49,6 +49,8 @@ const tools = {
   '@effect/vitest': packageJson.devDependencies['@effect/vitest'],
   '@falkara/workspace': workspace,
   '@types/node': packageJson.devDependencies['@types/node'],
+  // The checker of the type tests, at the version that Vite+ checks and writes declarations with, so that a project holds one copy of it.
+  tsrs: vitePlusPackage.dependencies.tsrs,
   typescript: packageJson.devDependencies.typescript,
   'vite-plus': packageJson.devDependencies['vite-plus'],
 };

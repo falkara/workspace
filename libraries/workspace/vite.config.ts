@@ -6,11 +6,18 @@ export default defineConfig({
     entry: ['src/**/*.ts', '!src/**/*.test.ts'],
     // The declarations of the modules emitted by the config of the source, as `tsconfig.json` only references the config of each environment.
     tsconfig: 'tsconfig.app.json',
+    // Declarations written by the tsrs of Vite+, as the package `typescript` serves the editor alone.
+    dts: { generator: 'tsrs' },
     // Every module ships as a file of its own, so that a project loads only the configuration it imports.
     unbundle: true,
   },
   test: {
-    // Type tests checked by TypeScript beside the tests Vitest runs.
-    typecheck: { enabled: true, include: ['**/*.test.ts'], tsconfig: 'tsconfig.test.json' },
+    // Type tests checked by tsrs beside the tests Vitest runs.
+    typecheck: {
+      enabled: true,
+      checker: 'tsrs',
+      include: ['**/*.test.ts'],
+      tsconfig: 'tsconfig.test.json',
+    },
   },
 });

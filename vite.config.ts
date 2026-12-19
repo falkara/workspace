@@ -7,9 +7,10 @@ import { defineConfig, mergeConfig } from 'vite-plus';
 // The configuration that every project of Falkara Workspace starts from, read from its source, as the repository checks itself before it packs the library.
 import { workspace } from './libraries/workspace/src/Vite';
 
-// The sources of the theory and what pins its toolchain and its packages, as Lake reads every built file of Mathlib beside them.
+// The sources of the theory, the templates among them, and what pins its toolchain and its packages, as Lake reads every built file of Mathlib beside them.
 const theory = [
   'theory/**/*.lean',
+  'theory/**/*.template',
   'theory/lakefile.toml',
   'theory/lake-manifest.json',
   'theory/lean-toolchain',
