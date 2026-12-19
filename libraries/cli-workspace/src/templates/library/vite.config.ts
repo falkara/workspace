@@ -9,10 +9,8 @@ export default defineConfig(
       entry: ['src/Entrypoint.ts'],
       // The declarations emitted by the config of the source, as `tsconfig.json` only references the config of each environment.
       tsconfig: 'tsconfig.app.json',
-    },
-    test: {
-      // Type tests checked by TypeScript beside the tests Vitest runs.
-      typecheck: { enabled: true, include: ['**/*.test.ts'], tsconfig: 'tsconfig.test.json' },
+      // Declarations written by the tsrs of Vite+, as the package `typescript` serves the editor alone.
+      dts: { generator: 'tsrs' },
     },
   }),
 );
