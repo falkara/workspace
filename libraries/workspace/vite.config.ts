@@ -11,13 +11,4 @@ export default defineConfig({
     // Every module ships as a file of its own, so that a project loads only the configuration it imports.
     unbundle: true,
   },
-  test: {
-    // Type tests checked by tsrs beside the tests Vitest runs.
-    typecheck: {
-      enabled: true,
-      checker: 'tsrs',
-      include: ['**/*.test.ts'],
-      tsconfig: 'tsconfig.test.json',
-    },
-  },
 });

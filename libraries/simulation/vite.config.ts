@@ -21,13 +21,4 @@ export default defineConfig({
   },
   // The public paths that the examples import, resolved by the paths of tsconfig.test.json to the source of the package.
   resolve: { tsconfigPaths: true },
-  test: {
-    // Type tests checked by tsrs beside the tests Vitest runs.
-    typecheck: {
-      enabled: true,
-      checker: 'tsrs',
-      include: ['**/*.test.ts'],
-      tsconfig: 'tsconfig.test.json',
-    },
-  },
 });

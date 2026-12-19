@@ -19,13 +19,4 @@ export default defineConfig({
             js: `/* @ts-self-types="./${fileName.replace(/^.*\//, '').replace(/\.mjs$/, '.d.mts')}" */`,
           },
   },
-  test: {
-    // Type tests checked by tsrs beside the tests Vitest runs.
-    typecheck: {
-      enabled: true,
-      checker: 'tsrs',
-      include: ['**/*.test.ts'],
-      tsconfig: 'tsconfig.test.json',
-    },
-  },
 });

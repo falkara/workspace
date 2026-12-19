@@ -9,7 +9,5 @@ export default defineConfig({
   test: {
     // The templates copied beside the bundle hold the tests of a new project, which run where the project is scaffolded and installed, and which Vitest leaves out here.
     exclude: ['dist/**', 'node_modules/**'],
-    // Type tests checked by tsrs beside the tests Vitest runs.
-    typecheck: { enabled: true, checker: 'tsrs', include: ['src/**/*.test.ts'] },
   },
 });

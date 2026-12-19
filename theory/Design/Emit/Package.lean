@@ -325,10 +325,10 @@ examples import by the paths of the configuration of its tests where the package
 def viteConfigurationOf (package : Design.Package) : String :=
   let template := include_str "Templates/vite.config.ts.template"
   if !package.examplesIncluded then template else
-    template.replace "  test: {" "  // The public paths that the examples import, resolved by the \
+    template.replace "\n});\n" "\n  // The public paths that the examples import, resolved by the \
       paths of tsconfig.test.json to the source of the package.
   resolve: { tsconfigPaths: true },
-  test: {"
+});\n"
 
 /-- Gives the configurations of TypeScript and of Vite+ of a published library and the test of its
 exports, each by its path from the package and its text, as the theory holds them and the package

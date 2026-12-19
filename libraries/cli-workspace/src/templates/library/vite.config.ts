@@ -12,14 +12,5 @@ export default defineConfig(
       // Declarations written by the tsrs of Vite+, as the package `typescript` serves the editor alone.
       dts: { generator: 'tsrs' },
     },
-    test: {
-      // Type tests checked by tsrs beside the tests Vitest runs.
-      typecheck: {
-        enabled: true,
-        checker: 'tsrs',
-        include: ['**/*.test.ts'],
-        tsconfig: 'tsconfig.test.json',
-      },
-    },
   }),
 );

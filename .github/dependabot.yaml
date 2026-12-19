@@ -26,8 +26,6 @@ updates:
       # @types/node follows the oldest LTS line of Node.js that engines.node names, so its major moves by hand with that line.
       - dependency-name: '@types/node'
         update-types: ['version-update:semver-major']
-      # tsrs follows the version that Vite+ pins, so it moves by hand with Vite+.
-      - dependency-name: 'tsrs'
   - package-ecosystem: 'github-actions'
     directory: '/'
     schedule:
