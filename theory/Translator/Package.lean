@@ -268,11 +268,14 @@ def functionVectorsOf (function : Lean.Name) :
 theory of a package, the tests of the laws of its instances, and the tests of the vectors of its
 functions, given the functions that the modules of the package declare, by their modules and their
 names, which imports the modules of the package that the tests name in the order of the modules of
-the theory. -/
+the design of the library, and of the theory where the design states no declaration. -/
 def testFileOf (theory module : Lean.Name) (packageNamespace : Lean.Name)
     (theorems : List Lean.Name) (functions : List (Lean.Name × String) := [])
     (laws vectors : List JavaScript.Statement := []) : Lean.MetaM String := do
-  let moduleNames := (← Lean.getEnv).header.moduleNames.toList
+  let environment ← Lean.getEnv
+  -- The modules that the design of a library names come first, as no file needs to hold them.
+  let moduleNames := (Lean.Export.exportsOf environment).filterMap (·.module?) ++
+    environment.header.moduleNames.toList
   let tests ← theorems.mapM fun name ↦ testOf theory packageNamespace name functions
   return JavaScript.Module.print (JavaScript.Effect.testModuleOf
     s!"Written by the translator from `{module}`, so every change by hand is lost when the \

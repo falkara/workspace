@@ -16,7 +16,7 @@ meta import Translator.Lean.Print
 import Binding.Cli.Filename
 import Binding.Presentation.Colorimetry.Chromaticity
 import Binding.Presentation.Colorimetry.Tristimulus
-import Binding.Simulation.Coalgebra
+import Binding.Effect
 import Binding.Simulation.Coalgebra.DeterministicAutomaton
 import Binding.Simulation.Coalgebra.MealyMachine
 import Binding.Simulation.Coalgebra.ResumptionCoalgebra
@@ -27,8 +27,11 @@ import Binding.Simulation.Functor.BinaryCoproductFunctor
 import Binding.Simulation.Functor.BinaryProductFunctor
 import Binding.Simulation.Functor.EffectFunctor
 import Binding.Simulation.Functor.ExponentFunctor
+import Design.Emit.Exports.Command
 import Translation.Instances
 import Translation.Rules
+import all Catalog.Category.Functor
+import all Catalog.System.Coalgebra
 import all Falkara.Simulation.Functor.EffectFunctor
 import all Falkara.Cli.Filename
 import all Falkara.Presentation.Colorimetry.Chromaticity
@@ -38,6 +41,10 @@ import all Falkara.Simulation.Coalgebra.MealyMachine
 import all Falkara.Simulation.Coalgebra.ResumptionCoalgebra
 import all Falkara.Simulation.Coalgebra.SequenceCoalgebra
 import all Falkara.Simulation.Coalgebra.StreamCoalgebra
+-- The documentation of the fields of a coalgebra and of a functor, which the exports of their items
+-- take.
+import all Mathlib.CategoryTheory.Endofunctor.Algebra
+import all Mathlib.CategoryTheory.Functor.Basic
 
 /-!
 # Round Trip
@@ -108,6 +115,8 @@ The checks compare the results with their expected values by {lit}`#guard_msgs` 
 refuses.
 -/
 
+export_library "../../../../libraries/simulation/Simulation.library.json"
+
 open Translator Translator.Lean Translator.Target
 
 meta section
@@ -129,6 +138,13 @@ attribute [nolint defsWithUnderscore] instToExprPrimitive_translatorTest
   instToExprBinder_translatorTest.toExpr instToExprTerm_translatorTest
   instToExprBody_translatorTest instToExprBody_translatorTest.toExpr
   instToExprSemanticType_translatorTest instToExprSemanticType_translatorTest.toExpr
+
+/-- Gives the modules of Falkara Simulation: those that its design places declarations in, in the
+order of the design, which no file needs to hold, and those of its theory. -/
+def simulationModulesOf (environment : Lean.Environment) : List Lean.Name :=
+  (((Export.exportsOf environment).filterMap (·.module?)).eraseDups.filter
+    (`Binding.Simulation).isPrefixOf) ++
+    environment.header.moduleNames.toList.filter (`Falkara.Simulation).isPrefixOf
 
 /-- Gives the bundled structures of a package, each by its name, its type parameters, and its
 fields, as the core declares them. -/
@@ -712,9 +728,7 @@ info: [("CategoryTheory.Endofunctor.Coalgebra", "a bundled structure is a declar
 #eval show Lean.Elab.TermElabM (List (String × String)) from do
   let rules ← rulesOf
   let environment ← Lean.getEnv
-  let modules := environment.header.moduleNames.toList.filter fun module ↦
-    (`Falkara.Simulation).isPrefixOf module ||
-      (`Binding.Simulation).isPrefixOf module
+  let modules := simulationModulesOf environment
   let names := modules.flatMap fun module ↦ (Source.moduleOf environment module).declarations
   names.mapM fun name ↦ do
     -- The printed object closes against the object of the reading by `rfl`.
@@ -925,9 +939,7 @@ info: [("CategoryTheory.Functor.id", "rfl by the denotation"),
 #eval show Lean.Elab.TermElabM (List (String × String)) from do
   let rules ← rulesOf
   let environment ← Lean.getEnv
-  let modules := environment.header.moduleNames.toList.filter fun module ↦
-    (`Falkara.Simulation).isPrefixOf module ||
-      (`Binding.Simulation).isPrefixOf module
+  let modules := simulationModulesOf environment
   let names := (modules.flatMap fun module ↦ (Source.moduleOf environment module).declarations)
     |>.filter (Translator.Lean.Rule.instanceEquationOf? environment · |>.isSome)
   let context : ToCore.TermContext :=

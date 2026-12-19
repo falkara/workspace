@@ -100,7 +100,7 @@ text = true
 [[lean_lib]]
 name = "CorrectnessTest"
 globs = ["CorrectnessTest.+"]
-needs = ["designs"]
+needs = ["designs", "simulationLibrary"]
 # The checks read the design files of the editor that they check, which the editor reads as well, so no constant of Lean copies them.
 leanOptions = { weak.linter.style.includeStr = false }
 
@@ -126,6 +126,7 @@ globs = ["Program.+"]
 [[lean_lib]]
 name = "TranslatorTest"
 globs = ["TranslatorTest.+"]
+needs = ["simulationLibrary"]
 
 [[lean_lib]]
 name = "Audit"

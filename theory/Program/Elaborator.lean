@@ -14,6 +14,7 @@ import Design.Emit.Program
 import Design.Format.Schema
 import Design.Palette
 import LeanExport.Basic
+import Translator.Lean.Export.Item
 import Translator.Package
 import Translator.Translate
 import Translator.Write
@@ -23,8 +24,9 @@ import Translator.Target.JavaScript.Print
 # Elaborator
 
 The module defines the program {lit}`elaborator`, which checks a design file of the editor, as
-{module}`Design.Elaborate.Check` gives the check. The program takes the directory of the theory of a
-package, such as {lit}`Simulation`, a design file of the editor, such as
+{module}`Design.Elaborate.Check` gives the check. The program takes the design of the library that a
+design builds on, such as {lit}`libraries/simulation/Simulation.library.json`, whose modules place
+the declarations of its theory in the package, a design file of the editor, such as
 {lit}`applications/editor/designs/Twice.design.json`, or a diagram of signals, such as
 {lit}`applications/editor/designs/Accumulator.wiring.json`, and a directory, and writes into the
 directory the diagnostics of the design, such as {lit}`Twice.design.diagnostics.json`, and, where
@@ -52,17 +54,18 @@ diagnostics, and of a value of a parameter, {lit}`Design.theory.ts`, {lit}`Diagn
 and {lit}`Value.theory.ts`, which {module}`Design.Format.Schema` states, the forms that the editor
 and Lean read and write.
 
-Given the word {lit}`palette`, the directory of the theory of a package, such as {lit}`Simulation`,
-the file of the palette of the editor, such as {lit}`applications/editor/src/Palette.theory.ts`, the
-file of the image of the checker, such as {lit}`applications/checker/assets/Simulation.export`, and
-modules of the theory, such as {lit}`Falkara.Simulation.Coalgebra.MealyMachine`, the program writes
-the image into its file first, as {module}`Design.Elaborate.Image` gives it, the export of Lean of
-every leaf of the palettes of the modules, of the definitions of the grammar of the wiring of
-machines, and of every constant that they name, proofs included, and then the palette of
-{module}`Design.Palette` into its file, with the identity of the image that it wrote, so the palette
-and the image that the checker holds always go together. It writes no palette over a file by hand
-and fails for every file beside the palette that a run of the palette wrote and that the run writes
-no longer, such as a palette of an earlier name, until a person deletes it.
+Given the word {lit}`palette`, the design of a library, such as
+{lit}`libraries/simulation/Simulation.library.json`, the file of the palette of the editor, such as
+{lit}`applications/editor/src/Palette.theory.ts`, the file of the image of the checker, such as
+{lit}`applications/checker/assets/Simulation.export`, and modules of the theory, such as
+{lit}`Falkara.Simulation.Coalgebra.MealyMachine`, the program writes the image into its file first,
+as {module}`Design.Elaborate.Image` gives it, the export of Lean of every leaf of the palettes of
+the modules, of the definitions of the grammar of the wiring of machines, and of every constant that
+they name, proofs included, and then the palette of {module}`Design.Palette` into its file, with the
+identity of the image that it wrote, so the palette and the image that the checker holds always go
+together. It writes no palette over a file by hand and fails for every file beside the palette that
+a run of the palette wrote and that the run writes no longer, such as a palette of an earlier name,
+until a person deletes it.
 
 ## Implementation Notes
 
@@ -75,22 +78,37 @@ texts. The primitives take the labels of their structures from every module of t
 rules of the translator lie in a module of their own, which the theory never imports.
 -/
 
+/-- Gives the name of the library whose design lies at a path and the environment that the palette
+and the designs of the library take: the modules of its theory, the whole binding, the rules of the
+translator, and the catalog, with the exports that the design places in its modules. It fails where
+the path names no design of a library, the text at the path is no design, or a declaration of the
+design takes no export. -/
+def libraryEnvironmentOf (library : String) : IO (String × Lean.Environment) := do
+  let some (name, "library") :=
+      Design.Elaborate.designFileOf? ((System.FilePath.mk library).fileName.getD "")
+    | throw (IO.userError (← Design.Elaborate.CheckRefusal.arguments.render.toString))
+  let text ← IO.FS.readFile library
+  if let .error refusal := Design.read name text then throw (IO.userError refusal.render)
+  Lean.initSearchPath (← Lean.findSysroot)
+  Translator.Lean.Source.enableInitializers
+  let environment ← Lean.importModules
+    -- The whole binding, as the design alone tells where a declaration lies in the package, and the
+    -- catalog, whose items the operations of the palette name.
+    (((← Translator.Lean.Source.modulesOf name) ++ (← Translator.Lean.Source.bindingModules) ++
+        [`Translation.Rules, `Catalog]).map ({ module := · })).toArray {}
+    (loadExts := true)
+  match Design.exportsOf (← Translator.Lean.Export.offeredOf environment) name text with
+  | .ok exports => return (name, Design.withExports environment exports)
+  | .error reason => throw (IO.userError s!"{reason}.")
+
 /-- Checks a design file of the editor and writes its diagnostics and its program into a directory,
 writes the schemas of a design file, of its diagnostics, and of a value of a parameter into the
 source of the editor, or writes the image of the checker and the palette of the editor that modules
 of the theory of a package take into their files. -/
 public def main (arguments : List String) : IO Unit := do
-  if let "palette" :: directoryOfTheory :: paletteFile :: imageFile :: moduleNames@(_ :: _) :=
-      arguments then
-    Lean.initSearchPath (← Lean.findSysroot)
-    let theory := Lean.Name.mkStr `Falkara directoryOfTheory
-    Translator.Lean.Source.enableInitializers
-    let environment ← Lean.importModules
-      -- The catalog, whose items the operations of the palette name, and which names and places
-      -- the declarations.
-      (((← Translator.Lean.Source.modulesOf directoryOfTheory) ++
-          [`Translation.Rules, `Catalog]).map ({ module := · })).toArray {}
-      (loadExts := true)
+  if let "palette" :: library :: paletteFile :: imageFile :: moduleNames@(_ :: _) := arguments then
+    let (name, environment) ← libraryEnvironmentOf library
+    let theory := Lean.Name.mkStr `Falkara name
     let modules ← moduleNames.mapM fun moduleName ↦ do
       let module := moduleName.toName
       return (module, ← IO.FS.readFile (Lean.modToFilePath "." module "lean"))
@@ -155,8 +173,8 @@ public def main (arguments : List String) : IO Unit := do
             `Catalog]).map ({ module := · })).toArray {}
       (loadExts := true)
     -- The declarations that the design of the library states in its modules, which are its
-    -- exports where it states any, each with the name and the comments that the binding gives it.
-    let converted := Design.exportsOf (Translator.Lean.Export.catalogOf environment) name text
+    -- exports where it states any, each with the comments that the binding or its item gives it.
+    let converted := Design.exportsOf (← Translator.Lean.Export.offeredOf environment) name text
     if let .error reason := converted then
       refused s!"{reason}."
       return
@@ -198,25 +216,19 @@ public def main (arguments : List String) : IO Unit := do
         | return
       Translator.writeOwnFiles "the translator" held translated
     return
-  let [directoryOfTheory, file, directory] := arguments
+  let [library, file, directory] := arguments
     | throw (IO.userError (← Design.Elaborate.CheckRefusal.arguments.render.toString))
   let some (name, kind) :=
       Design.Elaborate.designFileOf? ((System.FilePath.mk file).fileName.getD "")
     | throw (IO.userError (← Design.Elaborate.CheckRefusal.arguments.render.toString))
   if kind == "library" then
     throw (IO.userError (← Design.Elaborate.CheckRefusal.arguments.render.toString))
-  Lean.initSearchPath (← Lean.findSysroot)
-  Translator.Lean.Source.enableInitializers
-  let modules ← Translator.Lean.Source.modulesOf directoryOfTheory
-  let environment ← Lean.importModules
-    -- The catalog, whose items the operations of the palette name.
-    ((modules ++ [`Translation.Rules, `Catalog]).map ({ module := · })).toArray {}
-    (loadExts := true)
-  let sources ← modules.mapM fun module ↦ do
+  let (libraryName, environment) ← libraryEnvironmentOf library
+  let sources ← (← Translator.Lean.Source.modulesOf libraryName).mapM fun module ↦ do
     return (module, ← IO.FS.readFile (Lean.modToFilePath "." module "lean"))
   let files ← Translator.runIn environment (Design.Elaborate.checkedFilesOf
-    (Lean.Name.mkStr `Falkara directoryOfTheory)
-    (Design.Emit.Program.packageNameOf directoryOfTheory)
+    (Lean.Name.mkStr `Falkara libraryName)
+    (Design.Emit.Program.packageNameOf libraryName)
     sources
     name kind (← IO.FS.readFile file))
   let directory := System.FilePath.mk directory

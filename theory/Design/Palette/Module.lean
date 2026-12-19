@@ -216,7 +216,7 @@ def moduleOf (modules : List Lean.Name) (image : String) (primitives plumbing : 
       (.array (derived.map fun (primitive, form) ↦ derivedExpressionOf primitive form)),
     .constant
       (some { text := "The declarations of the theory that a library may export, each with the \
-        module of the package that the binding places it in and the declarations among them that \
+        module of the package that the library places it in and the declarations among them that \
         it names, which its box in the frame of the library takes a wire from.", addresses := [] })
       true "declarations"
       (some (.reference (.identifier "ReadonlyArray")

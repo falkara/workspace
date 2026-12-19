@@ -273,7 +273,7 @@ readonly map: <X, Y>(f: (x: X) => Y) => (value: HKT.Kind<Motion, never, never, n
 /** Creates a `Gear` through its data constructor. */
 export const gear = <Motion extends HKT.TypeLambda>(fields: Gear<Motion>) => fields;
 
-/** Gives the axioms of a gear as predicates that tell whether a gear keeps them. */
+/** Gives the predicates that tell whether an instance preserves identity morphisms and composition, comparing the values of its endofunctor by the given equivalence. */
 export const gearAxioms = <Motion extends HKT.TypeLambda>(
 instance: Gear<Motion>,
 equivalence: <X>(self: HKT.Kind<Motion, never, never, never, X>, that: HKT.Kind<Motion, never, never, never, X>) => boolean,

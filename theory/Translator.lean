@@ -17,6 +17,7 @@ public import Translator.Lean.Coverage
 public import Translator.Lean.Evaluate
 public import Translator.Lean.Export
 public import Translator.Lean.Export.Command
+public import Translator.Lean.Export.Item
 public import Translator.Lean.Print
 public import Translator.Lean.Reify
 public import Translator.Lean.Reify.Declaration

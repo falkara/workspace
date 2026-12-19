@@ -460,10 +460,11 @@ def Refusal.render : Refusal → Lean.MessageData
   | .arguments => m!"The translator takes the directory of the theory of a package, such as \
       `Presentation`, and the directory of the source of the package to write the files of \
       TypeScript into, `javascript`, the directory of the theory of a package, and the directory \
-      to write the JavaScript of its modules into, `rules` and the directories of the theories of \
-      packages whose reading \
-      every rule is to meet, or `conformance` and the directory of the conformance suite to write \
-      the tests of the vectors and the register of the assumptions into."
+      to write the JavaScript of its modules into, `rules` and the packages whose reading every \
+      rule is to meet, each by the design of its library or by the directory of its theory, or \
+      `conformance`, the directory of the conformance suite to write the tests of the vectors and \
+      the register of the assumptions into, and the designs of the libraries that state their \
+      declarations."
   | .handwrittenFile path => m!"`{path}` is written by hand, as its first line is no header of the \
       translator, of the palette program, or of the elaborator, so the program leaves it as \
       it is and writes nothing."

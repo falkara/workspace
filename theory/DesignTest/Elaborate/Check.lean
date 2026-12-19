@@ -1,12 +1,13 @@
 module
 
 meta import Design.Elaborate.Check
-import Binding.Simulation.Coalgebra
+import Binding.Effect
 import Binding.Simulation.Coalgebra.MealyMachine
 import Binding.Simulation.Functor
 import Binding.Simulation.Functor.BinaryProductFunctor
 import Binding.Simulation.Functor.EffectFunctor
 import Binding.Simulation.Functor.ExponentFunctor
+import Design.Emit.Exports.Command
 import Translation.Rules
 import all Falkara.Simulation.Functor.EffectFunctor
 import all Falkara.Simulation.Coalgebra.MealyMachine
@@ -20,6 +21,7 @@ import all Catalog.Arithmetic.Multiply
 import all Catalog.Arithmetic.Power
 import all Catalog.Arithmetic.Root
 import all Catalog.Arithmetic.Subtract
+import all Catalog.Category.Functor
 import all Catalog.Conditional.Cases
 import all Catalog.Conditional.If
 import all Catalog.Logic.And
@@ -38,6 +40,9 @@ import all Catalog.Relation.GreaterThanOrEqualTo
 import all Catalog.Relation.LessThan
 import all Catalog.Relation.LessThanOrEqualTo
 import all Catalog.Relation.NotEqualTo
+import all Catalog.System.Coalgebra
+-- The documentation of the fields of a coalgebra, which the export of its item takes.
+import all Mathlib.CategoryTheory.Endofunctor.Algebra
 
 /-!
 # Check
@@ -57,8 +62,11 @@ translator reads.
 ## Implementation Notes
 
 The checks read the designs from the files of the editor, so that the editor and the program
-{lit}`elaborator` check the same designs.
+{lit}`elaborator` check the same designs, and take the modules of the package from the design of its
+library, as the program does.
 -/
+
+export_library "../../../libraries/simulation/Simulation.library.json"
 
 /--
 info: {

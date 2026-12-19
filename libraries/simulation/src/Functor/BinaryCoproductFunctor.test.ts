@@ -10,7 +10,7 @@ describe('Functor/BinaryCoproductFunctor', () => {
   const tableOf = <Value extends Schema.Constraint>(value: Value) =>
     Schema.Tuple([value, value, value]);
 
-  /** The predicate that tells whether the instance preserves identity morphisms. */
+  /** A functor preserves identity morphisms. */
   it.prop(
     'BinaryCoproductFunctor.functor.map_id',
     { value: Schema.Result(Schema.Literals([0, 1, 2]), Schema.Literals([0, 1, 2])) },
@@ -21,7 +21,7 @@ describe('Functor/BinaryCoproductFunctor', () => {
     },
   );
 
-  /** The predicate that tells whether the instance preserves composition. */
+  /** A functor preserves composition. */
   it.prop(
     'BinaryCoproductFunctor.functor.map_comp',
     {

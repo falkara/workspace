@@ -17,7 +17,7 @@ import Lean.Meta.InferType
 
 The module defines the declarations of the theory that a library may export, which the palette
 offers it: every declaration that the binding of a package exports, by its name in Lean, the path of
-the module of the package that the binding places it in, its title, its comment, whether it is a
+the module of the package that the library places it in, its title, its comment, whether it is a
 type, a function or a theorem, which the editor draws it in the color of, the declarations among
 them that it names, which the editor draws a wire from to its box in the frame of the library, and
 the declaration as a design exports it, as the binding states it; and the expression of TypeScript
@@ -110,7 +110,7 @@ in the frame of the library takes it. -/
 structure Exportable where
   /-- The name of the declaration in Lean. -/
   name : Lean.Name
-  /-- The path of the module of the package that the binding places the declaration in, such as
+  /-- The path of the module of the package that the library places the declaration in, such as
   {lit}`Coalgebra/MealyMachine`. -/
   module : String
   /-- The path of the namespace of the item of the catalog that forwards the declaration, such as
@@ -226,7 +226,9 @@ def declarationsOf (theory : Lean.Name)
       description := flatOf declared.comment
       mathlib := ← mathlibDocOf declared.declaration
       source := ← sourceOf declared.declaration
-      exported := declared
+      -- The editor shows the binders and the fields by their names in the package.
+      exported := { declared with
+        clauses := Translator.Lean.Export.namedClausesOf environment declared }
       kind
       subkind := ← if kind == .type then subkindWordOf? declared.declaration else pure none
       -- A box takes a wire from what it needs first alone.

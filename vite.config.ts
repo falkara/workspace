@@ -96,7 +96,8 @@ export default defineConfig(
           cache: { output: [] },
         },
         'theory:audit': {
-          command: 'lake exe translator rules Presentation Simulation Cli',
+          command:
+            'lake exe translator rules Presentation ../libraries/simulation/Simulation.library.json Cli',
           cwd: 'theory',
           dependsOn: ['theory:build'],
           // Nothing written, as the command checks alone.
@@ -107,7 +108,7 @@ export default defineConfig(
           command: [
             'lake exe translator Presentation ../libraries/presentation/src',
             'lake exe translator Cli ../libraries/cli/src',
-            'lake exe translator conformance ../libraries/conformance',
+            'lake exe translator conformance ../libraries/conformance ../libraries/simulation/Simulation.library.json',
           ],
           cwd: 'theory',
           dependsOn: ['theory:build'],
@@ -136,7 +137,7 @@ export default defineConfig(
         },
         'theory:palette': {
           command: [
-            'lake exe elaborator palette Simulation ../applications/editor/src/Palette.theory.ts ../applications/checker/assets/Simulation.export Falkara.Simulation.Coalgebra.MealyMachine',
+            'lake exe elaborator palette ../libraries/simulation/Simulation.library.json ../applications/editor/src/Palette.theory.ts ../applications/checker/assets/Simulation.export Falkara.Simulation.Coalgebra.MealyMachine',
             'lake exe elaborator schemas ../applications/editor/src',
           ],
           cwd: 'theory',
@@ -146,10 +147,10 @@ export default defineConfig(
         },
         'theory:designs': {
           command: [
-            'lake exe elaborator Simulation ../applications/editor/designs/Twice.design.json ../applications/editor/designs',
-            'lake exe elaborator Simulation ../applications/editor/designs/Accumulator.wiring.json ../applications/editor/designs',
-            'lake exe elaborator Simulation ../applications/editor/designs/Twice.wiring.json ../applications/editor/designs',
-            'lake exe elaborator Simulation ../applications/editor/designs/Threshold.wiring.json ../applications/editor/designs',
+            'lake exe elaborator ../libraries/simulation/Simulation.library.json ../applications/editor/designs/Twice.design.json ../applications/editor/designs',
+            'lake exe elaborator ../libraries/simulation/Simulation.library.json ../applications/editor/designs/Accumulator.wiring.json ../applications/editor/designs',
+            'lake exe elaborator ../libraries/simulation/Simulation.library.json ../applications/editor/designs/Twice.wiring.json ../applications/editor/designs',
+            'lake exe elaborator ../libraries/simulation/Simulation.library.json ../applications/editor/designs/Threshold.wiring.json ../applications/editor/designs',
             'lake exe elaborator ../libraries/presentation/Presentation.library.json ../libraries/presentation',
             'lake exe elaborator ../libraries/simulation/Simulation.library.json ../libraries/simulation',
           ],

@@ -10,7 +10,7 @@ describe('Functor/ExponentFunctor', () => {
   const tableOf = <Value extends Schema.Constraint>(value: Value) =>
     Schema.Tuple([value, value, value]);
 
-  /** The predicate that tells whether the instance preserves identity morphisms. */
+  /** A functor preserves identity morphisms. */
   it.prop(
     'ExponentFunctor.functor.map_id',
     { value: tableOf(Schema.Literals([0, 1, 2])) },
@@ -23,7 +23,7 @@ describe('Functor/ExponentFunctor', () => {
     },
   );
 
-  /** The predicate that tells whether the instance preserves composition. */
+  /** A functor preserves composition. */
   it.prop(
     'ExponentFunctor.functor.map_comp',
     {

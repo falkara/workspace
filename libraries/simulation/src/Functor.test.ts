@@ -11,12 +11,12 @@ describe('Functor', () => {
   const tableOf = <Value extends Schema.Constraint>(value: Value) =>
     Schema.Tuple([value, value, value]);
 
-  /** The predicate that tells whether the instance preserves identity morphisms. */
+  /** A functor preserves identity morphisms. */
   it.prop('Functor.id.map_id', { value: Schema.Literals([0, 1, 2]) }, ({ value }) => {
     expect(Functor.axioms(Functor.id(), Equal.equals).map_id(value)).toBe(true);
   });
 
-  /** The predicate that tells whether the instance preserves composition. */
+  /** A functor preserves composition. */
   it.prop(
     'Functor.id.map_comp',
     {
@@ -35,7 +35,7 @@ describe('Functor', () => {
     },
   );
 
-  /** The predicate that tells whether the instance preserves identity morphisms. */
+  /** A functor preserves identity morphisms. */
   it.prop(
     'Functor.comp.map_id',
     {
@@ -57,7 +57,7 @@ describe('Functor', () => {
     },
   );
 
-  /** The predicate that tells whether the instance preserves composition. */
+  /** A functor preserves composition. */
   it.prop(
     'Functor.comp.map_comp',
     {
@@ -85,12 +85,12 @@ describe('Functor', () => {
     },
   );
 
-  /** The predicate that tells whether the instance preserves identity morphisms. */
+  /** A functor preserves identity morphisms. */
   it.prop('Functor.const.map_id', { value: Schema.Literals([0, 1, 2]) }, ({ value }) => {
     expect(Functor.axioms(Functor.const<0 | 1 | 2>(), Equal.equals).map_id(value)).toBe(true);
   });
 
-  /** The predicate that tells whether the instance preserves composition. */
+  /** A functor preserves composition. */
   it.prop(
     'Functor.const.map_comp',
     {

@@ -4,14 +4,17 @@ public meta import Translator.Lean.Rule
 public meta import Translator.Lean.ToCore.Term
 public meta import Translator.Lean.Reify
 public meta import Translator.Lean.Reify.Term
-import Binding.Simulation.Coalgebra
+import Binding.Effect
 import Binding.Simulation.Coalgebra.MealyMachine
 import Binding.Simulation.Coalgebra.StreamCoalgebra
 import Binding.Simulation.Functor
 import Binding.Simulation.Functor.BinaryProductFunctor
 import Binding.Simulation.Functor.EffectFunctor
 import Binding.Simulation.Functor.ExponentFunctor
+import Design.Emit.Exports.Command
 import Translation.Rules
+import all Catalog.Category.Functor
+import all Catalog.System.Coalgebra
 import all Falkara.Simulation.Coalgebra.StreamCoalgebra
 
 /-!
@@ -35,6 +38,8 @@ The checks compare the translations with their expected values by {lit}`#guard_m
 {lit}`#eval`, as {lit}`#guard` emits no message on success, which the linter
 {option}`linter.hashCommand` of Mathlib refuses.
 -/
+
+export_library "../../../../libraries/simulation/Simulation.library.json"
 
 public section
 

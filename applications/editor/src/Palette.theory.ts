@@ -83,7 +83,7 @@ export const primitives: ReadonlyArray<Palette.Primitive> = [
     ((CategoryTheory.Limits.Types.binaryProductFunctor.obj Output ⋙
       CategoryTheory.ofTypeFunctor m) ⋙ CategoryTheory.coyoneda.obj (Opposite.op Input))`,
       effect: `export const make = <Input, Output, State>(fields: {
-/** The function that gives the next step of the system from a state. */
+/** structure morphism of the coalgebra */
 readonly structure: (state: State) => (input: Input) => HKT.Kind<Functor.Id, never, never, never, { readonly output: Output; readonly next: State }>;
 }): MealyMachine<Input, Output, State> => of(fields);`,
     },
@@ -1574,7 +1574,7 @@ export const derived: ReadonlyArray<Palette.Derived> = [
   },
 ];
 
-/** The declarations of the theory that a library may export, each with the module of the package that the binding places it in and the declarations among them that it names, which its box in the frame of the library takes a wire from. */
+/** The declarations of the theory that a library may export, each with the module of the package that the library places it in and the declarations among them that it names, which its box in the frame of the library takes a wire from. */
 export const declarations: ReadonlyArray<Palette.Declaration> = [
   {
     declaration: 'CategoryTheory.Endofunctor.Coalgebra',
@@ -1594,12 +1594,8 @@ export const declarations: ReadonlyArray<Palette.Declaration> = [
         'A system that gives from every state its next step, in the shape that its endofunctor sets.',
       clauses: [
         { binder: 'F', name: 'Endofunctor' },
-        { binder: 'V', name: 'State' },
-        {
-          binder: 'str',
-          name: 'structure',
-          documentation: 'The function that gives the next step of the system from a state.',
-        },
+        { binder: 'V', name: 'State', documentation: 'carrier of the coalgebra' },
+        { binder: 'str', name: 'structure', documentation: 'structure morphism of the coalgebra' },
       ],
     },
   },
@@ -3174,7 +3170,7 @@ export const declarations: ReadonlyArray<Palette.Declaration> = [
     catalog: 'Category',
     title: 'Functor',
     description:
-      'A functor, with its action on objects as its type parameter and its action on morphisms.',
+      'A functor, which maps objects and morphisms and preserves identity morphisms and composition.',
     mathlib:
       '`Functor C D` represents a functor between categories `C` and `D`.\n\nTo apply a functor `F` to an object use `F.obj X`, and to a morphism use `F.map f`.\n\nThe axiom `map_id` expresses preservation of identities, and\n`map_comp` expresses functoriality.\n',
     source: 'Mathlib',
@@ -3184,26 +3180,16 @@ export const declarations: ReadonlyArray<Palette.Declaration> = [
     design: {
       declaration: 'CategoryTheory.Functor',
       documentation:
-        'A functor, with its action on objects as its type parameter and its action on morphisms.',
+        'A functor, which maps objects and morphisms and preserves identity morphisms and composition.',
       clauses: [
-        { binder: 'obj', name: 'Endofunctor' },
+        {
+          binder: 'obj',
+          name: 'Endofunctor',
+          documentation: 'The action of a functor on objects.',
+        },
         { binder: 'map', documentation: 'The action of a functor on morphisms.' },
-        {
-          binder: 'map_id',
-          documentation:
-            'The predicate that tells whether the instance preserves identity morphisms.',
-        },
-        {
-          binder: 'map_comp',
-          documentation: 'The predicate that tells whether the instance preserves composition.',
-        },
-      ],
-      derived: [
-        {
-          role: 'axioms',
-          documentation:
-            'Gives the predicates that tell whether an instance preserves identity morphisms and composition, comparing the values of its endofunctor by the given equivalence.',
-        },
+        { binder: 'map_id', documentation: 'A functor preserves identity morphisms.' },
+        { binder: 'map_comp', documentation: 'A functor preserves composition.' },
       ],
     },
   },
