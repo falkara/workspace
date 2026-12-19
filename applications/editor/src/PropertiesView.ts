@@ -670,11 +670,11 @@ const partsOf = (
               ]
             : type._tag === 'Stream'
               ? [
-                  ...Option.match(
+                  ...Option.getOrElse(
                     Option.flatMap(value, (stream) =>
                       Value.isStream(stream) ? Option.some(stream.opening) : Option.none(),
                     ),
-                    { onNone: () => [], onSome: (opening) => opening },
+                    () => [],
                   ).flatMap((element, index): ReadonlyArray<Part> => [
                     { _tag: 'Remove', index },
                     ...partsOf(
