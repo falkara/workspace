@@ -1,5 +1,5 @@
 import { describe, expect, it } from '@effect/vitest';
-import { Option, Schema, Struct } from 'effect';
+import { Array, Option, Result, Schema, Struct } from 'effect';
 
 import * as Design from '#src/Design';
 import * as Palette from '#src/Palette';
@@ -49,7 +49,17 @@ describe('declarations', () => {
           ]),
         }))
         .sort((one, other) => one.design.declaration.localeCompare(other.design.declaration));
-    expect(byName(Palette.declarations)).toStrictEqual(
+    // A member of an item of the catalog comes with the item, so the design names the item alone and the member lies in its module.
+    const [boxes, members] = Array.partition(Palette.declarations, (declaration) =>
+      declaration.owner === undefined
+        ? Result.succeed(declaration)
+        : Result.fail({ module: declaration.module, owner: declaration.owner }),
+    );
+    expect(members.length).toBeGreaterThan(0);
+    members.forEach(({ module, owner }) => {
+      expect(Option.getOrThrow(Palette.findDeclaration(owner)).module).toBe(module);
+    });
+    expect(byName(boxes)).toStrictEqual(
       byName(
         (simulation.package?.modules ?? []).flatMap((module) =>
           (module.declarations ?? []).map((design) => ({ module: module.path, design })),

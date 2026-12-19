@@ -81,13 +81,26 @@ def statedDeclarationsOf (name text : String) : List (String × Design.Declarati
     fun (module : Design.Module) ↦ (module.declarations.getD []).map (module.path, ·)
   | .error _ => []
 
-/-- Gives the exports of a library as the text of its design states them, given the exports of the
-binding, in the order of the design, none where the text is no design or states no declaration, or
-refuses with the reason where a declaration takes no export. -/
+/-- Gives the exports of a library of a name from the declarations that its design states, each with
+the path of its module, given the exports of the binding and of the catalog, in the order of the
+design, every item of the catalog followed by those of its members that the design states nowhere, in
+the module of the item, or refuses with the reason where a declaration takes no export. -/
+def exportsOfStated (catalog : List Translator.Lean.Export) (name : String)
+    (stated : List (String × Design.Declaration)) :
+    Except String (List Translator.Lean.Export) := do
+  let exports ← stated.mapM fun (path, declared) ↦ do
+    let exported ← statedExportOf catalog (bindingOf name) path declared
+    let members := catalog.filter fun member ↦ member.owner? == some exported.declaration &&
+      !stated.any (·.2.declaration.toName == member.declaration)
+    return exported :: members.map ({ · with module? := exported.module? })
+  return exports.flatten
+
+/-- Gives the exports of a library as the text of its design states them, as
+{name}`exportsOfStated` gives them, and none where the text is no design or states no
+declaration. -/
 def exportsOf (catalog : List Translator.Lean.Export) (name text : String) :
     Except String (List Translator.Lean.Export) :=
-  (statedDeclarationsOf name text).mapM fun (path, declared) ↦
-    statedExportOf catalog (bindingOf name) path declared
+  exportsOfStated catalog name (statedDeclarationsOf name text)
 
 /-- Gives the modules whose declarations a library exports, given the modules of its theory and of
 its binding and its exports: the modules of the theory with a module of the binding named for

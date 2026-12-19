@@ -18,7 +18,6 @@ import Binding.Simulation.Coalgebra.MealyMachine
 import Binding.Simulation.Coalgebra.ResumptionCoalgebra
 import Binding.Simulation.Coalgebra.SequenceCoalgebra
 import Binding.Simulation.Coalgebra.StreamCoalgebra
-import Binding.Simulation.Functor
 import Binding.Simulation.Functor.BinaryCoproductFunctor
 import Binding.Simulation.Functor.BinaryProductFunctor
 import Binding.Simulation.Functor.EffectFunctor

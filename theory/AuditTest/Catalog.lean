@@ -17,8 +17,8 @@ one without a check, as the sample catalog has none.
 
 /--
 info: ["`Fixture.Catalog.Misnamed` holds `Fixture.Catalog.Text`, which takes another name",
-  "`Fixture.Catalog.Pair` holds 2 definitions", "`Fixture.Catalog.Pair` imports the item `Fixture.Catalog.Number`",
-  "`Fixture.Catalog.Unsourced` names no source"]
+  "`Fixture.Catalog.Pair` holds `Fixture.Catalog.Numbers`, which is no member of `Fixture.Catalog.Pair`",
+  "`Fixture.Catalog.Pair` imports the item `Fixture.Catalog.Number`", "`Fixture.Catalog.Unsourced` names no source"]
 -/
 #guard_msgs in
 #eval show IO (List String) from do
