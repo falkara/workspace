@@ -86,7 +86,8 @@ whose own modules name a type lambda {lit}`F`. A clause that names no name keeps
 binder or the field.
 
 A declaration of Mathlib that a package takes, such as {lit}`CategoryTheory.Functor`, is exported
-under its own name, and the module of the binding that exports it places it in the package, so the
+under its own name, and the design of the library places it in the package, or the module of the
+binding that exports it where the design states no declaration, so the
 theory forwards no declaration of Mathlib to give it a counterpart. A command that gives no comment
 names a forward instead, an item of the catalog such as {lit}`Catalog.System.Coalgebra`, and exports
 the declaration that the item forwards, with the first paragraph of the documentation of the item as

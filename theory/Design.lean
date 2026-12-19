@@ -13,6 +13,7 @@ public import Design.Elaborate.Wiring
 public import Design.Emit.Checked
 public import Design.Emit.Core
 public import Design.Emit.Exports
+public import Design.Emit.Exports.Command
 public import Design.Emit.Package
 public import Design.Emit.Program
 public import Design.Format.Read

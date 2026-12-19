@@ -20,8 +20,8 @@ declarations the library exports, and the environment that holds the exports.
 A design chooses the declarations that a library exports and the modules that export them, and the
 binding of the library gives every declaration its name and its comments, by the command
 {lit}`export_api`, so a declaration of the design names its declaration alone and takes its export
-from the binding. A person who draws a design writes no comment, and a comment of the theory is
-stated once, in the theory.
+from the binding, wherever its module lies there. A person who draws a design writes no comment, and
+a comment of the theory is stated once, in the theory.
 
 A declaration that the binding gives no export takes the one that the design states in full, with
 its documentation, so a library that has no binding yet states its exports in its design.
@@ -71,16 +71,22 @@ def statedExportOf (catalog : List Translator.Lean.Export) (binding : Lean.Name)
       return { target, name := clause.name, omitted := ← clause.omitted.mapM roleOf }
     module? := some module }
 
+/-- Gives every declaration that the design of a library states, with the path of its module, in the
+order of the design, given the name of the library and the text of its design, and none where the
+text is no design. -/
+def statedDeclarationsOf (name text : String) : List (String × Design.Declaration) :=
+  match Design.read name text with
+  | .ok design => ((design.package.map Design.Package.modules).getD []).flatMap
+    fun (module : Design.Module) ↦ (module.declarations.getD []).map (module.path, ·)
+  | .error _ => []
+
 /-- Gives the exports of a library as the text of its design states them, given the exports of the
 binding, in the order of the design, none where the text is no design or states no declaration, or
 refuses with the reason where a declaration takes no export. -/
 def exportsOf (catalog : List Translator.Lean.Export) (name text : String) :
     Except String (List Translator.Lean.Export) :=
-  let stated : List (String × Design.Declaration) := match Design.read name text with
-    | .ok design => ((design.package.map Design.Package.modules).getD []).flatMap
-      fun (module : Design.Module) ↦ (module.declarations.getD []).map (module.path, ·)
-    | .error _ => []
-  stated.mapM fun (path, declared) ↦ statedExportOf catalog (bindingOf name) path declared
+  (statedDeclarationsOf name text).mapM fun (path, declared) ↦
+    statedExportOf catalog (bindingOf name) path declared
 
 /-- Gives the modules whose declarations a library exports, given the modules of its theory and of
 its binding and its exports: the modules of the theory with a module of the binding named for

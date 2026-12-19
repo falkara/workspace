@@ -9,6 +9,7 @@ import Binding.Simulation.Functor
 import Binding.Simulation.Functor.BinaryProductFunctor
 import Binding.Simulation.Functor.EffectFunctor
 import Binding.Simulation.Functor.ExponentFunctor
+import Design.Emit.Exports.Command
 import Translation.Rules
 import all Falkara.Simulation.Functor.EffectFunctor
 import all Falkara.Simulation.Coalgebra.MealyMachine
@@ -66,8 +67,11 @@ program alone, as the check of the checker binds no name.
 ## Implementation Notes
 
 The checks read the accepted diagrams from the files of the editor, so that the fixtures that CI
-translates and the checks are the same diagrams.
+translates and the checks are the same diagrams, and take the modules of the package from the design
+of its library, as the program does.
 -/
+
+export_library "../../../../libraries/simulation/Simulation.library.json"
 
 /--
 info: {

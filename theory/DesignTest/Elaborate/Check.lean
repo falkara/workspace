@@ -7,6 +7,7 @@ import Binding.Simulation.Functor
 import Binding.Simulation.Functor.BinaryProductFunctor
 import Binding.Simulation.Functor.EffectFunctor
 import Binding.Simulation.Functor.ExponentFunctor
+import Design.Emit.Exports.Command
 import Translation.Rules
 import all Falkara.Simulation.Functor.EffectFunctor
 import all Falkara.Simulation.Coalgebra.MealyMachine
@@ -57,8 +58,11 @@ translator reads.
 ## Implementation Notes
 
 The checks read the designs from the files of the editor, so that the editor and the program
-{lit}`elaborator` check the same designs.
+{lit}`elaborator` check the same designs, and take the modules of the package from the design of its
+library, as the program does.
 -/
+
+export_library "../../../libraries/simulation/Simulation.library.json"
 
 /--
 info: {

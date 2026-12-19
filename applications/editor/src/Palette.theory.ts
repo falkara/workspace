@@ -1574,7 +1574,7 @@ export const derived: ReadonlyArray<Palette.Derived> = [
   },
 ];
 
-/** The declarations of the theory that a library may export, each with the module of the package that the binding places it in and the declarations among them that it names, which its box in the frame of the library takes a wire from. */
+/** The declarations of the theory that a library may export, each with the module of the package that the library places it in and the declarations among them that it names, which its box in the frame of the library takes a wire from. */
 export const declarations: ReadonlyArray<Palette.Declaration> = [
   {
     declaration: 'CategoryTheory.Endofunctor.Coalgebra',

@@ -41,10 +41,10 @@ its work from the renderer of Markdown that the theory registers for it, and a p
 addresses before it reads the theory, as Lean renders Markdown in a computation of its core.
 
 A declaration lies in the module of the theory that declares it, and a declaration that another
-module declares, such as a functor of Mathlib or the model of Effect of the binding, in the module
-of the binding that exports it, as the binding places it in a package by the module that exports
-it, such as {lit}`Binding.Simulation.Functor` for {lit}`CategoryTheory.Functor` and
-{lit}`Binding.Simulation.Functor.EffectFunctor` for the effect functor.
+module declares, such as a functor of Mathlib, in the module that places it in the package, such as
+{lit}`Binding.Simulation.Functor` for {lit}`CategoryTheory.Functor`. The design of a library that
+states its declarations names that module, which no file needs to hold, and the module of the
+binding that exports the declaration stands for it in every other library.
 
 The initializers are enabled by the one {lit}`unsafe` declaration of the theory, which
 {lit}`opaque` implements, as Lean runs the initializers of the modules that a program imports only
