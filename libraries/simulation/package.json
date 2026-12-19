@@ -1,6 +1,6 @@
 {
   "name": "@falkara/simulation",
-  "version": "0.0.0",
+  "version": "0.0.1",
   "description": "An Effect-based TypeScript library for simulating state-based systems from streams to machines driven by input, each typed and run as the theory of coalgebras defines it.",
   "keywords": [
     "automata",
