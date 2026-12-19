@@ -89,7 +89,7 @@ def layers : List Layer := [
   ⟨"Export", [`Translator.Lean.Export], []⟩,
   ⟨"ExportCommand", [`Translator.Lean.Export.Command], ["Export"]⟩,
   ⟨"Binding", [`Binding],
-    ["Catalog", "Cli", "ExportCommand", "Mathlib", "Presentation", "Simulation"]⟩,
+    ["Cli", "ExportCommand", "Mathlib", "Presentation", "Simulation"]⟩,
   ⟨"JavaScript", [`Translator.Target.JavaScript], []⟩,
   ⟨"JavaScriptSemantics", [`Translator.Target.JavaScript.Semantics], ["JavaScript"]⟩,
   ⟨"Design", [`Design], []⟩,
@@ -142,8 +142,6 @@ def layers : List Layer := [
 /-- The edges along which a layer may import the whole of a module of another layer, its proofs
 included, each with its reason. -/
 def wholeImports : List ((String × String) × String) := [
-  (("Binding", "Catalog"), "The binding takes the comment of an item from its documentation, \
-    which a module reads of a declaration that it imports whole alone."),
   (("Translation", "Presentation"), "The values of the translation take the equations of the whites \
     with their proofs, as a theorem imported without its proof is an axiom, which the command \
     `translation_value` refuses."),

@@ -11,10 +11,11 @@ declaration that takes an export and leaves every other declaration unmarked,
 exports a declaration of another module, under the name that it gives after {lit}`as` or else under
 none, gives the declaration the comment that the command requires, names the binder and the field that a clause names and gives the field its comment, keeps
 the name of a field whose clause names none, and gives the fields of a structure through the
-declaration that labels it. Given a forward without a comment, it exports the declaration that the
-forward names with the first paragraph of the documentation of the forward. It refuses a name that
-names no declaration, a declaration without a comment that forwards none, a name that is neither a binder nor a field of the declaration, a clause with
-neither a name nor a comment, two clauses of one field, and a second export. The
+declaration that labels it. It refuses a name that names no declaration, a name that is neither a
+binder nor a field of the declaration, a clause with neither a name nor a comment, two clauses of
+one field, and a second export. The command {lit}`name_api` names a field in a target, where no
+clause names it, and refuses a second name of one field, a name of no field, and a word that names no
+target. The
 command records the comment that a function the translator derives from the declaration takes under
 each of the roles {lit}`schema`, {lit}`constructor`, {lit}`primitiveConstructor`, {lit}`guard`,
 {lit}`axioms`, and {lit}`instance`, and none where the command gives none, still takes a clause for
@@ -54,48 +55,28 @@ export_api Nat.pred as "predecessor"
     Export.exportedNameOf? environment .effect ``Nat.succ,
     Export.exportedNameOf? environment .effect ``Nat.pred)
 
-/-- A number that another
-module declares.
-
-{name}`Nat.zero` -/
-abbrev forwardOfZero := @Nat.zero
-
-export_api forwardOfZero
-
-/-- info: (some "A number that another module declares.", false) -/
-#guard_msgs in
-#eval show Lean.CoreM (Option String × Bool) from do
-  let environment ← Lean.getEnv
-  return (Export.commentOf? environment ``Nat.zero,
-    Export.isExported environment ``forwardOfZero)
-
-/-- The structure whose fields a forward exports with their documentation. -/
+/-- The structure whose fields the checks name in a target. -/
 structure Drawer where
-  /-- The depth of
-  the drawer.
-
-  A second paragraph. -/
+  /-- The depth of the drawer. -/
   depth : Nat
   /-- The width of the drawer. -/
   width : Nat
   /-- The height of the drawer. -/
   height : Nat
 
-/-- A drawer of a desk.
-
-{name}`Drawer` -/
-abbrev forwardOfDrawer := @Drawer
-
-export_api forwardOfDrawer
+export_api Drawer
+  r"A drawer of a desk."
   (width → "Breadth"
     r"The breadth of the drawer.")
+  (height
+    r"The height of the drawer.")
 
 name_api Drawer for effect
   (depth → "Length")
   (width → "Span")
 
 /--
-info: [(some "The depth of the drawer.", some "Length"), (some "The breadth of the drawer.", some "Breadth"),
+info: [(none, some "Length"), (some "The breadth of the drawer.", some "Breadth"),
   (some "The height of the drawer.", some "height")]
 -/
 #guard_msgs in
@@ -104,6 +85,14 @@ info: [(some "The depth of the drawer.", some "Length"), (some "The breadth of t
   return [`depth, `width, `height].map fun field ↦
     ((Export.fieldClauseOf? environment ``Drawer field).bind (·.comment),
       Export.fieldNameOf? environment ``Drawer field)
+
+/-- info: [("depth", "Length"), ("width", "Breadth"), ("height", "height")] -/
+#guard_msgs in
+#eval show Lean.CoreM (List (String × String)) from do
+  let environment ← Lean.getEnv
+  return ((Export.exportsOf environment).filter (·.declaration == ``Drawer)).flatMap fun exported ↦
+    (Export.namedClausesOf environment exported).map fun clause ↦
+      (clause.binder.toString, clause.name)
 
 /-- error: `depth` of `Drawer` has a name in `effect` already. -/
 #guard_msgs in
@@ -116,10 +105,6 @@ name_api Drawer for effect (weight → "Mass")
 /-- error: `rust` names no target, which is one of `effect`. -/
 #guard_msgs in
 name_api Drawer for rust (height → "tallness")
-
-/-- error: `unmarkedDeclaration` takes a comment, as it forwards no declaration. -/
-#guard_msgs in
-export_api unmarkedDeclaration
 
 /-- error: `markedDeclaration` has an export already. -/
 #guard_msgs in

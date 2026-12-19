@@ -190,11 +190,12 @@ initialize targetNameExtension : Lean.SimplePersistentEnvExtension TargetName Un
   }
 
 /-- Gives every name that a target gives a binder or a field, those of the imported modules and
-those of the current one. -/
+those of the current one, in the order of the commands that give them. -/
 def targetNamesOf (environment : Lean.Environment) : List TargetName :=
   (List.range environment.header.moduleNames.size).flatMap (fun index ↦
     (targetNameExtension.getModuleEntries environment index).toList) ++
-    targetNameExtension.getEntries environment
+    -- The extension keeps the entries of the current module with the latest first.
+    (targetNameExtension.getEntries environment).reverse
 
 /-- Tells whether a declaration labels a structure: whether it is the structure, such as
 {lit}`CategoryTheory.Endofunctor.Coalgebra`, or a declaration whose value is the structure, such as
@@ -295,6 +296,20 @@ def nameOf? (environment : Lean.Environment) (declaration binder : Lean.Name)
   chosenNameOf? (clauseOf? environment declaration binder)
     ((targetNamesOf environment).find? fun named ↦ named.target == target &&
       named.declaration == declaration && named.binder == binder)
+
+/-- Gives the clauses of an export with the names that a target gives its binders and fields, first
+those that the target names, in the order of their names, and then every other. -/
+def namedClausesOf (environment : Lean.Environment) (exported : Export)
+    (target : Target := .effect) : List Clause :=
+  let named := (targetNamesOf environment).filter fun named ↦
+    named.target == target && named.declaration == exported.declaration
+  let (chosen, others) := exported.clauses.partition fun clause ↦
+    named.any (·.binder == clause.binder)
+  named.map (fun named ↦
+    let clause? := chosen.find? (·.binder == named.binder)
+    { binder := named.binder
+      name := (chosenNameOf? clause? (some named)).getD named.name
+      comment := clause?.bind (·.comment) }) ++ others
 
 /-- Gives the clause of a field of a structure, given by the declaration that labels the structure,
 where the theory gives one. -/

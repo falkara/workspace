@@ -2,7 +2,6 @@ module
 
 meta import Design.Elaborate.Check
 import Binding.Effect
-import Binding.Simulation.Coalgebra
 import Binding.Simulation.Coalgebra.MealyMachine
 import Binding.Simulation.Functor
 import Binding.Simulation.Functor.BinaryProductFunctor
@@ -41,6 +40,9 @@ import all Catalog.Relation.GreaterThanOrEqualTo
 import all Catalog.Relation.LessThan
 import all Catalog.Relation.LessThanOrEqualTo
 import all Catalog.Relation.NotEqualTo
+import all Catalog.System.Coalgebra
+-- The documentation of the fields of a coalgebra, which the export of its item takes.
+import all Mathlib.CategoryTheory.Endofunctor.Algebra
 
 /-!
 # Check

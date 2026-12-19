@@ -4,7 +4,7 @@ public meta import Translator.Lean.Rule
 public meta import Translator.Lean.ToCore.Term
 public meta import Translator.Lean.Reify
 public meta import Translator.Lean.Reify.Term
-import Binding.Simulation.Coalgebra
+import Binding.Effect
 import Binding.Simulation.Coalgebra.MealyMachine
 import Binding.Simulation.Coalgebra.StreamCoalgebra
 import Binding.Simulation.Functor
@@ -14,6 +14,7 @@ import Binding.Simulation.Functor.ExponentFunctor
 import Design.Emit.Exports.Command
 import Translation.Rules
 import all Catalog.Category.Functor
+import all Catalog.System.Coalgebra
 import all Falkara.Simulation.Coalgebra.StreamCoalgebra
 
 /-!

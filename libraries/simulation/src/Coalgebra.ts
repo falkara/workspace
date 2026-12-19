@@ -22,7 +22,7 @@ const Prototype: Pipeable.Pipeable &
 export interface Coalgebra<out Endofunctor extends HKT.TypeLambda, in out State>
   extends Pipeable.Pipeable {
   readonly [TypeId]: typeof TypeId;
-  /** The function that gives the next step of the system from a state. */
+  /** structure morphism of the coalgebra */
   readonly structure: (state: State) => HKT.Kind<Endofunctor, never, never, never, State>;
 }
 
@@ -34,7 +34,7 @@ export interface Coalgebra<out Endofunctor extends HKT.TypeLambda, in out State>
 export const make =
   <Endofunctor extends HKT.TypeLambda>(_endofunctor: Functor.Functor<Endofunctor>) =>
   <State>(fields: {
-    /** The function that gives the next step of the system from a state. */
+    /** structure morphism of the coalgebra */
     readonly structure: (state: State) => HKT.Kind<Endofunctor, never, never, never, State>;
   }): Coalgebra<Endofunctor, State> =>
     of(fields);

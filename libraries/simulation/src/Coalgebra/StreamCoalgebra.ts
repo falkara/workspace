@@ -20,7 +20,7 @@ export interface StreamCoalgebra<
   Functor.Comp<BinaryProductFunctor.BinaryProductFunctor<Output>, Monad>,
   State
 > {
-  /** The function that gives the next step of the system from a state. */
+  /** structure morphism of the coalgebra */
   readonly structure: (
     state: State,
   ) => HKT.Kind<Monad, never, never, never, { readonly output: Output; readonly next: State }>;
@@ -32,7 +32,7 @@ export interface StreamCoalgebra<
  * @see https://doi.org/10.1017/CBO9781316823187 Corollary 2.3.6.1
  */
 export const make = <Output, State>(fields: {
-  /** The function that gives the next step of the system from a state. */
+  /** structure morphism of the coalgebra */
   readonly structure: (
     state: State,
   ) => HKT.Kind<Functor.Id, never, never, never, { readonly output: Output; readonly next: State }>;
@@ -44,7 +44,7 @@ export const make = <Output, State>(fields: {
  * @see https://doi.org/10.1017/CBO9781316823187 Corollary 2.3.6.1
  */
 export const of = <Output, State, Monad extends HKT.TypeLambda = Functor.Id>(fields: {
-  /** The function that gives the next step of the system from a state. */
+  /** structure morphism of the coalgebra */
   readonly structure: (
     state: State,
   ) => HKT.Kind<Monad, never, never, never, { readonly output: Output; readonly next: State }>;
@@ -80,7 +80,7 @@ export type Monad<T> =
  * @see https://doi.org/10.1017/CBO9781316823187 Corollary 2.3.6.1
  */
 export const makeEffect = <Output, State, E, R>(fields: {
-  /** The function that gives the next step of the system from a state. */
+  /** structure morphism of the coalgebra */
   readonly structure: (
     state: State,
   ) => HKT.Kind<

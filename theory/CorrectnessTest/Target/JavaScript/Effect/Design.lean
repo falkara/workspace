@@ -9,7 +9,6 @@ meta import Design.Wiring.Derived
 meta import Lean.Elab.Term
 meta import Translator.Core.Carrier
 import Binding.Effect
-import Binding.Simulation.Coalgebra
 import Binding.Simulation.Coalgebra.MealyMachine
 import Binding.Simulation.Functor
 import Binding.Simulation.Functor.BinaryProductFunctor
@@ -51,6 +50,7 @@ import all Catalog.Relation.GreaterThanOrEqualTo
 import all Catalog.Relation.LessThan
 import all Catalog.Relation.LessThanOrEqualTo
 import all Catalog.Relation.NotEqualTo
+import all Catalog.System.Coalgebra
 
 /-!
 # Design

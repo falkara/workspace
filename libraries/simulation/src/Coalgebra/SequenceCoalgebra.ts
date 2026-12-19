@@ -22,7 +22,7 @@ export interface SequenceCoalgebra<
   >,
   State
 > {
-  /** The function that gives the next step of the system from a state. */
+  /** structure morphism of the coalgebra */
   readonly structure: (
     state: State,
   ) => HKT.Kind<
@@ -40,7 +40,7 @@ export interface SequenceCoalgebra<
  * @see https://doi.org/10.1017/CBO9781316823187 Section 2.2.1
  */
 export const make = <Output, State>(fields: {
-  /** The function that gives the next step of the system from a state. */
+  /** structure morphism of the coalgebra */
   readonly structure: (
     state: State,
   ) => HKT.Kind<
@@ -58,7 +58,7 @@ export const make = <Output, State>(fields: {
  * @see https://doi.org/10.1017/CBO9781316823187 Section 2.2.1
  */
 export const of = <Output, State, Monad extends HKT.TypeLambda = Functor.Id>(fields: {
-  /** The function that gives the next step of the system from a state. */
+  /** structure morphism of the coalgebra */
   readonly structure: (
     state: State,
   ) => HKT.Kind<
@@ -100,7 +100,7 @@ export type Monad<T> =
  * @see https://doi.org/10.1017/CBO9781316823187 Section 2.2.1
  */
 export const makeEffect = <Output, State, E, R>(fields: {
-  /** The function that gives the next step of the system from a state. */
+  /** structure morphism of the coalgebra */
   readonly structure: (
     state: State,
   ) => HKT.Kind<

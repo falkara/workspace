@@ -226,7 +226,9 @@ def declarationsOf (theory : Lean.Name)
       description := flatOf declared.comment
       mathlib := ← mathlibDocOf declared.declaration
       source := ← sourceOf declared.declaration
-      exported := declared
+      -- The editor shows the binders and the fields by their names in the package.
+      exported := { declared with
+        clauses := Translator.Lean.Export.namedClausesOf environment declared }
       kind
       subkind := ← if kind == .type then subkindWordOf? declared.declaration else pure none
       -- A box takes a wire from what it needs first alone.
