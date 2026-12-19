@@ -114,6 +114,8 @@ jobs:
           # The commits of the run take as their author the person who starts it, in place of the bot of the action, and the owner of the repository where Dependabot starts it.
           bot_id: ${{ github.event_name == 'pull_request' && '185821290' || github.event.sender.id }}
           bot_name: ${{ github.event_name == 'pull_request' && 'filipfalcon' || github.event.sender.login }}
+          # The sentence that ends the message of a generated commit, in place of the trailer that names Claude as a co-author; it names the model and the effort of `claude_args` below.
+          settings: '{"attribution": {"commit": "Generated with Claude Opus 5.5 on medium effort.", "pr": ""}}'
           # The tools that read the release, change the repository to adopt it, run its checks, and record the status, and no other command, as the release that the run reads is written by others.
           claude_args: --model claude-opus-5-5 --effort medium --add-dir /tmp/npm-diff --allowedTools "Bash(npm diff:*),Bash(npm run check),Bash(npm run check:fix),Bash(npm run test),Bash(npm run test:*),Bash(gh pr edit:*),Read,Edit,Write,Glob,Grep"
       - name: Mark the adoption as failed

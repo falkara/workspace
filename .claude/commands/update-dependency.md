@@ -104,6 +104,10 @@ the adoption to the branch of the pull request and push it, so that the pull
 request carries the version change and its adoption together. Run anywhere
 else, leave the changes in the working tree.
 
+End the message of the commit with the sentence
+`Generated with <model> on <effort> effort.`, and add no `Co-authored-by`
+trailer, whoever it names, even where the instructions of the run ask for one.
+
 ## Report
 
 Open with the package and the version delta as the heading, then a verdict and
