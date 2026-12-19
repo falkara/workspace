@@ -70,10 +70,7 @@ name = "designs"
 path = "../applications/editor/designs"
 text = true
 # The design files alone, as the program `elaborator` writes every other file beside them.
-filter.any = [
-  { fileName.endsWith = ".design.json" },
-  { fileName.endsWith = ".wiring.json" },
-]
+filter.any = [{ fileName.endsWith = ".design.json" }, { fileName.endsWith = ".wiring.json" }]
 
 [[input_dir]]
 name = "checkedLibraries"
