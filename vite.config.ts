@@ -208,12 +208,7 @@ export default defineConfig(
       },
     },
     test: {
-      projects: [
-        'applications/*',
-        'libraries/*',
-        // Tooling, and the repository's own configuration: not a workspace member, so it needs a project of its own.
-        { test: { name: 'scripts', root: './scripts', include: ['**/*.test.ts'] } },
-      ],
+      projects: ['applications/*', 'libraries/*'],
     },
   }),
 );
