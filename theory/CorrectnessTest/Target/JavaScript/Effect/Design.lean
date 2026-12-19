@@ -10,7 +10,6 @@ meta import Lean.Elab.Term
 meta import Translator.Core.Carrier
 import Binding.Effect
 import Binding.Simulation.Coalgebra.MealyMachine
-import Binding.Simulation.Functor
 import Binding.Simulation.Functor.BinaryProductFunctor
 import Binding.Simulation.Functor.EffectFunctor
 import Binding.Simulation.Functor.ExponentFunctor

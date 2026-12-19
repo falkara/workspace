@@ -1,5 +1,6 @@
 module
 
+import Catalog.Category.Functor
 import Catalog.System.Coalgebra
 meta import Lean.Environment
 meta import Translator.Lean.Export.Item
@@ -9,7 +10,8 @@ meta import Translator.Lean.Export.Item
 
 The module defines the check of the export that an item of the catalog gives the declaration that
 it forwards: the comment from the first paragraph of the documentation of the item, and the comment
-of every field from the documentation that Mathlib gives the field.
+of every field from the documentation that Mathlib gives the field. The members of an item follow it
+in the order of their lines, each with the declaration of the item as its owner.
 
 ## Implementation Notes
 
@@ -31,3 +33,14 @@ info: [(`CategoryTheory.Endofunctor.Coalgebra,
   return exports.flatMap fun exported ↦
     (exported.declaration, exported.comment) :: exported.clauses.map fun clause ↦
       (clause.binder, clause.comment.getD "")
+
+/--
+info: [(`CategoryTheory.Functor, none), (`CategoryTheory.Functor.id, some `CategoryTheory.Functor),
+  (`CategoryTheory.Functor.comp, some `CategoryTheory.Functor),
+  (`CategoryTheory.Functor.const, some `CategoryTheory.Functor)]
+-/
+#guard_msgs in
+#eval show IO (List (Lean.Name × Option Lean.Name)) from do
+  let exports ← Export.itemExportsOf
+    (← Lean.importModules #[{ module := `Catalog.Category.Functor }] {})
+  return exports.map fun exported ↦ (exported.declaration, exported.owner?)

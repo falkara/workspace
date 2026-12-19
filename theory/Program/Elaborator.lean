@@ -163,12 +163,16 @@ public def main (arguments : List String) : IO Unit := do
       IO.FS.writeFile (directory / s!"{name}.library.diagnostics.json")
         ({ design := name, refusals := [.untranslatable name reason], types := [],
             terms := [] } : Design.Diagnostics).render
+    -- The whole binding gives the declarations that the design states their names and their
+    -- comments, as a design of any name places the declarations of any theory. A design that states
+    -- none leaves the exports to its own binding, so it takes no other.
+    let binding ← if (Design.statedDeclarationsOf name text).isEmpty then pure []
+      else Translator.Lean.Source.bindingModules
     let environment ← Lean.importModules
       -- The catalog, whose items the operations of the palette name, and the rules of the
       -- translator with the equations of the instances and of the values, which the translation of
-      -- the source takes. The whole binding gives the declarations their names and their comments,
-      -- as a design of any name places the declarations of any theory.
-      ((modules ++ (← Translator.Lean.Source.bindingModules) ++
+      -- the source takes.
+      ((modules ++ binding ++
           [`Translation.Rules, `Translation.Instances, `Translation.Values,
             `Catalog]).map ({ module := · })).toArray {}
       (loadExts := true)

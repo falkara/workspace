@@ -3,7 +3,6 @@ module
 meta import Translator.Lean.Source
 import Translator.Lean.Export.Command
 import Falkara.Linter.Bibliography -- shake: keep
-import Binding.Simulation.Functor
 import Binding.Simulation.Functor.ExponentFunctor
 import Design.Emit.Exports.Command
 import Mathlib.CategoryTheory.Functor.Const

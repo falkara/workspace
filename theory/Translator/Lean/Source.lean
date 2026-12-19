@@ -251,8 +251,8 @@ def fieldCommentOf (environment : Lean.Environment) (structureName field : Lean.
 
 /-- Gives the documentation of the function of a role that a target derives from a declaration,
 such as its constructor, the comment that the command {lit}`export_api` gives under the
-role, with the address of every source that the declaration names, or refuses where the command
-gives none. -/
+role, or else the comment that the role takes by default, with the address of every source that the
+declaration names, or refuses where neither gives one. -/
 def derivedCommentOf (environment : Lean.Environment) (name : Lean.Name)
     (role : Export.Derived) (constructor : String := "smart") :
     Except Refusal Core.Documentation := do
@@ -263,7 +263,8 @@ def derivedCommentOf (environment : Lean.Environment) (name : Lean.Name)
       name.getString!
   if let some written := role.writtenComment? typeName constructor then
     return documentationOf environment written name
-  let some comment := Export.derivedCommentOf? environment name role
+  let some comment := (Export.derivedCommentOf? environment name role).orElse fun _ ↦
+      role.defaultComment? typeName.capitalize
     | throw (.noDerivedComment name role)
   return documentationOf environment comment name
 

@@ -57,8 +57,7 @@ def elaborateExportLibrary : Lean.Elab.Command.CommandElab := fun command ↦ do
   let catalog ← Translator.Lean.Export.offeredOf environment
   let held := (Design.statedDeclarationsOf name text).filter fun (_, declared) ↦
     catalog.any (·.declaration == declared.declaration.toName)
-  match held.mapM fun (path, declared) ↦
-      Design.statedExportOf catalog (Design.bindingOf name) path declared with
+  match Design.exportsOfStated catalog name held with
   | .error reason => Lean.throwErrorAt path s!"{reason}."
   | .ok exports =>
     Lean.setEnv (Design.withExports environment (Design.withBindingOf environment exports))

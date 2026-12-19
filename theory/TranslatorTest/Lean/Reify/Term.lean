@@ -6,7 +6,6 @@ public meta import Translator.Target.JavaScript.Effect.Naming
 import Binding.Effect
 import Binding.Simulation.Coalgebra.MealyMachine
 import Binding.Simulation.Coalgebra.StreamCoalgebra
-import Binding.Simulation.Functor
 import Binding.Simulation.Functor.BinaryProductFunctor
 import Binding.Simulation.Functor.EffectFunctor
 import Binding.Simulation.Functor.ExponentFunctor
