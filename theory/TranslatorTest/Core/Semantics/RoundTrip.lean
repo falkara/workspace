@@ -27,8 +27,10 @@ import Binding.Simulation.Functor.BinaryCoproductFunctor
 import Binding.Simulation.Functor.BinaryProductFunctor
 import Binding.Simulation.Functor.EffectFunctor
 import Binding.Simulation.Functor.ExponentFunctor
+import Design.Emit.Exports.Command
 import Translation.Instances
 import Translation.Rules
+import all Catalog.Category.Functor
 import all Falkara.Simulation.Functor.EffectFunctor
 import all Falkara.Cli.Filename
 import all Falkara.Presentation.Colorimetry.Chromaticity
@@ -38,6 +40,8 @@ import all Falkara.Simulation.Coalgebra.MealyMachine
 import all Falkara.Simulation.Coalgebra.ResumptionCoalgebra
 import all Falkara.Simulation.Coalgebra.SequenceCoalgebra
 import all Falkara.Simulation.Coalgebra.StreamCoalgebra
+-- The documentation of the fields of a functor, which the export of its item takes.
+import all Mathlib.CategoryTheory.Functor.Basic
 
 /-!
 # Round Trip
@@ -107,6 +111,8 @@ The checks compare the results with their expected values by {lit}`#guard_msgs` 
 {lit}`#guard` emits no message on success, which the linter {option}`linter.hashCommand` of Mathlib
 refuses.
 -/
+
+export_library "../../../../libraries/simulation/Simulation.library.json"
 
 open Translator Translator.Lean Translator.Target
 

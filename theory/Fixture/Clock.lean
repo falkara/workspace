@@ -104,8 +104,7 @@ export_api Gear
   (map_id
     r"A functor preserves identity morphisms.")
   (map_comp
-    r"A functor preserves composition.")  axioms
-    r"Gives the axioms of a gear as predicates that tell whether a gear keeps them."
+    r"A functor preserves composition.")
 
 export_api GearTrain
   r"A gear train, which moves every state by one gear and then by another."

@@ -2,7 +2,7 @@
 import { Function, type HKT } from 'effect';
 
 /**
- * A functor, with its action on objects as its type parameter and its action on morphisms.
+ * A functor, which maps objects and morphisms and preserves identity morphisms and composition.
  *
  * @see https://leanprover-community.github.io/mathlib4_docs/find/#doc/CategoryTheory.Functor
  */
@@ -36,13 +36,13 @@ export const axioms = <Endofunctor extends HKT.TypeLambda>(
     that: HKT.Kind<Endofunctor, never, never, never, X>,
   ) => boolean,
 ) => ({
-  /** The predicate that tells whether the instance preserves identity morphisms. */
+  /** A functor preserves identity morphisms. */
   map_id: <X>(value: HKT.Kind<Endofunctor, never, never, never, X>): boolean =>
     equivalence<X>(
       instance.map<X, X>(Function.identity<X>)(value),
       (Function.identity<HKT.Kind<Endofunctor, never, never, never, X>>)(value),
     ),
-  /** The predicate that tells whether the instance preserves composition. */
+  /** A functor preserves composition. */
   map_comp: <X, Y, Z>(
     f: (x: X) => Y,
     g: (y: Y) => Z,

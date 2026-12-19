@@ -5,9 +5,10 @@ import Translator.Lean.Export.Command
 import Falkara.Linter.Bibliography -- shake: keep
 import Binding.Simulation.Functor
 import Binding.Simulation.Functor.ExponentFunctor
+import Design.Emit.Exports.Command
 import Mathlib.CategoryTheory.Functor.Const
 import Mathlib.CategoryTheory.Yoneda
-
+import all Catalog.Category.Functor
 import all Fixture.Point
 
 /-!
@@ -96,6 +97,8 @@ error: `unmarkedDeclaration` has no documentation comment in TypeScript, as the 
   match Translator.Lean.Source.commentOf (← Lean.getEnv) ``unmarkedDeclaration with
   | .ok documentation => pure documentation
   | .error refusal => Lean.throwError refusal.render
+
+export_library "../../../libraries/simulation/Simulation.library.json"
 
 /--
 info: { module := `Binding.Simulation.Functor,

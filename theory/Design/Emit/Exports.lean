@@ -23,8 +23,9 @@ binding of the library gives every declaration its name and its comments, by the
 from the binding, wherever its module lies there. A person who draws a design writes no comment, and
 a comment of the theory is stated once, in the theory.
 
-A declaration that the binding gives no export takes the one that the design states in full, with
-its documentation, so a library that has no binding yet states its exports in its design.
+A declaration that an item of the catalog forwards takes its export from the item, where the binding
+gives it none. A declaration that neither gives an export takes the one that the design states in
+full, with its documentation, so a library that has no binding yet states its exports in its design.
 
 A design that states no declaration leaves the exports of the library to its binding whole.
 -/
@@ -96,6 +97,22 @@ def sourcesOf (name : String) (modules : List Lean.Name)
   if exports.isEmpty then modules
   else modules.filter (!(bindingOf name).isPrefixOf ·) ++
     (exports.filterMap (·.module?)).eraseDups
+
+/-- Gives the name of the library whose design lies at a path, {lit}`Simulation` for
+{lit}`libraries/simulation/Simulation.library.json`, and none for a path of no library. -/
+def libraryNameOf? (path : String) : Option String :=
+  ((System.FilePath.mk path).fileName.bind (·.dropSuffix? ".library.json")).map (·.toString)
+
+/-- Gives the exports that the designs of libraries state together with every export of the binding
+that none of them states, each in the module of the binding that exports it, so that a check of the
+whole theory reads the libraries with a design and those that the binding alone states. -/
+def withBindingOf (environment : Lean.Environment) (stated : List Translator.Lean.Export) :
+    List Translator.Lean.Export :=
+  let unstated := (Translator.Lean.Export.catalogOf environment).filter fun declared ↦
+    !stated.any (·.declaration == declared.declaration)
+  unstated.map (fun declared ↦ { declared with
+    module? := Translator.Lean.Export.exportingModuleOf? environment declared.declaration }) ++
+    stated
 
 /-- Gives an environment with the exports of a library, added from the last, as the extension
 keeps the entries of the current module the newest first, so that they read in the order of the

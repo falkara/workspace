@@ -3,6 +3,7 @@ module
 meta import Design.Check.Image
 meta import Design.Emit.Checked
 meta import Design.Elaborate.Check
+import Binding.Effect
 import Binding.Simulation.Coalgebra
 import Binding.Simulation.Coalgebra.MealyMachine
 import Binding.Simulation.Functor
@@ -23,6 +24,7 @@ import all Catalog.Arithmetic.Multiply
 import all Catalog.Arithmetic.Power
 import all Catalog.Arithmetic.Root
 import all Catalog.Arithmetic.Subtract
+import all Catalog.Category.Functor
 import all Catalog.Conditional.Cases
 import all Catalog.Conditional.If
 import all Catalog.Logic.And

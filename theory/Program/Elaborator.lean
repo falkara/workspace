@@ -14,6 +14,7 @@ import Design.Emit.Program
 import Design.Format.Schema
 import Design.Palette
 import LeanExport.Basic
+import Translator.Lean.Export.Item
 import Translator.Package
 import Translator.Translate
 import Translator.Write
@@ -96,7 +97,7 @@ def libraryEnvironmentOf (library : String) : IO (String × Lean.Environment) :=
     (((← Translator.Lean.Source.modulesOf name) ++ (← Translator.Lean.Source.bindingModules) ++
         [`Translation.Rules, `Catalog]).map ({ module := · })).toArray {}
     (loadExts := true)
-  match Design.exportsOf (Translator.Lean.Export.catalogOf environment) name text with
+  match Design.exportsOf (← Translator.Lean.Export.offeredOf environment) name text with
   | .ok exports => return (name, Design.withExports environment exports)
   | .error reason => throw (IO.userError s!"{reason}.")
 
@@ -172,8 +173,8 @@ public def main (arguments : List String) : IO Unit := do
             `Catalog]).map ({ module := · })).toArray {}
       (loadExts := true)
     -- The declarations that the design of the library states in its modules, which are its
-    -- exports where it states any, each with the name and the comments that the binding gives it.
-    let converted := Design.exportsOf (Translator.Lean.Export.catalogOf environment) name text
+    -- exports where it states any, each with the comments that the binding or its item gives it.
+    let converted := Design.exportsOf (← Translator.Lean.Export.offeredOf environment) name text
     if let .error reason := converted then
       refused s!"{reason}."
       return

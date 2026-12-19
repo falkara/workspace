@@ -125,8 +125,7 @@ def moduleOf (environment : Lean.Environment) (module : Lean.Name) : Module :=
 {lit}`export_api` of the declaration that labels the structure names it or else as the
 structure names it. -/
 def fieldNameOf (environment : Lean.Environment) (structureName field : Lean.Name) : String :=
-  ((Export.fieldClauseOf? environment structureName field).map (·.name)).getD
-    field.toString
+  (Export.fieldNameOf? environment structureName field).getD field.toString
 
 /-- Gives the text of an inline of a documentation, as a reader reads it, a break of a line as a
 space. -/

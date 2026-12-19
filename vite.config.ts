@@ -96,7 +96,8 @@ export default defineConfig(
           cache: { output: [] },
         },
         'theory:audit': {
-          command: 'lake exe translator rules Presentation Simulation Cli',
+          command:
+            'lake exe translator rules Presentation ../libraries/simulation/Simulation.library.json Cli',
           cwd: 'theory',
           dependsOn: ['theory:build'],
           // Nothing written, as the command checks alone.
@@ -107,7 +108,7 @@ export default defineConfig(
           command: [
             'lake exe translator Presentation ../libraries/presentation/src',
             'lake exe translator Cli ../libraries/cli/src',
-            'lake exe translator conformance ../libraries/conformance',
+            'lake exe translator conformance ../libraries/conformance ../libraries/simulation/Simulation.library.json',
           ],
           cwd: 'theory',
           dependsOn: ['theory:build'],

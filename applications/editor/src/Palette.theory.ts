@@ -3174,7 +3174,7 @@ export const declarations: ReadonlyArray<Palette.Declaration> = [
     catalog: 'Category',
     title: 'Functor',
     description:
-      'A functor, with its action on objects as its type parameter and its action on morphisms.',
+      'A functor, which maps objects and morphisms and preserves identity morphisms and composition.',
     mathlib:
       '`Functor C D` represents a functor between categories `C` and `D`.\n\nTo apply a functor `F` to an object use `F.obj X`, and to a morphism use `F.map f`.\n\nThe axiom `map_id` expresses preservation of identities, and\n`map_comp` expresses functoriality.\n',
     source: 'Mathlib',
@@ -3184,26 +3184,12 @@ export const declarations: ReadonlyArray<Palette.Declaration> = [
     design: {
       declaration: 'CategoryTheory.Functor',
       documentation:
-        'A functor, with its action on objects as its type parameter and its action on morphisms.',
+        'A functor, which maps objects and morphisms and preserves identity morphisms and composition.',
       clauses: [
-        { binder: 'obj', name: 'Endofunctor' },
+        { binder: 'obj', documentation: 'The action of a functor on objects.' },
         { binder: 'map', documentation: 'The action of a functor on morphisms.' },
-        {
-          binder: 'map_id',
-          documentation:
-            'The predicate that tells whether the instance preserves identity morphisms.',
-        },
-        {
-          binder: 'map_comp',
-          documentation: 'The predicate that tells whether the instance preserves composition.',
-        },
-      ],
-      derived: [
-        {
-          role: 'axioms',
-          documentation:
-            'Gives the predicates that tell whether an instance preserves identity morphisms and composition, comparing the values of its endofunctor by the given equivalence.',
-        },
+        { binder: 'map_id', documentation: 'A functor preserves identity morphisms.' },
+        { binder: 'map_comp', documentation: 'A functor preserves composition.' },
       ],
     },
   },

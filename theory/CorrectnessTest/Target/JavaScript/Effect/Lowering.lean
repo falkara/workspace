@@ -23,10 +23,12 @@ import Binding.Simulation.Functor.BinaryCoproductFunctor
 import Binding.Simulation.Functor.BinaryProductFunctor
 import Binding.Simulation.Functor.EffectFunctor
 import Binding.Simulation.Functor.ExponentFunctor
+import Design.Emit.Exports.Command
 import Correctness.Target.JavaScript.Effect.Implementation
 import Correctness.Target.JavaScript.Status
 import Translation.Instances
 import Translation.Rules
+import all Catalog.Category.Functor
 import all Falkara.Cli.Filename
 import all Falkara.Presentation.Colorimetry.Chromaticity
 import all Falkara.Presentation.Colorimetry.Tristimulus
@@ -107,6 +109,8 @@ The check compares the result with its expected value by {lit}`#guard_msgs` on {
 {lit}`#guard` emits no message on success, which the linter {option}`linter.hashCommand` of
 Mathlib refuses.
 -/
+
+export_library "../../../../../libraries/simulation/Simulation.library.json"
 
 open Translator Translator.Lean Translator.Target
 

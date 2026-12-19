@@ -69,6 +69,54 @@ export_api forwardOfZero
   return (Export.commentOf? environment ``Nat.zero,
     Export.isExported environment ``forwardOfZero)
 
+/-- The structure whose fields a forward exports with their documentation. -/
+structure Drawer where
+  /-- The depth of
+  the drawer.
+
+  A second paragraph. -/
+  depth : Nat
+  /-- The width of the drawer. -/
+  width : Nat
+  /-- The height of the drawer. -/
+  height : Nat
+
+/-- A drawer of a desk.
+
+{name}`Drawer` -/
+abbrev forwardOfDrawer := @Drawer
+
+export_api forwardOfDrawer
+  (width → "Breadth"
+    r"The breadth of the drawer.")
+
+name_api Drawer for effect
+  (depth → "Length")
+  (width → "Span")
+
+/--
+info: [(some "The depth of the drawer.", some "Length"), (some "The breadth of the drawer.", some "Breadth"),
+  (some "The height of the drawer.", some "height")]
+-/
+#guard_msgs in
+#eval show Lean.CoreM (List (Option String × Option String)) from do
+  let environment ← Lean.getEnv
+  return [`depth, `width, `height].map fun field ↦
+    ((Export.fieldClauseOf? environment ``Drawer field).bind (·.comment),
+      Export.fieldNameOf? environment ``Drawer field)
+
+/-- error: `depth` of `Drawer` has a name in `effect` already. -/
+#guard_msgs in
+name_api Drawer for effect (depth → "Reach")
+
+/-- error: `weight` is neither a binder nor a field of `Drawer`. -/
+#guard_msgs in
+name_api Drawer for effect (weight → "Mass")
+
+/-- error: `rust` names no target, which is one of `effect`. -/
+#guard_msgs in
+name_api Drawer for rust (height → "tallness")
+
 /-- error: `unmarkedDeclaration` takes a comment, as it forwards no declaration. -/
 #guard_msgs in
 export_api unmarkedDeclaration

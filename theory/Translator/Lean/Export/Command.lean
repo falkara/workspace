@@ -5,7 +5,7 @@ Authors: Filip Falcon
 -/
 module
 
-public meta import Translator.Lean.Export
+public meta import Translator.Lean.Export.Item
 public meta import Lean.DocString
 public meta import Lean.Elab.Command
 public import Lean.Meta.Basic
@@ -65,6 +65,12 @@ a string, {lit}`<role>` one of {lit}`schema`, {lit}`constructor`, {lit}`primitiv
 {lit}`guard`, {lit}`effectConstructor`, {lit}`axioms`, {lit}`instance`, and {lit}`effect`, in that
 order after the clauses, and {lit}`<target>` the word of a target, {lit}`effect` alone today.
 
+The module defines as well the command {lit}`name_api`, which gives the binders and the fields of a
+declaration the names that they take in every package of one target, as
+{lit}`name_api CategoryTheory.Functor for effect (obj → "Endofunctor")`. A binder or a field without
+such a name keeps the name of the theory, and the name of a clause of {lit}`export_api` stands
+before the name of the target.
+
 ## Implementation Notes
 
 The command gives a declaration its counterpart in the packages by hand rather than every
@@ -91,8 +97,10 @@ binding that exports it where the design states no declaration, so the
 theory forwards no declaration of Mathlib to give it a counterpart. A command that gives no comment
 names a forward instead, an item of the catalog such as {lit}`Catalog.System.Coalgebra`, and exports
 the declaration that the item forwards, with the first paragraph of the documentation of the item as
-its comment, so the item states the comment once, for the editor and for every target. Its name in the package keeps
-the words of its name from the word that names the module of the binding, such as {lit}`comp` of
+its comment and that of every field that no clause names as the comment of the field, so the item
+states the comment once, for the editor and for every target. An item whose export needs nothing
+more takes no command, as {module}`Translator.Lean.Export.Item` gives its export. Its name in the
+package keeps the words of its name from the word that names its module, such as {lit}`comp` of
 {lit}`CategoryTheory.Functor.comp` in the module {lit}`Functor`, and takes the name after
 {lit}`as` where Mathlib names it otherwise than the work that the package follows, as
 {lit}`exponentFunctor` for {lit}`CategoryTheory.coyoneda`, the functor of Mathlib that maps every
@@ -261,9 +269,7 @@ def forwardedOf (identifier : Lean.Ident) (forward : Lean.Name) :
   let some documentation ← Lean.findDocString? (← Lean.getEnv) forward
     | Lean.throwErrorAt identifier m!"`{forward}` has no documentation in this environment, which \
         a module reads by `import all`."
-  let paragraph := (documentation.trimAscii.toString.splitOn "\n\n").headD ""
-  return (declaration,
-    " ".intercalate ((paragraph.splitOn "\n").map (·.trimAscii.toString)))
+  return (declaration, paragraphOf documentation)
 
 /-- Gives the text of a documentation comment in TypeScript, the contents of its raw string
 literal. -/
@@ -278,15 +284,20 @@ def roleOf (word : Lean.TSyntax ``derivedRole) : Lean.MetaM Derived := do
         `guard`, `effectConstructor`, `axioms`, `instance`, and `effect`."
   return role
 
+/-- Gives the target that a word names, or fails where it names none. -/
+def targetOf (word : Lean.Ident) : Lean.MetaM Target := do
+  let words := ", ".intercalate (Target.all.map (s!"`{·.word}`"))
+  let some target := Target.all.find? (·.word == word.getId.toString)
+    | Lean.throwErrorAt word m!"`{word.getId}` names no target, which is one of {words}."
+  return target
+
 /-- Gives the clause of a target that the syntax of the clause states, refusing a word that names
 no target, a clause with neither a name nor an omission, and a role that the clause omits twice. -/
 def targetClauseOf (clause : Lean.TSyntax ``targetClause) : Lean.MetaM TargetClause := do
   let `(targetClause| for $word:ident $[as $name?]? $[omit $roles*]?) := clause
     | Lean.throwErrorAt clause "A clause of a target takes the word of the target, the name that \
         the declaration takes there, and the roles that the target leaves out."
-  let words := ", ".intercalate (Target.all.map (s!"`{·.word}`"))
-  let some target := Target.all.find? (·.word == word.getId.toString)
-    | Lean.throwErrorAt word m!"`{word.getId}` names no target, which is one of {words}."
+  let target ← targetOf word
   let omitted ← (roles.getD #[]).toList.mapM roleOf
   if name?.isNone && omitted.isEmpty then
     Lean.throwErrorAt clause m!"The clause of `{target.word}` takes a name or a role that it \
@@ -349,6 +360,11 @@ def elaborateExport : Lean.Elab.Command.CommandElab := fun command ↦ do
   let named := clauses.map (·.binder)
   if named.eraseDups.length != named.length then
     Lean.throwError "A binder or a field takes one clause alone."
+  -- A forward takes the documentation of every field that no clause names from the declaration that
+  -- it names, as it takes its own comment from its documentation.
+  let documented ← if comment?.isSome then pure []
+    else documentedFieldsOf (← Lean.getEnv) declaration
+  let clauses := clauses ++ documented.filter fun (clause : Clause) ↦ !named.contains clause.binder
   let targetClauses ← targetClauses.toList.mapM fun clause ↦ targetClauseOf clause
   let targets := targetClauses.map (·.target)
   if targets.eraseDups.length != targets.length then
@@ -360,5 +376,38 @@ def elaborateExport : Lean.Elab.Command.CommandElab := fun command ↦ do
     clauses
     derived := derived.map fun (_, role, text) ↦ (role, text)
     targetClauses })
+
+/-- The syntax of the name that a target gives a binder or a field. -/
+syntax targetNameClause := "(" ident " → " str ")"
+
+/-- The syntax of the names that a target gives the binders and the fields of a declaration: the
+declaration, the word of the target, and a clause for every name. -/
+syntax (name := nameApi) "name_api " ident " for " ident (ppSpace targetNameClause)+ : command
+
+/-- The command that gives the binders and the fields of a declaration the names that they take in a
+target, refusing a name that names no declaration, a word that names no target, a name that the
+declaration does not bind, and a second name of one binder or field in one target. -/
+@[command_elab nameApi]
+def elaborateNames : Lean.Elab.Command.CommandElab := fun command ↦ do
+  let `(name_api $identifier:ident for $word:ident $clauses:targetNameClause*) := command
+    | Lean.Elab.throwUnsupportedSyntax
+  Lean.Elab.Command.liftTermElabM <| Lean.withoutExporting do
+  let declaration ← Lean.Elab.realizeGlobalConstNoOverloadWithInfo identifier
+  -- A name records the name of its declaration alone, which `lake shake` sees in no constant.
+  Lean.recordExtraModUseFromDecl declaration (isMeta := false)
+  let target ← targetOf word
+  let binders ← bindersOf declaration
+  clauses.toList.forM fun (clause : Lean.TSyntax ``targetNameClause) ↦ do
+    let `(targetNameClause| ($binder:ident → $name:str)) := clause
+      | Lean.throwErrorAt clause "A name of a target takes a binder or a field and its name."
+    unless binders.contains binder.getId do
+      Lean.throwErrorAt binder m!"`{binder.getId}` is neither a binder nor a field of \
+        `{declaration}`."
+    if (targetNamesOf (← Lean.getEnv)).any fun named ↦ named.target == target &&
+        named.declaration == declaration && named.binder == binder.getId then
+      Lean.throwErrorAt binder m!"`{binder.getId}` of `{declaration}` has a name in \
+        `{target.word}` already."
+    Lean.modifyEnv (targetNameExtension.addEntry ·
+      { target, declaration, binder := binder.getId, name := name.getString })
 
 end Translator.Lean.Export.Command

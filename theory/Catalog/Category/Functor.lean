@@ -17,7 +17,7 @@ public section
 
 namespace Catalog.Category
 
-/-- A functor, with its action on objects as its type parameter and its action on morphisms.
+/-- A functor, which maps objects and morphisms and preserves identity morphisms and composition.
 
 {name}`CategoryTheory.Functor` -/
 abbrev Functor := @CategoryTheory.Functor

@@ -81,7 +81,8 @@ def articledOf (typeName : String) : String :=
 
 /-- Gives the documentation comment that the translator writes of the function of a role from the
 name that its type takes in TypeScript, where it writes one: that of every constructor and that of
-the guard, which say the same of every type, so that no binding states them. A constructor is named
+the guard, which say the same of every type, and that of the axioms, which every class of functors
+shares, so that no binding states them. A constructor is named
 as functional programming names it: the data constructor, which takes the fields as they are, the
 smart constructor, which checks them or their types, and the unsafe constructor, which brands them
 without a check, the word that the constructor of a role takes given where it is not the smart
@@ -93,6 +94,8 @@ def Derived.writtenComment? (typeName : String) (constructor : String := "smart"
   | .effectConstructor => some s!"Creates an effectful `{typeName}` through its smart \
       constructor."
   | .guard => some s!"Tells whether a value is {named}."
+  | .axioms => some "Gives the predicates that tell whether an instance preserves identity \
+      morphisms and composition, comparing the values of its endofunctor by the given equivalence."
   | _ => none
 where
   /-- The name of the type after its article. -/
@@ -167,6 +170,32 @@ initialize exportExtension : Lean.SimplePersistentEnvExtension Export Unit ←
     addImportedFn := fun _ ↦ ()
   }
 
+/-- The name that a binder or a field of a declaration takes in every package of a target, such as
+{lit}`Endofunctor` for the field {lit}`obj` of {lit}`CategoryTheory.Functor` in Effect. -/
+structure TargetName where
+  /-- The target that the name holds in. -/
+  target : Target
+  /-- The declaration that binds the binder or the field. -/
+  declaration : Lean.Name
+  /-- The binder or the field as the theory names it. -/
+  binder : Lean.Name
+  /-- The name that the binder or the field takes in the target. -/
+  name : String
+
+/-- The record of the names that the targets give the binders and the fields of declarations. -/
+initialize targetNameExtension : Lean.SimplePersistentEnvExtension TargetName Unit ←
+  Lean.registerSimplePersistentEnvExtension {
+    addEntryFn := fun _ _ ↦ ()
+    addImportedFn := fun _ ↦ ()
+  }
+
+/-- Gives every name that a target gives a binder or a field, those of the imported modules and
+those of the current one. -/
+def targetNamesOf (environment : Lean.Environment) : List TargetName :=
+  (List.range environment.header.moduleNames.size).flatMap (fun index ↦
+    (targetNameExtension.getModuleEntries environment index).toList) ++
+    targetNameExtension.getEntries environment
+
 /-- Tells whether a declaration labels a structure: whether it is the structure, such as
 {lit}`CategoryTheory.Endofunctor.Coalgebra`, or a declaration whose value is the structure, such as
 {lit}`abbrev Clockwork := @CategoryTheory.Endofunctor.Coalgebra` of the sample theory. -/
@@ -177,10 +206,11 @@ def labels (environment : Lean.Environment) (declaration structureName : Lean.Na
     | _ => false
 
 /-- Gives every declaration that the modules of the binding export, with the comments that they
-give it, whatever a design states. -/
+give it, whatever a design states. An export of an imported module that names a module of its own is
+one that a design states for the imported module alone, such as a check, and is left out. -/
 def catalogOf (environment : Lean.Environment) : List Export :=
   (List.range environment.header.moduleNames.size).flatMap fun index ↦
-    (exportExtension.getModuleEntries environment index).toList
+    (exportExtension.getModuleEntries environment index).toList.filter (·.module?.isNone)
 
 /-- Gives every declaration that the translator writes as TypeScript, those of the imported modules
 and those of the current one. Where the current module holds the exports that a design of a library
@@ -202,8 +232,8 @@ def exportingModuleOf? (environment : Lean.Environment) (declaration : Lean.Name
   ((exportExtension.getEntries environment).findSome? fun declared ↦
       if declared.declaration == declaration then declared.module? else none).orElse fun _ ↦
     (List.range environment.header.moduleNames.size).findSome? fun index ↦
-      if (exportExtension.getModuleEntries environment index).any
-          (·.declaration == declaration) then
+      if (exportExtension.getModuleEntries environment index).any fun declared ↦
+          declared.declaration == declaration && declared.module?.isNone then
         environment.header.moduleNames[index]?
       else none
 
@@ -248,10 +278,23 @@ def clauseOf? (environment : Lean.Environment) (declaration binder : Lean.Name) 
     if declared.declaration == declaration then declared.clauses.find? (·.binder == binder)
     else none
 
-/-- Gives the name that a binder of a declaration takes in TypeScript, where the theory names one.
--/
-def nameOf? (environment : Lean.Environment) (declaration binder : Lean.Name) : Option String :=
-  (clauseOf? environment declaration binder).map (·.name)
+/-- Gives the name that a binder or a field takes in a target from its clause and from the name that
+the target gives it, where either gives one: the name of the clause where it is another than the
+name in the theory, as a library chooses it, and else the name of the target. -/
+def chosenNameOf? (clause? : Option Clause) (targetName? : Option TargetName) : Option String :=
+  match clause? with
+  | some clause =>
+    if clause.name != clause.binder.toString then some clause.name
+    else (targetName?.map (·.name)).getD clause.name
+  | none => targetName?.map (·.name)
+
+/-- Gives the name that a binder of a declaration takes in a target, Effect as the one target where
+the caller names none, where a clause or the target names one. -/
+def nameOf? (environment : Lean.Environment) (declaration binder : Lean.Name)
+    (target : Target := .effect) : Option String :=
+  chosenNameOf? (clauseOf? environment declaration binder)
+    ((targetNamesOf environment).find? fun named ↦ named.target == target &&
+      named.declaration == declaration && named.binder == binder)
 
 /-- Gives the clause of a field of a structure, given by the declaration that labels the structure,
 where the theory gives one. -/
@@ -261,5 +304,14 @@ def fieldClauseOf? (environment : Lean.Environment) (structureName field : Lean.
     if labels environment declared.declaration structureName then
       declared.clauses.find? (·.binder == field)
     else none
+
+/-- Gives the name that a field of a structure takes in a target, Effect as the one target where the
+caller names none, where a clause of the declaration that labels the structure or the target names
+one. -/
+def fieldNameOf? (environment : Lean.Environment) (structureName field : Lean.Name)
+    (target : Target := .effect) : Option String :=
+  chosenNameOf? (fieldClauseOf? environment structureName field)
+    ((targetNamesOf environment).find? fun named ↦ named.target == target &&
+      named.binder == field && labels environment named.declaration structureName)
 
 end Translator.Lean.Export

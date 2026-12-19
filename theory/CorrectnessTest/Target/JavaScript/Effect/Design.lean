@@ -8,12 +8,14 @@ meta import Design.Elaborate.Wiring
 meta import Design.Wiring.Derived
 meta import Lean.Elab.Term
 meta import Translator.Core.Carrier
+import Binding.Effect
 import Binding.Simulation.Coalgebra
 import Binding.Simulation.Coalgebra.MealyMachine
 import Binding.Simulation.Functor
 import Binding.Simulation.Functor.BinaryProductFunctor
 import Binding.Simulation.Functor.EffectFunctor
 import Binding.Simulation.Functor.ExponentFunctor
+import Design.Emit.Exports.Command
 public import Correctness.Target.JavaScript.Effect.Lowering
 import Correctness.Target.JavaScript.Status
 import Translation.Rules
@@ -30,6 +32,7 @@ import all Catalog.Arithmetic.Multiply
 import all Catalog.Arithmetic.Power
 import all Catalog.Arithmetic.Root
 import all Catalog.Arithmetic.Subtract
+import all Catalog.Category.Functor
 import all Catalog.Conditional.Cases
 import all Catalog.Conditional.If
 import all Catalog.Logic.And
@@ -85,6 +88,8 @@ The check compares the result with its expected value by {lit}`#guard_msgs` on {
 {lit}`#guard` emits no message on success, which the linter {option}`linter.hashCommand` of
 Mathlib refuses.
 -/
+
+export_library "../../../../../libraries/simulation/Simulation.library.json"
 
 open Translator Translator.Lean Translator.Target
 
