@@ -95,12 +95,12 @@ jobs:
               || echo "npm diff failed, so the diff is incomplete." >> "$file"' _ < changed.tsv
           ls -l releases
       - name: Set up Vite+ and install the dependencies
-        # Installs Vite+ at the version of the lockfile, Node.js and npm at the versions that devEngines names, and the dependencies by `npm ci`.
+        # Installs Vite+ at the version of the lockfile, Node.js and npm at the versions that devEngines names, and the dependencies by `npm ci` with none of their install scripts, so that no code of the update runs in the job that holds the token and the key.
         uses: voidzero-dev/setup-vp@18364cd6654b7cbd8e66ce9e864c858e19681f28 # v1.23.1
         with:
           cache: true
           run-install: |
-            - args: ['--frozen-lockfile']
+            - args: ['--frozen-lockfile', '--ignore-scripts']
       - name: Run Claude
         uses: anthropics/claude-code-action@bbf0250c9672175517039bce8e01e0ec1dfc7b23 # v1.0.298
         with:
@@ -114,8 +114,10 @@ jobs:
           # The commits of the run take as their author the person who starts it, in place of the bot of the action, and the owner of the repository where Dependabot starts it.
           bot_id: ${{ github.event_name == 'pull_request' && '185821290' || github.event.sender.id }}
           bot_name: ${{ github.event_name == 'pull_request' && 'filipfalcon' || github.event.sender.login }}
-          # The sentence that ends the message of a generated commit, in place of the trailer that names Claude as a co-author; it names the model and the effort of `claude_args` below.
-          settings: '{"attribution": {"commit": "Generated with Claude Opus 5.5 on medium effort.", "pr": ""}}'
+          # The key that signs the commits of the owner of the repository alone, kept among the secrets of Actions and of Dependabot as the token is; without it the commits stay unsigned.
+          ssh_signing_key: ${{ (github.event_name == 'pull_request' || github.event.sender.login == 'filipfalcon') && secrets.SSH_SIGNING_KEY || '' }}
+          # The sentence that ends the message of a generated commit, in place of the trailer that names Claude as a co-author; it names the model and the effort of `claude_args` below. Claude may not read the key, which the action writes into `~/.ssh`.
+          settings: '{"attribution": {"commit": "Generated with Claude Opus 5.5 on medium effort.", "pr": ""}, "permissions": {"deny": ["Read(~/.ssh/**)"]}}'
           # The tools that read the release, change the repository to adopt it, run its checks, and record the status, and no other command, as the release that the run reads is written by others.
           claude_args: --model claude-opus-5-5 --effort medium --add-dir /tmp/npm-diff --allowedTools "Bash(npm diff:*),Bash(npm run check),Bash(npm run check:fix),Bash(npm run test),Bash(npm run test:*),Bash(gh pr edit:*),Read,Edit,Write,Glob,Grep"
       - name: Mark the adoption as failed
