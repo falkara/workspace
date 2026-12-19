@@ -8,6 +8,14 @@
 - Every package written in TypeScript is built on Effect and serves Effect alone. It takes every notion that Effect provides from Effect, such as `Schema`, `Rational`, `Stream`, `Layer`, and `Context`, and offers no interface for TypeScript without Effect. The runtime of plain objects of the target JavaScript is a choice for the code that the translator writes alone; the packages of Falkara stay on Effect and offer no interface without it.
 - Every form of data that Lean and TypeScript exchange is stated once, in the theory, and written into TypeScript by a program of the theory, never stated again by hand: `theory/Design/Format/Schema.lean` states the design file with the invariants of a design that `theory/Design/Format/Read.lean` refuses a file by, its diagnostics with the kinds of a refusal, and a value of a parameter, whose schemas of Effect `lake exe elaborator schemas ../applications/editor/src` in `theory` writes into `Design.theory.ts`, `Diagnostics.theory.ts`, and `Value.theory.ts`, as `lake exe elaborator palette` writes the palette into `Palette.theory.ts`, and the checks of `theory/DesignTest/Format/Schema.lean` hold what Lean reads and writes to the same form.
 
+## Provenance
+
+Whatever a large language model generates keeps to commits of its own, so the history always tells it apart. Every such commit closes its message with the same sentence:
+
+```text
+Generated with <model> at <effort> effort.
+```
+
 ## TypeScript Configuration
 
 TypeScript 7 checks types and nothing else. Every other job has a tool of its own: Rolldown emits JavaScript and lowers syntax, Oxlint checks rules, Oxfmt formats, and Node.js runs only what it can run as-is. `vp check` type-checks every file against the nearest `tsconfig.json`.
