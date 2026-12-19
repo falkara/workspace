@@ -283,6 +283,10 @@ export const subkindOf = (subkind: NonNullable<Declaration['subkind']>): string 
 export const findDeclaration = (name: string): Option.Option<Declaration> =>
   Array.findFirst(Theory.declarations, (declaration) => declaration.declaration === name);
 
+/** The members of an item of the catalog by the name in Lean of its declaration, in the order of the theory, which a library exports wherever it exports the item; none for any other declaration. */
+export const membersOf = (name: string): ReadonlyArray<Declaration> =>
+  Theory.declarations.filter(({ owner }) => owner === name);
+
 /**
  * Gives a declaration of a design with the name and the comments its package gives it: as the design states it where it states its documentation, else as the binding states it, which the palette holds, at the place the design gives it, as a design names a declaration of the theory alone and the theory states its comments once.
  *

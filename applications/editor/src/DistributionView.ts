@@ -287,6 +287,39 @@ const styles = stylex.create({
     stroke: stylex.env.color.mutedText,
     strokeWidth: 1,
   },
+  // The box of a declaration with members, its heading over their rows.
+  membered: {
+    alignItems: 'stretch',
+    flexDirection: 'column',
+    gap: 0,
+  },
+  // The heading of a box with members, as high as a box without any, its name and its glyph laid as they are there.
+  cardHeading: (height: number) => ({
+    display: 'flex',
+    flexShrink: 0,
+    alignItems: 'center',
+    gap: stylex.env.space.half,
+    // The hairline of the box lies over the heading.
+    height: height - 1,
+  }),
+  // The members of a declaration in its box, one under another behind a hairline at their start, as they belong to the name over them.
+  members: (padding: number) => ({
+    display: 'flex',
+    flexDirection: 'column',
+    paddingBlock: padding,
+    paddingInlineStart: stylex.env.space.one,
+    borderInlineStartColor: stylex.env.color.border,
+    borderInlineStartStyle: 'solid',
+    borderInlineStartWidth: 1,
+  }),
+  // The name of a member, a row high, cut with an ellipsis where the box is too narrow for it.
+  member: (height: number) => ({
+    overflow: 'hidden',
+    height,
+    lineHeight: `${height}px`,
+    textOverflow: 'ellipsis',
+    whiteSpace: 'nowrap',
+  }),
   // The name in the box of a declaration, cut with an ellipsis where the box is too narrow for it.
   cardName: {
     minWidth: 0,
@@ -587,6 +620,10 @@ export const nodes = EditorDef.fragment((h, model: EditorModel, layout: Distribu
         ? undefined
         : Option.getOrUndefined(Palette.findDeclaration(card.declaration))?.kind;
       const kinded = kind === 'type' || kind === 'function' ? kind : undefined;
+      const heading = [
+        kinded === undefined ? null : icon(h, Glyph.kinds[kinded], styles.kindGlyph),
+        styled(h.span, styles.cardName).children(card.name),
+      ];
       // A press on the box drags it in the group of its module, as a press on the header of a box drags the box, and its click selects it, which rings it in ink.
       const box = styled(
         h.div
@@ -599,6 +636,7 @@ export const nodes = EditorDef.fragment((h, model: EditorModel, layout: Distribu
           ),
         styles.card(card.bounds.x, card.bounds.y, card.bounds.width, card.bounds.height),
         kinded !== undefined && [kindColors[kinded], styles.kinded],
+        card.members.length > 0 && styles.membered,
         card.theorem && styles.theorem,
         card.missing.length > 0 && styles.needs,
         selectedDeclarationOf(model) === card.declaration && styles.chosen,
@@ -618,8 +656,21 @@ export const nodes = EditorDef.fragment((h, model: EditorModel, layout: Distribu
         )
         .on('click', EditorMessage.ClickedDeclaration({ declaration: card.declaration }))
         .children(
-          kinded === undefined ? [] : icon(h, Glyph.kinds[kinded], styles.kindGlyph),
-          styled(h.span, styles.cardName).children(card.name),
+          card.members.length === 0
+            ? heading
+            : [
+                styled(h.div.key('heading'), styles.cardHeading(Distribution.cardHeight)).children(
+                  heading,
+                ),
+                styled(h.div.key('members'), styles.members(Geometry.gridStep / 2)).children(
+                  card.members.map((member) =>
+                    styled(
+                      h.div.key(`member:${member.declaration}`).attr('title', member.declaration),
+                      styles.member(Distribution.memberHeight),
+                    ).children(member.name),
+                  ),
+                ),
+              ],
         );
       // The moves and the end of a press are heard only while this box is dragged, as it holds the pointer from the press on.
       return carried
