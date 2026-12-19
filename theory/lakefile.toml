@@ -53,25 +53,65 @@ name = "Binding"
 [[lean_lib]]
 name = "Correctness"
 
-[[lean_lib]]
-name = "CorrectnessTest"
-globs = ["CorrectnessTest.+"]
-# The checks read the design files of the editor that they check, which the editor reads as well, so no constant of Lean copies them.
-leanOptions = { weak.linter.style.includeStr = false }
+# Lake follows no file that a module reads as it is built, by `include_str` or by a check, so each is declared here, and every library that reads one names it in `needs` and is built anew when it changes.
+
+[[input_file]]
+name = "repositoryManifest"
+path = "../package.json"
+text = true
 
 [[input_dir]]
 name = "templates"
 path = "Design/Emit/Templates"
 text = true
 
+[[input_dir]]
+name = "designs"
+path = "../applications/editor/designs"
+text = true
+# The design files alone, as the program `elaborator` writes every other file beside them.
+filter.any = [{ fileName.endsWith = ".design.json" }, { fileName.endsWith = ".wiring.json" }]
+
+[[input_dir]]
+name = "checkedLibraries"
+path = "DesignTest"
+text = true
+filter.fileName.endsWith = ".library.json"
+
+[[input_file]]
+name = "presentationLibrary"
+path = "../libraries/presentation/Presentation.library.json"
+text = true
+
+[[input_file]]
+name = "simulationLibrary"
+path = "../libraries/simulation/Simulation.library.json"
+text = true
+
+[[input_file]]
+name = "image"
+path = "../applications/checker/assets/Simulation.export"
+
+[[input_file]]
+name = "package"
+path = "lakefile.toml"
+text = true
+
+[[lean_lib]]
+name = "CorrectnessTest"
+globs = ["CorrectnessTest.+"]
+needs = ["designs"]
+# The checks read the design files of the editor that they check, which the editor reads as well, so no constant of Lean copies them.
+leanOptions = { weak.linter.style.includeStr = false }
+
 [[lean_lib]]
 name = "Design"
-# Lake follows no file that `include_str` reads, so the library names the templates that it holds and is built anew when one changes.
-needs = ["templates"]
+needs = ["repositoryManifest", "templates"]
 
 [[lean_lib]]
 name = "DesignTest"
 globs = ["DesignTest.+"]
+needs = ["designs", "checkedLibraries", "presentationLibrary", "simulationLibrary", "image"]
 # The checks read the design files of the editor and the libraries that they check, which the editor and the packages read as well, so no constant of Lean copies them.
 leanOptions = { weak.linter.style.includeStr = false }
 
@@ -93,6 +133,7 @@ name = "Audit"
 [[lean_lib]]
 name = "AuditTest"
 globs = ["AuditTest.+"]
+needs = ["package"]
 
 [[lean_lib]]
 name = "Fixture"
