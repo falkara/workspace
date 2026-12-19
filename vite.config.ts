@@ -7,16 +7,6 @@ import { defineConfig, mergeConfig } from 'vite-plus';
 // The configuration that every project of Falkara Workspace starts from, read from its source, as the repository checks itself before it packs the library.
 import { workspace } from './libraries/workspace/src/Vite';
 
-// The sources of the theory, the templates among them, and what pins its toolchain and its packages, as Lake reads every built file of Mathlib beside them.
-const theory = [
-  'theory/**/*.lean',
-  'theory/**/*.template',
-  'theory/lakefile.toml',
-  'theory/lake-manifest.json',
-  'theory/lean-toolchain',
-  '!theory/.lake/**',
-];
-
 // What the tasks read of the package of the theory: its default targets, its test driver, its libraries, of which the checks and the programs alone take globs, as they have no root module, and its programs.
 const Lakefile = Schema.Struct({
   defaultTargets: Schema.Array(Schema.String),
@@ -89,7 +79,7 @@ export default defineConfig(
           command: `LEAN_NUM_THREADS=4 lake build --wfail ${[...libraries, ...programs].join(' ')}`,
           cwd: 'theory',
           // Built files kept by Lake under `theory/.lake` instead.
-          cache: { input: theory, output: [] },
+          cache: { output: [] },
         },
         'theory:test': {
           // At most four modules built at once by Lake, as each holds Mathlib in memory.
@@ -100,7 +90,7 @@ export default defineConfig(
           cwd: 'theory',
           dependsOn: ['theory:build'],
           // Built files kept by Lake under `theory/.lake` instead.
-          cache: { input: theory, output: [] },
+          cache: { output: [] },
         },
         'theory:lint': {
           command: [
@@ -121,14 +111,14 @@ export default defineConfig(
           cwd: 'theory',
           dependsOn: ['theory:build'],
           // Nothing written, as every command checks alone.
-          cache: { input: theory, output: [] },
+          cache: { output: [] },
         },
         'theory:audit': {
           command: 'lake exe translator rules Presentation Simulation Cli',
           cwd: 'theory',
           dependsOn: ['theory:build'],
           // Nothing written, as the command checks alone.
-          cache: { input: theory, output: [] },
+          cache: { output: [] },
         },
         'theory:translate': {
           // The modules of `libraries/simulation`, whose design states its exports, written by the program `elaborator` from the design in `theory:designs` instead.
@@ -139,8 +129,8 @@ export default defineConfig(
           ],
           cwd: 'theory',
           dependsOn: ['theory:build'],
-          // Written files kept by Git as `generate` formats them instead.
-          cache: { input: theory, output: [] },
+          // Run every time, as the command reads the files it writes, which `generate` formats.
+          cache: false,
         },
         'theory:check': {
           // The type check and the lint of the TypeScript of the packages whose modules the translator writes, after `generate` writes and formats it.
@@ -169,8 +159,8 @@ export default defineConfig(
           ],
           cwd: 'theory',
           dependsOn: ['theory:build'],
-          // Written files kept by Git as `generate` formats them instead.
-          cache: { input: theory, output: [] },
+          // Run every time, as the command reads the files it writes, which `generate` formats.
+          cache: false,
         },
         'theory:designs': {
           command: [
@@ -183,24 +173,15 @@ export default defineConfig(
           ],
           cwd: 'theory',
           dependsOn: ['theory:build'],
-          cache: {
-            input: [
-              ...theory,
-              'applications/editor/designs/*.design.json',
-              'applications/editor/designs/*.wiring.json',
-              'libraries/presentation/Presentation.library.json',
-              'libraries/simulation/Simulation.library.json',
-            ],
-            // Written files kept by Git as `generate` formats them instead.
-            output: [],
-          },
+          // Run every time, as the command reads the files it writes, which `generate` formats.
+          cache: false,
         },
         'checker:build': {
           // Fails the build on every warning that remains, as the builds of Mathlib do. At most four modules built at once by Lake, as each holds Mathlib in memory.
           command: 'LEAN_NUM_THREADS=4 lake build --wfail checker',
           cwd: 'theory',
           // Built files kept by Lake under `theory/.lake` instead.
-          cache: { input: theory, output: [] },
+          cache: { output: [] },
         },
         'checker:wasm': {
           command: 'make -C applications/checker/wasm',
@@ -208,7 +189,12 @@ export default defineConfig(
           cache: {
             // Where Emscripten lies and where the recipe takes the C of the library of Lean from, as a task sees no other variable.
             untrackedEnv: ['EMSDK', 'EMSDK_*', 'EM_*', 'LIBRARY_C'],
-            input: [...theory, 'applications/checker/wasm/**'],
+            // The recipe with its patches, the C that `checker:build` writes, and the version of Lean, each named here, as the tracking of Vite+ misses a change of the `Makefile`.
+            input: [
+              'applications/checker/wasm/**',
+              'theory/.lake/build/ir/**/*.c',
+              'theory/lean-toolchain',
+            ],
             // Everything else of the build kept by Make under `applications/checker/build/wasm` instead.
             output: [
               'applications/checker/build/checker.mjs',
