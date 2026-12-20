@@ -1468,6 +1468,79 @@ describe('view', () => {
     });
   });
 
+  it('lists in the box of a declaration the members that come with it, but one the design states a box of, and lays the next line of boxes under the highest box', () => {
+    const functor = 'CategoryTheory.Functor';
+    const groupOf = (declarations: ReadonlyArray<string>) =>
+      Distribution.layoutOf(
+        {
+          boxes: [],
+          wires: [],
+          package: {
+            name: 'systems',
+            kind: 'library',
+            position: { x: 0, y: 0 },
+            modules: [
+              {
+                path: 'Functor',
+                declarations: declarations.map((declaration) => ({ declaration })),
+              },
+            ],
+          },
+        },
+        new Map(),
+      )?.groups[0];
+    const alone = groupOf([functor]);
+    const [box] = alone?.cards ?? [];
+
+    expect(box?.members.map((member) => member.name)).toStrictEqual(['id', 'comp', 'const']);
+    expect(box?.bounds.height).toBe(
+      Distribution.cardHeight + Distribution.memberHeight * 3 + Geometry.gridStep,
+    );
+    // The group holds the whole box.
+    expect((alone?.bounds.y ?? 0) + (alone?.bounds.height ?? 0)).toBe(
+      (box?.bounds.y ?? 0) + (box?.bounds.height ?? 0) + Geometry.gridStep,
+    );
+
+    const several = groupOf([
+      functor,
+      `${functor}.id`,
+      'CategoryTheory.coyoneda',
+      'CategoryTheory.Endofunctor.Coalgebra',
+    ]);
+    const [first, stated, , next] = several?.cards ?? [];
+    expect(first?.members.map((member) => member.name)).toStrictEqual(['comp', 'const']);
+    expect(stated?.members).toStrictEqual([]);
+    expect(stated?.bounds.height).toBe(Distribution.cardHeight);
+    expect(next?.bounds.y).toBe(
+      (first?.bounds.y ?? 0) + (first?.bounds.height ?? 0) + Geometry.gridStep,
+    );
+  });
+
+  it.effect('shows the members of a declaration in its box and in the inspector', () =>
+    Effect.gen(function* () {
+      const functor = Option.getOrThrow(Palette.findDeclaration('CategoryTheory.Functor'));
+      const scene = (yield* HtmlScene.make(Editor, {}))
+        .click(
+          HtmlLocator.role('button', {
+            name: 'Package: A library or an application to publish, with one module to fill',
+          }),
+        )
+        .resolve(NamePackage, named(true))
+        .resolve(HtmlCommand.Focus, { found: true })
+        .click(
+          HtmlLocator.role('button', { name: `${functor.declaration}: ${functor.description}` }),
+        );
+      for (const member of Palette.membersOf(functor.declaration))
+        scene.expect(Locator.attr('title', member.declaration)).toHaveCount(1);
+      scene
+        .click(Locator.attr('title', functor.declaration))
+        .expect(Locator.text('Members'))
+        .toExist();
+      for (const member of Palette.membersOf(functor.declaration))
+        scene.expect(Locator.text(member.description)).toExist();
+    }),
+  );
+
   it.effect('takes the node back to where it lay where the browser takes the drag over', () =>
     Effect.gen(function* () {
       const story = yield* Story.make(Editor, {});

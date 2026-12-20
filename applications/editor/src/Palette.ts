@@ -154,8 +154,10 @@ export const Declaration = Schema.Struct({
   declaration: Schema.String,
   /** The path of the module of the package that the binding places the declaration in, such as `Coalgebra/MealyMachine`. */
   module: Schema.String,
-  /** The place of the declaration in the catalog of the theory, the namespace of its item, such as `System`, for a declaration the catalog holds. */
+  /** The place of the declaration in the catalog of the theory, the namespace of its item, such as `System`, for a declaration an item of the catalog forwards, and none for a member of an item, which comes with the box of its item. */
   catalog: Schema.optionalKey(Schema.String),
+  /** The declaration of the item of the catalog that the declaration is a member of, such as `CategoryTheory.Functor` for `CategoryTheory.Functor.id`, which a library exports wherever it exports the item. */
+  owner: Schema.optionalKey(Schema.String),
   /** The title of the declaration, the name of its item where the catalog holds it, else the name its package gives it where the binding gives one, else the last part of its name in Lean. */
   title: Schema.String,
   /** The comment its package gives the declaration, as the binding states it. */
@@ -281,6 +283,10 @@ export const subkindOf = (subkind: NonNullable<Declaration['subkind']>): string 
 export const findDeclaration = (name: string): Option.Option<Declaration> =>
   Array.findFirst(Theory.declarations, (declaration) => declaration.declaration === name);
 
+/** The members of an item of the catalog by the name in Lean of its declaration, in the order of the theory, which a library exports wherever it exports the item; none for any other declaration. */
+export const membersOf = (name: string): ReadonlyArray<Declaration> =>
+  Theory.declarations.filter(({ owner }) => owner === name);
+
 /**
  * Gives a declaration of a design with the name and the comments its package gives it: as the design states it where it states its documentation, else as the binding states it, which the palette holds, at the place the design gives it, as a design names a declaration of the theory alone and the theory states its comments once.
  *
@@ -319,7 +325,7 @@ export const offered: ReadonlyArray<Primitive> = [
   ...Theory.operations.map((operation) => operation.primitive),
 ].filter(({ declaration }) => declaration.startsWith('Catalog.'));
 
-/** The declarations the palette offers while the design is a library: those the catalog of the theory holds, and nothing else. A library may export every other declaration, which `findDeclaration` finds, though the palette offers none. */
+/** The declarations the palette offers while the design is a library: those the items of the catalog of the theory forward, and nothing else, as the members of an item come with its box. A library may export every other declaration, which `findDeclaration` finds, though the palette offers none. */
 export const offeredDeclarations: ReadonlyArray<Declaration> = Theory.declarations.filter(
   ({ catalog }) => catalog !== undefined,
 );

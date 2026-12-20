@@ -1610,8 +1610,6 @@ export const declarations: ReadonlyArray<Palette.Declaration> = [
     subkind: 'bundled',
     references: [
       'CategoryTheory.Endofunctor.Coalgebra',
-      'CategoryTheory.Functor.id',
-      'CategoryTheory.Functor.comp',
       'CategoryTheory.Limits.Types.binaryProductFunctor',
       'Falkara.Simulation.EffectFunctor',
       'CategoryTheory.coyoneda',
@@ -1831,8 +1829,6 @@ export const declarations: ReadonlyArray<Palette.Declaration> = [
     subkind: 'bundled',
     references: [
       'CategoryTheory.Endofunctor.Coalgebra',
-      'CategoryTheory.Functor.id',
-      'CategoryTheory.Functor.comp',
       'CategoryTheory.Limits.Types.binaryProductFunctor',
       'Falkara.Simulation.EffectFunctor',
       'CategoryTheory.coyoneda',
@@ -2475,8 +2471,6 @@ export const declarations: ReadonlyArray<Palette.Declaration> = [
     subkind: 'bundled',
     references: [
       'CategoryTheory.Endofunctor.Coalgebra',
-      'CategoryTheory.Functor.id',
-      'CategoryTheory.Functor.comp',
       'CategoryTheory.binaryCoproductFunctor',
       'CategoryTheory.Limits.Types.binaryProductFunctor',
       'Falkara.Simulation.EffectFunctor',
@@ -2683,8 +2677,6 @@ export const declarations: ReadonlyArray<Palette.Declaration> = [
     subkind: 'bundled',
     references: [
       'CategoryTheory.Endofunctor.Coalgebra',
-      'CategoryTheory.Functor.id',
-      'CategoryTheory.Functor.comp',
       'CategoryTheory.Limits.Types.binaryProductFunctor',
       'Falkara.Simulation.EffectFunctor',
     ],
@@ -2902,8 +2894,6 @@ export const declarations: ReadonlyArray<Palette.Declaration> = [
     subkind: 'bundled',
     references: [
       'CategoryTheory.Endofunctor.Coalgebra',
-      'CategoryTheory.Functor.id',
-      'CategoryTheory.Functor.comp',
       'CategoryTheory.Limits.Types.binaryProductFunctor',
       'Falkara.Simulation.EffectFunctor',
     ],
@@ -3196,6 +3186,7 @@ export const declarations: ReadonlyArray<Palette.Declaration> = [
   {
     declaration: 'CategoryTheory.Functor.id',
     module: 'Functor',
+    owner: 'CategoryTheory.Functor',
     title: 'id',
     description: 'An identity functor, which maps every type to itself.',
     mathlib: '`𝟭 C` is the identity functor on a category `C`. ',
@@ -3205,12 +3196,12 @@ export const declarations: ReadonlyArray<Palette.Declaration> = [
     design: {
       declaration: 'CategoryTheory.Functor.id',
       documentation: 'An identity functor, which maps every type to itself.',
-      derived: [{ role: 'instance', documentation: 'Gives the instance of the identity functor.' }],
     },
   },
   {
     declaration: 'CategoryTheory.Functor.comp',
     module: 'Functor',
+    owner: 'CategoryTheory.Functor',
     title: 'comp',
     description:
       'A composite of two endofunctors, which applies the first endofunctor and then the second endofunctor.',
@@ -3227,18 +3218,12 @@ export const declarations: ReadonlyArray<Palette.Declaration> = [
         { binder: 'F', name: 'FirstEndofunctor' },
         { binder: 'G', name: 'SecondEndofunctor' },
       ],
-      derived: [
-        {
-          role: 'instance',
-          documentation:
-            'Gives the instance of a composite from the instances of its two endofunctors.',
-        },
-      ],
     },
   },
   {
     declaration: 'CategoryTheory.Functor.const',
     module: 'Functor',
+    owner: 'CategoryTheory.Functor',
     title: 'const',
     description: 'A constant functor, which maps every type to the constant.',
     mathlib:
@@ -3250,7 +3235,6 @@ export const declarations: ReadonlyArray<Palette.Declaration> = [
       declaration: 'CategoryTheory.Functor.const',
       documentation: 'A constant functor, which maps every type to the constant.',
       clauses: [{ binder: 'X', name: 'Constant' }],
-      derived: [{ role: 'instance', documentation: 'Gives the instance of a constant functor.' }],
     },
   },
   {

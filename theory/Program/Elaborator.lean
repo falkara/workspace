@@ -95,7 +95,7 @@ def libraryEnvironmentOf (library : String) : IO (String × Lean.Environment) :=
     -- The whole binding, as the design alone tells where a declaration lies in the package, and the
     -- catalog, whose items the operations of the palette name.
     (((← Translator.Lean.Source.modulesOf name) ++ (← Translator.Lean.Source.bindingModules) ++
-        [`Translation.Rules, `Catalog]).map ({ module := · })).toArray {}
+        [`Translation.Names.Effect, `Translation.Rules, `Catalog]).map ({ module := · })).toArray {}
     (loadExts := true)
   match Design.exportsOf (← Translator.Lean.Export.offeredOf environment) name text with
   | .ok exports => return (name, Design.withExports environment exports)
@@ -163,14 +163,18 @@ public def main (arguments : List String) : IO Unit := do
       IO.FS.writeFile (directory / s!"{name}.library.diagnostics.json")
         ({ design := name, refusals := [.untranslatable name reason], types := [],
             terms := [] } : Design.Diagnostics).render
+    -- The whole binding gives the declarations that the design states their names and their
+    -- comments, as a design of any name places the declarations of any theory. A design that states
+    -- none leaves the exports to its own binding, so it takes no other.
+    let binding ← if (Design.statedDeclarationsOf name text).isEmpty then pure []
+      else Translator.Lean.Source.bindingModules
     let environment ← Lean.importModules
       -- The catalog, whose items the operations of the palette name, and the rules of the
       -- translator with the equations of the instances and of the values, which the translation of
-      -- the source takes. The whole binding gives the declarations their names and their comments,
-      -- as a design of any name places the declarations of any theory.
-      ((modules ++ (← Translator.Lean.Source.bindingModules) ++
-          [`Translation.Rules, `Translation.Instances, `Translation.Values,
-            `Catalog]).map ({ module := · })).toArray {}
+      -- the source takes.
+      ((modules ++ binding ++
+          [`Translation.Names.Effect, `Translation.Rules, `Translation.Instances,
+            `Translation.Values, `Catalog]).map ({ module := · })).toArray {}
       (loadExts := true)
     -- The declarations that the design of the library states in its modules, which are its
     -- exports where it states any, each with the comments that the binding or its item gives it.
@@ -182,9 +186,8 @@ public def main (arguments : List String) : IO Unit := do
       | .ok exports => exports
       | .error _ => []
     let designed := !exports.isEmpty
-    -- A design that states its exports takes the place of the modules of the binding of its
-    -- library, a module of the binding named for every module of the design.
-    let sources := Design.sourcesOf name modules exports
+    -- The modules of the library, those that its design alone places declarations in among them.
+    let sources := Design.sourcesOf modules exports
     let environment := Design.withExports environment exports
     let some files ← (some <$> Translator.runIn environment
         (Design.Elaborate.libraryFilesOf sources name text)).tryCatch fun error ↦ do

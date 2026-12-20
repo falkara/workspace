@@ -1,4 +1,4 @@
-// Written by the translator from `Binding.Simulation.Functor.ExponentFunctor`, so every change by hand is lost when the translator runs.
+// Written by the translator from the module `Functor/ExponentFunctor` of the design `Simulation`, so every change by hand is lost when the translator runs.
 import { describe, expect, it } from '@effect/vitest';
 import { Equal, Schema } from 'effect';
 

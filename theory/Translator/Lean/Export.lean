@@ -16,8 +16,7 @@ functions that the translator derives from it, each by its role, the targets and
 hold for one target alone, and the record of every export, which the command {lit}`export_api` of
 {lit}`Translator.Lean.Export.Command` fills while a module compiles, or the program {lit}`elaborator`
 fills from the design of a library before it translates the library, and the reading of the
-translator reads when it runs. An export of a design names the module of the binding that would
-export it, as no module of the binding does.
+translator reads when it runs. An export of a design names the module that the design places it in.
 
 ## Implementation Notes
 
@@ -101,6 +100,13 @@ where
   /-- The name of the type after its article. -/
   named : String := articledOf typeName
 
+/-- Gives the documentation comment that the function of a role takes from the name that its type
+takes in TypeScript where no command gives it one, as an item of the catalog gives none: that of the
+instance of a functor. -/
+def Derived.defaultComment? (typeName : String) : Derived → Option String
+  | .instance => some s!"Gives the instance of `{typeName}`."
+  | _ => none
+
 /-- Gives the word that names a role in the command {lit}`export_api`. -/
 def Derived.word : Derived → String
   | .schema => "schema"
@@ -158,9 +164,13 @@ structure _root_.Translator.Lean.Export where
   derived : List (Derived × String)
   /-- The clauses of the declaration that hold for one target alone, one for a target at most. -/
   targetClauses : List TargetClause := []
-  /-- The module of the binding that exports the declaration where a design of a library states
-  the export rather than a module of the binding, by the name it would have, such as
-  {lit}`Binding.Simulation.Coalgebra` for the module {lit}`Coalgebra` of the design. -/
+  /-- The declaration of the item of the catalog that the declaration is a member of, such as
+  {lit}`CategoryTheory.Functor` for {lit}`CategoryTheory.Functor.id`, which a library exports
+  wherever it exports the item, and none for an item and for an export of the binding. -/
+  owner? : Option Lean.Name := none
+  /-- The module that a design of a library places the declaration in, named under the theory of the
+  library, such as {lit}`Falkara.Simulation.Coalgebra` for the module {lit}`Coalgebra` of the design,
+  which no file needs to hold, and none for an export that a module of the binding states. -/
   module? : Option Lean.Name := none
 
 /-- The record of the declarations that the translator writes as TypeScript. -/

@@ -444,6 +444,9 @@ export const declarationProperties = EditorDef.fragment(
     const declaration = Palette.statedOf(placed);
     const offered = Option.getOrUndefined(Palette.findDeclaration(declaration.declaration));
     const title = Distribution.nameOf(declaration, model.exportTarget);
+    const members = Palette.membersOf(declaration.declaration).filter(
+      (member) => !Design.isExported(model.design, member.declaration),
+    );
     // What the declaration is, by the kind the palette gives it, a type by the subkind the translator reads it as, a declaration the palette offers not said as one.
     const kind =
       offered === undefined
@@ -482,6 +485,20 @@ export const declarationProperties = EditorDef.fragment(
                     `${name}, which the library exports no box of.`,
                   );
             }),
+          ],
+      // The members that come with the declaration, each with its comment, but those the design states a box of.
+      members.length === 0
+        ? []
+        : [
+            styled(h.h3.key('members'), common.subheading).children('Members'),
+            ...members.flatMap((member) => [
+              styled(h.p.key(`member:${member.declaration}`), common.clamped)
+                .attr('title', member.declaration)
+                .children(styled(h.code, styles.typedInput).children(member.title)),
+              styled(h.p.key(`member:${member.declaration}:documentation`), styles.note).children(
+                member.description,
+              ),
+            ]),
           ],
       // What the translator derives from the declaration, as the design states it: every function by its role, in words, with its comment.
       (declaration.derived ?? []).length === 0

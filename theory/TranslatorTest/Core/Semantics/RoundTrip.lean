@@ -16,19 +16,18 @@ meta import Translator.Lean.Print
 import Binding.Cli.Filename
 import Binding.Presentation.Colorimetry.Chromaticity
 import Binding.Presentation.Colorimetry.Tristimulus
-import Binding.Effect
 import Binding.Simulation.Coalgebra.DeterministicAutomaton
 import Binding.Simulation.Coalgebra.MealyMachine
 import Binding.Simulation.Coalgebra.ResumptionCoalgebra
 import Binding.Simulation.Coalgebra.SequenceCoalgebra
 import Binding.Simulation.Coalgebra.StreamCoalgebra
-import Binding.Simulation.Functor
 import Binding.Simulation.Functor.BinaryCoproductFunctor
 import Binding.Simulation.Functor.BinaryProductFunctor
 import Binding.Simulation.Functor.EffectFunctor
 import Binding.Simulation.Functor.ExponentFunctor
 import Design.Emit.Exports.Command
 import Translation.Instances
+import Translation.Names.Effect
 import Translation.Rules
 import all Catalog.Category.Functor
 import all Catalog.System.Coalgebra
@@ -139,12 +138,12 @@ attribute [nolint defsWithUnderscore] instToExprPrimitive_translatorTest
   instToExprBody_translatorTest instToExprBody_translatorTest.toExpr
   instToExprSemanticType_translatorTest instToExprSemanticType_translatorTest.toExpr
 
-/-- Gives the modules of Falkara Simulation: those that its design places declarations in, in the
-order of the design, which no file needs to hold, and those of its theory. -/
+/-- Gives the modules of Falkara Simulation: those that its design alone places declarations in, in
+the order of the design, and those of its theory. -/
 def simulationModulesOf (environment : Lean.Environment) : List Lean.Name :=
-  (((Export.exportsOf environment).filterMap (·.module?)).eraseDups.filter
-    (`Binding.Simulation).isPrefixOf) ++
-    environment.header.moduleNames.toList.filter (`Falkara.Simulation).isPrefixOf
+  let held := environment.header.moduleNames.toList.filter (`Falkara.Simulation).isPrefixOf
+  (((Export.exportsOf environment).filterMap (·.module?)).eraseDups.filter fun module ↦
+    (`Falkara.Simulation).isPrefixOf module && !held.contains module) ++ held
 
 /-- Gives the bundled structures of a package, each by its name, its type parameters, and its
 fields, as the core declares them. -/

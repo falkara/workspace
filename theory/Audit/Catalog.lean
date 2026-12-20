@@ -13,16 +13,18 @@ import Lean.DocString
 # Catalog
 
 The module defines the audit of the catalog, the library whose every module holds one item that the
-editor offers: a module holds one definition, the definition takes the name of its module, its
-documentation ends in a paragraph of its own that names its source, a declaration that its code
-takes, and the module imports no other module of the catalog. Every module has a check at its own
+editor offers: a module holds one definition that takes the name of the module, the item, and beside
+it the members of the item alone, the definitions under its name, the documentation of each ends in a
+paragraph of its own that names its source, a declaration that its code takes, and the module imports
+no other module of the catalog. Every module has a check at its own
 path in the library of the checks.
 
 ## Implementation Notes
 
 An item alone knows its source, so no item builds on another, and what an item needs follows from
-the declaration that it forwards. A theorem about an item lies beside its definition and counts as
-no definition.
+the declaration that it forwards. A member comes with its item wherever the item is placed, such as
+the identity functor with the functor, so it is no item of its own. A theorem about an item lies
+beside its definition and counts as no definition.
 
 The audit reads the documentation of the items, which a module reads of no declaration that it
 imports by a plain {lit}`import`, so it takes an environment that a program imports whole, by
@@ -68,8 +70,8 @@ def takesNameOf (definition module : Name) : Bool :=
 
 /-- Gives the violations of the rules of the catalog in an environment, each as a sentence, in the
 order of the modules: every module under the name of the catalog, its root module aside, that holds
-no definition or more than one, whose definition takes another name than the module, whose
-definition names no source, or that imports another module of the catalog. -/
+no definition of its name, that holds a definition beside it that is no member of it, that holds a
+definition without a source, or that imports another module of the catalog. -/
 def catalogViolationsOf (environment : Environment) (catalog : Name := `Catalog) :
     IO (List String) := do
   let modules := environment.header.moduleNames.toList.zipIdx.filter fun (module, _) ↦
@@ -78,14 +80,15 @@ def catalogViolationsOf (environment : Environment) (catalog : Name := `Catalog)
     let imports := (environment.header.moduleData[index]?.map (·.imports.toList)).getD []
     let items := (imports.map (·.module)).eraseDups.filter (catalog.isPrefixOf ·)
     let imported := items.map (s!"`{module}` imports the item `{·}`")
-    let held ← match definitionsOf environment index with
-      | [definition] => do
-        let named := if takesNameOf definition module then []
-          else [s!"`{module}` holds `{definition}`, which takes another name"]
-        return named ++ if ← namesSource environment definition then []
-          else [s!"`{definition}` names no source"]
-      | definitions => pure [s!"`{module}` holds {definitions.length} definitions"]
-    return held ++ imported
+    let definitions := definitionsOf environment index
+    let held := match definitions.find? (takesNameOf · module) with
+      | some item => (definitions.filter (!item.isPrefixOf ·)).map
+        (s!"`{module}` holds `{·}`, which is no member of `{item}`")
+      | none => if definitions.isEmpty then [s!"`{module}` holds no definition"]
+        else definitions.map (s!"`{module}` holds `{·}`, which takes another name")
+    let unsourced ← definitions.filterM fun definition ↦
+      return !(← namesSource environment definition)
+    return held ++ unsourced.map (s!"`{·}` names no source") ++ imported
   return violations.flatten
 
 /-- Gives every module of the catalog without a check of its own, each as a sentence, in the order of

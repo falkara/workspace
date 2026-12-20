@@ -3,13 +3,12 @@ module
 meta import Design.Check.Image
 meta import Design.Emit.Checked
 meta import Design.Elaborate.Check
-import Binding.Effect
 import Binding.Simulation.Coalgebra.MealyMachine
-import Binding.Simulation.Functor
 import Binding.Simulation.Functor.BinaryProductFunctor
 import Binding.Simulation.Functor.EffectFunctor
 import Binding.Simulation.Functor.ExponentFunctor
 import Design.Emit.Exports.Command
+import Translation.Names.Effect
 import Translation.Rules
 import all Falkara.Simulation.Functor.EffectFunctor
 import all Falkara.Simulation.Coalgebra.MealyMachine

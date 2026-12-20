@@ -1,4 +1,4 @@
-// Written by the translator from `Binding.Simulation.Functor`, so every change by hand is lost when the translator runs.
+// Written by the translator from the module `Functor` of the design `Simulation`, so every change by hand is lost when the translator runs.
 import { Function, type HKT } from 'effect';
 
 /**
@@ -64,7 +64,7 @@ export interface Id extends HKT.TypeLambda {
 }
 
 /**
- * Gives the instance of the identity functor.
+ * Gives the instance of `Id`.
  *
  * @see https://leanprover-community.github.io/mathlib4_docs/find/#doc/CategoryTheory.Functor.id
  */
@@ -90,7 +90,7 @@ export interface Comp<
 }
 
 /**
- * Gives the instance of a composite from the instances of its two endofunctors.
+ * Gives the instance of `Comp`.
  *
  * @see https://leanprover-community.github.io/mathlib4_docs/find/#doc/CategoryTheory.Functor.comp
  */
@@ -115,7 +115,7 @@ export interface Const<out Constant> extends HKT.TypeLambda {
 }
 
 /**
- * Gives the instance of a constant functor.
+ * Gives the instance of `Const`.
  *
  * @see https://leanprover-community.github.io/mathlib4_docs/find/#doc/CategoryTheory.Functor.const
  */

@@ -12,13 +12,11 @@ import Binding.Cli.Filename
 import Falkara.Simulation.Functor.EffectFunctor
 import Binding.Presentation.Colorimetry.Chromaticity
 import Binding.Presentation.Colorimetry.Tristimulus
-import Binding.Effect
 import Binding.Simulation.Coalgebra.DeterministicAutomaton
 import Binding.Simulation.Coalgebra.MealyMachine
 import Binding.Simulation.Coalgebra.ResumptionCoalgebra
 import Binding.Simulation.Coalgebra.SequenceCoalgebra
 import Binding.Simulation.Coalgebra.StreamCoalgebra
-import Binding.Simulation.Functor
 import Binding.Simulation.Functor.BinaryCoproductFunctor
 import Binding.Simulation.Functor.BinaryProductFunctor
 import Binding.Simulation.Functor.EffectFunctor
@@ -27,6 +25,7 @@ import Design.Emit.Exports.Command
 import Correctness.Target.JavaScript.Effect.Implementation
 import Correctness.Target.JavaScript.Status
 import Translation.Instances
+import Translation.Names.Effect
 import Translation.Rules
 import all Catalog.Category.Functor
 import all Catalog.System.Coalgebra

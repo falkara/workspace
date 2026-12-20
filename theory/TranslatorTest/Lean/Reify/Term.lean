@@ -3,14 +3,13 @@ module
 public meta import Translator.Lean.Reify
 public meta import Translator.Lean.Reify.Term
 public meta import Translator.Target.JavaScript.Effect.Naming
-import Binding.Effect
 import Binding.Simulation.Coalgebra.MealyMachine
 import Binding.Simulation.Coalgebra.StreamCoalgebra
-import Binding.Simulation.Functor
 import Binding.Simulation.Functor.BinaryProductFunctor
 import Binding.Simulation.Functor.EffectFunctor
 import Binding.Simulation.Functor.ExponentFunctor
 import Design.Emit.Exports.Command
+import Translation.Names.Effect
 import Translation.Rules
 import all Catalog.Category.Functor
 import all Catalog.System.Coalgebra

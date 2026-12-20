@@ -1,6 +1,7 @@
 module -- shake: keep-all -- deprecated_module: ignore
 
 public import Translation.Instances
+public import Translation.Names.Effect
 public import Translation.Rules
 public import Translation.Rules.Combinator
 public import Translation.Rules.Primitive

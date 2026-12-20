@@ -114,8 +114,12 @@ structure Exportable where
   {lit}`Coalgebra/MealyMachine`. -/
   module : String
   /-- The path of the namespace of the item of the catalog that forwards the declaration, such as
-  {lit}`System`, for a declaration that the catalog holds. -/
+  {lit}`System`, for a declaration that an item of the catalog forwards, and none for a member of an
+  item, which the editor offers with its item alone. -/
   catalog : Option String
+  /-- The declaration of the item of the catalog that the declaration is a member of, such as
+  {lit}`CategoryTheory.Functor` for {lit}`CategoryTheory.Functor.id`. -/
+  owner : Option Lean.Name
   /-- The title of the declaration, the name of its item where the catalog holds it, else the name
   that its package gives it where the binding gives one, and else the last part of its name in
   Lean. -/
@@ -191,28 +195,32 @@ def transitiveReductionOf (related : List (Lean.Name × List Lean.Name)) :
     (element, direct.filter fun target ↦ !direct.any fun other ↦
       other != target && ((reach related.length [other]).drop 1).contains target)
 
-/-- Gives every declaration that the binding of a package exports, as the palette offers it, in the
-order of the exports, given the namespace of the theory of the package, such as
-{lit}`Falkara.Simulation`, whose binding lies under {lit}`Binding.Simulation`, what gives the word
+/-- Gives every declaration that a library exports, as the palette offers it, in the order of the
+exports, given the namespace of the theory of the library, such as {lit}`Falkara.Simulation`, under
+which the design of the library names the modules that it places them in, what gives the word
 of the subkind of a type as the translator reads it, and what gives the declarations that the
 counterpart of a declaration names in the core of the translator. -/
 def declarationsOf (theory : Lean.Name)
     (subkindWordOf? : Lean.Name → Lean.MetaM (Option String))
     (referencesOf : Lean.Name → Lean.MetaM (List Lean.Name)) : Lean.MetaM (List Exportable) := do
   let environment ← Lean.getEnv
-  let binding := theory.replacePrefix `Falkara `Binding
   let exported := (Translator.Lean.Export.exportsOf environment).filterMap fun declared ↦ do
     let module ← Translator.Lean.Export.exportingModuleOf? environment declared.declaration
-    if binding.isPrefixOf module && module != binding then
-      some ("/".intercalate ((module.components.drop binding.getNumParts).map (·.toString)),
+    if theory.isPrefixOf module && module != theory then
+      some ("/".intercalate ((module.components.drop theory.getNumParts).map (·.toString)),
         declared)
     else none
   let offered := exported.map (·.2.declaration)
   -- What every declaration needs among those that the palette offers, as its counterpart names
   -- them, and of those, what no other of them needs already.
-  let dependencies := transitiveReductionOf (← offered.mapM fun declaration ↦ do
-    let named ← referencesOf declaration
-    return (declaration, offered.filter fun other ↦ other != declaration && named.contains other))
+  -- A member has no box of its own, so what needs it needs its item, and its item needs what it needs.
+  let boxOf := fun (declaration : Lean.Name) ↦
+    ((exported.find? (·.2.declaration == declaration)).bind (·.2.owner?)).getD declaration
+  let named ← offered.mapM fun declaration ↦ return (declaration, ← referencesOf declaration)
+  let dependencies := transitiveReductionOf (named.map fun (declaration, own) ↦
+    let members := named.filter fun (member, _) ↦ member != declaration && boxOf member == declaration
+    let needed := ((own ++ members.flatMap (·.2)).map boxOf)
+    (declaration, offered.filter fun other ↦ other != declaration && needed.contains other))
   let items := itemsOf environment
   exported.mapM fun (module, declared) ↦ do
     let item? := items.find? (·.declaration == declared.declaration)
@@ -220,7 +228,8 @@ def declarationsOf (theory : Lean.Name)
     return {
       name := declared.declaration
       module
-      catalog := item?.map (·.place)
+      catalog := if declared.owner?.isSome then none else item?.map (·.place)
+      owner := declared.owner?
       title := (item?.map (·.title)).getD (declared.exportedName.getD
         (declared.declaration.componentsRev.headD .anonymous).toString)
       description := flatOf declared.comment
@@ -272,7 +281,8 @@ def declarationExpressionOf (declaration : Exportable) : Translator.Target.JavaS
     .mk none "module" (.literal (.string declaration.module))] ++
     -- The place of its item, where the catalog holds the declaration.
     (declaration.catalog.map fun place ↦ [.mk none "catalog" (.literal (.string place))]).getD []
-    ++ [
+    ++ (declaration.owner.map fun name ↦
+      [.mk none "owner" (.literal (.string name.toString))]).getD [] ++ [
     .mk none "title" (.literal (.string declaration.title)),
     .mk none "description" (.literal (.string declaration.description))] ++
     -- The docstring of Mathlib, where the declaration is one of Mathlib that has one.

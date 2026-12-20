@@ -61,6 +61,16 @@ export interface Card {
   readonly bounds: Geometry.Bounds;
   /** The titles of the declarations the declaration needs first, as the palette gives them, that the library exports no box of, which the box warns of. */
   readonly missing: ReadonlyArray<string>;
+  /** The members that come with the declaration, `Palette.membersOf`, but those the design states a box of, in the order of the theory, which the box lists under its name; none for most declarations. */
+  readonly members: ReadonlyArray<Member>;
+}
+
+/** A member of a declaration as the box of the declaration lists it. */
+export interface Member {
+  /** The name of the member in Lean. */
+  readonly declaration: string;
+  /** The name the box shows: the first name of its counterpart in the target shown where the diagnostics give one, else the name its package gives it there, `nameOf`. */
+  readonly name: string;
 }
 
 /** A wire in the frame of a library, from the box of a declaration to the box of a declaration that needs it first, as the palette gives it, by the key that names it among the others and the points it runs through. */
@@ -162,8 +172,19 @@ const registryHeight = Geometry.boxHeight(1);
 /** The width of the box of a declaration in the frame of the package: ten steps of the grid, which hold a name of some twenty characters in the mono. */
 const cardWidth = Geometry.gridStep * 10;
 
-/** The height of the box of a declaration: the height of a row of a port, as the box holds its name alone. */
-const cardHeight = Geometry.portHeight;
+/** The height of the box of a declaration without members, and of the heading of one with members: the height of a row of a port. */
+export const cardHeight = Geometry.portHeight;
+
+/** The height of the row of a member in the box of its declaration: a step of the grid. */
+export const memberHeight = Geometry.gridStep;
+
+/**
+ * Gives the height of the box of a declaration: its heading, and under it a row for every member, with half a step of the grid over the rows and under them, so that the box ends on the grid.
+ *
+ * @param members How many members the box lists.
+ */
+const cardHeightOf = (members: number): number =>
+  members === 0 ? cardHeight : cardHeight + members * memberHeight + Geometry.gridStep;
 
 /** How far two boxes of declarations lie apart: a step of the grid. */
 const cardGap = Geometry.gridStep;
@@ -217,33 +238,37 @@ export const isTheorem = (
     : !checked.some((exported) => exported.declaration === declaration.declaration);
 
 /**
- * Gives the rectangles of boxes of declarations laid in lines of columns from a place, line by line.
+ * Gives the rectangles of boxes of declarations laid in lines of columns from a place, line by line, each line as high as its highest box.
  *
  * @param from Where the first box lies.
- * @param count How many boxes there are.
+ * @param heights The height of every box.
  * @param columns How many boxes a line holds.
  */
 const gridOf = (
   from: Design.Position,
-  count: number,
+  heights: ReadonlyArray<number>,
   columns: number,
 ): ReadonlyArray<Geometry.Bounds> =>
-  globalThis.Array.from({ length: count }, (_, index) => ({
-    x: from.x + (index % columns) * (cardWidth + cardGap),
-    y: from.y + Math.floor(index / columns) * (cardHeight + cardGap),
-    width: cardWidth,
-    height: cardHeight,
-  }));
+  heights.map((height, index) => {
+    const line = Math.floor(index / columns);
+    const above = gridHeightOf(heights.slice(0, line * columns), columns);
+    return {
+      x: from.x + (index % columns) * (cardWidth + cardGap),
+      y: from.y + (line === 0 ? 0 : above + cardGap),
+      width: cardWidth,
+      height,
+    };
+  });
 
 /**
- * Gives the height of boxes of declarations laid in lines of columns, none for no box.
+ * Gives the height of boxes of declarations laid in lines of columns, each line as high as its highest box, none for no box.
  *
- * @param count How many boxes there are.
+ * @param heights The height of every box.
  * @param columns How many boxes a line holds.
  */
-const gridHeightOf = (count: number, columns: number): number => {
-  const lines = Math.ceil(count / columns);
-  return lines === 0 ? 0 : lines * cardHeight + (lines - 1) * cardGap;
+const gridHeightOf = (heights: ReadonlyArray<number>, columns: number): number => {
+  const lines = Array.chunksOf(heights, columns).map((line) => Math.max(...line));
+  return lines.reduce((sum, height) => sum + height, Math.max(lines.length - 1, 0) * cardGap);
 };
 
 /**
@@ -266,9 +291,24 @@ const groupOf = (
     declaration,
     counterpart: counterpartIn(declaration, checked ?? [], target),
     theorem: isTheorem(declaration, checked),
+    // The members that come with the declaration, but those the design states a box of itself.
+    members: Palette.membersOf(declaration.declaration).flatMap((member) =>
+      present.has(member.declaration)
+        ? []
+        : [
+            {
+              declaration: member.declaration,
+              name:
+                counterpartIn(member.design, checked ?? [], target)?.names[0] ??
+                nameOf(member.design, target),
+            },
+          ],
+    ),
   }));
   const exported = declarations.filter((each) => !each.theorem);
   const theorems = declarations.filter((each) => each.theorem);
+  const heightsOf = (placed: typeof declarations) =>
+    placed.map((each) => cardHeightOf(each.members.length));
   // A group the person sized lays as many boxes in a line as its width holds, and any other as many as it has, three at most.
   const columns =
     module.size === undefined
@@ -278,22 +318,23 @@ const groupOf = (
           Math.floor((module.size.width - groupPadding * 2 + cardGap) / (cardWidth + cardGap)),
         );
   const top = at.y + Geometry.headerHeight;
+  const exportedHeight = gridHeightOf(heightsOf(exported), columns);
   const label =
     theorems.length === 0
       ? undefined
       : {
           x: at.x + groupPadding,
-          y:
-            top + gridHeightOf(exported.length, columns) + (exported.length > 0 ? groupPadding : 0),
+          y: top + exportedHeight + (exported.length > 0 ? groupPadding : 0),
         };
   const bottom =
     label === undefined
-      ? top + gridHeightOf(exported.length, columns)
-      : label.y + labelHeight + gridHeightOf(theorems.length, columns);
+      ? top + exportedHeight
+      : label.y + labelHeight + gridHeightOf(heightsOf(theorems), columns);
   // The boxes of declarations laid in lines from a place, in the order of the design, every box the person placed where the design places it in the group, its place in the lines left free.
   const cardsOf = (placed: typeof declarations, from: Design.Position): ReadonlyArray<Card> =>
-    Array.zipWith(placed, gridOf(from, placed.length, columns), (each, slot) => ({
+    Array.zipWith(placed, gridOf(from, heightsOf(placed), columns), (each, slot) => ({
       declaration: each.declaration.declaration,
+      members: each.members,
       name: each.counterpart?.names[0] ?? nameOf(each.declaration, target),
       title: each.counterpart?.signature ?? each.declaration.declaration,
       theorem: each.theorem,
@@ -529,9 +570,10 @@ export const referencesOf = (groups: ReadonlyArray<Group>): ReadonlyArray<Refere
                 points: elbowOf(
                   {
                     x: needed.bounds.x + needed.bounds.width,
-                    y: needed.bounds.y + needed.bounds.height / 2,
+                    // The middle of the heading, as a box with members is higher than its name.
+                    y: needed.bounds.y + cardHeight / 2,
                   },
-                  { x: card.bounds.x, y: card.bounds.y + card.bounds.height / 2 },
+                  { x: card.bounds.x, y: card.bounds.y + cardHeight / 2 },
                 ),
               },
             ],

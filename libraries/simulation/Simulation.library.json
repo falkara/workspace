@@ -147,12 +147,7 @@
       {
         "path": "Functor",
         "theory": "Mathlib.CategoryTheory.Functor.Basic",
-        "declarations": [
-          { "declaration": "CategoryTheory.Functor" },
-          { "declaration": "CategoryTheory.Functor.id" },
-          { "declaration": "CategoryTheory.Functor.comp" },
-          { "declaration": "CategoryTheory.Functor.const" }
-        ]
+        "declarations": [{ "declaration": "CategoryTheory.Functor" }]
       },
       {
         "path": "Functor/BinaryCoproductFunctor",

@@ -8,15 +8,14 @@ meta import Design.Elaborate.Wiring
 meta import Design.Wiring.Derived
 meta import Lean.Elab.Term
 meta import Translator.Core.Carrier
-import Binding.Effect
 import Binding.Simulation.Coalgebra.MealyMachine
-import Binding.Simulation.Functor
 import Binding.Simulation.Functor.BinaryProductFunctor
 import Binding.Simulation.Functor.EffectFunctor
 import Binding.Simulation.Functor.ExponentFunctor
 import Design.Emit.Exports.Command
 public import Correctness.Target.JavaScript.Effect.Lowering
 import Correctness.Target.JavaScript.Status
+import Translation.Names.Effect
 import Translation.Rules
 import all Falkara.Simulation.Functor.EffectFunctor
 import all Falkara.Simulation.Coalgebra.MealyMachine
