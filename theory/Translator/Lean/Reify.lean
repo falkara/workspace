@@ -338,7 +338,7 @@ where
     if isParameterType rules domain then
       let environment ← monadLift (Lean.getEnv : Lean.MetaM Lean.Environment)
       let parameterName := match Export.nameOf? environment declaration name with
-        | some parameterName => .mkSimple parameterName
+        | some parameterName => parameterName.toName
         | none => name
       -- The parameter keeps the default value that its type annotates, which a target gives the
       -- parameter as well.
@@ -385,9 +385,8 @@ def binderNameOf (binder : Lean.Expr) : Lean.MetaM String := do
 def defaultOf? (parameter : Lean.Expr) : Lean.MetaM (Option Lean.Expr) := do
   return (← Lean.Meta.inferType parameter).getOptParamDefault?
 
-/-- Gives the name that a field of a structure takes in a target, as the clause of the command
-{lit}`export_api` of the declaration that labels the structure names it or else as the
-structure names it. -/
+/-- Gives the name that a field of a structure takes in the core, as
+{name}`Source.fieldNameOf` gives it. -/
 def fieldNameOf {m : Type → Type} [Monad m] [Lean.MonadEnv m] (structureName field : Lean.Name) :
     m String := do
   return Source.fieldNameOf (← Lean.getEnv) structureName field
@@ -431,7 +430,7 @@ where
       let fieldType ← Lean.Meta.inferType projection
       if (← Lean.Meta.whnfR fieldType).isSort then
         -- The type parameter takes the name that the theory gives it, or else that of its field.
-        let name := Lean.Name.mkSimple (← (fieldNameOf structureName field : Lean.MetaM String))
+        let name := (← (fieldNameOf structureName field : Lean.MetaM String)).toName
         Lean.Meta.withLocalDeclD name fieldType fun parameter ↦
           loop structureName self rest (parameters ++ [parameter]) others
             ((projection, parameter) :: replacements)

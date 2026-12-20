@@ -44,7 +44,7 @@ the first declaration without a primitive. -/
 def modulePrimitivesOf (theory packageNamespace module : Lean.Name) (text : String) :
     Lean.MetaM (List Primitive) := do
   -- A design builds its systems in the identity monad.
-  let core ← coreModuleOf module (identityAlone := true)
+  let core ← targetModuleOf (← coreModuleOf module (identityAlone := true))
   let definitions ← (Lean.Source.moduleOf (← Lean.getEnv) module).declarations.filterMapM
     fun name ↦ return (← Lean.findDeclarationRanges? name).map fun ranges ↦
       (name, Lean.Source.definitionOf ranges text)

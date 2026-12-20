@@ -49,7 +49,7 @@ def curriedObjectOf {m : Type → Type} [Monad m] [MonadControlT Lean.MetaM m]
     | monadLift (Lean.throwError (Refusal.render (.noObject functor)) : Lean.MetaM α)
   let environment ← monadLift (Lean.getEnv : Lean.MetaM Lean.Environment)
   let name := match Export.nameOf? environment declaration binder with
-    | some parameter => .mkSimple parameter
+    | some parameter => parameter.toName
     | none => binder
   -- An object of the opposite of the types is a type, which the object of the opposite that it
   -- gives takes into the opposite.
@@ -79,7 +79,7 @@ def functorFieldsOf {m : Type → Type} [Monad m] [MonadControlT Lean.MetaM m]
   let .const structureName _ := functorType.getAppFn
     | monadLift (Lean.throwError (Refusal.render (.noFunctorType functorType)) : Lean.MetaM α)
   -- The type lambda stands for the action of the functor on types, the field `obj`.
-  let name := Lean.Name.mkSimple (← monadLift (fieldNameOf structureName `obj : Lean.MetaM String))
+  let name := (← monadLift (fieldNameOf structureName `obj : Lean.MetaM String)).toName
   Lean.Meta.withLocalDeclD name functorType fun functor ↦ do
     let (fields, axioms) ← monadLift (do
       let names := Lean.getStructureFieldsFlattened (← Lean.getEnv) structureName
@@ -291,8 +291,7 @@ where
     | (binder, structureName, field) :: rest, parameters => do
       let fieldName ← monadLift (fieldNameOf structureName field : Lean.MetaM String)
       let binderName ← monadLift (binderNameOf binder)
-      let name := Lean.Name.mkSimple
-        (if several then s!"{binderName.capitalize}{fieldName}" else fieldName)
+      let name := (if several then s!"{binderName.capitalize}{fieldName}" else fieldName).toName
       let fieldType ← monadLift (do
         Lean.Meta.inferType (← Lean.Meta.mkProjection binder field) : Lean.MetaM Lean.Expr)
       Lean.Meta.withLocalDeclD name fieldType fun parameter ↦

@@ -299,13 +299,39 @@ def chosenNameOf? (clause? : Option Clause) (targetName? : Option TargetName) : 
     else (targetName?.map (·.name)).getD clause.name
   | none => targetName?.map (·.name)
 
-/-- Gives the name that a binder of a declaration takes in a target, Effect as the one target where
-the caller names none, where a clause or the target names one. -/
-def nameOf? (environment : Lean.Environment) (declaration binder : Lean.Name)
-    (target : Target := .effect) : Option String :=
-  chosenNameOf? (clauseOf? environment declaration binder)
-    ((targetNamesOf environment).find? fun named ↦ named.target == target &&
+/-- Gives the full name of the binder or the field that a target names, such as
+{lit}`CategoryTheory.Functor.obj`, which stands for it in the core until a target puts its own name
+there. -/
+def TargetName.coreName (named : TargetName) : String :=
+  (named.declaration ++ named.binder).toString
+
+/-- Gives the name that a binder or a field takes in the core from its clause and from a name that a
+target gives it, where either gives one: the name of the clause where it is another than the name in
+the theory, as it holds in every target, and else the full name of the theory where a target names
+the binder or the field. -/
+def coreNameOf? (clause? : Option Clause) (named? : Option TargetName) : Option String :=
+  chosenNameOf? clause? (named?.map fun named ↦ { named with name := named.coreName })
+
+/-- Gives the name that a binder of a declaration takes in the core, where a clause or a target
+names one. -/
+def nameOf? (environment : Lean.Environment) (declaration binder : Lean.Name) : Option String :=
+  coreNameOf? (clauseOf? environment declaration binder)
+    ((targetNamesOf environment).find? fun named ↦
       named.declaration == declaration && named.binder == binder)
+
+/-- Gives the name that a target puts in place of a name of the core: for the full name of a binder
+or a field that some target names, after the name of a parameter or alone, the name that the target
+gives it, or else its name in the theory, and every other name as it stands. -/
+def targetNameOf (environment : Lean.Environment) (target : Target) : String → String :=
+  let names := targetNamesOf environment
+  -- The name of the target where it gives one, and else that of the theory.
+  let table := (names.map (·.coreName)).eraseDups.map fun coreName ↦
+    let given := names.filter (·.coreName == coreName)
+    (coreName, ((given.find? (·.target == target)).map (·.name)).getD
+      ((given.head?.map (·.binder.toString)).getD coreName))
+  fun name ↦ match table.find? fun (coreName, _) ↦ name.endsWith coreName with
+    | some (coreName, chosen) => (name.dropEnd coreName.length).toString ++ chosen
+    | none => name
 
 /-- Gives the clauses of an export with the names that a target gives its binders and fields, first
 those that the target names, in the order of their names, and then every other. -/
@@ -330,13 +356,12 @@ def fieldClauseOf? (environment : Lean.Environment) (structureName field : Lean.
       declared.clauses.find? (·.binder == field)
     else none
 
-/-- Gives the name that a field of a structure takes in a target, Effect as the one target where the
-caller names none, where a clause of the declaration that labels the structure or the target names
-one. -/
-def fieldNameOf? (environment : Lean.Environment) (structureName field : Lean.Name)
-    (target : Target := .effect) : Option String :=
-  chosenNameOf? (fieldClauseOf? environment structureName field)
-    ((targetNamesOf environment).find? fun named ↦ named.target == target &&
+/-- Gives the name that a field of a structure takes in the core, where a clause of the declaration
+that labels the structure or a target names one. -/
+def fieldNameOf? (environment : Lean.Environment) (structureName field : Lean.Name) :
+    Option String :=
+  coreNameOf? (fieldClauseOf? environment structureName field)
+    ((targetNamesOf environment).find? fun named ↦
       named.binder == field && labels environment named.declaration structureName)
 
 end Translator.Lean.Export

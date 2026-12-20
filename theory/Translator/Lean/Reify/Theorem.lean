@@ -97,8 +97,13 @@ def drawOf (rules : List Translator.Lean.Rule) :
     if let some (domain, codomain) := morphism then
       let name ← match domain with
         | .fvar parameter => do
-          let parameterName := (← parameter.getUserName).toString
-          pure (if parameterName.all Char.isAlphanum then .mkSimple parameterName.decapitalize
+          let parameterName ← parameter.getUserName
+          let text := parameterName.toString
+          -- A parameter that a target names keeps its full name, which the renaming of the core
+          -- gives the name of a value as it puts the name of the target there.
+          pure (if text.all Char.isAlphanum then .mkSimple text.decapitalize
+            else if (Export.targetNamesOf environment).any (text.endsWith ·.coreName) then
+              parameterName
             else `value)
         | _ => pure `value
       return ← drawOf rules fuel

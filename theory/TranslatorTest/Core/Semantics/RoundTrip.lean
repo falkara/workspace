@@ -8,6 +8,7 @@ meta import Lean.Elab.Term
 meta import Lean.Parser.Term
 public meta import Lean.ToExpr
 public meta import Translator.Core.Semantics.Term
+meta import Translator.Core.Rename
 meta import Translator.Lean.Body
 meta import Translator.Lean.Reify.Declaration
 meta import Translator.Lean.Source
@@ -146,15 +147,15 @@ def simulationModulesOf (environment : Lean.Environment) : List Lean.Name :=
     (`Falkara.Simulation).isPrefixOf module && !held.contains module) ++ held
 
 /-- Gives the bundled structures of a package, each by its name, its type parameters, and its
-fields, as the core declares them. -/
-def bundlesOf (package : Lean.Name) : Lean.MetaM (List (Lean.Name ×
+fields, as the core declares them, by the names that a function gives the names of the core. -/
+def bundlesOf (package : Lean.Name) (names : String → String := id) : Lean.MetaM (List (Lean.Name ×
     List (Core.TypeParameter Core.Argument) × List (Core.Field Core.TypeTerm))) := do
   let environment ← Lean.getEnv
-  let names := (environment.header.moduleNames.toList.filter package.isPrefixOf).flatMap
+  let declared := (environment.header.moduleNames.toList.filter package.isPrefixOf).flatMap
     fun module ↦ (Source.moduleOf environment module).declarations
-  names.flatMapM fun name ↦ do
+  declared.flatMapM fun name ↦ do
     unless (← kindOf name) matches .type .bundled do return []
-    return (← declarationsOf name).filterMap fun
+    return (← declarationsOf name).filterMap fun declaration ↦ match declaration.rename names with
       | .bundled bundle _ _ _ typeParameters _ fields => some (bundle, typeParameters, fields)
       | _ => none
 
@@ -331,11 +332,13 @@ def semanticOfExpression (parameters : List (String × Lean.Expr)) :
 
 /-- Gives the declaration of the core that a function of a package takes at a monad, at the
 identity monad where the function is applied at {name}`Id`, and at its monad otherwise, with the
-reading of its signature, the declaration without monad where it takes none. -/
-def functionAtMonadOf (name : Lean.Name) (atIdentity : Bool) :
+reading of its signature, the declaration without monad where it takes none, by the names that a
+function gives the names of the core. -/
+def functionAtMonadOf (name : Lean.Name) (atIdentity : Bool) (names : String → String := id) :
     Lean.MetaM (Option (Core.TypeReading × Core.TypeTerm)) := do
   let context ← contextOf
-  let functions := (← declarationsOf name).filterMap fun
+  let functions := (← declarationsOf name).filterMap fun declaration ↦
+    match declaration.rename names with
     | .function _ _ _ _ monad signature _ => some (monad, signature)
     | _ => none
   let some (monad, signature) := functions.find? fun (monad, _) ↦
@@ -354,14 +357,15 @@ arguments and the carriers, and its value as a function of the values of that ty
 def calleeEntryOf (bundles : List (Lean.Name × List (Core.TypeParameter Core.Argument) ×
       List (Core.Field Core.TypeTerm)))
     (parameters : List (String × Lean.Expr)) (types : Lean.Expr)
-    (callee : Lean.Name) (leading : Array Lean.Expr) (carriers : List (Nat × Nat × Lean.Expr)) :
+    (callee : Lean.Name) (leading : Array Lean.Expr) (carriers : List (Nat × Nat × Lean.Expr))
+    (names : String → String := id) :
     Lean.MetaM
       ((Lean.Name × List (String × Core.SemanticType)) × Core.SemanticType × Lean.Expr) := do
   let environment ← Lean.getEnv
   let information ← Lean.getConstInfo callee
   let levels := information.levelParams.map fun _ ↦ Lean.Level.zero
   let atIdentity := leading.contains (Lean.mkConst ``Id [0])
-  let some (reading, signature) ← functionAtMonadOf callee atIdentity
+  let some (reading, signature) ← functionAtMonadOf callee atIdentity names
     | Lean.throwError "the callee has no declaration at the monad"
   Lean.Meta.forallTelescope (information.type.instantiateLevelParams information.levelParams levels)
     fun binders _ ↦ do
@@ -374,11 +378,11 @@ def calleeEntryOf (bundles : List (Lean.Name × List (Core.TypeParameter Core.Ar
       let binderName ← binderNameOf binder
       let some type ← semanticOfExpression parameters (fuelOf argument) argument
         | Lean.throwError "a type argument of the callee has no semantic type"
-      return some ((Export.nameOf? environment callee
-        (.mkSimple binderName)).getD binderName, type)
+      return some (names ((Export.nameOf? environment callee
+        (.mkSimple binderName)).getD binderName), type)
   let carrierNames := (← carriersOf explicit.toList).filterMap fun
     | (.proj _ field (.fvar parameter), carrier) =>
-      (explicit.findIdx? (· == .fvar parameter)).map ((·, field, carrier))
+      (explicit.findIdx? (· == .fvar parameter)).map ((·, field, names carrier))
     | _ => none
   let carrierTypes ← carrierNames.mapM fun (index, field, carrier) ↦ do
     let some (_, _, expression) := carriers.find? fun (other, otherField, _) ↦
@@ -502,15 +506,17 @@ its definition, at the monad of the function or at the identity monad: the varia
 statement, every type parameter and carrier of the function and its monad and the instances on it
 where the monad is a parameter, the interpretation, the semantic type of the signature, and the
 definition as the function of the values of that type, or gives the reason why the statement has
-no such parts. -/
+no such parts. The body and the bundled structures take the names that a function gives the names of
+the core, such as those of a target. -/
 def withStatement (bundles : List (Lean.Name × List (Core.TypeParameter Core.Argument) ×
       List (Core.Field Core.TypeTerm)))
     (package name : Lean.Name) (body : Core.Body) (atIdentity : Bool)
     (computation : Array Lean.Expr → Lean.Expr → Core.SemanticType → Lean.Expr →
-      Lean.Elab.TermElabM (Except String String)) :
+      Lean.Elab.TermElabM (Except String String)) (names : String → String := id) :
     Lean.Elab.TermElabM (Except String String) := do
   let context ← contextOf
-  let functions := (← declarationsOf name).filterMap fun
+  let functions := (← declarationsOf name).filterMap fun declaration ↦
+    match declaration.rename names with
     | .function _ _ _ _ monad signature _ => some (monad, signature)
     | _ => none
   let some (monad, signature) := functions.find? fun (monad, _) ↦
@@ -552,13 +558,13 @@ def withStatement (bundles : List (Lean.Name × List (Core.TypeParameter Core.Ar
   let typeParameters ← bound.toList.filterMapM fun binder ↦ do
     unless (← Lean.Meta.inferType binder).isType do return none
     let binderName ← binderNameOf binder
-    return some ((Export.nameOf? environment name
-      (.mkSimple binderName)).getD binderName, binder)
+    return some (names ((Export.nameOf? environment name
+      (.mkSimple binderName)).getD binderName), binder)
   -- The carrier of every bundled parameter by the name of the signature, with the parameter and
   -- the field whose value it is.
   let carriers := (← carriersOf explicit.toList).filterMap fun
     | (.proj _ field (.fvar parameter), carrier) =>
-      (explicit.findIdx? (· == .fvar parameter)).map ((·, field, carrier))
+      (explicit.findIdx? (· == .fvar parameter)).map ((·, field, names carrier))
     | _ => none
   Lean.Meta.withLocalDeclsDND (carriers.map fun (_, _, carrier) ↦
       (Lean.Name.mkSimple carrier, Lean.mkSort .one)).toArray fun carrierTypes ↦ do
@@ -600,7 +606,7 @@ def withStatement (bundles : List (Lean.Name × List (Core.TypeParameter Core.Ar
   let interpretation ← try
       pure (Except.ok (← interpretationOf package value parameters monadValue (bundles.map (·.1))
         fun types ↦ calls.mapM fun (callee, arguments, callCarriers) ↦
-          calleeEntryOf bundles parameters types callee arguments callCarriers))
+          calleeEntryOf bundles parameters types callee arguments callCarriers names))
     catch failure => pure (.error (← failure.toMessageData.toString))
   let interpretation ← match interpretation with
     | .ok interpretation => pure interpretation
@@ -640,7 +646,11 @@ def instanceDenotationOf (package functor : Lean.Name) (body : Core.Body) :
   let environment ← Lean.getEnv
   let some equation := Translator.Lean.Rule.instanceEquationOf? environment functor
     | return .error "the functor has no equation"
-  let some object := (← declarationsOf functor).findSome? fun
+  -- The equation names its variables as the target Effect names the parameters of the functor.
+  let names ← targetNamesOf
+  let body := body.rename names
+  let some object := (← declarationsOf functor).findSome? fun declaration ↦
+      match declaration.rename names with
       | .lambda _ _ _ object | .curried _ _ _ _ object _ => some object
       | _ => none
     | return .error "the functor has no object"
@@ -846,11 +856,12 @@ info: [("Falkara.Simulation.MealyMachine.behavior", "rfl by the denotation"),
     return none
   let context : ToCore.TermContext :=
     { rules, streams := [], unavailable := JavaScript.unavailableOf JavaScript.Effect.rule }
-  -- The fields of the core take the names that the command `export_api` gives them: the
-  -- structure of a coalgebra and the output and the next state of the product of a step, and the
-  -- fields of the structures of data of Presentation, as Lean names them.
-  let fields := [("structure", "str"), ("output", "1"), ("next", "2"), ("X", "X"), ("Y", "Y"),
-    ("Z", "Z"), ("x", "x"), ("y", "y")]
+  -- The fields of the core take the full name of the theory where a target names them, the
+  -- structure of a coalgebra, and the names that the command `export_api` gives them, the output
+  -- and the next state of the product of a step, and the fields of the structures of data of
+  -- Presentation, as Lean names them.
+  let fields := [("CategoryTheory.Endofunctor.Coalgebra.str", "str"), ("output", "1"),
+    ("next", "2"), ("X", "X"), ("Y", "Y"), ("Z", "Z"), ("x", "x"), ("y", "y")]
   -- The printed term of a body closes against the definition of a declaration, the definition at
   -- the identity monad for the body whose operations of the monad the identity erases.
   let close := fun (information : Lean.ConstantInfo) (term : Core.Term) ↦
@@ -943,7 +954,8 @@ info: [("CategoryTheory.Functor.id", "rfl by the denotation"),
     |>.filter (Translator.Lean.Rule.instanceEquationOf? environment · |>.isSome)
   let context : ToCore.TermContext :=
     { rules, streams := [], unavailable := JavaScript.unavailableOf JavaScript.Effect.rule }
-  let fields := [("structure", "str"), ("output", "1"), ("next", "2")]
+  let fields := [("CategoryTheory.Endofunctor.Coalgebra.str", "str"), ("output", "1"),
+    ("next", "2")]
   -- The printed action of an instance closes against the right side of its equation, at the
   -- morphism and the value of the equation.
   names.mapM fun name ↦ Lean.withCurrHeartbeats <| Lean.withoutModifyingEnv do
