@@ -100,7 +100,7 @@ error: `unmarkedDeclaration` has no documentation comment in TypeScript, as the 
 export_library "../../../libraries/simulation/Simulation.library.json"
 
 /--
-info: { module := `Binding.Simulation.Functor,
+info: { module := `Falkara.Simulation.Functor,
   declarations := [`CategoryTheory.Functor,
                    `CategoryTheory.Functor.id,
                    `CategoryTheory.Functor.comp,
@@ -109,10 +109,10 @@ info: { module := `Binding.Simulation.Functor,
 -/
 #guard_msgs in
 #eval show Lean.MetaM Translator.Lean.Source.Module from do
-  return Translator.Lean.Source.moduleOf (← Lean.getEnv) `Binding.Simulation.Functor
+  return Translator.Lean.Source.moduleOf (← Lean.getEnv) `Falkara.Simulation.Functor
 
 /--
-info: [(`Binding.Simulation.Functor.ExponentFunctor, true), (`Fixture.Point, false)]
+info: [(`Falkara.Simulation.Functor.ExponentFunctor, true), (`Fixture.Point, false)]
 -/
 #guard_msgs in
 #eval show Lean.MetaM (List (Lean.Name × Bool)) from do

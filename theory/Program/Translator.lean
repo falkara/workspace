@@ -98,8 +98,8 @@ public def main (arguments : List String) : IO Unit := do
     -- modules of their own, which the theory never imports, as the items of the catalog do.
     Translator.Lean.Source.enableInitializers
     let environment ← Lean.importModules
-      ((modules ++ (← Translator.Lean.Source.bindingModules) ++ [`Translation.Rules,
-          `Translation.Vectors, `Translation.Instances, `Translation.Values, `Catalog]).map
+      ((modules ++ (← Translator.Lean.Source.bindingModules) ++ [`Translation.Names.Effect,
+          `Translation.Rules, `Translation.Vectors, `Translation.Instances, `Translation.Values, `Catalog]).map
         ({ module := · })).toArray {}
       (loadExts := true)
     let environment ← withLibraries environment
@@ -118,7 +118,7 @@ public def main (arguments : List String) : IO Unit := do
     Translator.Lean.Source.enableInitializers
     let environment ← Lean.importModules
       (((← Translator.Lean.Source.bindingModules) ++
-          [`Translation.Rules, `Translation.Vectors, `Catalog]).map
+          [`Translation.Names.Effect, `Translation.Rules, `Translation.Vectors, `Catalog]).map
         ({ module := · })).toArray {}
       (loadExts := true)
     let environment ← withLibraries environment libraries
@@ -145,10 +145,10 @@ public def main (arguments : List String) : IO Unit := do
   -- modules of their own, which the theory never imports. The body of a function reads the
   -- matchers of its patterns, whose information an extension of the environment holds, so the
   -- program loads the extensions as it imports, which takes the initializers of the imported
-  -- modules. The names that Effect gives lie in a module of the binding beside its packages.
+  -- modules. The names that Effect gives lie in a module of their own as well.
   Translator.Lean.Source.enableInitializers
   let environment ← Lean.importModules
-    ((modules ++ [`Binding.Effect, `Translation.Rules, `Translation.Instances,
+    ((modules ++ [`Translation.Names.Effect, `Translation.Rules, `Translation.Instances,
         `Translation.Values]).map ({ module := · })).toArray {}
     (loadExts := true)
   let directory := System.FilePath.mk directory

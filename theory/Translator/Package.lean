@@ -135,22 +135,31 @@ def implementedModuleOf (module : Lean.Name) :
     | declaration => return declaration
   return { core with declarations }
 
+/-- Gives what the header of a file says that the file comes from, given the namespace of the theory
+of the package and the module: the module, where a file of Lean holds it, and else the module of the
+design that places the declarations of the file there, such as the module {lit}`Functor` of the design
+{lit}`Simulation`. -/
+def originOf (environment : Lean.Environment) (theory module : Lean.Name) : String :=
+  if environment.header.moduleNames.contains module || environment.mainModule == module then
+    s!"`{module}`"
+  else s!"the module `{pathOf theory module}` of the design `{theory.getString!}`"
+
 /-- Gives the file of TypeScript that holds the declarations of a module of the core of the theory
 of a package, or its JavaScript, the file without its types, where it is to be erased, given the
-naming and the type parameters of every declaration, the functions that the modules of the package
-declare, by their modules and their names, and the bundled structures of the theory, or refuses
-with the reason of the first body without an implementation. -/
+naming and the type parameters of every declaration, what the header says the file comes from, the
+functions that the modules of the package declare, by their modules and their names, and the bundled
+structures of the theory, or refuses with the reason of the first body without an implementation. -/
 def printedFileOf (theory : Lean.Name) (namingOf : Lean.Name → JavaScript.Effect.Naming)
     (parametersOf : Lean.Name → List JavaScript.Effect.DeclaredParameter)
     (core : Core.Module Core.TypeTerm Core.Argument)
-    (functions : List (Lean.Name × String) := []) (bundles : List Lean.Name := [])
-    (erased : Bool := false) : Except Refusal String := do
+    (origin : String) (functions : List (Lean.Name × String) := [])
+    (bundles : List Lean.Name := []) (erased : Bool := false) : Except Refusal String := do
   let statements ← JavaScript.Effect.lowerModule
     { theory, mainModule := core.module, namingOf, parametersOf, channels := false } core
     functions bundles
   let module : JavaScript.Module := {
-    header := s!"Written by the translator from `{core.module}`, so every change by hand is lost \
-      when the translator runs."
+    header := s!"Written by the translator from {origin}, so every change by hand is lost when the \
+      translator runs."
     imports := JavaScript.importsOf (statements.flatMap JavaScript.Statement.symbols)
     statements }
   return (if erased then module.erase else module).print
@@ -162,7 +171,8 @@ without one. -/
 def fileOf (theory packageNamespace module : Lean.Name) : Lean.MetaM String := do
   let core ← implementedModuleOf module
   let namingOf ← namingOf packageNamespace
-  match printedFileOf theory namingOf (← effectParametersOf) core (core.declarations.filterMap fun
+  match printedFileOf theory namingOf (← effectParametersOf) core
+      (originOf (← Lean.getEnv) theory module) (core.declarations.filterMap fun
       | .function name _ _ _ monad _ (some _) =>
         some (module, JavaScript.Effect.valueNameOf (JavaScript.Effect.functionNamingOf monad (namingOf name)))
       | _ => none) with
@@ -278,8 +288,8 @@ def testFileOf (theory module : Lean.Name) (packageNamespace : Lean.Name)
     environment.header.moduleNames.toList
   let tests ← theorems.mapM fun name ↦ testOf theory packageNamespace name functions
   return JavaScript.Module.print (JavaScript.Effect.testModuleOf
-    s!"Written by the translator from `{module}`, so every change by hand is lost when the \
-      translator runs."
+    s!"Written by the translator from {originOf environment theory module}, so every change by hand \
+      is lost when the translator runs."
     (pathOf theory module)
     (fun path ↦ (moduleNames.findIdx? (pathOf theory · == path)).getD moduleNames.length)
     (tests ++ laws ++ vectors))
@@ -318,7 +328,8 @@ def packageFilesOf (theory : Lean.Name) (sources : List Lean.Source.Module)
   let bundles ← sources.flatMapM fun source ↦ source.declarations.filterM fun name ↦ do
     return (← kindOf name) matches .type .bundled
   let moduleFiles ← cores.mapM fun (module, core) ↦ do
-    match printedFileOf theory namingOf parametersOf core functions bundles erased with
+    let origin := originOf (← Lean.getEnv) theory module
+    match printedFileOf theory namingOf parametersOf core origin functions bundles erased with
     | .ok file => return ((pathOf module).addExtension (if erased then "js" else "ts"), file)
     | .error refusal => Lean.throwError refusal.render
   -- The package takes its entry point from the translator where it keeps no module of its own,

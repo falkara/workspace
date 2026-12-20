@@ -1,4 +1,4 @@
-// Written by the translator from `Binding.Simulation.Functor.BinaryProductFunctor`, so every change by hand is lost when the translator runs.
+// Written by the translator from the module `Functor/BinaryProductFunctor` of the design `Simulation`, so every change by hand is lost when the translator runs.
 import type { HKT } from 'effect';
 
 import * as Functor from '#src/Functor';

@@ -34,21 +34,21 @@ public section
 
 namespace Design
 
-/-- Gives the namespace of the binding of a library by the name of the library, such as
-{lit}`Binding.Simulation`. -/
-def bindingOf (name : String) : Lean.Name :=
-  Lean.Name.mkStr `Binding name
+/-- Gives the namespace of the theory of a library by the name of the library, such as
+{lit}`Falkara.Simulation`. -/
+def theoryOf (name : String) : Lean.Name :=
+  Lean.Name.mkStr `Falkara name
 
 /-- Gives the export that the translator writes of a declaration that a module of the design of a
-library states, given the exports of the binding, the namespace of the binding of the library, and
-the path of the module, the module of the binding that would export the declaration named after
-the path: the export that the binding gives the declaration, in the module of the design, where the
+library states, given the exports of the binding, the namespace of the theory of the library, and the
+path of the module, which names the module under the namespace, whether a file holds it or the design
+alone places declarations in it: the export that the binding gives the declaration, in the module of the design, where the
 design states no documentation of it, and else the export that the design states in full. It
 refuses with the reason where neither gives the declaration its documentation or the design names a
 role or a target that the translator lacks. -/
-def statedExportOf (catalog : List Translator.Lean.Export) (binding : Lean.Name) (path : String)
+def statedExportOf (catalog : List Translator.Lean.Export) (theory : Lean.Name) (path : String)
     (declared : Design.Declaration) : Except String Translator.Lean.Export := do
-  let module := (path.splitOn "/").foldl Lean.Name.mkStr binding
+  let module := (path.splitOn "/").foldl Lean.Name.mkStr theory
   let some comment := declared.documentation
     | match catalog.find? (·.declaration == declared.declaration.toName) with
       | some exported => return { exported with module? := some module }
@@ -89,7 +89,7 @@ def exportsOfStated (catalog : List Translator.Lean.Export) (name : String)
     (stated : List (String × Design.Declaration)) :
     Except String (List Translator.Lean.Export) := do
   let exports ← stated.mapM fun (path, declared) ↦ do
-    let exported ← statedExportOf catalog (bindingOf name) path declared
+    let exported ← statedExportOf catalog (theoryOf name) path declared
     let members := catalog.filter fun member ↦ member.owner? == some exported.declaration &&
       !stated.any (·.2.declaration.toName == member.declaration)
     return exported :: members.map ({ · with module? := exported.module? })
@@ -103,13 +103,11 @@ def exportsOf (catalog : List Translator.Lean.Export) (name text : String) :
   exportsOfStated catalog name (statedDeclarationsOf name text)
 
 /-- Gives the modules whose declarations a library exports, given the modules of its theory and of
-its binding and its exports: the modules of the theory with a module of the binding named for
-every module of the design where the design states the exports, and every module otherwise. -/
-def sourcesOf (name : String) (modules : List Lean.Name)
-    (exports : List Translator.Lean.Export) : List Lean.Name :=
-  if exports.isEmpty then modules
-  else modules.filter (!(bindingOf name).isPrefixOf ·) ++
-    (exports.filterMap (·.module?)).eraseDups
+its binding and its exports: every module, and after them those that the design alone places
+declarations in. -/
+def sourcesOf (modules : List Lean.Name) (exports : List Translator.Lean.Export) :
+    List Lean.Name :=
+  (modules ++ exports.filterMap (·.module?)).eraseDups
 
 /-- Gives the name of the library whose design lies at a path, {lit}`Simulation` for
 {lit}`libraries/simulation/Simulation.library.json`, and none for a path of no library. -/

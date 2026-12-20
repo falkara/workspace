@@ -16,8 +16,7 @@ functions that the translator derives from it, each by its role, the targets and
 hold for one target alone, and the record of every export, which the command {lit}`export_api` of
 {lit}`Translator.Lean.Export.Command` fills while a module compiles, or the program {lit}`elaborator`
 fills from the design of a library before it translates the library, and the reading of the
-translator reads when it runs. An export of a design names the module of the binding that would
-export it, as no module of the binding does.
+translator reads when it runs. An export of a design names the module that the design places it in.
 
 ## Implementation Notes
 
@@ -169,9 +168,9 @@ structure _root_.Translator.Lean.Export where
   {lit}`CategoryTheory.Functor` for {lit}`CategoryTheory.Functor.id`, which a library exports
   wherever it exports the item, and none for an item and for an export of the binding. -/
   owner? : Option Lean.Name := none
-  /-- The module of the binding that exports the declaration where a design of a library states
-  the export rather than a module of the binding, by the name it would have, such as
-  {lit}`Binding.Simulation.Coalgebra` for the module {lit}`Coalgebra` of the design. -/
+  /-- The module that a design of a library places the declaration in, named under the theory of the
+  library, such as {lit}`Falkara.Simulation.Coalgebra` for the module {lit}`Coalgebra` of the design,
+  which no file needs to hold, and none for an export that a module of the binding states. -/
   module? : Option Lean.Name := none
 
 /-- The record of the declarations that the translator writes as TypeScript. -/

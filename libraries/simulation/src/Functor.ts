@@ -1,4 +1,4 @@
-// Written by the translator from `Binding.Simulation.Functor`, so every change by hand is lost when the translator runs.
+// Written by the translator from the module `Functor` of the design `Simulation`, so every change by hand is lost when the translator runs.
 import { Function, type HKT } from 'effect';
 
 /**

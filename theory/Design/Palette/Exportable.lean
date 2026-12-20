@@ -195,20 +195,19 @@ def transitiveReductionOf (related : List (Lean.Name × List Lean.Name)) :
     (element, direct.filter fun target ↦ !direct.any fun other ↦
       other != target && ((reach related.length [other]).drop 1).contains target)
 
-/-- Gives every declaration that the binding of a package exports, as the palette offers it, in the
-order of the exports, given the namespace of the theory of the package, such as
-{lit}`Falkara.Simulation`, whose binding lies under {lit}`Binding.Simulation`, what gives the word
+/-- Gives every declaration that a library exports, as the palette offers it, in the order of the
+exports, given the namespace of the theory of the library, such as {lit}`Falkara.Simulation`, under
+which the design of the library names the modules that it places them in, what gives the word
 of the subkind of a type as the translator reads it, and what gives the declarations that the
 counterpart of a declaration names in the core of the translator. -/
 def declarationsOf (theory : Lean.Name)
     (subkindWordOf? : Lean.Name → Lean.MetaM (Option String))
     (referencesOf : Lean.Name → Lean.MetaM (List Lean.Name)) : Lean.MetaM (List Exportable) := do
   let environment ← Lean.getEnv
-  let binding := theory.replacePrefix `Falkara `Binding
   let exported := (Translator.Lean.Export.exportsOf environment).filterMap fun declared ↦ do
     let module ← Translator.Lean.Export.exportingModuleOf? environment declared.declaration
-    if binding.isPrefixOf module && module != binding then
-      some ("/".intercalate ((module.components.drop binding.getNumParts).map (·.toString)),
+    if theory.isPrefixOf module && module != theory then
+      some ("/".intercalate ((module.components.drop theory.getNumParts).map (·.toString)),
         declared)
     else none
   let offered := exported.map (·.2.declaration)

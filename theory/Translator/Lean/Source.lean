@@ -42,7 +42,7 @@ addresses before it reads the theory, as Lean renders Markdown in a computation 
 
 A declaration lies in the module of the theory that declares it, and a declaration that another
 module declares, such as a functor of Mathlib, in the module that places it in the package, such as
-{lit}`Binding.Simulation.Functor` for {lit}`CategoryTheory.Functor`. The design of a library that
+{lit}`Falkara.Simulation.Functor` for {lit}`CategoryTheory.Functor`. The design of a library that
 states its declarations names that module, which no file needs to hold, and the module of the
 binding that exports the declaration stands for it in every other library.
 
