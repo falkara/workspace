@@ -46,7 +46,12 @@ def compileTheory : IO Compiled := do
   let environment ← Lean.importModules (theoryRoots.map ({ module := · })).toArray {}
     (loadExts := true)
   let offered ← Lean.Export.offeredOf environment
-  runIn (Lean.Export.withOffered environment offered []) (compiledOf (offered := offered))
+  let compiled ← runIn (Lean.Export.withOffered environment offered [])
+    (compiledOf (offered := offered))
+  -- The modules tell whether a file of Lean holds a module of a package, which no file of Mathlib
+  -- or of Lean does.
+  return { compiled with
+    modules := compiled.modules.filter fun module ↦ theoryRoots.any (·.isPrefixOf module) }
 
 /-- Gives the key of the compiled theory, the traces of the modules under directories of what Lake
 built and of the program, or none where one of them has no trace. -/
@@ -69,12 +74,12 @@ def storedOf? (file : System.FilePath) (key : String) : IO (Option Compiled) := 
   let text ← IO.FS.readFile file
   -- The key stands on the first line, apart from the JSON, which a program reads for its key alone.
   let some json := text.dropPrefix? s!"{key}\n" | return none
-  return (Lean.Json.parse json.toString >>= Lean.fromJson?).toOption
+  return (Compiled.read json.toString).toOption
 
 /-- Writes a compiled theory under a key to a file. -/
 def store (file : System.FilePath) (key : String) (compiled : Compiled) : IO Unit := do
   let beside := file.addExtension s!"{← IO.Process.getPID}"
-  IO.FS.writeFile beside s!"{key}\n{(Lean.toJson compiled).compress}"
+  IO.FS.writeFile beside s!"{key}\n{compiled.render}"
   IO.FS.rename beside file
 
 /-- Gives the compiled theory of the package that the program runs in, as the store holds it where

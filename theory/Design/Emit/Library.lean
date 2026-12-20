@@ -22,10 +22,11 @@ source, which {lit}`Translator.Link` links from a compiled theory.
 
 ## Implementation Notes
 
-Every function here is pure and reads no environment of Lean, so a program that holds a compiled
-theory checks and writes a library without the theory. A library whose boxes hold values is the
-exception, as the kernel of Lean checks every value, so {lit}`Design.Elaborate.Check` gives its
-diagnostics and its modules, and this module the rest of its package.
+No function here reads a file or an environment of Lean, so a program that holds a compiled theory
+checks and writes a library without the theory, the program {lit}`checker` in a Worker as well. A
+library whose boxes hold values is the exception, as the kernel of Lean checks every value, so
+{lit}`Design.Elaborate.Check` gives its diagnostics and its modules, and this module the rest of its
+package.
 -/
 
 public section
@@ -141,5 +142,29 @@ def linkedLibraryOf (compiled : Compiled) (name text : String) :
   let package := packagedFilesOf design
     { design := name, refusals := [], types := [], terms := [], modules := exports } [] []
   return { package, sources := ← linkedSourcesOf linking modules package }
+
+/-- Gives the files of a library of a name whose design holds a text from a compiled theory, or its
+diagnostics alone with the reasons where {name}`linkedLibraryOf` refuses it and where it takes more
+than a compiled theory, as {name}`isLinked` tells. -/
+def libraryOf (compiled : Compiled) (name text : String) : IO LibraryFiles := do
+  if let .ok design := Design.read name text then
+    unless isLinked design do
+      return refusedLibraryOf name [.untranslatable name "A box of the library holds a value or the \
+        design describes a declaration itself, which only the program `elaborator` checks, with the \
+        theory."]
+  match linkedLibraryOf compiled name text with
+  | .ok files => return files
+  | .error refusals =>
+    let reasons ← refusals.mapM (·.render.toString)
+    return refusedLibraryOf name [.untranslatable name ("\n\n".intercalate reasons)]
+
+/-- Gives every file of a library that Lean accepts, its design among them, in the order of their
+paths, as a folder of the package holds them, given the name and the text of the design, or none
+where the library is refused. -/
+def LibraryFiles.folder? (files : LibraryFiles) (name text : String) :
+    Option (List (String × String)) :=
+  if files.sources.isEmpty && files.package.length ≤ 1 then none
+  else some (((s!"{name}.library.json", text) :: files.package ++ files.sources).mergeSort
+    fun first second ↦ first.1 ≤ second.1)
 
 end Design

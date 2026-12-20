@@ -190,12 +190,9 @@ public def main (arguments : List String) : IO Unit := do
     if linked then
       -- A design that states no declaration reads nothing of the theory.
       let compiled ← if (Design.statedDeclarationsOf name text).isEmpty then
-          pure { declarations := [], modules := [], names := [], functorClass := none }
+          pure .empty
         else Translator.compiledTheory
-      match Design.linkedLibraryOf compiled name text with
-      | .ok files => writeLibrary directory files
-      | .error refusals =>
-        refused ("\n\n".intercalate (← refusals.mapM (·.render.toString)))
+      writeLibrary directory (← Design.libraryOf compiled name text)
       return
     Lean.initSearchPath (← Lean.findSysroot)
     Translator.Lean.Source.enableInitializers

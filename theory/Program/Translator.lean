@@ -44,8 +44,9 @@ program writes the JavaScript of the file of every module of the theory into the
 it writes once the type check and the lint of the TypeScript pass.
 
 Given the word {lit}`compile` and a path, the program compiles every declaration that the theory
-offers and writes the compiled theory to the path as JSON, the form that the program
-{lit}`elaborator` links a library from.
+offers and writes the compiled theory to the path as JSON, such as
+{lit}`applications/checker/assets/Theory.compiled`, which the program {lit}`checker` links a library
+from.
 
 Given the word {lit}`conformance`, a directory, such as {lit}`libraries/conformance`, and the designs
 of the libraries, the program writes the conformance suite into the directory instead: the tests of
@@ -117,7 +118,7 @@ public def main (arguments : List String) : IO Unit := do
       throw (IO.userError ("\n\n".intercalate (← refusals.mapM (·.render.toString))))
     return
   if let ["compile", file] := arguments then
-    IO.FS.writeFile file (Lean.toJson (← Translator.compileTheory)).compress
+    IO.FS.writeFile file (← Translator.compileTheory).render
     return
   if let "conformance" :: directory :: libraries := arguments then
     Lean.initSearchPath (← Lean.findSysroot)

@@ -64,7 +64,7 @@ const program = Effect.gen(function* () {
           main,
           isExternal: true,
           compatibility: { date },
-          rules: [{ type: 'Data' as const, globs: ['**/*.export'] }],
+          rules: [{ type: 'Data' as const, globs: ['**/*.export', '**/*.compiled'] }],
           build: {
             input: {
               plugins:
@@ -112,7 +112,7 @@ const program = Effect.gen(function* () {
             .map((file) =>
               file.endsWith('.wasm')
                 ? `(name = "${file}", wasm = embed "${name}/${file}")`
-                : file.endsWith('.export')
+                : file.endsWith('.export') || file.endsWith('.compiled')
                   ? `(name = "${file}", data = embed "${name}/${file}")`
                   : `(name = "${file}", esModule = embed "${name}/${file}")`,
             ),

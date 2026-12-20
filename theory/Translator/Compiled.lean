@@ -91,4 +91,24 @@ structure Compiled where
   functorClass : Option Lean.Name
   deriving Lean.ToJson, Lean.FromJson
 
+/-- The compiled theory of no declaration. -/
+def Compiled.empty : Compiled where
+  declarations := []
+  modules := []
+  names := []
+  functorClass := none
+
+/-- Gives the JSON text of a compiled theory with every declaration on a line of its own, so that a
+change of one declaration changes one line of a file that a repository holds. -/
+def Compiled.render (compiled : Compiled) : String :=
+  let declarations := compiled.declarations.map fun declared ↦ (Lean.toJson declared).compress
+  s!"\{\"declarations\":[\n{",\n".intercalate declarations}\n],\n\
+    \"modules\":{(Lean.toJson compiled.modules).compress},\n\
+    \"names\":{(Lean.toJson compiled.names).compress},\n\
+    \"functorClass\":{(Lean.toJson compiled.functorClass).compress}}\n"
+
+/-- Reads a compiled theory from its JSON text, or refuses with the reason. -/
+def Compiled.read (text : String) : Except String Compiled := do
+  Lean.fromJson? (← Lean.Json.parse text)
+
 end Translator

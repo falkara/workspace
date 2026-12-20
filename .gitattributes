@@ -30,3 +30,7 @@ applications/editor/designs/*.wiring.diagnostics.json linguist-generated=true
 # The program `palette` writes the image of the checker, the export of Lean of
 # every constant that a diagram of signals may name.
 applications/checker/assets/*.export linguist-generated=true
+
+# The program `translator` writes the compiled theory, which the checker links a
+# library from, a declaration on every line.
+applications/checker/assets/*.compiled linguist-generated=true

@@ -11,7 +11,7 @@ export const Capabilities = Schema.Struct({
   check: Schema.Literal(true),
   /** The checker runs a design, as its diagnostics give the outputs that the kernel of Lean computed. */
   run: Schema.Literal(true),
-  /** The checker gives the program of a diagram of signals and its test. */
+  /** The checker gives the program of a diagram of signals and its test, and the package of a library. */
   program: Schema.Literal(true),
   /** The checker elaborates no text of Lean. */
   expert: Schema.Literal(false),
@@ -39,6 +39,21 @@ export const Program = Schema.Struct({
   test: Schema.String,
 });
 
+/** A schema of the package of a library, every file that the program `elaborator` writes, the design of the library and its diagnostics among them, with the name of the library, which the editor archives them under. */
+export const PackageFiles = Schema.Struct({
+  /** The name of the library. */
+  name: Schema.String,
+  /** The files of the package, in the order of their paths. */
+  files: Schema.Array(
+    Schema.Struct({
+      /** The path of the file in the folder of the package, such as `src/Coalgebra.ts`. */
+      path: Schema.String,
+      /** The text of the file. */
+      text: Schema.String,
+    }),
+  ),
+});
+
 /** The paths of the checker under `/design`, beside the editor on its domain. */
 export class Design extends HttpApiGroup.make('design')
   .add(
@@ -61,7 +76,7 @@ export class Design extends HttpApiGroup.make('design')
     HttpApiEndpoint.post('program', '/program', {
       query: { name: Name },
       payload: DesignFile,
-      success: Program,
+      success: Schema.Union([Program, PackageFiles]),
       error: [ProgramRefused, ImageRejected, CheckerUnavailable],
     }),
   )

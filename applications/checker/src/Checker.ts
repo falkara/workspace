@@ -1,7 +1,8 @@
-import { Kernel, type Program } from '@falkara/kernel';
+import { Kernel, type PackageFile, type Program } from '@falkara/kernel';
 import { Context, Duration, Effect, Layer, type Schema } from 'effect';
 
 import image from '../assets/Simulation.export';
+import theory from '../assets/Theory.compiled';
 import glue from '../build/checker.mjs';
 import module from '../build/checker.wasm';
 import type { CheckerUnavailable, ImageRejected, ProgramRefused } from './Api';
@@ -22,6 +23,19 @@ export class Checker extends Context.Service<
       name: string,
       design: Uint8Array,
     ) => Effect.Effect<Program, ProgramRefused | ImageRejected | CheckerUnavailable>;
+    /** The diagnostics of a library, which the checker links from the compiled theory under the name of the library. */
+    readonly checkLibrary: (
+      name: string,
+      design: Uint8Array,
+    ) => Effect.Effect<Schema.Json, ImageRejected | CheckerUnavailable>;
+    /** The files of the package of a library, in the order of their paths, or the diagnostics that say why it gives none. */
+    readonly packageLibrary: (
+      name: string,
+      design: Uint8Array,
+    ) => Effect.Effect<
+      ReadonlyArray<PackageFile>,
+      ProgramRefused | ImageRejected | CheckerUnavailable
+    >;
   }
 >()('@falkara/checker/Checker') {
   /**
@@ -33,7 +47,7 @@ export class Checker extends Context.Service<
     Checker,
     Effect.gen(function* () {
       const [instance, invalidate] = yield* Effect.cachedInvalidateWithTTL(
-        Kernel.make({ glue, module, image }),
+        Kernel.make({ glue, module, image, theory }),
         Duration.infinity,
       );
       return Checker.of({
@@ -49,6 +63,16 @@ export class Checker extends Context.Service<
         program: (name, design) =>
           instance.pipe(
             Effect.flatMap(({ program }) => program(name, design)),
+            Effect.tapErrorTag('CheckerUnavailable', () => invalidate),
+          ),
+        checkLibrary: (name, design) =>
+          instance.pipe(
+            Effect.flatMap(({ checkLibrary }) => checkLibrary(name, design)),
+            Effect.tapErrorTag('CheckerUnavailable', () => invalidate),
+          ),
+        packageLibrary: (name, design) =>
+          instance.pipe(
+            Effect.flatMap(({ packageLibrary }) => packageLibrary(name, design)),
             Effect.tapErrorTag('CheckerUnavailable', () => invalidate),
           ),
       });

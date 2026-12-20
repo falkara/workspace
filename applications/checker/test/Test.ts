@@ -2,6 +2,7 @@ import { Clock, Data, Effect, Schema } from 'effect';
 import { FetchHttpClient, HttpClient, HttpClientRequest } from 'effect/http';
 import { HttpApiClient } from 'effect/http-api';
 
+import simulation from '../../../libraries/simulation/Simulation.library.json';
 import accumulatorDiagnostics from '../../editor/designs/Accumulator.wiring.diagnostics.json';
 import accumulator from '../../editor/designs/Accumulator.wiring.json';
 import twiceDiagnostics from '../../editor/designs/Twice.wiring.diagnostics.json';
@@ -68,6 +69,20 @@ const textInitial = {
   boxes: twice.boxes.map((box) =>
     box.id === 'box-2' ? { ...box, values: {}, parameters: { initial: '0' } } : box,
   ),
+};
+
+/** The library of Falkara Simulation without the coalgebra that its systems are declared by, which the checker refuses with every need of it. */
+const needy = {
+  ...simulation,
+  package: {
+    ...simulation.package,
+    modules: simulation.package.modules.map((module) => ({
+      ...module,
+      declarations: module.declarations.filter(
+        ({ declaration }) => declaration !== 'CategoryTheory.Endofunctor.Coalgebra',
+      ),
+    })),
+  },
 };
 
 /** The checks the checker as it is deployed has to pass, in order: through its typed client, and through plain requests where a request breaks its protocol. */
@@ -141,6 +156,7 @@ const checks = Effect.gen(function* () {
     payload: fileOf(accumulator),
   });
   if (
+    !('module' in program) ||
     program.module !== 'Accumulator.wiring' ||
     !program.program.includes('export const outputs') ||
     !program.test.includes("from './Accumulator.wiring'")
@@ -161,6 +177,47 @@ const checks = Effect.gen(function* () {
       message: `Expected TextInitial given no program for a text of Lean, and the checker answers ${JSON.stringify(refused)}`,
     });
   yield* Effect.log('TextInitial given no program', refusal.refusals);
+  // A library links from the compiled theory: its check gives the declarations of its modules, and its program the files of its package; the Node.js test of the kernel holds their texts equal to the files of the program `elaborator`.
+  const before = yield* Clock.currentTimeMillis;
+  const library = yield* Schema.decodeUnknownEffect(
+    Schema.Struct({ accepted: Schema.Boolean, modules: Schema.Record(Schema.String, Schema.Json) }),
+  )(yield* client.design.check({ query: { name: 'Simulation' }, payload: fileOf(simulation) }));
+  if (!library.accepted || !('Coalgebra/MealyMachine' in library.modules))
+    return yield* new Failed({
+      message: `Expected Simulation accepted with its modules, and the checker answers ${JSON.stringify(library)}`,
+    });
+  const checked = yield* Clock.currentTimeMillis;
+  const packaged = yield* client.design.program({
+    query: { name: 'Simulation' },
+    payload: fileOf(simulation),
+  });
+  if (
+    !('files' in packaged) ||
+    packaged.name !== 'Simulation' ||
+    !packaged.files.some(
+      ({ path, text }) => path === 'src/Functor.ts' && text.includes('export interface Functor'),
+    )
+  )
+    return yield* new Failed({
+      message: `Expected the package of Simulation, and the checker answers ${JSON.stringify(packaged).slice(0, 1000)}`,
+    });
+  yield* Effect.log(
+    `Simulation checked in ${checked - before} ms and packaged in ${(yield* Clock.currentTimeMillis) - checked} ms, ${packaged.files.length} files`,
+  );
+  // A library that leaves out what it needs gives no package, the diagnostics naming the need.
+  const unmet = yield* client.design
+    .program({ query: { name: 'Needy' }, payload: fileOf(needy) })
+    .pipe(Effect.flip);
+  if (
+    unmet._tag !== 'ProgramRefused' ||
+    !JSON.stringify(unmet.diagnostics).includes(
+      '`Falkara.Simulation.MealyMachine` needs `CategoryTheory.Endofunctor.Coalgebra`',
+    )
+  )
+    return yield* new Failed({
+      message: `Expected a library without its coalgebra refused with the need of it, and the checker answers ${JSON.stringify(unmet)}`,
+    });
+  yield* Effect.log('Needy given no package');
   // A design posted without a name, which the typed client cannot post, as the name is optional on the wire alone.
   const unnamed = yield* http.execute(
     HttpClientRequest.post('https://checker.test/design/check').pipe(
@@ -182,7 +239,7 @@ const checks = Effect.gen(function* () {
       },
       {
         request: HttpClientRequest.post('https://checker.test/design/check').pipe(
-          HttpClientRequest.bodyUint8Array(new Uint8Array(64 * 1024 + 1), 'application/json'),
+          HttpClientRequest.bodyUint8Array(new Uint8Array(256 * 1024 + 1), 'application/json'),
         ),
         status: 413,
       },

@@ -19,6 +19,9 @@ const kernel = (refusal?: unknown) =>
               test: `test ${name}`,
             })
           : Effect.fail(new ProgramRefused({ diagnostics: refusal })),
+      // The command exports no library, so the test fails where it asks for one.
+      checkLibrary: () => Effect.die('The command checks no library.'),
+      packageLibrary: () => Effect.die('The command exports no library.'),
     }),
   );
 
