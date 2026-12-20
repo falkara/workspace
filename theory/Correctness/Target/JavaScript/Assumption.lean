@@ -39,13 +39,12 @@ that names its fields and a record are represented by every value whose properti
 represent the fields, whatever else it holds, as the lowering writes them as objects and a
 constructor of a kind of system may give a value of its own. A type parameter and a computation are
 represented as the representation gives, a computation by a relation that lifts what represents its
-values, as the model of JavaScript holds no runtime of Effect. A stream, a sequence, a resumption,
-and a stream or a resumption in a monad are values of the host that the host observes by their
-prefixes alone: every prefix that the host takes of the value, or that a computation of the host
-collects, represents the prefix of the meaning, as a value of the host is observed and never
-compared whole. What represents a stream and a sequence is a value of the host by
-the relation as well, as a function that a stream pipes into tells the stream apart from
-{lit}`undefined`.
+values, as the model of JavaScript holds no runtime of Effect. A stream, a sequence, and a
+resumption, in a monad or not, are represented as the representation gives as well, by a relation
+that lifts what represents their elements, as a function of a stream may read more of it than a run
+of its result takes, so the prefixes that a run takes say too little of what it reads. What
+represents a stream and a sequence is moreover a value of the host, as a function that a stream
+pipes into tells the stream apart from {lit}`undefined`.
 
 A function is represented by every value whose call, with any value of {lit}`this` and any further
 arguments after its first, gives a value that represents the value of the function at a value that
@@ -93,15 +92,20 @@ structure Representation (interpretation : Interpretation) where
   parameters : (name : String) → Value → interpretation.types.parameters name → Prop
   /-- The computation that a value represents, given what represents the values that it gives. -/
   monadic : {α : Type} → (Value → α → Prop) → Value → interpretation.types.monad α → Prop
-  /-- The values that the first elements of a stream that a value is are, or that a value collects
-  of one, by their count. -/
-  takes : Value → ℕ → List Value → Prop
-  /-- The computation that collects the first elements of a stream in a monad that a value is, by
-  their count. -/
-  collects : Value → ℕ → Value → Prop
-  /-- The outputs, and the result where it is reached, of the first steps of a resumption that a
-  value is or that a value collects, by their count. -/
-  steps : Value → ℕ → List Value → Option Value → Prop
+  /-- The stream that a value represents, given what represents its elements. -/
+  stream : {α : Type} → (Value → α → Prop) → Value → Stream' α → Prop
+  /-- The sequence that a value represents, given what represents its elements. -/
+  sequence : {α : Type} → (Value → α → Prop) → Value → Stream'.Seq α → Prop
+  /-- The resumption that a value represents, given what represents its outputs and its result. -/
+  resumption : {α β : Type} → (Value → α → Prop) → (Value → β → Prop) → Value →
+    Falkara.Simulation.Resumption α β → Prop
+  /-- The stream in a monad that a value represents, given what represents its elements. -/
+  monadicStream : {α : Type} → (Value → α → Prop) → Value →
+    Falkara.Simulation.MonadicStream interpretation.types.monad α → Prop
+  /-- The resumption in a monad that a value represents, given what represents its outputs and its
+  result. -/
+  monadicResumption : {α β : Type} → (Value → α → Prop) → (Value → β → Prop) → Value →
+    Falkara.Simulation.MonadicResumption interpretation.types.monad α β → Prop
 
 variable {interpretation : Interpretation} (runtime : JavaScript.Runtime) (host : Host)
   (representation : Representation interpretation)
@@ -131,16 +135,12 @@ def Represents : (type : SemanticType) → Value → type.Denotation interpretat
     ∀ this argument x rest, Represents domain argument x →
       ∃ result, Calls host value this (argument :: rest) result ∧ Represents codomain result (f x)
   | .parameter name, value, x => representation.parameters name value x
-  | .stream item, value, x => (∃ identity, value = .host identity) ∧ ∀ count, ∃ elements,
-    representation.takes value count elements ∧
-      List.Forall₂ (Represents item) elements (Stream'.take count x)
-  | .sequence item, value, x => (∃ identity, value = .host identity) ∧ ∀ count, ∃ elements,
-    representation.takes value count elements ∧
-      List.Forall₂ (Represents item) elements (Stream'.Seq.take count x)
-  | .resumption item result, value, x => ∀ count, ∃ outputs ending,
-    representation.steps value count outputs ending ∧
-      List.Forall₂ (Represents item) outputs (x.take count).1 ∧
-      Option.Rel (Represents result) ending (x.take count).2
+  | .stream item, value, x => (∃ identity held, value = .host identity held) ∧
+    representation.stream (Represents item) value x
+  | .sequence item, value, x => (∃ identity held, value = .host identity held) ∧
+    representation.sequence (Represents item) value x
+  | .resumption item result, value, x =>
+    representation.resumption (Represents item) (Represents result) value x
   | .product (some (firstName, secondName)) first second, value, x =>
     ∃ firstValue secondValue, host.Property value firstName firstValue ∧
       host.Property value secondName secondValue ∧
@@ -150,17 +150,9 @@ def Represents : (type : SemanticType) → Value → type.Denotation interpretat
       ∃ result, Calls host value this (argument :: rest) result ∧
         Represents codomain result (CategoryTheory.ConcreteCategory.hom f x)
   | .monadic item, value, x => representation.monadic (Represents item) value x
-  | .monadicStream item, value, x => ∀ count, ∃ effect,
-    representation.collects value count effect ∧
-      representation.monadic (fun outcome collected ↦ ∃ elements,
-        representation.takes outcome count elements ∧
-          List.Forall₂ (Represents item) elements collected) effect (x count)
-  | .monadicResumption item result, value, x => ∀ count, ∃ effect,
-    representation.collects value count effect ∧
-      representation.monadic (fun outcome collected ↦ ∃ outputs ending,
-        representation.steps outcome count outputs ending ∧
-          List.Forall₂ (Represents item) outputs collected.1 ∧
-          Option.Rel (Represents result) ending collected.2) effect (x count)
+  | .monadicStream item, value, x => representation.monadicStream (Represents item) value x
+  | .monadicResumption item result, value, x =>
+    representation.monadicResumption (Represents item) (Represents result) value x
   | .recordNil, _, _ => True
   | .recordCons name type rest, value, x =>
     (∃ field, host.Property value name field ∧ Represents type field x.1) ∧
@@ -201,6 +193,15 @@ def RepresentsCall (function : Value) (arguments : List Value) :
     Represents host representation domain argument x →
       RepresentsCall function (arguments ++ [argument]) arity codomain (f x)
   | _ + 1, _, _ => False
+
+/-- The assumption of {lit}`Function.dual` of Effect: called with a number and a function, it gives
+a function that, called with as many arguments as the number and any value of {lit}`this`, gives
+what the function gives. -/
+def Effect.Dual : Prop :=
+  ∀ (arity : ℕ) function, ∃ dual,
+    Calls host (host.symbol (.effect "Function" "dual")) .undefined [.number arity, function] dual ∧
+      ∀ this arguments result, arguments.length = arity →
+        Calls host function this arguments result → Calls host dual this arguments result
 
 /-- Tells whether the rule of a runtime writes the application of a primitive to the expressions of
 its arguments as an expression. -/

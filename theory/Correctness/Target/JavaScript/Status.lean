@@ -9,6 +9,9 @@ public import Correctness.Target.JavaScript.Runtime.Effect
 public import Correctness.Target.JavaScript.Runtime.Monad
 public import Correctness.Target.JavaScript.Runtime.Plain
 
+import Correctness.Target.JavaScript.Runtime.Effect.Data
+import Correctness.Target.JavaScript.Runtime.Effect.Stream
+
 /-!
 # Status
 
@@ -64,15 +67,16 @@ def Status.ofEffect : Primitive → Status
   | .booleanExclusiveOr | .booleanEquivalent | .booleanDifference
   | .sequenceDestruct | .orderingLess | .orderingEqual | .orderingGreater
   | .orderingCases => .proved
-  | .monadPure | .monadMap | .monadBind | .monadMap₂ | .computationFail => .conditional
-  | .sequenceMap | .streamZip | .streamCons | .streamTail | .streamConst | .sequenceNil
+  | .streamMap | .sequenceMap | .optionMap | .streamUnfold | .sequenceUnfold | .sumGetRight
+  | .streamMapAccum | .streamScan | .monadPure | .monadMap | .monadBind | .monadMap₂
+  | .computationFail | .monadicStreamUnfold | .monadicStreamUnfoldOption
+  | .monadicStreamMapAccum | .monadicStreamScan | .monadicStreamMap | .sumMap
+  | .resumptionUnfold | .monadicResumptionUnfold => .conditional
+  | .streamZip | .streamCons | .streamTail | .streamConst | .sequenceNil
   | .sequenceCons | .resumptionOutputs | .monadicResumptionOutputs | .rationalLiteral
   | .rationalFraction | .rationalNegate | .rationalAdd | .rationalSubtract
-  | .rationalMultiply | .optionSome | .optionNone | .streamMap | .optionMap | .streamUnfold
-  | .sequenceUnfold | .sumGetRight | .sumRight | .streamMapAccum | .streamScan
-  | .monadicStreamUnfold | .monadicStreamUnfoldOption
-  | .monadicStreamMapAccum | .monadicStreamScan | .monadicStreamMap | .optionGetD | .sumMap
-  | .sumLeft | .resumptionUnfold | .monadicResumptionUnfold | .rationalDivide | .rationalQuotient
+  | .rationalMultiply | .optionSome | .optionNone | .sumRight | .optionGetD
+  | .sumLeft | .rationalDivide | .rationalQuotient
   | .rationalMinimum | .rationalMaximum | .rationalLessThan | .rationalLessEqual | .rationalEquals
   | .optionMap₂ | .stringCharacters | .stringOfCharacters | .arrayLength
   | .arrayEvery | .arrayContains | .arrayHead | .arrayLast | .optionAny | .arrayTakeWhile
@@ -166,10 +170,26 @@ theorem assumption_of_status_conditional (runtime : JavaScript.Runtime)
     Assumption runtime host representation primitive := by
   cases runtime
   · cases primitive <;> simp only [Primitive.status, Status.ofEffect, reduceCtorEq] at conditional
-    exacts [Runtime.Effect.assumption_monadPure hypothesis,
+    exacts [Runtime.Effect.assumption_streamMap hypothesis,
+      Runtime.Effect.assumption_sequenceMap hypothesis,
+      Runtime.Effect.assumption_optionMap hypothesis,
+      Runtime.Effect.assumption_streamUnfold hypothesis,
+      Runtime.Effect.assumption_sequenceUnfold hypothesis,
+      Runtime.Effect.assumption_sumGetRight hypothesis,
+      Runtime.Effect.assumption_streamMapAccum hypothesis,
+      Runtime.Effect.assumption_streamScan hypothesis,
+      Runtime.Effect.assumption_monadPure hypothesis,
       Runtime.Effect.assumption_monadMap hypothesis,
       Runtime.Effect.assumption_monadBind hypothesis,
       Runtime.Effect.assumption_computationFail hypothesis,
+      Runtime.Effect.assumption_monadicStreamUnfold hypothesis,
+      Runtime.Effect.assumption_monadicStreamUnfoldOption hypothesis,
+      Runtime.Effect.assumption_monadicStreamMapAccum hypothesis,
+      Runtime.Effect.assumption_monadicStreamScan hypothesis,
+      Runtime.Effect.assumption_monadicStreamMap hypothesis,
+      Runtime.Effect.assumption_sumMap hypothesis,
+      Runtime.Effect.assumption_resumptionUnfold hypothesis,
+      Runtime.Effect.assumption_monadicResumptionUnfold hypothesis,
       Runtime.Effect.assumption_monadMap₂ hypothesis]
   · cases primitive <;> simp only [Primitive.status, Status.ofPlain, reduceCtorEq] at conditional
     exacts [Runtime.Plain.assumption_monadPure hypothesis,

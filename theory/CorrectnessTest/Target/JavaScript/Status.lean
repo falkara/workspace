@@ -44,8 +44,8 @@ info: | Primitive | Effect | Plain objects |
 | `rationalMultiply` | assumed | unavailable |
 | `optionSome` | assumed | unavailable |
 | `optionNone` | assumed | unavailable |
-| `streamMap` | assumed | unavailable |
-| `sequenceMap` | assumed | unavailable |
+| `streamMap` | proved given the runtime model | unavailable |
+| `sequenceMap` | proved given the runtime model | unavailable |
 | `streamZip` | assumed | unavailable |
 | `streamCons` | assumed | unavailable |
 | `streamTail` | assumed | unavailable |
@@ -53,27 +53,27 @@ info: | Primitive | Effect | Plain objects |
 | `streamConst` | assumed | unavailable |
 | `sequenceNil` | assumed | unavailable |
 | `sequenceCons` | assumed | unavailable |
-| `optionMap` | assumed | unavailable |
-| `streamUnfold` | assumed | unavailable |
-| `sequenceUnfold` | assumed | unavailable |
-| `sumGetRight` | assumed | unavailable |
+| `optionMap` | proved given the runtime model | unavailable |
+| `streamUnfold` | proved given the runtime model | unavailable |
+| `sequenceUnfold` | proved given the runtime model | unavailable |
+| `sumGetRight` | proved given the runtime model | unavailable |
 | `sumRight` | assumed | unavailable |
-| `streamMapAccum` | assumed | unavailable |
-| `streamScan` | assumed | unavailable |
+| `streamMapAccum` | proved given the runtime model | unavailable |
+| `streamScan` | proved given the runtime model | unavailable |
 | `monadPure` | proved given the runtime model | proved given the runtime model |
 | `monadMap` | proved given the runtime model | proved given the runtime model |
 | `monadBind` | proved given the runtime model | proved given the runtime model |
 | `computationFail` | proved given the runtime model | proved given the runtime model |
-| `monadicStreamUnfold` | assumed | unavailable |
-| `monadicStreamUnfoldOption` | assumed | unavailable |
-| `monadicStreamMapAccum` | assumed | unavailable |
-| `monadicStreamScan` | assumed | unavailable |
-| `monadicStreamMap` | assumed | unavailable |
+| `monadicStreamUnfold` | proved given the runtime model | unavailable |
+| `monadicStreamUnfoldOption` | proved given the runtime model | unavailable |
+| `monadicStreamMapAccum` | proved given the runtime model | unavailable |
+| `monadicStreamScan` | proved given the runtime model | unavailable |
+| `monadicStreamMap` | proved given the runtime model | unavailable |
 | `optionGetD` | assumed | unavailable |
-| `sumMap` | assumed | unavailable |
+| `sumMap` | proved given the runtime model | unavailable |
 | `sumLeft` | assumed | unavailable |
-| `resumptionUnfold` | assumed | unavailable |
-| `monadicResumptionUnfold` | assumed | unavailable |
+| `resumptionUnfold` | proved given the runtime model | unavailable |
+| `monadicResumptionUnfold` | proved given the runtime model | unavailable |
 | `rationalDivide` | assumed | unavailable |
 | `rationalQuotient` | assumed | unavailable |
 | `rationalPower` | assumed | unavailable |

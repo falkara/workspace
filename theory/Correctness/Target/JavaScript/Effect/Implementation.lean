@@ -39,10 +39,11 @@ and the body of the innermost arrow function is the body of the implementation, 
 environment that binds every parameter to its argument, as the arrow function of all the
 parameters evaluates it.
 
-{lit}`Function.dual` is a function of Effect, so what it gives is an assumption: the function that
-it gives at a number and a function gives, called with as many arguments as the number, what the
-function gives. The theorem claims the call with every argument alone, and leaves out the call that
-a pipe makes with one fewer, which the assumption does not state.
+{lit}`Function.dual` is a function of Effect, so what it gives is an assumption, which the
+hypothesis of the runtime Effect states: the function that it gives at a number and a function
+gives, called with as many arguments as the number, what the function gives. The theorem claims the
+call with every argument alone, and leaves out the call that a pipe makes with one fewer, which the
+assumption does not state.
 
 A function whose last parameter is a stream returns, where the stream is {lit}`undefined`, a
 function that waits for the stream and calls the function by its own name, and the lowered body
@@ -69,15 +70,6 @@ open Translator.Target Translator.Target.JavaScript
 
 variable {interpretation : Interpretation} (host : Host)
   (representation : Representation interpretation)
-
-/-- The assumption of {lit}`Function.dual` of Effect: called with a number and a function, it gives
-a function that, called with as many arguments as the number and any value of {lit}`this`, gives
-what the function gives. -/
-def Dual : Prop :=
-  ∀ (arity : ℕ) function, ∃ dual,
-    Calls host (host.symbol (.effect "Function" "dual")) .undefined [.number arity, function] dual ∧
-      ∀ this arguments result, arguments.length = arity →
-        Calls host function this arguments result → Calls host dual this arguments result
 
 /-- Gives the body that the lowering gives the function of parameters whose body the lowering gives
 a body: an arrow function of one parameter for every parameter, the first outermost. -/
@@ -314,7 +306,8 @@ theorem host_of_forall₂ {types : List SemanticType} {arguments : List Value}
       ∃ x, Represents host representation type argument x) types arguments)
     (streamed : ∃ item, types.getLast? = some (.stream item) ∨
       types.getLast? = some (.sequence item)) :
-    ∃ argument, arguments.getLast? = some argument ∧ ∃ identity, argument = .host identity := by
+    ∃ argument, arguments.getLast? = some argument ∧
+      ∃ identity held, argument = .host identity held := by
   obtain ⟨item, lastTyped | lastTyped⟩ := streamed <;>
   · obtain ⟨initialTypes, rfl⟩ := List.getLast?_eq_some_iff.mp lastTyped
     have reversed := List.forall₂_reverse_iff.mpr represented
@@ -414,7 +407,7 @@ theorem represents_of_implementationOf {context : Effect.Context} {bundles : Lis
   · -- The last argument, a stream, is a value of the host, so no `undefined`, and the function
     -- gives the lowered body.
     refine ⟨_, .function, curried _ fun arguments represented value evaluated ↦ ?_⟩
-    obtain ⟨argument, lastArgument, identity, rfl⟩ :=
+    obtain ⟨argument, lastArgument, identity, held, rfl⟩ :=
       host_of_forall₂ host representation represented (streamed isPipeable)
     have length : body.parameters.length = arguments.length := by
       rw [← typed]

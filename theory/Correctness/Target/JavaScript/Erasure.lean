@@ -48,7 +48,7 @@ def Value.erase : Value → Value
   | .object properties => .object (Value.eraseBindings properties)
   | .closure environment parameters body =>
     .closure (Value.eraseBindings environment) (parameters.map Parameter.erase) body.erase
-  | .host identity => .host identity
+  | .host identity held => .host identity (Value.eraseAll held)
 
 /-- Gives values without their types, in order. -/
 def Value.eraseAll : List Value → List Value
@@ -134,10 +134,10 @@ theorem bind?_erase : ∀ {binding : Binding} {value : Value},
   | .array _, .array _ => bindElements?_erase
   | .object _, .object _ => bindProperties?_erase
   | .array _, .undefined | .array _, .boolean _ | .array _, .number _ | .array _, .bigInt _
-  | .array _, .string _ | .array _, .object _ | .array _, .closure .. | .array _, .host _
+  | .array _, .string _ | .array _, .object _ | .array _, .closure .. | .array _, .host ..
   | .object _, .undefined | .object _, .boolean _ | .object _, .number _
   | .object _, .bigInt _ | .object _, .string _ | .object _, .array _ | .object _, .closure ..
-  | .object _, .host _ => rfl
+  | .object _, .host .. => rfl
 
 /-- The patterns of the elements of an array bind the erasures of values to the erasures of the
 values that they bind the values to. -/

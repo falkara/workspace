@@ -90,8 +90,9 @@ inductive Value where
   | object (properties : List (String × Value))
   /-- An arrow function by the environment it closes over, its parameters, and its body. -/
   | closure (environment : List (String × Value)) (parameters : List Parameter) (body : Body)
-  /-- A value that the host makes, which the model does not look into. -/
-  | host (identity : ℕ)
+  /-- A value that the host makes, by its identity and the values that it holds, which the model
+  does not look into. -/
+  | host (identity : ℕ) (held : List Value)
 
 /-- An environment, the value of every name in scope, the name bound last first. -/
 abbrev Environment := List (String × Value)
@@ -136,7 +137,7 @@ def strictlyEqual? : Value → Value → Option Bool
   | .number left, .number right => some (left == right)
   | .bigInt left, .bigInt right => some (left == right)
   | .string left, .string right => some (left == right)
-  | .undefined, .host _ | .host _, .undefined => some false
+  | .undefined, .host .. | .host .., .undefined => some false
   | _, _ => none
 
 /-- Gives the boolean that an operator of comparison gives at two values, or none where the model
