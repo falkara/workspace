@@ -84,6 +84,7 @@ public import Translator.Target.JavaScript.Print
 public import Translator.Target.JavaScript.Runtime
 public import Translator.Target.JavaScript.Runtime.Audit
 public import Translator.Target.JavaScript.Runtime.Effect
+public import Translator.Target.JavaScript.Runtime.Monad
 public import Translator.Target.JavaScript.Runtime.Plain
 public import Translator.Target.JavaScript.Runtime.Realization
 public import Translator.Target.JavaScript.Runtime.Trust

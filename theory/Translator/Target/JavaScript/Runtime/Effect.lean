@@ -5,7 +5,7 @@ Authors: Filip Falcon
 -/
 module
 
-public import Translator.Target.JavaScript.Runtime.Realization
+public import Translator.Target.JavaScript.Runtime.Monad
 
 /-!
 # Effect
@@ -105,6 +105,29 @@ public section
 namespace Translator.Target.JavaScript.Effect
 
 open Translator.Target.JavaScript
+
+/-- The realization of the monad of the computations by Effect, whose computations are the effects
+of the module {lit}`Effect`. -/
+def monad : MonadRealization where
+  pure := {
+    template := .call (.symbol (.effect "Effect" "succeed")) [.argument 0]
+    trust := .assumption "`Effect.succeed(x)` gives `x` and never fails" }
+  map := {
+    template := .call (.symbol (.effect "Effect" "map")) [.argument 1, .argument 0]
+    trust := .assumption "`Effect.map(e, f)` gives `f` of the value that `e` gives, and fails where \
+      `e` fails" }
+  bind := {
+    template := .call (.symbol (.effect "Effect" "flatMap")) [.argument 0, .argument 1]
+    trust := .assumption "`Effect.flatMap(e, f)` runs `e` and then `f` of the value that `e` \
+      gives, and fails with the first failure" }
+  map₂ := {
+    template :=
+      .call (.symbol (.effect "Effect" "zipWith")) [.argument 1, .argument 2, .uncurried 0]
+    trust := .assumption "`Effect.zipWith(a, b, f)` runs `a` and then `b`, gives `f` of their \
+      values, and fails with the first failure" }
+  fail := {
+    template := .call (.symbol (.effect "Effect" "fail")) [.argument 0]
+    trust := .assumption "`Effect.fail(x)` fails with `x`" }
 
 /-- Gives the rule by which Effect implements a primitive. -/
 def rule : Core.Primitive → Realization
@@ -216,20 +239,11 @@ def rule : Core.Primitive → Realization
           .uncurried 0])
       (.assumption "`Stream.scan(s, Function.constant(state), f)` gives `state` and then the \
         state that `f` gives from the state before upon every element of `s`, in order")
-  | .monadPure =>
-    .implemented (.call (.symbol (.effect "Effect" "succeed")) [.argument 0])
-      (.assumption "`Effect.succeed(x)` gives `x` and never fails")
-  | .monadMap =>
-    .implemented (.call (.symbol (.effect "Effect" "map")) [.argument 1, .argument 0])
-      (.assumption "`Effect.map(e, f)` gives `f` of the value that `e` gives, and fails where `e` \
-        fails")
-  | .monadBind =>
-    .implemented (.call (.symbol (.effect "Effect" "flatMap")) [.argument 0, .argument 1])
-      (.assumption "`Effect.flatMap(e, f)` runs `e` and then `f` of the value that `e` gives, and \
-        fails with the first failure")
-  | .computationFail =>
-    .implemented (.call (.symbol (.effect "Effect" "fail")) [.argument 0])
-      (.assumption "`Effect.fail(x)` fails with `x`")
+  | .monadPure => monad.pure.realization
+  | .monadMap => monad.map.realization
+  | .monadBind => monad.bind.realization
+  | .monadMap₂ => monad.map₂.realization
+  | .computationFail => monad.fail.realization
   | .monadicStreamUnfold =>
     .implemented (.call (.symbol (.effect "Stream" "unfold")) [.argument 1, .argument 0])
       (.assumption "`Stream.unfold(s, f)` gives the first components of the pairs that the \
@@ -347,11 +361,6 @@ def rule : Core.Primitive → Realization
       (.call (.symbol (.effect "Option" "zipWith")) [.argument 1, .argument 2, .uncurried 0])
       (.assumption "`Option.zipWith(a, b, f)` holds `f` of the values of `a` and `b`, and none \
         where either holds none")
-  | .monadMap₂ =>
-    .implemented
-      (.call (.symbol (.effect "Effect" "zipWith")) [.argument 1, .argument 2, .uncurried 0])
-      (.assumption "`Effect.zipWith(a, b, f)` runs `a` and then `b`, gives `f` of their values, \
-        and fails with the first failure")
   | .resumptionOutputs | .monadicResumptionOutputs =>
     .implemented (.call (.symbol (.effect "Stream" "fromChannel")) [.argument 0])
       (.assumption "`Stream.fromChannel(c)` gives the outputs of the channel `c`, in order, and \

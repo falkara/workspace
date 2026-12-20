@@ -102,6 +102,30 @@ def monadMap₂ : Expression :=
     (successOf (.call (.call (.identifier "f") [.member (.identifier "left") "value"])
       [.member (.identifier "right") "value"]))))
 
+/-- The realization of the monad of the computations by the runtime of plain objects, whose
+computations are functions of the environment. -/
+def monad : MonadRealization where
+  pure := {
+    template := .call (.closed monadPure) [.argument 0]
+    trust := .assumption "`pure(x)` is the function of the environment that gives the object of \
+      the success of `x`" }
+  map := {
+    template := .call (.closed monadMap) [.argument 0, .argument 1]
+    trust := .assumption "`map(f, c)` gives the success of `f` of the value of `c`, and the \
+      failure of `c` where `c` fails" }
+  bind := {
+    template := .call (.closed monadBind) [.argument 0, .argument 1]
+    trust := .assumption "`bind(c, f)` runs `c` and then `f` of its value, and gives the first \
+      failure" }
+  map₂ := {
+    template := .call (.closed monadMap₂) [.argument 0, .argument 1, .argument 2]
+    trust := .assumption "`map₂(f, a, b)` runs `a` and then `b`, gives the success of `f` of \
+      their values, and gives the first failure" }
+  fail := {
+    template := .call (.closed computationFail) [.argument 0]
+    trust := .assumption "`fail(e)` is the function of the environment that gives the object of \
+      the failure of `e`" }
+
 /-- Gives the rule by which the runtime of plain objects implements a primitive. -/
 def rule (primitive : Core.Primitive) : Realization :=
   match primitive with
@@ -109,25 +133,11 @@ def rule (primitive : Core.Primitive) : Realization :=
   | .characterEquals | .characterNotEquals | .booleanOr | .booleanCond | .booleanImplies
   | .booleanExclusiveOr | .booleanEquivalent | .booleanDifference | .orderingLess
   | .orderingEqual | .orderingGreater | .orderingCases => Effect.rule primitive
-  | .monadPure =>
-    .implemented (.call (.closed monadPure) [.argument 0])
-      (.assumption "`pure(x)` is the function of the environment that gives the object of the \
-        success of `x`")
-  | .monadMap =>
-    .implemented (.call (.closed monadMap) [.argument 0, .argument 1])
-      (.assumption "`map(f, c)` gives the success of `f` of the value of `c`, and the failure of \
-        `c` where `c` fails")
-  | .monadBind =>
-    .implemented (.call (.closed monadBind) [.argument 0, .argument 1])
-      (.assumption "`bind(c, f)` runs `c` and then `f` of its value, and gives the first failure")
-  | .monadMap₂ =>
-    .implemented (.call (.closed monadMap₂) [.argument 0, .argument 1, .argument 2])
-      (.assumption "`map₂(f, a, b)` runs `a` and then `b`, gives the success of `f` of their \
-        values, and gives the first failure")
-  | .computationFail =>
-    .implemented (.call (.closed computationFail) [.argument 0])
-      (.assumption "`fail(e)` is the function of the environment that gives the object of the \
-        failure of `e`")
+  | .monadPure => monad.pure.realization
+  | .monadMap => monad.map.realization
+  | .monadBind => monad.bind.realization
+  | .monadMap₂ => monad.map₂.realization
+  | .computationFail => monad.fail.realization
   | .rationalLiteral | .rationalFraction | .rationalNegate | .rationalAdd | .rationalSubtract
   | .rationalMultiply | .rationalDivide | .rationalQuotient | .rationalMinimum | .rationalMaximum
   | .rationalLessThan | .rationalLessEqual | .rationalEquals | .rationalOfInteger | .rationalFloor
