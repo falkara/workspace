@@ -1,9 +1,12 @@
 module -- shake: keep-all -- deprecated_module: ignore
 
+public import Translator.Compile
+public import Translator.Compiled
 public import Translator.Conformance
 public import Translator.Core.Carrier
 public import Translator.Core.Declaration
 public import Translator.Core.Json
+public import Translator.Core.Link
 public import Translator.Core.References
 public import Translator.Core.Rename
 public import Translator.Core.Semantics.Primitive
@@ -19,6 +22,7 @@ public import Translator.Lean.Evaluate
 public import Translator.Lean.Export
 public import Translator.Lean.Export.Command
 public import Translator.Lean.Export.Item
+public import Translator.Lean.Known
 public import Translator.Lean.Print
 public import Translator.Lean.Reify.Basic
 public import Translator.Lean.Reify.Declaration
@@ -50,9 +54,11 @@ public import Translator.Lean.ToCore.Theorem
 public import Translator.Lean.ToCore.Type
 public import Translator.Lean.Tree
 public import Translator.Lean.Tree.Term
+public import Translator.Link
 public import Translator.Package
 public import Translator.Path
 public import Translator.Refusal
+public import Translator.Store
 public import Translator.Target.JavaScript.Effect.Body
 public import Translator.Target.JavaScript.Effect.Declaration
 public import Translator.Target.JavaScript.Effect.Declaration.Alias

@@ -11,6 +11,7 @@ public import Translator.Lean.Source
 
 import Lean.Meta.AppBuilder
 import Lean.Structure
+import Translator.Lean.Known
 
 /-!
 # Basic
@@ -182,7 +183,7 @@ monad {name}`Id`, where the theory gives one a counterpart. -/
 def identityLabelOf? (environment : Lean.Environment) (rules : List Translator.Lean.Rule) :
     Option Lean.Name :=
   (Rule.constantsOf rules (.structural .identityFunctor)).head?.bind fun identity ↦
-    (Export.exportsOf environment).findSome? fun declared ↦
+    (Known.knownOf environment).findSome? fun declared ↦
       if Export.labels environment declared.declaration identity then
         some declared.declaration
       else none
@@ -194,7 +195,7 @@ such as {lit}`EffectFunctor E R := ReaderT R (Except E)`, where the theory gives
 counterpart. -/
 def effectLabelOf? (rules : List Translator.Lean.Rule) : Lean.MetaM (Option Lean.Name) := do
   let environment ← Lean.getEnv
-  (Export.exportsOf environment).findSomeM? fun declared ↦ do
+  (Known.knownOf environment).findSomeM? fun declared ↦ do
     let some value := (environment.find? declared.declaration).bind (·.value?) | return none
     Lean.Meta.lambdaTelescope value fun binders body ↦ do
       let #[failure, requirements] := binders | return none

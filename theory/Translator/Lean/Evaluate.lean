@@ -9,6 +9,7 @@ public import Translator.Core.Declaration
 public import Translator.Refusal
 
 import Lean.Structure
+import Translator.Lean.Known
 import Translator.Lean.Rule
 import Translator.Lean.Source
 
@@ -128,7 +129,7 @@ def literalOf (environment : Lean.Environment) (name : Lean.Name) :
         | .character character => pure character
         | _ => throw (.noValue name type)))
     | .const structureName _, _ => do
-      unless Export.isExported environment structureName &&
+      unless Known.isKnown environment structureName &&
           Lean.isStructure environment structureName do
         throw (.unexportedStructureValue name structureName)
       let fields ← (Lean.getStructureFields environment structureName).toList.mapM fun field ↦ do

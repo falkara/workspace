@@ -13,7 +13,7 @@ import { Effect, FileSystem, Path } from 'effect';
 const date = '2026-10-26';
 
 /**
- * Writes the editor that runs on one machine into `applications/checker/build/self-hosted`, as `npx workerd serve wrangler.json` serves it with the open-source runtime of Cloudflare: the Worker of the checker bundled as Alchemy bundles it for a deploy, with its Durable Object, its glue, its module of WebAssembly, and the image of the theory under the extension `.bin`, which workerd reads as a module of data; the document of the editor and its assets as `vp build` writes them; and the configuration of workerd, which serves the checker under `/design/` and every other path from the files of the editor, as the stack on Cloudflare does. A proof of concept until Alchemy runs a stack on workerd itself. The checker and the editor have to be built first.
+ * Writes the editor that runs on one machine into `applications/checker/build/self-hosted`, as `npx workerd serve wrangler.json` serves it with the open-source runtime of Cloudflare: the Worker of the checker bundled as Alchemy bundles it for a deploy, with its Durable Object, its glue, its module of WebAssembly, and the image of the theory and the compiled theory under the extension `.bin`, which workerd reads as a module of data; the document of the editor and its assets as `vp build` writes them; and the configuration of workerd, which serves the checker under `/design/` and every other path from the files of the editor, as the stack on Cloudflare does. A proof of concept until Alchemy runs a stack on workerd itself. The checker and the editor have to be built first.
  */
 const program = Effect.gen(function* () {
   const fileSystem = yield* FileSystem.FileSystem;
@@ -28,7 +28,7 @@ const program = Effect.gen(function* () {
     main,
     isExternal: true,
     compatibility: { date },
-    rules: [{ type: 'Data' as const, globs: ['**/*.export'] }],
+    rules: [{ type: 'Data' as const, globs: ['**/*.export', '**/*.compiled'] }],
     build: { output: { dir: checker, cleanDir: true } },
   };
   const compatibility = getCompatibility(props);
@@ -42,16 +42,28 @@ const program = Effect.gen(function* () {
   );
   const files = bundle.files.map((file) => file.path);
   const entry = files.find((file) => file.endsWith('.js') || file.endsWith('.mjs'));
-  const data = files.find((file) => file.endsWith('.export'));
-  if (entry === undefined || data === undefined)
-    return yield* Effect.die('The bundle of the checker holds no module or no image.');
-  // The image under the extension that workerd reads a module of data by, and the import of it in the module of the Worker.
-  const renamed = data.replace(/\.export$/, '.bin');
-  yield* fileSystem.rename(path.join(checker, data), path.join(checker, renamed));
+  const data = files.filter((file) => /\.(export|compiled)$/.test(file));
+  if (entry === undefined || data.length !== 2)
+    return yield* Effect.die(
+      'The bundle of the checker holds no module, no image or no compiled theory.',
+    );
+  // The image and the compiled theory under the extension that workerd reads a module of data by, and the imports of them in the module of the Worker.
+  const renamedOf = (file: string) => file.replace(/\.(export|compiled)$/, '.bin');
+  yield* Effect.forEach(
+    data,
+    (file) => fileSystem.rename(path.join(checker, file), path.join(checker, renamedOf(file))),
+    { discard: true },
+  );
   const module = yield* fileSystem.readFileString(path.join(checker, entry));
   yield* fileSystem.writeFileString(
     path.join(checker, entry),
-    module.replaceAll(`"./${data}"`, `"./${renamed}"`).replaceAll(`'./${data}'`, `'./${renamed}'`),
+    data.reduce(
+      (text, file) =>
+        text
+          .replaceAll(`"./${file}"`, `"./${renamedOf(file)}"`)
+          .replaceAll(`'./${file}'`, `'./${renamedOf(file)}'`),
+      module,
+    ),
   );
   // The document of the editor and its assets, as `vp build` writes them.
   yield* fileSystem.copy(path.join(root, '..', 'editor', 'dist'), path.join(directory, 'editor'));

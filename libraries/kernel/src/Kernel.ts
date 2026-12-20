@@ -85,6 +85,16 @@ export interface Build {
   readonly glue: Glue;
   readonly module: WebAssembly.Module;
   readonly image: ArrayBuffer | Uint8Array;
+  /** The compiled theory that a library links from, `Theory.compiled`, left out by a host that takes no library. */
+  readonly theory?: ArrayBuffer | Uint8Array;
+}
+
+/**
+ * A file of the package of a library, by its path in the folder of the package, such as `src/Coalgebra.ts`, before it is formatted.
+ */
+export interface PackageFile {
+  readonly path: string;
+  readonly text: string;
 }
 
 /** A schema of what `init` prints where the kernel of Lean accepts the image: the number of its constants and its identity, the hash of its bytes, which the palette of the editor gives too. */
@@ -118,8 +128,27 @@ const Printed = Schema.fromJsonString(
   }),
 );
 
+/** A schema of what `theory` prints where it holds the compiled theory: the number of its declarations. */
+const Held = Schema.fromJsonString(
+  Schema.Struct({
+    /** The number of declarations the compiled theory holds. */
+    declarations: Schema.Int,
+  }),
+);
+
+/** A schema of what `program` prints where a library gives a package: its files, in the order of their paths. */
+const Packaged = Schema.fromJsonString(
+  Schema.Struct({
+    /** Every file of the package, the design of the library and its diagnostics among them. */
+    files: Schema.Array(Schema.Struct({ path: Schema.String, text: Schema.String })),
+  }),
+);
+
 /** The path in the file system of Emscripten the image is written to for `init`, and removed from once the kernel holds it. */
 const imagePath = '/Simulation.export';
+
+/** The path in the file system of Emscripten the compiled theory is written to for `theory`, and removed from once the program holds it. */
+const theoryPath = '/Theory.compiled';
 
 /**
  * The kernel of Lean, built for WebAssembly, holding the environment of the image of the theory: the identity of the image, and the diagnostics of a design file, which it reads under the name of the design.
@@ -139,6 +168,16 @@ export class Kernel extends Context.Service<
       name: string,
       design: Uint8Array,
     ) => Effect.Effect<Program, ProgramRefused | CheckerUnavailable>;
+    /** The diagnostics of a library, with the declarations every module of it exports, which the program links from the compiled theory under the name of the library. */
+    readonly checkLibrary: (
+      name: string,
+      design: Uint8Array,
+    ) => Effect.Effect<Schema.Json, CheckerUnavailable>;
+    /** The files of the package of a library, linked from the compiled theory, or the diagnostics that say why it gives none. */
+    readonly packageLibrary: (
+      name: string,
+      design: Uint8Array,
+    ) => Effect.Effect<ReadonlyArray<PackageFile>, ProgramRefused | CheckerUnavailable>;
   }
 >()('@falkara/kernel/Kernel') {
   /**
@@ -235,9 +274,14 @@ export class Kernel extends Context.Service<
               reason: `The checker exited with ${init.code} as it loaded the image: ${[...init.output, ...init.errors].join('\n')}`,
             }),
           );
-    // Runs a command of the kernel on a diagram, giving what it printed where it exits with 0.
-    const answer = (command: 'check' | 'program', name: string, design: Uint8Array) =>
-      run(`/${name}.wiring.json`, design, [command, `/${name}.wiring.json`]).pipe(
+    // Runs a command of the kernel on a design, a diagram of signals or a library by the extension of its file, giving what it printed where it exits with 0.
+    const answer = (
+      command: 'check' | 'program',
+      kind: 'wiring' | 'library',
+      name: string,
+      design: Uint8Array,
+    ) =>
+      run(`/${name}.${kind}.json`, design, [command, `/${name}.${kind}.json`]).pipe(
         Effect.flatMap(({ code, output, errors }) =>
           code === 0
             ? Effect.succeed(output.join('\n'))
@@ -260,25 +304,57 @@ export class Kernel extends Context.Service<
               }),
           ),
         );
+    // Decodes what `program` printed, or fails with the diagnostics that say why the design gives none, as an answer that is no program is.
+    const given =
+      <A>(schema: Schema.Codec<A, string>) =>
+      (text: string) =>
+        Schema.decodeEffect(schema)(text).pipe(
+          Effect.catchTag('SchemaError', () =>
+            decoded(
+              Diagnostics,
+              'program',
+            )(text).pipe(
+              Effect.flatMap((diagnostics) => Effect.fail(new ProgramRefused({ diagnostics }))),
+            ),
+          ),
+        );
+    const { theory } = build;
+    // The compiled theory, which the program holds from the first library on, so that a host that meets diagrams alone never reads it.
+    const held = yield* Effect.cached(
+      theory === undefined
+        ? Effect.fail(
+            new CheckerUnavailable({
+              reason: 'The checker holds no theory to link a library from.',
+            }),
+          )
+        : run(theoryPath, new Uint8Array(theory), ['theory', theoryPath]).pipe(
+            Effect.flatMap(({ code, output, errors }) =>
+              code === 0
+                ? decoded(Held, 'theory')(output.join('\n'))
+                : Effect.fail(
+                    new CheckerUnavailable({
+                      reason: `The checker exited with ${code} as it read the theory: ${[...output, ...errors].join('\n')}`,
+                    }),
+                  ),
+            ),
+          ),
+    );
     return Kernel.of({
       image: loaded.image,
       check: (name, design) =>
-        answer('check', name, design).pipe(Effect.flatMap(decoded(Diagnostics, 'check'))),
+        answer('check', 'wiring', name, design).pipe(Effect.flatMap(decoded(Diagnostics, 'check'))),
       program: (name, design) =>
-        answer('program', name, design).pipe(
-          Effect.flatMap((text) =>
-            Schema.decodeEffect(Printed)(text).pipe(
-              // An answer that is no program is the diagnostics that say why the diagram gives none.
-              Effect.catchTag('SchemaError', () =>
-                decoded(
-                  Diagnostics,
-                  'program',
-                )(text).pipe(
-                  Effect.flatMap((diagnostics) => Effect.fail(new ProgramRefused({ diagnostics }))),
-                ),
-              ),
-            ),
-          ),
+        answer('program', 'wiring', name, design).pipe(Effect.flatMap(given(Printed))),
+      checkLibrary: (name, design) =>
+        held.pipe(
+          Effect.andThen(answer('check', 'library', name, design)),
+          Effect.flatMap(decoded(Diagnostics, 'check')),
+        ),
+      packageLibrary: (name, design) =>
+        held.pipe(
+          Effect.andThen(answer('program', 'library', name, design)),
+          Effect.flatMap(given(Packaged)),
+          Effect.map(({ files }) => files),
         ),
     });
   });

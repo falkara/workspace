@@ -18,6 +18,7 @@ meta import Translator.Translate
 meta import Translator.Lean.Print
 import Design.Emit.Exports.Command
 import Translation.Comments.Effect
+import Translation.Descriptions
 import Translation.Instances
 import Translation.Names.Effect
 import Translation.Rules

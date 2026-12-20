@@ -64,6 +64,9 @@ a string, {lit}`<role>` one of {lit}`schema`, {lit}`constructor`, {lit}`primitiv
 {lit}`guard`, {lit}`effectConstructor`, {lit}`axioms`, {lit}`instance`, and {lit}`effect`, in that
 order after the clauses, and {lit}`<target>` the word of a target, {lit}`effect` alone today.
 
+The command {lit}`describe_api` takes the same form and describes a declaration that a design may
+choose without exporting it, as a design alone chooses what a library exports.
+
 The module defines as well the command {lit}`name_api`, which gives the binders and the fields of a
 declaration the names that they take in every package of one target, as
 {lit}`name_api CategoryTheory.Functor for effect (obj → "Endofunctor")`. A binder or a field without
@@ -288,12 +291,11 @@ def targetClauseOf (clause : Lean.TSyntax ``targetClause) : Lean.MetaM TargetCla
     Lean.throwErrorAt clause m!"The clause of `{target.word}` omits a role once alone."
   return { target, name := name?.map (·.getString), omitted }
 
-/-- The command that gives a declaration its export, refusing a name that names no declaration, a
-declaration that has an export already, a name that the declaration does not bind, a clause
-with neither a name nor a comment, a second clause of one binder or field, a second comment of one
-role, a comment out of the order of the roles, and a second clause of one target. -/
-@[command_elab exportApi]
-def elaborateExport : Lean.Elab.Command.CommandElab := fun command ↦ do
+/-- Gives the export that the syntax of the export of a declaration states, refusing a name that
+names no declaration, a declaration that has an export already, a name that the declaration does not
+bind, a clause with neither a name nor a comment, a second clause of one binder or field, a second
+comment of one role, a comment out of the order of the roles, and a second clause of one target. -/
+def exportStatedBy (command : Lean.Syntax) : Lean.Elab.Command.CommandElabM Export := do
   let `(export_api $identifier:ident $[as $name?]? $comment:typeScriptComment $clauses*
       $derivedComments:derivedComment* $targetClauses:targetClause*) := command
     | Lean.Elab.throwUnsupportedSyntax
@@ -342,13 +344,34 @@ def elaborateExport : Lean.Elab.Command.CommandElab := fun command ↦ do
   let targets := targetClauses.map (·.target)
   if targets.eraseDups.length != targets.length then
     Lean.throwError "A target takes one clause alone."
-  Lean.modifyEnv (exportExtension.addEntry · {
+  return {
     declaration
     exportedName := name?.map (·.getString)
     comment := textOf comment
     clauses
     derived := derived.map fun (_, role, text) ↦ (role, text)
-    targetClauses })
+    targetClauses }
+
+/-- The command that gives a declaration its export, which the translator writes where no design
+chooses any, refusing what {name}`exportStatedBy` refuses. -/
+@[command_elab exportApi]
+def elaborateExport : Lean.Elab.Command.CommandElab := fun command ↦ do
+  let stated ← exportStatedBy command
+  Lean.modifyEnv (exportExtension.addEntry · stated)
+
+/-- The syntax of the description of a declaration, that of its export after another word. -/
+syntax (name := describeApi) "describe_api " ident (&" as " str)?
+  ppSpace typeScriptComment (ppSpace typeScriptClause)* (ppSpace derivedComment)*
+  (ppSpace targetClause)* : command
+
+/-- The command that describes a declaration that a design may choose, such as a functor of Mathlib
+that is no item of the catalog, as the command {lit}`export_api` describes it, and exports it
+nowhere, refusing what {name}`exportStatedBy` refuses. -/
+@[command_elab describeApi]
+def elaborateDescription : Lean.Elab.Command.CommandElab := fun command ↦ do
+  let stated ← exportStatedBy
+    ((command.setKind ``exportApi).setArg 0 (Lean.mkAtomFrom command[0] "export_api "))
+  Lean.modifyEnv (descriptionExtension.addEntry · stated)
 
 /-- The syntax of the name that a target gives a binder or a field. -/
 syntax targetNameClause := "(" ident " → " str ")"

@@ -10,6 +10,7 @@ import Translator.Conformance
 import Translator.Lean.Export.Item
 import Translator.Lean.Coverage
 import Translator.Package
+import Translator.Store
 import Translator.Translate
 import Translator.Write
 
@@ -41,6 +42,11 @@ Given the word {lit}`javascript`, the design of a library, and a directory, the
 program writes the JavaScript of the file of every module of the theory into the directory, such as
 {lit}`Coalgebra/MealyMachine.js`, the file of TypeScript without its types, which the task that runs
 it writes once the type check and the lint of the TypeScript pass.
+
+Given the word {lit}`compile` and a path, the program compiles every declaration that the theory
+offers and writes the compiled theory to the path as JSON, such as
+{lit}`applications/checker/assets/Theory.compiled`, which the program {lit}`checker` links a library
+from.
 
 Given the word {lit}`conformance`, a directory, such as {lit}`libraries/conformance`, and the designs
 of the libraries, the program writes the conformance suite into the directory instead: the tests of
@@ -85,7 +91,7 @@ def withLibraries (environment : Lean.Environment) (libraries : List String) :
     match Design.exportsOf offered name text with
     | .ok exports => return exports
     | .error reason => throw (IO.userError s!"{reason}.")
-  return Design.withExports environment stated
+  return Design.withExports environment offered stated
 
 /-- Writes a file of TypeScript for every module of the theory of a package into the directory of
 the source of the package, writes the conformance suite into a directory, or fails for every rule of
@@ -99,8 +105,9 @@ public def main (arguments : List String) : IO Unit := do
     -- modules of their own, which the theory never imports, as the items of the catalog do.
     Translator.Lean.Source.enableInitializers
     let environment ← Lean.importModules
-      ((modules ++ [`Translation.Comments.Effect, `Translation.Names.Effect, `Translation.Rules,
-          `Translation.Vectors, `Translation.Instances, `Translation.Values, `Catalog]).map
+      ((modules ++ [`Translation.Descriptions, `Translation.Comments.Effect,
+          `Translation.Names.Effect, `Translation.Rules, `Translation.Vectors,
+          `Translation.Instances, `Translation.Values, `Catalog]).map
         ({ module := · })).toArray {}
       (loadExts := true)
     let environment ← withLibraries environment libraries
@@ -110,6 +117,9 @@ public def main (arguments : List String) : IO Unit := do
     unless refusals.isEmpty do
       throw (IO.userError ("\n\n".intercalate (← refusals.mapM (·.render.toString))))
     return
+  if let ["compile", file] := arguments then
+    IO.FS.writeFile file (← Translator.compileTheory).render
+    return
   if let "conformance" :: directory :: libraries := arguments then
     Lean.initSearchPath (← Lean.findSysroot)
     -- The rules and their vectors lie in modules of their own, which the theory never imports, and
@@ -117,8 +127,8 @@ public def main (arguments : List String) : IO Unit := do
     -- its steps and the instances of its monads, which extensions of the environment hold.
     Translator.Lean.Source.enableInitializers
     let environment ← Lean.importModules
-      ([`Falkara, `Translation.Comments.Effect, `Translation.Names.Effect, `Translation.Rules,
-          `Translation.Vectors, `Catalog].map ({ module := · })).toArray {}
+      ([`Falkara, `Translation.Descriptions, `Translation.Comments.Effect,
+          `Translation.Names.Effect, `Translation.Rules, `Translation.Vectors, `Catalog].map ({ module := · })).toArray {}
       (loadExts := true)
     let environment ← withLibraries environment libraries
     let some mathlib := Translator.mathlibOf? (← IO.FS.readFile "lake-manifest.json")
@@ -148,8 +158,8 @@ public def main (arguments : List String) : IO Unit := do
   -- modules. The names that Effect gives lie in a module of their own as well.
   Translator.Lean.Source.enableInitializers
   let environment ← Lean.importModules
-    ((modules ++ [`Translation.Comments.Effect, `Translation.Names.Effect, `Translation.Rules,
-        `Translation.Instances, `Translation.Values, `Catalog]).map ({ module := · })).toArray {}
+    ((modules ++ [`Translation.Descriptions, `Translation.Comments.Effect,
+        `Translation.Names.Effect, `Translation.Rules, `Translation.Instances, `Translation.Values, `Catalog]).map ({ module := · })).toArray {}
     (loadExts := true)
   let environment ← withLibraries environment [library]
   let directory := System.FilePath.mk directory
@@ -157,7 +167,8 @@ public def main (arguments : List String) : IO Unit := do
   let held ← if ← directory.pathExists then do pure (← directory.walkDir).toList else pure []
   let text ← if ← entrypoint.pathExists then do pure (some (← IO.FS.readFile entrypoint))
     else pure none
-  let files ← Translator.runIn environment (Translator.packageFilesOf
-    (Lean.Name.mkStr `Falkara directoryOfTheory)
-    (modules.map (Translator.Lean.Source.moduleOf environment)) directory held text erased)
+  let theory := Design.theoryOf directoryOfTheory
+  let files ← Translator.runIn environment do
+    let linking ← Translator.linkingOf theory theory modules
+    Translator.linkedOrFail (linking.filesOf modules directory held text erased)
   Translator.writeOwnFiles "the translator" held files

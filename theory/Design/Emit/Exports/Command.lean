@@ -64,6 +64,7 @@ def elaborateExportLibrary : Lean.Elab.Command.CommandElab := fun command ↦ do
   match Design.exportsOfStated catalog name held with
   | .error reason => Lean.throwErrorAt path s!"{reason}."
   | .ok exports =>
-    Lean.setEnv (Design.withExports environment (Design.withCommandsOf environment exports))
+    Lean.setEnv
+      (Design.withExports environment catalog (Design.withCommandsOf environment exports))
 
 end Design.Exports.Command

@@ -85,15 +85,18 @@ def declaringModuleOf (environment : Lean.Environment) (name : Lean.Name) : Lean
     | some module => module
     | none => environment.mainModule
 
-/-- Tells whether a declaration is one of Mathlib or of the core of Lean that a library exports as it
-stands, such as {lit}`CategoryTheory.Endofunctor.Coalgebra`, rather than one that the theory
-declares. -/
+/-- Tells whether a declaration is one of Mathlib or of the core of Lean that the theory describes as
+it stands, such as {lit}`CategoryTheory.Endofunctor.Coalgebra`, rather than one that the theory
+declares, whether a library chooses it or not. -/
 def isAdopted (environment : Lean.Environment) (name : Lean.Name) : Bool :=
-  (foreignExportingModuleOf? environment name).isSome &&
-    match (environment.getModuleIdxFor? name).bind fun index ↦
-        environment.header.moduleNames[index.toNat]? with
-    | some module => !(`Falkara).isPrefixOf module
-    | none => false
+  match (environment.getModuleIdxFor? name).bind fun index ↦
+      environment.header.moduleNames[index.toNat]? with
+  | some module => !(`Falkara).isPrefixOf module &&
+    match Export.exportingModuleOf? environment name with
+    | some exporting => exporting != module
+    -- No library chooses the declaration and no command of its module exports it.
+    | none => (Export.describedOf environment).any (·.declaration == name)
+  | none => false
 
 /-- Gives what the record of the exports gives a module, its declarations and its theorems that a
 library exports, each in the order of their lines, or in the order of their exports where another
@@ -189,7 +192,7 @@ library exports, of the structure that it labels, and of their fields names, as 
 documentation in Markdown. -/
 def recordAddresses : Lean.CoreM Unit := do
   let environment ← Lean.getEnv
-  let labelled := (Export.exportsOf environment).flatMap fun declared ↦
+  let labelled := (Export.describedOf environment).flatMap fun declared ↦
     match (environment.find? declared.declaration).bind (·.value?) with
     | some (.const name _) => [declared.declaration, name]
     | _ => [declared.declaration]
@@ -223,9 +226,8 @@ def textWithoutSourcesOf? (name : Lean.Name) : Lean.CoreM (Option String) := do
 /-- Gives the documentation of a text, its lines joined into one paragraph, with the address of
 every source that the documentation of a declaration names, each once. -/
 def documentationOf (environment : Lean.Environment) (text : String) (source : Option Lean.Name) :
-    Core.Documentation := {
-  text := " ".intercalate ((text.trimAscii.copy.splitOn "\n").map (·.trimAscii.copy))
-  addresses := (source.map (addressesOf environment)).getD [] }
+    Core.Documentation :=
+  .ofText text ((source.map (addressesOf environment)).getD [])
 
 /-- Gives the documentation of a declaration, the comment that the command
 {lit}`export_api` gives, with the address of every source that the declaration names, or
@@ -254,13 +256,11 @@ def derivedCommentOf (environment : Lean.Environment) (name : Lean.Name)
     Except Refusal Core.Documentation := do
   -- The translator writes the comment of a role that says the same of every type, from the name
   -- that the declaration takes in its package.
-  let typeName := ((Export.exportsOf environment).findSome? fun declared ↦
+  let typeName := ((Export.describedOf environment).findSome? fun declared ↦
     if declared.declaration == name then declared.exportedName else none).getD
       name.getString!
-  if let some written := role.writtenComment? typeName constructor then
-    return documentationOf environment written name
-  let some comment := (Export.derivedCommentOf? environment name role).orElse fun _ ↦
-      role.defaultComment? typeName.capitalize
+  let some comment := role.commentOf? typeName constructor
+      (Export.derivedCommentOf? environment name role)
     | throw (.noDerivedComment name role)
   return documentationOf environment comment name
 

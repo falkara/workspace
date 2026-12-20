@@ -134,7 +134,7 @@ def drawOf (rules : List Translator.Lean.Rule) :
       | some .unit => return .unit
       | some .rational => return .rational
       | _ =>
-        unless Export.isExported environment name &&
+        unless Known.isKnown environment name &&
             (← kindOf name) matches .type .dataStructure do
           Lean.throwError (Refusal.render (.undrawnDeclaration name))
         testModuleOf name
@@ -196,7 +196,7 @@ def variableOf (rules : List Translator.Lean.Rule) (name : Lean.Name)
   if let some structureName ← bundledOf reduced then
     let .const declaration _ := type.getAppFn
       | Lean.throwError (Refusal.render (.undrawnType type))
-    unless Export.isExported environment declaration &&
+    unless Known.isKnown environment declaration &&
         (← kindOf declaration) matches .type .bundled do
       Lean.throwError (Refusal.render (.undrawnDeclaration declaration))
     -- A system is drawn as the table of its structure, which its constructor reads.
@@ -213,7 +213,7 @@ def variableOf (rules : List Translator.Lean.Rule) (name : Lean.Name)
 /-- Runs a computation on the tree of a theorem of the theory under its variables and the leading
 {lit}`have`s of its conclusion, and refuses with the reason that the computation gives, or where
 the theorem has no test. -/
-def reifyTheorem {α : Type} (packageNamespace name : Lean.Name)
+def reifyTheorem {α : Type} (name : Lean.Name)
     (computation : TheoremTree → Lean.MetaM (Except Refusal α)) : Lean.MetaM α := do
   let rules ← rulesOf
   let environment ← Lean.getEnv
@@ -256,8 +256,7 @@ where
     let streams := variables.filterMap fun
       | .stream streamName .. => some streamName
       | _ => none
-    let testName := (name.replacePrefix packageNamespace .anonymous).toString
-    underHaves rules streams testName documentation variables (read.filterMap (·.2)) [] effect
+    underHaves rules streams name.toString documentation variables (read.filterMap (·.2)) [] effect
       (fuelOf conclusion) conclusion
   /-- Takes the leading {lit}`have`s of the conclusion one at a time, with a step of the fuel for
   every one, and runs the computation on the equation under them. -/

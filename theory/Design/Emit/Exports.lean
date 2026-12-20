@@ -121,11 +121,13 @@ def withCommandsOf (environment : Lean.Environment) (stated : List Translator.Le
     module? := Translator.Lean.Export.exportingModuleOf? environment declared.declaration }) ++
     stated
 
-/-- Gives an environment with the exports of a library, added from the last, as the extension
-keeps the entries of the current module the newest first, so that they read in the order of the
-design. -/
-def withExports (environment : Lean.Environment) (exports : List Translator.Lean.Export) :
+/-- Gives an environment with the exports that a design may choose, which the reading of the theory
+knows, and the exports of a library among them, added from the last, as the extension keeps the
+entries of the current module the newest first, so that they read in the order of the design. -/
+def withExports (environment : Lean.Environment) (offered exports : List Translator.Lean.Export) :
     Lean.Environment :=
-  exports.reverse.foldl Translator.Lean.Export.exportExtension.addEntry environment
+  Translator.Lean.Export.withOffered
+    (exports.reverse.foldl Translator.Lean.Export.exportExtension.addEntry environment) offered
+    exports
 
 end Design

@@ -1,16 +1,34 @@
-import { ByteSize, Effect, Layer } from 'effect';
+import { ByteSize, Effect, Layer, Schema } from 'effect';
 import { HttpIncomingMessage, HttpRouter, HttpServer } from 'effect/http';
 import { HttpApiBuilder } from 'effect/http-api';
 
 import { Api } from './Api';
 import { Checker as Kernel } from './Checker';
 
-/** The handlers of the paths of the checker: the capabilities with the identity of the image the checker holds, the diagnostics of a design for a check and for a run alike, as the diagnostics give the run, and the program of a diagram of signals with its test, at the path `<Name>.wiring` that the test imports it by. */
+/** A schema of a design file of a library of declarations, as far as the Worker reads the file, which the checker reads whole: its package ships as a library and it holds no box, as a diagram of signals may ship as a library too, such as `Accumulator.wiring.json`. */
+const Library = Schema.fromJsonString(
+  Schema.Struct({
+    boxes: Schema.Array(Schema.Json).check(Schema.isMaxLength(0)),
+    package: Schema.Struct({ kind: Schema.Literal('library') }),
+  }),
+);
+
+/** Tells whether a design file holds a library of declarations; every other file is a diagram of signals, which the checker refuses where it is none. */
+const isLibrary = (design: Uint8Array) =>
+  Schema.decodeEffect(Library)(new TextDecoder().decode(design)).pipe(Effect.isSuccess);
+
+/** The handlers of the paths of the checker: the capabilities with the identity of the image the checker holds, the diagnostics of a design for a check and for a run alike, as the diagnostics give the run, and the program of a diagram of signals with its test, at the path `<Name>.wiring` that the test imports it by, or the files of the package of a library. */
 const Handlers = HttpApiBuilder.group(
   Api,
   'design',
   Effect.fn(function* (handlers) {
     const kernel = yield* Kernel;
+    const check = (name: string, design: Uint8Array) =>
+      isLibrary(design).pipe(
+        Effect.flatMap((library) =>
+          library ? kernel.checkLibrary(name, design) : kernel.check(name, design),
+        ),
+      );
     return handlers
       .handle('capabilities', () =>
         kernel.image.pipe(
@@ -19,24 +37,27 @@ const Handlers = HttpApiBuilder.group(
           ),
         ),
       )
-      .handle('check', ({ query, payload }) => kernel.check(query.name, payload))
-      .handle('run', ({ query, payload }) => kernel.check(query.name, payload))
-      .handle('program', ({ query, payload }) =>
-        kernel
-          .program(query.name, payload)
-          .pipe(Effect.map((program) => ({ module: `${query.name}.wiring`, ...program }))),
+      .handle('check', ({ query, payload }) => check(query.name, payload))
+      .handle('run', ({ query, payload }) => check(query.name, payload))
+      .handle(
+        'program',
+        Effect.fnUntraced(function* ({ query: { name }, payload }) {
+          return (yield* isLibrary(payload))
+            ? { name, files: yield* kernel.packageLibrary(name, payload) }
+            : { module: `${name}.wiring`, ...(yield* kernel.program(name, payload)) };
+        }),
       );
   }),
 );
 
-/** The application a Durable Object serves: the API of the checker with its handlers and the checker, and a body of 64 KiB at most, as a design file is a few KiB, which Effect answers with 413 beyond. */
+/** The application a Durable Object serves: the API of the checker with its handlers and the checker, and a body of 256 KiB at most, as a design file is a few KiB and a library with the texts of its readme, its license and its changelog some 60 KiB, which Effect answers with 413 beyond. */
 const Application = Layer.mergeAll(
   HttpApiBuilder.layer(Api).pipe(
     Layer.provide(Handlers),
     Layer.provide(Kernel.layer),
     Layer.provide(HttpServer.layerServices),
   ),
-  Layer.succeed(HttpIncomingMessage.MaxBodySize)(ByteSize.kibibytes(64)),
+  Layer.succeed(HttpIncomingMessage.MaxBodySize)(ByteSize.kibibytes(256)),
 );
 
 /** The Durable Object that holds the checker: the application, built by the first request to the object, which instantiates the checker in turn, and kept with the object, so that the kernel of Lean checks the image once per object. */

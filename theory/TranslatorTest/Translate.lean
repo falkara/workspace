@@ -1,5 +1,6 @@
 module
 
+meta import Translator.Lean.Source
 meta import Translator.Package
 import Design.Emit.Exports.Command
 import Falkara.Linter.Bibliography -- shake: keep

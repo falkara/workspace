@@ -13,6 +13,7 @@ import Design.Emit.Exports.Command
 import Correctness.Target.JavaScript.Effect.Implementation
 import Correctness.Target.JavaScript.Status
 import Translation.Comments.Effect
+import Translation.Descriptions
 import Translation.Instances
 import Translation.Names.Effect
 import Translation.Rules

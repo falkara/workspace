@@ -2,6 +2,8 @@ module
 
 meta import Design.Emit.Package
 meta import Design.Elaborate.Check
+meta import Design.Emit.Library
+meta import Translator.Package
 import Translation.Rules
 -- The sample theory, whose module of coordinates the check of the exports reads.
 import all Fixture.Coordinate
@@ -117,7 +119,7 @@ expect(Rational.equals(point, Rational.makeUnsafe(4n, 3n))).toBe(true);
 -/
 #guard_msgs in
 #eval show Lean.MetaM Unit from do
-  let files ← Design.Elaborate.libraryFilesOf [] "Length" (include_str "../Length.library.json")
+  let files ← Design.Elaborate.libraryFilesOf none "Length" (include_str "../Length.library.json")
   IO.println (", ".intercalate (files.map (·.1)))
   if let some (_, length) := files.find? (·.1 == "src/Length.ts") then IO.print length
   if let some (_, test) := files.find? (·.1 == "src/Length.test.ts") then IO.print test
@@ -127,7 +129,7 @@ info: Presentation.library.diagnostics.json, package.json, jsr.json, src/Entrypo
 -/
 #guard_msgs in
 #eval show Lean.MetaM Unit from do
-  let files ← Design.Elaborate.libraryFilesOf [] "Presentation"
+  let files ← Design.Elaborate.libraryFilesOf none "Presentation"
     (include_str "../../../../libraries/presentation/Presentation.library.json")
   IO.println (", ".intercalate (files.map (·.1)))
 
@@ -144,7 +146,7 @@ export * as Module from '#src/Module';
   -- A library as the editor starts it, every field of publishing a placeholder, with a module that
   -- exports nothing yet, which the elaborator writes empty, and one that a person writes, which it
   -- leaves unwritten.
-  let files ← Design.Elaborate.libraryFilesOf [] "Library" "{\"boxes\":[],\"wires\":[],\
+  let files ← Design.Elaborate.libraryFilesOf none "Library" "{\"boxes\":[],\"wires\":[],\
     \"package\":{\"name\":\"library\",\"kind\":\"library\",\"version\":\"0.0.0\",\
     \"description\":\"\",\"license\":\"UNLICENSED\",\"author\":\"\",\"repository\":\"\",\
     \"directory\":\"\",\"readme\":\"# library\\n\",\"licenseText\":\"\",\"changelog\":\"\",\
@@ -152,6 +154,22 @@ export * as Module from '#src/Module';
   IO.println (", ".intercalate (files.map (·.1)))
   ["src/Module.ts", "src/Entrypoint.ts"].forM fun path ↦ do
     if let some (_, text) := files.find? (·.1 == path) then IO.print text
+
+/-- info: some true -/
+#guard_msgs in
+#eval show Lean.MetaM (Option Bool) from do
+  -- A library that states no declaration takes the same files from a compiled theory as from the
+  -- elaboration.
+  let text := "{\"boxes\":[],\"wires\":[],\
+    \"package\":{\"name\":\"library\",\"kind\":\"library\",\"version\":\"0.0.0\",\
+    \"description\":\"\",\"license\":\"UNLICENSED\",\"author\":\"\",\"repository\":\"\",\
+    \"directory\":\"\",\"readme\":\"# library\\n\",\"licenseText\":\"\",\"changelog\":\"\",\
+    \"modules\":[{\"path\":\"Module\",\"declarations\":[]}]}}"
+  let elaborated ← Design.Elaborate.libraryFilesOf none "Library" text
+  let noTheory : Translator.Compiled :=
+    { declarations := [], modules := [], names := [], functorClass := none }
+  return (Design.linkedLibraryOf noTheory "Library" text).toOption.map fun files ↦
+    files.package == elaborated && files.package.length > 1 && files.sources.isEmpty
 
 /--
 info: Simulation.library.diagnostics.json, package.json, jsr.json, src/Entrypoint.ts, provenance.test.ts, vite.config.ts, package.test.ts, tsconfig.json, tsconfig.app.json, tsconfig.node.json, tsconfig.test.json, README.md, LICENSE, CHANGELOG.md
@@ -162,7 +180,7 @@ info: Simulation.library.diagnostics.json, package.json, jsr.json, src/Entrypoin
 -/
 #guard_msgs in
 #eval show Lean.MetaM Unit from do
-  let files ← Design.Elaborate.libraryFilesOf [] "Simulation"
+  let files ← Design.Elaborate.libraryFilesOf none "Simulation"
     (include_str "../../../../libraries/simulation/Simulation.library.json")
   IO.println (", ".intercalate (files.map (·.1)))
   -- The lines that the choices of the design add to the files of the package.
@@ -205,7 +223,7 @@ none: package.json, src/Entrypoint.ts; private: true; imports JSR: false; tests 
   [ ("npm", (text.replace s!",\n      {jsr}" "")),
     ("none", ((text.replace s!",\n      {jsr}" "").replace s!"\n      {npm}\n    " ""))].forM
     fun (label, text) ↦ do
-      let files ← Design.Elaborate.libraryFilesOf [] "Presentation" text
+      let files ← Design.Elaborate.libraryFilesOf none "Presentation" text
       let textOf := fun (path : String) ↦ ((files.find? (·.1 == path)).map (·.2)).getD ""
       let shown := files.map (·.1) |>.filter fun path ↦
         path == "jsr.json" || path == "package.json" || path == "src/Entrypoint.ts"
@@ -282,7 +300,7 @@ untranslatable `Refused`: The term of `Refused` has no program: The package `@fa
         \"directory\": \"libraries/refused\", \"modules\": [\{\"path\": \"Viewport\"}], \
         \"readme\": \"\", \"licenseText\": \"\", \"changelog\": \"\"}}"]
   for library in libraries do
-    let files ← Design.Elaborate.libraryFilesOf [] "Refused" library
+    let files ← Design.Elaborate.libraryFilesOf none "Refused" library
     -- The diagnostics alone, and every refusal by its kind, its box, and its message.
     let refusals := (files.head?.map (·.2)).bind fun text ↦
       (Lean.Json.parse text >>= (·.getObjVal? "refusals") >>= Lean.Json.getArr?).toOption
@@ -354,7 +372,9 @@ info: {
 -/
 #guard_msgs in
 #eval show Lean.MetaM Unit from do
-  let modules ← Design.Elaborate.libraryExportsOf `Geometry [`Fixture.Coordinate]
+  let linking ← Translator.linkingOf `Geometry `Geometry [`Fixture.Coordinate]
+  let modules ← Translator.linkedOrFail
+    (Design.libraryExportsOf linking [`Fixture.Coordinate])
   let diagnostics : Design.Diagnostics :=
     { design := "Geometry", refusals := [], types := [], terms := [], modules := some modules }
   IO.print diagnostics.render

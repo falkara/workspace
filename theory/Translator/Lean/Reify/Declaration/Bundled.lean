@@ -30,13 +30,13 @@ public section
 
 namespace Translator.Lean
 
-/-- Gives the declaration that labels a structure, other than a given declaration, where the theory
-gives one a counterpart, such as {lit}`CategoryTheory.Endofunctor.Coalgebra` itself, which a library
-exports. -/
+/-- Gives the first declaration that the reading knows that labels a structure, such as
+{lit}`CategoryTheory.Endofunctor.Coalgebra` itself, where it is another than a given declaration. The
+first is the same whatever labels a theory that comes after adds. -/
 def labelOf? (name structureName : Lean.Name) : Lean.MetaM (Option Lean.Name) := do
   let environment ← Lean.getEnv
-  return ((Export.exportsOf environment).map (·.declaration)).find? fun declaration ↦
-    declaration != name && Export.labels environment declaration structureName
+  return (((Known.knownOf environment).map (·.declaration)).find?
+    (Export.labels environment · structureName)).filter (· != name)
 
 /-- Gives the root of a bundled structure, whose primitive constructor builds every value of it: the
 declaration that labels the structure that its value applies, other than the bundled structure
@@ -63,7 +63,7 @@ def reifyFunctor (context : Reify.Context) : Nat → Lean.Expr → Lean.MetaM Tr
       if let #[_, _, _, _, curried, object] := arguments then
         if Rule.isStructural rules .functorObject name then
           let .const curriedName _ := curried.getAppFn | return .other functor
-          unless Export.isExported environment curriedName do
+          unless Known.isKnown environment curriedName do
             return .constant curriedName [] functor
           -- An object of the opposite of the types is a type that the object of the opposite
           -- takes into the opposite.
@@ -77,7 +77,7 @@ def reifyFunctor (context : Reify.Context) : Nat → Lean.Expr → Lean.MetaM Tr
         -- The functor of a type constructor takes the type lambda of the type constructor.
         let some constructor := arguments[0]? | return .other functor
         return ← reify context fuel constructor
-      unless Export.isExported environment name do
+      unless Known.isKnown environment name do
         return .constant name [] functor
       let typed ← (← typeArgumentsOf rules functor.getAppFn arguments.toList).mapM
         fun argument ↦ do

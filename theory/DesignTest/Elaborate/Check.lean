@@ -3,6 +3,7 @@ module
 meta import Design.Elaborate.Check
 import Design.Emit.Exports.Command
 import Translation.Comments.Effect
+import Translation.Descriptions
 import Translation.Names.Effect
 import Translation.Rules
 import all Falkara.Simulation.Functor.EffectFunctor

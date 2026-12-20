@@ -12,6 +12,7 @@ import Design.Emit.Exports.Command
 public import Correctness.Target.JavaScript.Effect.Lowering
 import Correctness.Target.JavaScript.Status
 import Translation.Comments.Effect
+import Translation.Descriptions
 import Translation.Names.Effect
 import Translation.Rules
 import all Falkara.Simulation.Functor.EffectFunctor

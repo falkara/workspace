@@ -7,6 +7,7 @@ module
 
 public import Lean.Meta.AppBuilder
 public import Lean.Structure
+public import Translator.Lean.Known
 public import Translator.Lean.Reify.Basic
 public import Translator.Lean.ToCore.Type
 
@@ -54,7 +55,7 @@ def refinementOf (name : Lean.Name) : Lean.MetaM (Option (Lean.Expr × Lean.Name
   let .app (.app (.app (.const ``Eq _) (.const ``Bool _)) (.app (.const condition _) (.bvar 0)))
       (.const ``Bool.true _) := body
     | return none
-  unless Export.isExported (← Lean.getEnv) condition do return none
+  unless Known.isKnown (← Lean.getEnv) condition do return none
   return some (base, condition)
 
 /-- Gives the type of every field of a structure, with the type parameters given in place of those
@@ -91,7 +92,7 @@ where
       | _, _ => none
   /-- Gives the declaration that labels a constant, where the theory gives one a counterpart. -/
   labelled (name : Lean.Name) : Option Lean.Name :=
-    (Export.exportsOf environment).findSome? fun declared ↦
+    (Known.knownOf environment).findSome? fun declared ↦
       if Export.labels environment declared.declaration name then
         some declared.declaration
       else none
@@ -302,7 +303,7 @@ def reify (context : Reify.Context) : Nat → Lean.Expr → Lean.MetaM Tree
         return .object (← reify context fuel functor) (← reify context fuel object) type
       let environment ← Lean.getEnv
       let constant := fun (name : Lean.Name) (arguments : Array Lean.Expr) ↦ do
-        unless Export.isExported environment name do
+        unless Known.isKnown environment name do
           return Tree.constant name (← arguments.toList.mapM (reify context fuel)) type
         -- A declaration without arguments is the one form a type of data takes, so it alone tells
         -- whether it is a type of data: a structure of data or a refinement.
