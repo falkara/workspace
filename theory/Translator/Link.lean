@@ -116,6 +116,12 @@ leaves out, those of the tests of the modules among them where the caller writes
 def refusalsOf (linking : Linking) (modules : List Lean.Name) (tests : Bool := false) :
     List Refusal :=
   let chosen := linking.chosen
+  -- Several declarations lack a counterpart for one reason, such as a field of a structure that all
+  -- of them take, and the reason is given once.
+  let isRepeated : Refusal → Refusal → Bool := fun
+    | .uncompiled first, .uncompiled second => first == second
+    | _, _ => false
+  List.eraseDupsBy isRepeated <|
   (linking.choices.filter (modules.contains ·.module)).flatMap fun { declaration := name, .. } ↦
     match linking.held[name]? with
     | none => [.unknownChoice name]

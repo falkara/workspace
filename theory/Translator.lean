@@ -58,6 +58,7 @@ public import Translator.Link
 public import Translator.Package
 public import Translator.Path
 public import Translator.Refusal
+public import Translator.Store
 public import Translator.Target.JavaScript.Effect.Body
 public import Translator.Target.JavaScript.Effect.Declaration
 public import Translator.Target.JavaScript.Effect.Declaration.Alias

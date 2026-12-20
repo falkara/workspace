@@ -6,12 +6,11 @@ Authors: Filip Falcon
 module
 
 import Design.Emit.Exports
-import Design.Emit.Link
-import Translator.Compile
 import Translator.Conformance
 import Translator.Lean.Export.Item
 import Translator.Lean.Coverage
 import Translator.Package
+import Translator.Store
 import Translator.Translate
 import Translator.Write
 
@@ -45,10 +44,8 @@ program writes the JavaScript of the file of every module of the theory into the
 it writes once the type check and the lint of the TypeScript pass.
 
 Given the word {lit}`compile` and a path, the program compiles every declaration that the theory
-offers and writes the compiled theory to the path as JSON, and given the word {lit}`link`, the path
-of a compiled theory, the design of a library, and the directory of the source of its package, it
-writes the files of the package from the compiled theory, the same as it writes from the theory,
-without reading the theory.
+offers and writes the compiled theory to the path as JSON, the form that the program
+{lit}`elaborator` links a library from.
 
 Given the word {lit}`conformance`, a directory, such as {lit}`libraries/conformance`, and the designs
 of the libraries, the program writes the conformance suite into the directory instead: the tests of
@@ -120,31 +117,7 @@ public def main (arguments : List String) : IO Unit := do
       throw (IO.userError ("\n\n".intercalate (← refusals.mapM (·.render.toString))))
     return
   if let ["compile", file] := arguments then
-    Lean.initSearchPath (← Lean.findSysroot)
-    Translator.Lean.Source.enableInitializers
-    let environment ← Lean.importModules
-      ([`Falkara, `Translation, `Catalog].map ({ module := · })).toArray {} (loadExts := true)
-    let offered ← Translator.Lean.Export.offeredOf environment
-    let compiled ← Translator.runIn
-      (Translator.Lean.Export.withOffered environment offered [])
-      (Translator.compiledOf (offered := offered))
-    IO.FS.writeFile file (Lean.toJson compiled).compress
-    return
-  if let ["link", file, library, directory] := arguments then
-    let name ← libraryNameOf library
-    let compiled : Translator.Compiled ← IO.ofExcept
-      (Lean.Json.parse (← IO.FS.readFile file) >>= Lean.fromJson?)
-    let linking ← IO.ofExcept
-      (Design.linkingOf compiled name (← IO.FS.readFile library))
-    let directory := System.FilePath.mk directory
-    let entrypoint := directory / "Entrypoint.ts"
-    let held ← if ← directory.pathExists then do pure (← directory.walkDir).toList else pure []
-    let text ← if ← entrypoint.pathExists then do pure (some (← IO.FS.readFile entrypoint))
-      else pure none
-    match linking.filesOf (linking.choices.map (·.module)).eraseDups directory held text with
-    | .ok files => Translator.writeOwnFiles "the translator" held files
-    | .error refusals =>
-      throw (IO.userError ("\n\n".intercalate (← refusals.mapM (·.render.toString))))
+    IO.FS.writeFile file (Lean.toJson (← Translator.compileTheory)).compress
     return
   if let "conformance" :: directory :: libraries := arguments then
     Lean.initSearchPath (← Lean.findSysroot)

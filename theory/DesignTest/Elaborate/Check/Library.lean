@@ -2,6 +2,7 @@ module
 
 meta import Design.Emit.Package
 meta import Design.Elaborate.Check
+meta import Design.Emit.Library
 meta import Translator.Package
 import Translation.Rules
 -- The sample theory, whose module of coordinates the check of the exports reads.
@@ -153,6 +154,22 @@ export * as Module from '#src/Module';
   IO.println (", ".intercalate (files.map (·.1)))
   ["src/Module.ts", "src/Entrypoint.ts"].forM fun path ↦ do
     if let some (_, text) := files.find? (·.1 == path) then IO.print text
+
+/-- info: some true -/
+#guard_msgs in
+#eval show Lean.MetaM (Option Bool) from do
+  -- A library that states no declaration takes the same files from a compiled theory as from the
+  -- elaboration.
+  let text := "{\"boxes\":[],\"wires\":[],\
+    \"package\":{\"name\":\"library\",\"kind\":\"library\",\"version\":\"0.0.0\",\
+    \"description\":\"\",\"license\":\"UNLICENSED\",\"author\":\"\",\"repository\":\"\",\
+    \"directory\":\"\",\"readme\":\"# library\\n\",\"licenseText\":\"\",\"changelog\":\"\",\
+    \"modules\":[{\"path\":\"Module\",\"declarations\":[]}]}}"
+  let elaborated ← Design.Elaborate.libraryFilesOf none "Library" text
+  let noTheory : Translator.Compiled :=
+    { declarations := [], modules := [], names := [], functorClass := none }
+  return (Design.linkedLibraryOf noTheory "Library" text).toOption.map fun files ↦
+    files.package == elaborated && files.package.length > 1 && files.sources.isEmpty
 
 /--
 info: Simulation.library.diagnostics.json, package.json, jsr.json, src/Entrypoint.ts, provenance.test.ts, vite.config.ts, package.test.ts, tsconfig.json, tsconfig.app.json, tsconfig.node.json, tsconfig.test.json, README.md, LICENSE, CHANGELOG.md
@@ -357,7 +374,7 @@ info: {
 #eval show Lean.MetaM Unit from do
   let linking ← Translator.linkingOf `Geometry `Geometry [`Fixture.Coordinate]
   let modules ← Translator.linkedOrFail
-    (Design.Elaborate.libraryExportsOf linking [`Fixture.Coordinate])
+    (Design.libraryExportsOf linking [`Fixture.Coordinate])
   let diagnostics : Design.Diagnostics :=
     { design := "Geometry", refusals := [], types := [], terms := [], modules := some modules }
   IO.print diagnostics.render

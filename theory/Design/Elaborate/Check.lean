@@ -11,11 +11,10 @@ public import Translator.Link
 import Design.Elaborate.Library
 import Design.Elaborate.Wiring
 import Translator.Target.JavaScript.Runtime.Effect
-import Design.Emit.Package
+import Design.Emit.Library
 import Design.Emit.Program
 import Design.Palette
 import Translator.Package
-import Translator.Path
 import Translator.Translate
 import Translator.Target.JavaScript.Print
 
@@ -179,46 +178,21 @@ def wiringOf (theory : Lean.Name) (package : String) (sources : List (Lean.Name 
     designFilesOf theory package "wiring" name (← Elaborate.Wiring.elaborate
       (← contextOf) theory (JavaScript.unavailableOf JavaScript.Effect.rule) primitives behavior design)
 
-/-- Gives the declarations that modules of a library export, by the path of the module, in the order
-of the paths, leaving out every module that exports none, given the library to link, or refuses
-with every reason where a declaration has no counterpart. -/
-def libraryExportsOf (linking : Linking) (modules : List Lean.Name) :
-    Except (List Refusal) (List (String × List Design.ExportedDeclaration)) := do
-  let refusals := linking.refusalsOf modules
-  unless refusals.isEmpty do throw refusals
-  -- The modules in the order of their paths, as the order in which a directory lists its files
-  -- differs by the system.
-  let modules := modules.mergeSort fun first second ↦
-    decide (pathOf linking.theory first ≤ pathOf linking.theory second)
-  modules.filterMapM fun module ↦ do
-    if (linking.declarationsOf module).isEmpty then return none
-    let exported ← (linking.exportedOf module).mapError ([·])
-    return some (pathOf linking.theory module, exported.map fun declared ↦ {
-      declaration := declared.declaration.toString
-      kind := declared.kind
-      roles := declared.roles.map (·.word)
-      counterparts := declared.counterparts.map fun counterpart ↦ {
-        target := counterpart.target.word
-        names := counterpart.names
-        signature := counterpart.signature } })
-
 /-- Gives every file that the check of a library of a name whose file holds a text gives, each by
 its path from the directory of the library and its text, given the library to link with its modules,
 where it has any: the diagnostics, {lit}`<Name>.library.diagnostics.json`, with the declarations
 that every one of the modules exports, and, where Lean accepts the library, the module of every
 module of the library in its source, such as {lit}`src/Length.ts`, the test of every module
 whose values state properties, such as {lit}`src/Length.test.ts`, and, where the library names its
-package, every other file of the package that {module}`Design.Emit.Package` gives, or a refusal
+package, every other file of the package that {module}`Design.Emit.Library` gives, or a refusal
 where the package lacks a field that the files take or a module that the boxes name. The namespace
 of the library is that of a theory of its name, such as {lit}`Falkara.Presentation`, which no
 declaration of the terms of a library lies under, as they are declarations of Mathlib. -/
 def libraryFilesOf (library : Option (Linking × List Lean.Name)) (name text : String) :
     Lean.MetaM (List (String × String)) := do
-  let diagnosticsName := s!"{name}.library.diagnostics.json"
+  let diagnosticsName := diagnosticsNameOf name
   match Design.read name text with
-  | .error refusal =>
-    return [(diagnosticsName, ({ design := name, refusals := [refusal], types := [], terms := [] :
-      Design.Diagnostics }.render))]
+  | .error refusal => return (refusedLibraryOf name [refusal]).package
   | .ok design =>
     let theory := Lean.Name.mkStr `Falkara name
     let outcome ← Elaborate.Library.elaborate (← contextOf)
@@ -237,35 +211,9 @@ def libraryFilesOf (library : Option (Linking × List Lean.Name)) (name text : S
           ← Emit.Program.libraryTestModulesOf theory namingOf parametersOf header design.boxes
             outcome.design) with
     | .ok (modules, tests) =>
-      let sources := modules.map (fun (module, program) ↦ (s!"src/{module}.ts", program.print)) ++
-        tests.map fun (module, test) ↦ (s!"src/{module}.test.ts", test.print)
-      let refusedFor := fun (reason : String) ↦
-        [(diagnosticsName, { diagnostics with
-          refusals := [.untranslatable name reason] }.render)]
-      -- The files of the package, where the design names one.
-      let some package := design.package
-        | return (diagnosticsName, diagnostics.render) :: sources
-      match Package.Published.of package,
-          Package.developmentVersionsOf Package.repositoryManifest package with
-      | .error reason, _ | _, .error reason => return refusedFor reason
-      | .ok published, .ok versions =>
-        let unexported := modules.find? fun (module, _) ↦ !package.modules.any (·.path == module)
-        match unexported with
-        | some (module, _) =>
-          let reason :=
-            s!"The package `{package.name}` exports no module `{module}` that the boxes name."
-          return refusedFor reason
-        | none =>
-          -- A module that exports nothing yet, which no box names and no theory writes, is an
-          -- empty module, so that the entry point that exports it as a namespace resolves.
-          let empty := package.modules.filterMap fun module ↦
-            if module.declarations == some [] && module.theory.isNone &&
-                !modules.any (·.1 == module.path) then
-              some (s!"src/{module.path}.ts", s!"// {header}\nexport \{};\n")
-            else none
-          let sources := sources ++ empty
-          return (diagnosticsName, diagnostics.render) :: sources ++
-            Package.filesOf header (sources.map (·.1)) published versions
+      return packagedFilesOf design diagnostics
+        (modules.map fun (module, program) ↦ (module, program.print))
+        (tests.map fun (module, test) ↦ (module, test.print))
     | .error refusal =>
       return [(diagnosticsName, { diagnostics with
         refusals := [.untranslatable name (← refusal.render.toString)] }.render)]

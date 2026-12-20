@@ -10,12 +10,14 @@ import Design.Elaborate.Check
 import Design.Elaborate.Image
 import Design.Elaborate.Refusal
 import Design.Emit.Exports
+import Design.Emit.Library
 import Design.Emit.Program
 import Design.Format.Schema
 import Design.Palette
 import LeanExport.Basic
 import Translator.Lean.Export.Item
 import Translator.Package
+import Translator.Store
 import Translator.Translate
 import Translator.Write
 import Translator.Target.JavaScript.Print
@@ -73,9 +75,29 @@ The program reads the design file and the modules of the theory, calls the funct
 check imports the modules of the theory with their environment extensions and runs their
 initializers, which the parser of the texts of the parameters takes the notations of the imported
 modules from, and the program takes the interpreter of Lean for the elaboration of the
-texts. The primitives take the labels of their structures from every module of the theory, and the
-rules of the translator lie in a module of their own, which the theory never imports.
+texts. A library that holds no value imports nothing: it links from the compiled theory that
+{module}`Translator.Store` keeps, by {module}`Design.Emit.Library`. The primitives take the labels
+of their structures from every module of the theory, and the rules of the translator lie in a module
+of their own, which the theory never imports.
 -/
+
+/-- Writes the files of a library into its directory: those of its package under the header of the
+program, and those that the translator gives under the header of the translator, or fails for a path
+that holds a file by hand and for a file that either wrote and writes no longer. The diagnostics and
+the manifests, which are JSON and carry no header, and the texts of the package are written over
+whatever their paths hold. -/
+def writeLibrary (directory : System.FilePath) (files : Design.LibraryFiles) : IO Unit := do
+  IO.FS.createDirAll directory
+  let source := directory / "src"
+  let held ← if ← source.pathExists then do pure (← source.walkDir).toList else pure []
+  let (programs, texts) := files.package.partition (·.1.endsWith ".ts")
+  Translator.writeOwnFiles "the elaborator" held
+    (programs.map fun (path, text) ↦ (directory / path, text))
+  texts.forM fun (path, text) ↦ IO.FS.writeFile (directory / path) text
+  -- The files of a library that is refused stay as they are, as it has none to take their place.
+  unless files.sources.isEmpty do
+    Translator.writeOwnFiles "the translator" held
+      (files.sources.map fun (path, text) ↦ (directory / path, text))
 
 /-- Gives the name of the library whose design lies at a path and the environment that the palette
 and the designs of the library take: the modules of the whole theory, the rules of the translator,
@@ -145,10 +167,8 @@ public def main (arguments : List String) : IO Unit := do
     let some (name, "library") :=
         Design.Elaborate.designFileOf? ((System.FilePath.mk file).fileName.getD "")
       | throw (IO.userError (← Design.Elaborate.CheckRefusal.arguments.render.toString))
-    Lean.initSearchPath (← Lean.findSysroot)
-    Translator.Lean.Source.enableInitializers
     let text ← IO.FS.readFile file
-    let theory := Lean.Name.mkStr `Falkara name
+    let theory := Design.theoryOf name
     -- The modules of the theory of the library, where the theory has a directory, whose exports the
     -- diagnostics give.
     let modules ← if ← (System.FilePath.mk "Falkara" / name).pathExists then
@@ -159,11 +179,26 @@ public def main (arguments : List String) : IO Unit := do
     -- failure of the translator, as where a declaration that the design exports needs one that it
     -- exports not, are refusals of the library, which its diagnostics say in place of the files
     -- that they leave unwritten.
-    let refused := fun (reason : String) ↦ do
-      IO.FS.createDirAll directory
-      IO.FS.writeFile (directory / s!"{name}.library.diagnostics.json")
-        ({ design := name, refusals := [.untranslatable name reason], types := [],
-            terms := [] } : Design.Diagnostics).render
+    let refused := fun (reason : String) ↦
+      writeLibrary directory (Design.refusedLibraryOf name [.untranslatable name reason])
+    -- A library that holds no value links from the compiled theory, and its design alone chooses
+    -- what it exports, so the program imports no theory for it.
+    let linked := match Design.read name text with
+      | .ok design => Design.isLinked design &&
+          (modules.isEmpty || !(Design.statedDeclarationsOf name text).isEmpty)
+      | .error _ => true
+    if linked then
+      -- A design that states no declaration reads nothing of the theory.
+      let compiled ← if (Design.statedDeclarationsOf name text).isEmpty then
+          pure { declarations := [], modules := [], names := [], functorClass := none }
+        else Translator.compiledTheory
+      match Design.linkedLibraryOf compiled name text with
+      | .ok files => writeLibrary directory files
+      | .error refusals =>
+        refused ("\n\n".intercalate (← refusals.mapM (·.render.toString)))
+      return
+    Lean.initSearchPath (← Lean.findSysroot)
+    Translator.Lean.Source.enableInitializers
     -- The whole theory gives the declarations that the design states their comments, as a design of
     -- any name places the declarations of any theory. A design that states none exports none, so it
     -- takes no other theory.
@@ -187,42 +222,22 @@ public def main (arguments : List String) : IO Unit := do
     let exports : List Translator.Lean.Export := match converted with
       | .ok exports => exports
       | .error _ => []
-    let designed := !exports.isEmpty
     -- The modules of the library, those that its design alone places declarations in among them.
     let sources := Design.sourcesOf modules exports
     let environment := Design.withExports environment offered exports
     -- The check and the files of the source link the library from one compilation of its theory.
     let linking ← Translator.runIn environment (Translator.linkingOf theory theory sources)
-    let some files ← (some <$> Translator.runIn environment
-        (Design.Elaborate.libraryFilesOf
-          (if sources.isEmpty then none else some (linking, sources)) name text)).tryCatch
-        fun error ↦ do
-          refused (toString error)
-          pure none
-      | return
-    -- The modules carry the header of the program, and the diagnostics, which are JSON, carry
-    -- none, so they are written over whatever their path holds.
-    let (programs, diagnostics) := files.partition (·.1.endsWith ".ts")
-    -- The files of the library are those of its source.
-    let source := directory / "src"
-    let held ← if ← source.pathExists then do pure (← source.walkDir).toList else pure []
-    Translator.writeOwnFiles "the elaborator" held
-      (programs.map fun (fileName, text) ↦ (directory / fileName, text))
-    diagnostics.forM fun (fileName, text) ↦ IO.FS.writeFile (directory / fileName) text
-    -- The modules of the source of a library whose design states its exports, which the
-    -- translator writes from them where Lean accepts the library and the entry point is written.
-    let entrypoint := source / "Entrypoint.ts"
-    if designed && (← entrypoint.pathExists) &&
-        programs.any (·.1 == "src/Entrypoint.ts") then
-      let held ← (← source.walkDir).toList.filterM fun path ↦ do
-        return !(← path.isDir)
-      let some translated ← (some <$> Translator.runIn environment
-          (Translator.linkedOrFail (linking.filesOf sources source held
-            (some (← IO.FS.readFile entrypoint))))).tryCatch fun error ↦ do
-            refused (toString error)
-            pure none
-        | return
-      Translator.writeOwnFiles "the translator" held translated
+    let files ← (some <$> Translator.runIn environment do
+        let package ← Design.Elaborate.libraryFilesOf
+          (if sources.isEmpty then none else some (linking, sources)) name text
+        -- The exports of a design that states none are those of the commands of its theory, which
+        -- the program `translator` writes.
+        let translated ← if exports.isEmpty then pure [] else
+          Translator.linkedOrFail (Design.linkedSourcesOf linking sources package)
+        return { package, sources := translated }).tryCatch fun error ↦ do
+      refused (toString error)
+      pure none
+    files.forM (writeLibrary directory)
     return
   let [library, file, directory] := arguments
     | throw (IO.userError (← Design.Elaborate.CheckRefusal.arguments.render.toString))
