@@ -62,7 +62,7 @@ declaration has none. -/
 def reifyDeclaration (name : Lean.Name) (identityAlone : Bool := false) :
     Lean.MetaM (List (Core.Declaration Tree Tree)) := do
   let environment ← Lean.getEnv
-  unless Export.isExported environment name do
+  unless (Export.describedOf environment).any (·.declaration == name) do
     Lean.throwError (Refusal.render (.notExported name))
   let rules ← rulesOf
   let subject : Subject :=

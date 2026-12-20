@@ -171,6 +171,8 @@ inductive Refusal where
   | noMorphismEquality (statement : Lean.Expr)
   /-- A functor has no instance, as the theory gives no class of functors a counterpart. -/
   | noInstanceClass (name : Lean.Name)
+  /-- A declaration that a library chooses needs another that the library leaves out. -/
+  | unchosenNeed (name needed : Lean.Name)
   /-- A type has no declaration, as the theory gives it no value. -/
   | valuelessType (name : Lean.Name)
   /-- A functor has no declaration, as the theory gives it no value. -/
@@ -392,6 +394,7 @@ def Refusal.render : Refusal → Lean.MessageData
       equates no morphisms."
   | .noInstanceClass name => m!"`{name}` has no instance in TypeScript, as the theory gives no \
       class of functors a counterpart in TypeScript."
+  | .unchosenNeed name needed => m!"`{name}` needs `{needed}`, which the library does not export."
   | .valuelessType name => m!"`{name}` has no declaration in TypeScript, as the theory gives the \
       type no value."
   | .valuelessFunctor name => m!"`{name}` has no declaration in TypeScript, as the theory gives \

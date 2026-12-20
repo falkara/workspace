@@ -6,6 +6,7 @@ public meta import Translator.Lean.Reify.Basic
 public meta import Translator.Lean.Reify.Term
 import Design.Emit.Exports.Command
 import Translation.Comments.Effect
+import Translation.Descriptions
 import Translation.Names.Effect
 import Translation.Rules
 import all Catalog.Category.Functor

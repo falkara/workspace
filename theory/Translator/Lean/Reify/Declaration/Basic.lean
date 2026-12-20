@@ -31,7 +31,7 @@ namespace Translator.Lean
 /-- Gives the class of functors, the declaration whose value is the type of the functors on types,
 where the theory gives one a counterpart. -/
 def functorClassOf : Lean.MetaM (Option Lean.Name) := do
-  let declarations := (Export.exportsOf (← Lean.getEnv)).map (·.declaration)
+  let declarations := (Known.knownOf (← Lean.getEnv)).map (·.declaration)
   declarations.findM? fun name ↦ return (← kindOf name) matches .type .functorClass
 
 /-- Gives the tree of the type parameter that a binder binds, by its name, its kind, and the tree of

@@ -9,6 +9,7 @@ public import Translator.Core.Specification
 public import Translator.Lean.Reify.Declaration -- shake: keep
 public import Translator.Target.JavaScript.Effect.Declaration
 
+import Translator.Core.Link
 import Translator.Core.Rename
 import Translator.Lean.Body
 import Translator.Lean.Reify.Declaration.Bundled
@@ -48,6 +49,7 @@ of the translator ends by its fuel and the kernel of Lean reduces a value as lon
 takes. -/
 def runIn {α : Type} (environment : Lean.Environment) (computation : Lean.MetaM α) : IO α := do
   let recorded : Lean.MetaM α := do
+    Known.record
     Source.recordAddresses
     computation
   let (value, _) ← (recorded.run' {} {}).toIO
@@ -295,6 +297,27 @@ def coreModuleOf (module : Lean.Name) (identityAlone : Bool := false) :
   | .ok core => return core
   | .error refusal => Lean.throwError refusal.render
 
+/-- Refuses a declaration that needs a declaration of a list that the library does not export, with
+the first of them. -/
+def requireExported (name : Lean.Name) (needed : List Lean.Name) : Lean.MetaM Unit := do
+  let environment ← Lean.getEnv
+  if let some unchosen := needed.find? (!Lean.Export.isExported environment ·) then
+    Lean.throwError (Refusal.render (.unchosenNeed name unchosen))
+
+/-- Gives a module of the core with what the library takes of it, or fails with the first need of it
+that the library does not export, every one a line. The core of a declaration says nothing of the
+library, so this is the one step that reads what the library exports before the lowering. -/
+def linkedOf (core : Core.Module Core.TypeTerm Core.Argument) :
+    Lean.MetaM (Core.Module Core.TypeTerm Core.Argument) := do
+  let chosen := (Lean.Export.exportsOf (← Lean.getEnv)).foldl (·.insert ·.declaration)
+    ({} : Lean.NameSet)
+  let linked := core.linked chosen
+  let missing := linked.missing chosen (← functorClassOf)
+  unless missing.isEmpty do
+    Lean.throwError (Lean.MessageData.joinSep
+      (missing.map fun (name, needed) ↦ Refusal.render (.unchosenNeed name needed)) "\n\n")
+  return linked
+
 /-- Gives the term in the core of the declaration of a vector and the value that the kernel of Lean
 computes for it, or fails with the reason where the vector has no term or no value. -/
 def vectorTermOf (declaration : Lean.Name) :
@@ -321,7 +344,7 @@ function, and else the first statement that bears its own name, or else the firs
 documentation comment, or fails with the reason where a declaration has no counterpart. -/
 def exportedDeclarationsOf (packageNamespace module : Lean.Name) (declarations : List Lean.Name) :
     Lean.MetaM (List ExportedDeclaration) := do
-  let core := (← coreModuleOf module).rename (← targetNamesOf)
+  let core := (← linkedOf (← coreModuleOf module)).rename (← targetNamesOf)
   let namingOf ← namingOf packageNamespace
   let context : JavaScript.Effect.Context :=
     { theory := packageNamespace, mainModule := module, namingOf,

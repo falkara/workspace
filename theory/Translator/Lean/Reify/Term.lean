@@ -139,12 +139,12 @@ def headOf (rules : List Translator.Lean.Rule) (function : Lean.Expr) (expected 
   if let some projection := environment.getProjectionFnInfo? name then
     -- A field of a structure of Mathlib is written where a library exports the structure or a
     -- declaration that labels it, such as `CategoryTheory.Endofunctor.Coalgebra` itself.
-    if (Export.exportsOf environment).any fun declared ↦
+    if (Known.knownOf environment).any fun declared ↦
         Export.labels environment declared.declaration name.getPrefix then
       if let (.str _ field, some _) := (name, arguments[projection.numParams]?) then
         return .projection (← fieldNameOf name.getPrefix (.mkSimple field)) projection.numParams
   if let some (.ctorInfo constructor) := environment.find? name then
-    if Export.isExported environment constructor.induct &&
+    if Known.isKnown environment constructor.induct &&
         !Source.isAdopted environment constructor.induct then
       testModuleOf constructor.induct
       return .constructor constructor.induct
@@ -155,9 +155,9 @@ def headOf (rules : List Translator.Lean.Rule) (function : Lean.Expr) (expected 
     -- such as `StreamCoalgebra` for `CategoryTheory.Endofunctor.Coalgebra.mk`.
     if let some type := expected then
       let kind := type.getAppFn.constName
-      if Export.isExported environment kind &&
+      if Known.isKnown environment kind &&
           (← Lean.Meta.whnfR type).isAppOf constructor.induct &&
-          (Export.exportsOf environment).any fun declared ↦
+          (Known.knownOf environment).any fun declared ↦
             Export.labels environment declared.declaration constructor.induct then
         testModuleOf kind
         let fields ← (Lean.getStructureFields environment constructor.induct).toList.mapM
@@ -165,7 +165,7 @@ def headOf (rules : List Translator.Lean.Rule) (function : Lean.Expr) (expected 
         let types ← (arguments.drop constructor.numParams).mapM fun argument ↦ do
           return (← Lean.Meta.whnfR (← Lean.Meta.inferType argument)).isSort
         return .bundle kind (fields.zip types) constructor.numParams
-  if Export.isExported environment name &&
+  if Known.isKnown environment name &&
       !(environment.find? name matches some (.thmInfo _)) then
     -- A function of the theory is applied to arguments, and a value of the theory to none.
     if (← kindOf name) matches .function && arguments.length > 0 ||

@@ -28,6 +28,11 @@ The exports lie in an extension of the environment rather than in a parametric a
 parametric attribute takes a single value of a fixed form. An export is looked up in the entries of
 every module rather than in a state of the extension, as the translator imports the theory without
 the states of the extensions, as {lit}`TagAttribute.hasTag` of Lean looks a tag up.
+
+What the theory describes and what a library chooses are two lists. The reading of the theory asks
+for the first alone, so that the core of a declaration is the same whatever a design chooses beside
+it, and the writing of a package asks for the second. A program gives the first with the second, as
+no name of a library or of a theory is fixed here.
 -/
 
 public section
@@ -180,6 +185,19 @@ initialize exportExtension : Lean.SimplePersistentEnvExtension Export Unit ←
     addImportedFn := fun _ ↦ ()
   }
 
+/-- The record of the declarations that a design may choose and that the command
+{lit}`describe_api` describes, which no command exports. -/
+initialize descriptionExtension : Lean.SimplePersistentEnvExtension Export Unit ←
+  Lean.registerSimplePersistentEnvExtension {
+    addEntryFn := fun _ _ ↦ ()
+    addImportedFn := fun _ ↦ ()
+  }
+
+/-- Gives the description of every declaration that a command of the imported modules describes. -/
+def descriptionsOf (environment : Lean.Environment) : List Export :=
+  (List.range environment.header.moduleNames.size).flatMap fun index ↦
+    (descriptionExtension.getModuleEntries environment index).toList
+
 /-- The name that a binder or a field of a declaration takes in every package of a target, such as
 {lit}`Endofunctor` for the field {lit}`obj` of {lit}`CategoryTheory.Functor` in Effect. -/
 structure TargetName where
@@ -260,6 +278,37 @@ def exportsOf (environment : Lean.Environment) : List Export :=
   let stated := exportExtension.getEntries environment
   if stated.any (·.module?.isSome) then stated else catalogOf environment ++ stated
 
+/-- The exports that a design of a library may choose, each as the design states it where it does,
+which a program records with the exports that the design chooses. -/
+initialize offeredExtension : Lean.EnvExtension (List Export) ←
+  Lean.registerEnvExtension (pure [])
+
+/-- Gives an environment that records the exports that a design of a library may choose and those
+that the design alone states, each declaration once and as the design states it where it does,
+given the exports that the design chooses. The exports take the order in which Lean imports the
+modules of their declarations, so a declaration stands before every other that labels it, and a
+theory that another imports stands before the other, whatever the other labels. -/
+def withOffered (environment : Lean.Environment) (offered chosen : List Export) :
+    Lean.Environment :=
+  let (once, _) := (chosen ++ offered).foldl (init := (#[], ({} : Lean.NameSet)))
+    fun (kept, seen) exported ↦
+      if seen.contains exported.declaration then (kept, seen)
+      else (kept.push exported, seen.insert exported.declaration)
+  let placed := once.toList.map fun exported ↦
+    (((environment.getModuleIdxFor? exported.declaration).map (·.toNat)).getD
+      environment.header.moduleNames.size, exported)
+  offeredExtension.setState environment
+    ((placed.mergeSort fun first second ↦ first.1 < second.1 ||
+      first.1 == second.1 && first.2.declaration.quickCmp second.2.declaration != .gt).map (·.2))
+
+/-- Gives every export that the theory describes, whether a library chooses it or not: those that a
+program records, and else those that the translator writes, where no design chooses any. The order
+is that of the theory, never that of a design. -/
+def describedOf (environment : Lean.Environment) : List Export :=
+  match offeredExtension.getState environment with
+  | [] => exportsOf environment
+  | offered => offered
+
 /-- Tells whether the translator writes a declaration as TypeScript. -/
 def isExported (environment : Lean.Environment) (declaration : Lean.Name) : Bool :=
   (exportsOf environment).any (·.declaration == declaration)
@@ -282,7 +331,7 @@ the export gives one: the name of the clause of the target, and else the name th
 takes in every target. -/
 def exportedNameOf? (environment : Lean.Environment) (target : Target) (declaration : Lean.Name) :
     Option String :=
-  (exportsOf environment).findSome? fun declared ↦
+  (describedOf environment).findSome? fun declared ↦
     if declared.declaration == declaration then
       ((declared.targetClauses.find? (·.target == target)).bind (·.name)).orElse fun _ ↦
         declared.exportedName
@@ -292,7 +341,7 @@ def exportedNameOf? (environment : Lean.Environment) (target : Target) (declarat
 the target names them. -/
 def omittedOf (environment : Lean.Environment) (target : Target) (declaration : Lean.Name) :
     List Derived :=
-  ((exportsOf environment).findSome? fun declared ↦
+  ((describedOf environment).findSome? fun declared ↦
     if declared.declaration == declaration then
       (declared.targetClauses.find? (·.target == target)).map (·.omitted)
     else none).getD []
@@ -300,7 +349,7 @@ def omittedOf (environment : Lean.Environment) (target : Target) (declaration : 
 /-- Gives the documentation comment that a declaration takes in TypeScript, where the translator
 writes the declaration. -/
 def commentOf? (environment : Lean.Environment) (declaration : Lean.Name) : Option String :=
-  (exportsOf environment).findSome? fun declared ↦
+  (describedOf environment).findSome? fun declared ↦
     if declared.declaration == declaration then some declared.comment else none
 
 /-- Gives the comments of the functions that the translator derives from the declaration of an
@@ -316,12 +365,12 @@ def derivedCommentsOf (environment : Lean.Environment) (exported : Export)
 derives from a declaration, where the export or the target gives one. -/
 def derivedCommentOf? (environment : Lean.Environment) (declaration : Lean.Name) (role : Derived) :
     Option String := do
-  let declared ← (exportsOf environment).find? (·.declaration == declaration)
+  let declared ← (describedOf environment).find? (·.declaration == declaration)
   ((derivedCommentsOf environment declared).find? (·.1 == role)).map (·.2)
 
 /-- Gives the clause of a binder of a declaration, where the theory gives one. -/
 def clauseOf? (environment : Lean.Environment) (declaration binder : Lean.Name) : Option Clause :=
-  (exportsOf environment).findSome? fun declared ↦
+  (describedOf environment).findSome? fun declared ↦
     if declared.declaration == declaration then declared.clauses.find? (·.binder == binder)
     else none
 
@@ -387,7 +436,7 @@ def namedClausesOf (environment : Lean.Environment) (exported : Export)
 where the theory gives one. -/
 def fieldClauseOf? (environment : Lean.Environment) (structureName field : Lean.Name) :
     Option Clause :=
-  (exportsOf environment).findSome? fun declared ↦
+  (describedOf environment).findSome? fun declared ↦
     if labels environment declared.declaration structureName then
       declared.clauses.find? (·.binder == field)
     else none

@@ -85,7 +85,7 @@ def withLibraries (environment : Lean.Environment) (libraries : List String) :
     match Design.exportsOf offered name text with
     | .ok exports => return exports
     | .error reason => throw (IO.userError s!"{reason}.")
-  return Design.withExports environment stated
+  return Design.withExports environment offered stated
 
 /-- Writes a file of TypeScript for every module of the theory of a package into the directory of
 the source of the package, writes the conformance suite into a directory, or fails for every rule of
@@ -99,8 +99,9 @@ public def main (arguments : List String) : IO Unit := do
     -- modules of their own, which the theory never imports, as the items of the catalog do.
     Translator.Lean.Source.enableInitializers
     let environment ← Lean.importModules
-      ((modules ++ [`Translation.Comments.Effect, `Translation.Names.Effect, `Translation.Rules,
-          `Translation.Vectors, `Translation.Instances, `Translation.Values, `Catalog]).map
+      ((modules ++ [`Translation.Descriptions, `Translation.Comments.Effect,
+          `Translation.Names.Effect, `Translation.Rules, `Translation.Vectors,
+          `Translation.Instances, `Translation.Values, `Catalog]).map
         ({ module := · })).toArray {}
       (loadExts := true)
     let environment ← withLibraries environment libraries
@@ -117,8 +118,8 @@ public def main (arguments : List String) : IO Unit := do
     -- its steps and the instances of its monads, which extensions of the environment hold.
     Translator.Lean.Source.enableInitializers
     let environment ← Lean.importModules
-      ([`Falkara, `Translation.Comments.Effect, `Translation.Names.Effect, `Translation.Rules,
-          `Translation.Vectors, `Catalog].map ({ module := · })).toArray {}
+      ([`Falkara, `Translation.Descriptions, `Translation.Comments.Effect,
+          `Translation.Names.Effect, `Translation.Rules, `Translation.Vectors, `Catalog].map ({ module := · })).toArray {}
       (loadExts := true)
     let environment ← withLibraries environment libraries
     let some mathlib := Translator.mathlibOf? (← IO.FS.readFile "lake-manifest.json")
@@ -148,8 +149,8 @@ public def main (arguments : List String) : IO Unit := do
   -- modules. The names that Effect gives lie in a module of their own as well.
   Translator.Lean.Source.enableInitializers
   let environment ← Lean.importModules
-    ((modules ++ [`Translation.Comments.Effect, `Translation.Names.Effect, `Translation.Rules,
-        `Translation.Instances, `Translation.Values, `Catalog]).map ({ module := · })).toArray {}
+    ((modules ++ [`Translation.Descriptions, `Translation.Comments.Effect,
+        `Translation.Names.Effect, `Translation.Rules, `Translation.Instances, `Translation.Values, `Catalog]).map ({ module := · })).toArray {}
     (loadExts := true)
   let environment ← withLibraries environment [library]
   let directory := System.FilePath.mk directory

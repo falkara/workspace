@@ -134,7 +134,7 @@ def drawOf (rules : List Translator.Lean.Rule) :
       | some .unit => return .unit
       | some .rational => return .rational
       | _ =>
-        unless Export.isExported environment name &&
+        unless Known.isKnown environment name &&
             (← kindOf name) matches .type .dataStructure do
           Lean.throwError (Refusal.render (.undrawnDeclaration name))
         testModuleOf name
@@ -196,7 +196,7 @@ def variableOf (rules : List Translator.Lean.Rule) (name : Lean.Name)
   if let some structureName ← bundledOf reduced then
     let .const declaration _ := type.getAppFn
       | Lean.throwError (Refusal.render (.undrawnType type))
-    unless Export.isExported environment declaration &&
+    unless Known.isKnown environment declaration &&
         (← kindOf declaration) matches .type .bundled do
       Lean.throwError (Refusal.render (.undrawnDeclaration declaration))
     -- A system is drawn as the table of its structure, which its constructor reads.

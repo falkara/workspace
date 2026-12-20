@@ -97,6 +97,7 @@ def theoryExportsOf (environment : Lean.Environment) (theory : Lean.Name := `Fal
 /-- Gives every export that a design of a library may choose: those of the commands, after them
 those that the items of the catalog give, and last those that the theory gives. -/
 def offeredOf (environment : Lean.Environment) : IO (List Export) := do
-  return catalogOf environment ++ (← itemExportsOf environment) ++ (← theoryExportsOf environment)
+  return catalogOf environment ++ descriptionsOf environment ++ (← itemExportsOf environment) ++
+    (← theoryExportsOf environment)
 
 end Translator.Lean.Export

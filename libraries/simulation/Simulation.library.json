@@ -152,39 +152,12 @@
       {
         "path": "Functor/BinaryCoproductFunctor",
         "theory": "Falkara.Mathlib.Mathlib.CategoryTheory.Types.Basic",
-        "declarations": [
-          {
-            "declaration": "CategoryTheory.binaryCoproductFunctor",
-            "documentation": "A functor of binary coproducts, which maps every type to its binary coproduct with the summand."
-          }
-        ]
+        "declarations": [{ "declaration": "CategoryTheory.binaryCoproductFunctor" }]
       },
       {
         "path": "Functor/BinaryProductFunctor",
         "theory": "Mathlib.CategoryTheory.Limits.Types.Products",
-        "declarations": [
-          {
-            "declaration": "CategoryTheory.Limits.Types.binaryProductFunctor",
-            "documentation": "A functor of binary products, which maps every type to its binary product with the factor.",
-            "clauses": [
-              {
-                "binder": "Prod",
-                "name": "Product",
-                "documentation": "A binary product of an output and the next state, which a coalgebra of the functor gives from every state."
-              },
-              {
-                "binder": "fst",
-                "name": "output",
-                "documentation": "The output that the coalgebra gives from the state."
-              },
-              {
-                "binder": "snd",
-                "name": "next",
-                "documentation": "The state that follows the state."
-              }
-            ]
-          }
-        ]
+        "declarations": [{ "declaration": "CategoryTheory.Limits.Types.binaryProductFunctor" }]
       },
       {
         "path": "Functor/EffectFunctor",
@@ -194,13 +167,7 @@
       {
         "path": "Functor/ExponentFunctor",
         "theory": "Mathlib.CategoryTheory.Yoneda",
-        "declarations": [
-          {
-            "declaration": "CategoryTheory.coyoneda",
-            "name": "exponentFunctor",
-            "documentation": "An exponent functor, which maps every type to the functions from the exponent into the type."
-          }
-        ]
+        "declarations": [{ "declaration": "CategoryTheory.coyoneda" }]
       }
     ],
     "peerDependencies": {

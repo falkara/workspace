@@ -170,7 +170,7 @@ that the theory gives a counterpart in TypeScript, named without the namespace o
 the body of every function and instance, or fails with the reason of the first declaration or body
 without one. -/
 def fileOf (theory packageNamespace module : Lean.Name) : Lean.MetaM String := do
-  let core := (← implementedModuleOf module).rename (← targetNamesOf)
+  let core := (← linkedOf (← implementedModuleOf module)).rename (← targetNamesOf)
   let namingOf ← namingOf packageNamespace
   match printedFileOf theory namingOf (← effectParametersOf) (← derivedCommentsOf) core
       (originOf (← Lean.getEnv) theory module) (core.declarations.filterMap fun
@@ -203,7 +203,9 @@ that the modules of the package declare, by their modules and their names, or fa
 where the theorem has none. -/
 def testOf (theory packageNamespace name : Lean.Name)
     (functions : List (Lean.Name × String) := []) : Lean.MetaM JavaScript.Statement := do
-  let specification := (← specificationOf packageNamespace name).rename (← targetNamesOf)
+  let specification ← specificationOf packageNamespace name
+  requireExported name specification.references
+  let specification := specification.rename (← targetNamesOf)
   match JavaScript.Effect.lowerSpecification theory (← namingOf packageNamespace) (← effectParametersOf)
       specification functions with
   | .ok statement => return statement
@@ -259,6 +261,7 @@ def functionVectorsOf (function : Lean.Name) :
   let rules ← rulesOf
   (Translator.Lean.Rule.functionVectorsOf environment function).mapM fun vector ↦ do
     let (term, expected) ← vectorTermOf vector.declaration
+    requireExported vector.declaration term.references
     let documentation := Lean.Source.documentationOf environment
       s!"Checks the value that the kernel of Lean computes for {
         ((← Lean.findDocString? environment vector.declaration).getD "").decapitalize}" none
@@ -318,7 +321,8 @@ def packageFilesOf (theory : Lean.Name) (sources : List Lean.Source.Module)
   let names ← targetNamesOf
   let cores ← sources.filterMapM fun source ↦ do
     if source.declarations.isEmpty then return none
-    return some (source.module, (← implementedModuleOf source.module).rename names)
+    return some (source.module,
+      (← linkedOf (← implementedModuleOf source.module)).rename names)
   -- A term at the monad of Effect calls a function of any module at the monad of Effect, where the
   -- module writes it there.
   let namingOf ← namingOf theory

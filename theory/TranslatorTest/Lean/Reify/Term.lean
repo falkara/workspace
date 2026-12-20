@@ -5,6 +5,7 @@ public meta import Translator.Lean.Reify.Term
 public meta import Translator.Target.JavaScript.Effect.Naming
 import Design.Emit.Exports.Command
 import Translation.Comments.Effect
+import Translation.Descriptions
 import Translation.Names.Effect
 import Translation.Rules
 import all Catalog.Category.Functor
