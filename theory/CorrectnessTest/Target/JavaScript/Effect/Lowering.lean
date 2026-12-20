@@ -5,6 +5,7 @@ public meta import Correctness.Target.JavaScript.Effect.Implementation
 meta import Correctness.Target.JavaScript.Status
 public meta import Lean.Elab.Term
 meta import Lean.Elab.Tactic
+meta import Translator.Core.Rename
 meta import Translator.Lean.Body
 meta import Translator.Lean.Reify.Declaration
 meta import Translator.Translate
@@ -345,11 +346,12 @@ the monad of the function or at the identity monad, against the definition as th
 it, written in the module of the function by a context that gives every declaration of the modules
 of the package, every declaration of the package that the definition uses, and every declaration
 that the body names the naming that the translator gives it, or the reason why it does not
-apply. -/
-def declarationCertificateOf (bundles : List (Lean.Name ×
-      List (Core.TypeParameter Core.Argument) × List (Core.Field Core.TypeTerm)))
-    (package name : Lean.Name) (body : Core.Body) (atIdentity : Bool) :
+apply. The lowering takes the body by the names of Effect, so the certificate does as well. -/
+def declarationCertificateOf (package name : Lean.Name) (body : Core.Body) (atIdentity : Bool) :
     Lean.Elab.TermElabM (Except String String) := do
+  let names ← targetNamesOf
+  let body := body.rename names
+  let bundles ← bundlesOf package names
   let environment ← Lean.getEnv
   let namingOf ← Translator.namingOf package
   let declared := (environment.header.moduleNames.toList.filter package.isPrefixOf).flatMap
@@ -358,12 +360,14 @@ def declarationCertificateOf (bundles : List (Lean.Name ×
     |>.filter package.isPrefixOf
   let naming ← namingExpressionOf namingOf
     (declared ++ used ++ body.lambda.globals.map (·.1) ++ bundles.map (·.1))
-  let some signature := (← declarationsOf name).findSome? fun
+  let some signature := (← declarationsOf name).findSome? fun declaration ↦
+      match declaration.rename names with
       | .function _ _ _ _ monad signature _ =>
         if (monad == some .identity) == atIdentity then some signature else none
       | _ => none
     | return .error "the function has no declaration at the monad"
-  withStatement bundles package name body atIdentity fun quantified interpretation type meaning ↦ do
+  withStatement bundles package name body atIdentity (names := names)
+      fun quantified interpretation type meaning ↦ do
     -- The semantic types of the parameters and of the result, as the type of the function of the
     -- parameters is the function of the first to the function of the rest.
     let (types, result) := (List.range body.parameters.length).foldl (init := ([], type))
@@ -414,7 +418,7 @@ info: [("Falkara.Presentation.Tristimulus.add",
     match ← bodyOf context name with
     | .error _ => return (name.toString, "the body has no term of the core")
     | .ok body =>
-      let certificate := declarationCertificateOf (← bundlesOf package) package name body false
+      let certificate := declarationCertificateOf package name body false
       return (name.toString, match ← Lean.withoutModifyingEnv certificate with
         | .ok result | .error result => result)
 
@@ -516,14 +520,13 @@ info: [("Falkara.Simulation.MealyMachine.behavior",
     |>.flatMap fun module ↦ (Source.moduleOf environment module).declarations
   let context : ToCore.TermContext :=
     { rules, streams := [], unavailable := JavaScript.unavailableOf JavaScript.Effect.rule }
-  let bundles ← bundlesOf `Falkara.Simulation
   -- Every function takes the heartbeats of a command of its own.
   names.flatMapM fun name ↦ Lean.withCurrHeartbeats do
     unless (← kindOf name) matches .function do return []
     let .ok body ← bodyOf context name
       | return [(name.toString, "the body has no term of the core")]
     let certifyAt := fun (atIdentity : Bool) (term : Core.Term) ↦ do
-      match ← Lean.withoutModifyingEnv (declarationCertificateOf bundles `Falkara.Simulation name
+      match ← Lean.withoutModifyingEnv (declarationCertificateOf `Falkara.Simulation name
           { body with term } atIdentity) with
       | .ok result | .error result => return result
     let generic ← certifyAt false body.term

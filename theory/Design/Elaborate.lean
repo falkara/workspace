@@ -18,7 +18,7 @@ import Lean.Elab.SyntheticMVars
 import Lean.Meta.Reduce
 import Translator.Lean.Body
 import Translator.Lean.Evaluate
-import Translator.Lean.Reify
+import Translator.Translate
 
 /-!
 # Elaborate
@@ -248,8 +248,10 @@ def elaborateConstructor (rules : List Translator.Lean.Rule) (box : Design.Box)
   unless Lean.isStructure environment structureName do
     throwThe DesignRefusal (.designConstructor box.id parameter.name)
   let constructor := Lean.getStructureCtor environment structureName
+  -- The primitive names its parameters as Effect names the fields.
+  let targetNames ← targetNamesOf
   let fields ← (Lean.getStructureFields environment structureName).toList.mapM fun field ↦ do
-    let name := Source.fieldNameOf environment structureName field
+    let name := targetNames (Source.fieldNameOf environment structureName field)
     if let some carrier := variables.lookup name then return carrier
     else if name == parameter.name then morphismOf function depth
     else throwThe DesignRefusal (.designConstructor box.id name)
@@ -408,7 +410,9 @@ def bindingOf (context : ToCore.Context)
     (do
       match ← termOf context unavailable checked.type term with
       | (_, .ok core) =>
-        return .ok ({ box := checked.box, name := checked.name, term := core }, printed)
+        -- The program of a design is one of Effect, so its terms take the names of Effect.
+        return .ok ({ box := checked.box, name := checked.name,
+                      term := ← targetTermOf core }, printed)
       | (tree, .error refusal) =>
         -- The locals of the reading, which the refusal prints by their names.
         let fuel := tree.source.approxDepth.toNat + unfoldingDepth

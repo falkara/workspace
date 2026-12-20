@@ -9,6 +9,7 @@ public import Lean.Meta.Basic
 public import Translator.Core.Specification
 public import Translator.Refusal
 
+import Translator.Core.Rename
 import Translator.Target.JavaScript.Runtime.Audit
 import Translator.Translate
 import Translator.Target.JavaScript.Effect.Register
@@ -68,7 +69,8 @@ def auditOf : Lean.MetaM (List Refusal) := do
 /-- Gives the file of the tests of every vector of the rules of the translator, or fails with the
 reason where a vector has no test. -/
 def vectorFileOf : Lean.MetaM String := do
-  match (← vectorsOf).mapM JavaScript.Effect.lowerVector with
+  let names ← targetNamesOf
+  match (← vectorsOf).mapM fun vector ↦ JavaScript.Effect.lowerVector (vector.rename names) with
   | .ok tests =>
     return JavaScript.Module.print (JavaScript.Effect.vectorModuleOf
       "Written by the translator from the vectors of its rules, so every change by hand is lost \

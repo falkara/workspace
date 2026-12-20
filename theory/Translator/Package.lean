@@ -14,6 +14,7 @@ public import Translator.Target.JavaScript.Syntax
 
 import Lean.DocString
 import Translator.Core.References
+import Translator.Core.Rename
 import Translator.Lean.Body
 import Translator.Lean.ToCore.Theorem
 import Translator.Lean.Reify.Theorem
@@ -169,7 +170,7 @@ that the theory gives a counterpart in TypeScript, named without the namespace o
 the body of every function and instance, or fails with the reason of the first declaration or body
 without one. -/
 def fileOf (theory packageNamespace module : Lean.Name) : Lean.MetaM String := do
-  let core ← implementedModuleOf module
+  let core := (← implementedModuleOf module).rename (← targetNamesOf)
   let namingOf ← namingOf packageNamespace
   match printedFileOf theory namingOf (← effectParametersOf) core
       (originOf (← Lean.getEnv) theory module) (core.declarations.filterMap fun
@@ -202,7 +203,7 @@ that the modules of the package declare, by their modules and their names, or fa
 where the theorem has none. -/
 def testOf (theory packageNamespace name : Lean.Name)
     (functions : List (Lean.Name × String) := []) : Lean.MetaM JavaScript.Statement := do
-  let specification ← specificationOf packageNamespace name
+  let specification := (← specificationOf packageNamespace name).rename (← targetNamesOf)
   match JavaScript.Effect.lowerSpecification theory (← namingOf packageNamespace) (← effectParametersOf)
       specification functions with
   | .ok statement => return statement
@@ -239,11 +240,12 @@ def lawTestsOf (theory : Lean.Name) (core : Core.Module Core.TypeTerm Core.Argum
     Lean.MetaM (List JavaScript.Statement) := do
   let some functorClass := core.functorClass | return []
   let namingOf ← namingOf theory
+  let names ← targetNamesOf
   core.declarations.flatMapM fun
     | .instance name _ typeParameters (some _) => do
       return (← instanceLawsOf name
         (typeParameters.map fun parameter ↦ (parameter.name, parameter.kind))).map
-          (JavaScript.Effect.lowerInstanceLaw theory namingOf functorClass)
+          fun law ↦ JavaScript.Effect.lowerInstanceLaw theory namingOf functorClass (law.rename names)
     | _ => return []
 
 /-- Gives every vector of a function of the theory of a package in the core, each named after the
@@ -313,9 +315,10 @@ def packageFilesOf (theory : Lean.Name) (sources : List Lean.Source.Module)
   unless surplus.isEmpty do
     Lean.throwError (Lean.MessageData.joinSep (surplus.map (·.render)) "\n\n")
   let pathOf := fun (module : Lean.Name) ↦ directory / Translator.pathOf theory module
+  let names ← targetNamesOf
   let cores ← sources.filterMapM fun source ↦ do
     if source.declarations.isEmpty then return none
-    return some (source.module, ← implementedModuleOf source.module)
+    return some (source.module, (← implementedModuleOf source.module).rename names)
   -- A term at the monad of Effect calls a function of any module at the monad of Effect, where the
   -- module writes it there.
   let namingOf ← namingOf theory
@@ -362,8 +365,9 @@ def packageFilesOf (theory : Lean.Name) (sources : List Lean.Source.Module)
       | some (_, core) => lawTestsOf theory core
       | none => pure []
     let vectors ← source.declarations.flatMapM fun name ↦ do
-      match (← functionVectorsOf name).mapM
-          (JavaScript.Effect.lowerFunctionVector theory namingOf parametersOf functions bundles) with
+      match (← functionVectorsOf name).mapM fun vector ↦
+          JavaScript.Effect.lowerFunctionVector theory namingOf parametersOf functions bundles
+            (vector.rename names) with
       | .ok tests => return tests
       | .error refusal => Lean.throwError refusal.render
     if source.theorems.isEmpty && laws.isEmpty && vectors.isEmpty then return none

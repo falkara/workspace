@@ -57,6 +57,7 @@ def imageOf (theory : Lean.Name) (modules : List (Lean.Name × String)) :
   let some grammar ← Wiring.grammarOf (← rulesOf) (theory ++ `MealyMachine.behavior)
     | Lean.throwError CheckRefusal.noGrammar.render
   let context ← contextOf
+  let names ← targetNamesOf
   let cores ← (← Design.operations).mapM fun operation ↦ do
     let term ← operation.termOf grammar.rational grammar.boolean
     -- The machine of the operation in the core, as the program `elaborator` reads the box of an
@@ -65,7 +66,8 @@ def imageOf (theory : Lean.Name) (modules : List (Lean.Name × String)) :
       | Lean.throwError m!"`{operation.name}` gives no machine."
     let core ← match ← termOf context (JavaScript.unavailableOf JavaScript.Effect.rule)
         (← Lean.Meta.inferType machine) machine with
-      | (_, .ok core) => pure core
+      -- The checker writes programs of Effect, so the image holds the names of Effect.
+      | (_, .ok core) => targetTermOf core
       | (_, .error refusal) => Lean.throwError refusal.render
     return (operation.name, term, core)
   let operations := cores.flatMap fun (name, term, core) ↦
@@ -85,7 +87,8 @@ def imageOf (theory : Lean.Name) (modules : List (Lean.Name × String)) :
   -- cannot read either.
   let instantiations ← combinators.mapM fun (field, name) ↦ do
     return (Image.instantiationName field,
-      Lean.mkStrLit (Lean.toJson (← instantiationSchemeOf context.rules name)).compress)
+      Lean.mkStrLit (Lean.toJson ((← instantiationSchemeOf context.rules name).map
+        fun (parameter, source) ↦ (names parameter, source))).compress)
   -- The module of every declaration that a term of the image names, as the records of the theory
   -- and of the binding give it, which the checker cannot read.
   let environment ← Lean.getEnv

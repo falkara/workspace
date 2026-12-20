@@ -145,8 +145,10 @@ info: fun Output
         fun inst✝
           fun coalgebra
             fun f
-              CategoryTheory.Endofunctor.Coalgebra.mk [bundle StreamCoalgebra: State type, structure]
-                CategoryTheory.Endofunctor.Coalgebra.V [projection State]
+              CategoryTheory.Endofunctor.Coalgebra.mk [bundle StreamCoalgebra:
+CategoryTheory.Endofunctor.Coalgebra.V type, CategoryTheory.Endofunctor.Coalgebra.str]
+                CategoryTheory.Endofunctor.Coalgebra.V [projection
+CategoryTheory.Endofunctor.Coalgebra.V]
                   coalgebra
                 TypeCat.ofHom
                   fun state
@@ -161,7 +163,8 @@ info: fun Output
                             step
                       DFunLike.coe
                         CategoryTheory.ConcreteCategory.hom
-                          CategoryTheory.Endofunctor.Coalgebra.str [projection structure]
+                          CategoryTheory.Endofunctor.Coalgebra.str [projection
+CategoryTheory.Endofunctor.Coalgebra.str]
                             coalgebra
                         state
 -/
@@ -181,11 +184,14 @@ info: fun Input
           fun inst✝
             fun first
               fun second
-                CategoryTheory.Endofunctor.Coalgebra.mk [bundle MealyMachine: State type, structure]
+                CategoryTheory.Endofunctor.Coalgebra.mk [bundle MealyMachine:
+CategoryTheory.Endofunctor.Coalgebra.V type, CategoryTheory.Endofunctor.Coalgebra.str]
                   Prod
-                    CategoryTheory.Endofunctor.Coalgebra.V [projection State]
+                    CategoryTheory.Endofunctor.Coalgebra.V [projection
+CategoryTheory.Endofunctor.Coalgebra.V]
                       first
-                    CategoryTheory.Endofunctor.Coalgebra.V [projection State]
+                    CategoryTheory.Endofunctor.Coalgebra.V [projection
+CategoryTheory.Endofunctor.Coalgebra.V]
                       second
                   TypeCat.ofHom
                     fun x✝
@@ -194,13 +200,15 @@ info: fun Input
                       have firstStep
                         DFunLike.coe
                           CategoryTheory.ConcreteCategory.hom
-                            CategoryTheory.Endofunctor.Coalgebra.str [projection structure]
+                            CategoryTheory.Endofunctor.Coalgebra.str [projection
+CategoryTheory.Endofunctor.Coalgebra.str]
                               first
                           firstState
                       have secondStep
                         DFunLike.coe
                           CategoryTheory.ConcreteCategory.hom
-                            CategoryTheory.Endofunctor.Coalgebra.str [projection structure]
+                            CategoryTheory.Endofunctor.Coalgebra.str [projection
+CategoryTheory.Endofunctor.Coalgebra.str]
                               second
                           secondState
                       TypeCat.ofHom

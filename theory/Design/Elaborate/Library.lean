@@ -11,6 +11,7 @@ public import Design.Palette.Operation
 import Design.Emit.Program
 import Design.Wiring.Grammar
 import Translator.Lean.Body
+import Translator.Translate
 
 /-!
 # Library
@@ -230,8 +231,8 @@ def propertyOf (context : ToCore.Context)
       the same name.")
   match ← termOf context unavailable type term with
   | (_, .ok holds) =>
-    return { box := checked.box, name := checked.name, statement := property.statement, holds,
-             exports }
+    return { box := checked.box, name := checked.name, statement := property.statement,
+             holds := ← targetTermOf holds, exports }
   | (_, .error refusal) => throwThe DesignRefusal (.untranslatable checked.box
       (← (← Lean.addMessageContext refusal.render).toString))
 

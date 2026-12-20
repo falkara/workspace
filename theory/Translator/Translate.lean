@@ -11,6 +11,7 @@ public import Translator.Target.JavaScript.Effect.Naming
 public import Translator.Target.JavaScript.Effect.Parameter
 public import Translator.Target.JavaScript.Syntax
 
+import Translator.Core.Rename
 import Translator.Lean.Body
 import Translator.Lean.Reify.Vector
 import Translator.Lean.ToCore.Declaration
@@ -78,6 +79,20 @@ def namingOf (packageNamespace : Lean.Name) : Lean.MetaM (Lean.Name → JavaScri
     (Lean.Export.exportedNameOf? environment .effect)
   return fun declaration ↦
     { namingOf declaration with unchecked := unchecked.contains declaration }
+
+/-- Gives the names that the target Effect puts in place of the names of the core, by which every
+lowering into Effect renames the core first, as the core holds the names of the theory. -/
+def targetNamesOf : Lean.MetaM (String → String) := do
+  return Lean.Export.targetNameOf (← Lean.getEnv) .effect
+
+/-- Gives a term of the core with the names that the target Effect puts in. -/
+def targetTermOf (term : Core.Term) : Lean.MetaM Core.Term := do
+  return term.rename (← targetNamesOf)
+
+/-- Gives a module of the core with the names that the target Effect puts in. -/
+def targetModuleOf (core : Core.Module Core.TypeTerm Core.Argument) :
+    Lean.MetaM (Core.Module Core.TypeTerm Core.Argument) := do
+  return core.rename (← targetNamesOf)
 
 /-- Gives the roles of the functions that the translator derives from a declaration of a kind, in
 the order of {name}`Lean.Export.Derived.order`: the schema and the constructor of a
@@ -171,7 +186,7 @@ def declarationsOf (name : Lean.Name) :
 gives it a counterpart in TypeScript, named without the namespace of its module, or fails with the
 reason where the declaration has none. -/
 def declarationOf (packageNamespace name : Lean.Name) : Lean.MetaM String := do
-  let declarations ← declarationsOf name
+  let declarations := (← declarationsOf name).map (·.rename (← targetNamesOf))
   match declarations.flatMapM (JavaScript.Effect.lowerDeclaration
     { theory := packageNamespace, mainModule := (← Lean.getEnv).mainModule,
       namingOf := ← namingOf packageNamespace, parametersOf := ← effectParametersOf
@@ -241,7 +256,7 @@ def typeOf (packageNamespace : Lean.Name) (type : Lean.Expr) : Lean.MetaM String
       { theory := packageNamespace, mainModule := (← Lean.getEnv).mainModule,
         namingOf := ← namingOf packageNamespace, parametersOf := ← effectParametersOf
         channels := false }
-      core).print
+      (core.rename (← targetNamesOf))).print
   | .error refusal => Lean.throwError refusal.render
 
 /-- Gives the schema of Effect that a type of data of the theory takes, as the translator reads the
@@ -300,7 +315,7 @@ function, and else the first statement that bears its own name, or else the firs
 documentation comment, or fails with the reason where a declaration has no counterpart. -/
 def exportedDeclarationsOf (packageNamespace module : Lean.Name) (declarations : List Lean.Name) :
     Lean.MetaM (List ExportedDeclaration) := do
-  let core ← coreModuleOf module
+  let core := (← coreModuleOf module).rename (← targetNamesOf)
   let namingOf ← namingOf packageNamespace
   let context : JavaScript.Effect.Context :=
     { theory := packageNamespace, mainModule := module, namingOf,

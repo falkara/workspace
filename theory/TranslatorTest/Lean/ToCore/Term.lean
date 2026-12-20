@@ -150,12 +150,14 @@ error: `unknown` has no expression in a test of TypeScript.
     let streamCoalgebra := `Falkara.Simulation.StreamCoalgebra
     match tree.toTerm { rules, streams := [], unavailable := fun _ ↦ none } (fuelOf body) with
     | .ok term =>
-      return term == .construct streamCoalgebra none [("structure",
+      -- The field that a target names keeps its full name of the theory in the core.
+      let field := "CategoryTheory.Endofunctor.Coalgebra.str"
+      return term == .construct streamCoalgebra none [(field,
         .morphism (.lambda ⟨.name "state", none⟩
           (.primitive .monadMap
             [.lambda ⟨.name "step", none⟩
               (.pair (some ("output", "next"))
                 (.apply (.bound "f") (.field (.bound "step") "output"))
                 (.field (.bound "step") "next")),
-              .applyMorphism (.field (.bound "coalgebra") "structure") (.bound "state")])))]
+              .applyMorphism (.field (.bound "coalgebra") field) (.bound "state")])))]
     | .error refusal => Lean.throwError refusal.render

@@ -5,6 +5,7 @@ public import Translator.Core.Carrier
 public import Translator.Core.Declaration
 public import Translator.Core.Json
 public import Translator.Core.References
+public import Translator.Core.Rename
 public import Translator.Core.Semantics.Primitive
 public import Translator.Core.Semantics.Term
 public import Translator.Core.Semantics.Type

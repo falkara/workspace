@@ -268,14 +268,16 @@ def designCertificatesOf (name text : String) :
     (JavaScript.unavailableOf JavaScript.Effect.rule) design.name [] checked
   unless outcome.refusals.isEmpty do return .error "a binding has no term of the core"
   let some outputs := checked.find? (·.box == "outputs") | return .error "the design has no outputs"
-  let bundles ← bundlesOf package
+  -- The lowering takes the design by the names of Effect, so the statement does as well.
+  let names ← targetNamesOf
+  let bundles ← bundlesOf package names
   let instances ← instancesOf package outputs.value
   let interpretation ← interpretationOf package outputs.value [] (Lean.mkConst ``Id [0])
     (bundles.map (·.1)) fun types ↦ instances.mapM fun (callee, leading, carriers) ↦
-      calleeEntryOf bundles [] types callee leading carriers
+      calleeEntryOf bundles [] types callee leading carriers names
   let entries ← instances.mapM fun (callee, leading, carriers) ↦
     calleeEntryOf bundles [] (Lean.mkApp (Lean.mkConst ``Core.Interpretation.types)
-      interpretation) callee leading carriers
+      interpretation) callee leading carriers names
   let types := Lean.mkApp (Lean.mkConst ``Core.Interpretation.types) interpretation
   -- Every binding in order, with the semantic type of each binding before it.
   let (_, certificates) ← outcome.design.bindings.foldlM (init := ([], []))

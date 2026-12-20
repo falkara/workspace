@@ -121,9 +121,9 @@ def moduleOf (environment : Lean.Environment) (module : Lean.Name) : Module :=
     declarations := (ordered.filter (!isTheorem ·.1)).map Prod.fst
     theorems := (ordered.filter (isTheorem ·.1)).map Prod.fst }
 
-/-- Gives the name that a field of a structure takes in a target, as the clause of the command
-{lit}`export_api` of the declaration that labels the structure names it or else as the
-structure names it. -/
+/-- Gives the name that a field of a structure takes in the core, as the clause of the command
+{lit}`export_api` of the declaration that labels the structure names it, else the full name of the
+field where a target names it, or else as the structure names it. -/
 def fieldNameOf (environment : Lean.Environment) (structureName field : Lean.Name) : String :=
   (Export.fieldNameOf? environment structureName field).getD field.toString
 

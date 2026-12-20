@@ -76,7 +76,7 @@ name_api Drawer for effect
   (width → "Span")
 
 /--
-info: [(none, some "Length"), (some "The breadth of the drawer.", some "Breadth"),
+info: [(none, some "Drawer.depth"), (some "The breadth of the drawer.", some "Breadth"),
   (some "The height of the drawer.", some "height")]
 -/
 #guard_msgs in
@@ -85,6 +85,14 @@ info: [(none, some "Length"), (some "The breadth of the drawer.", some "Breadth"
   return [`depth, `width, `height].map fun field ↦
     ((Export.fieldClauseOf? environment ``Drawer field).bind (·.comment),
       Export.fieldNameOf? environment ``Drawer field)
+
+-- A target puts its name in place of the full name of the theory that the core holds, after the name
+-- of a parameter as well, and leaves every other name as it stands.
+/-- info: ["Length", "FirstLength", "Breadth", "height"] -/
+#guard_msgs in
+#eval show Lean.CoreM (List String) from do
+  return ["Drawer.depth", "FirstDrawer.depth", "Breadth", "height"].map
+    (Export.targetNameOf (← Lean.getEnv) .effect)
 
 /-- info: [("depth", "Length"), ("width", "Breadth"), ("height", "height")] -/
 #guard_msgs in
