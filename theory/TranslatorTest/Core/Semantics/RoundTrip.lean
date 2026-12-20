@@ -14,19 +14,8 @@ meta import Translator.Lean.Reify.Declaration
 meta import Translator.Lean.Source
 meta import Translator.Translate
 meta import Translator.Lean.Print
-import Binding.Cli.Filename
-import Binding.Presentation.Colorimetry.Chromaticity
-import Binding.Presentation.Colorimetry.Tristimulus
-import Binding.Simulation.Coalgebra.DeterministicAutomaton
-import Binding.Simulation.Coalgebra.MealyMachine
-import Binding.Simulation.Coalgebra.ResumptionCoalgebra
-import Binding.Simulation.Coalgebra.SequenceCoalgebra
-import Binding.Simulation.Coalgebra.StreamCoalgebra
-import Binding.Simulation.Functor.BinaryCoproductFunctor
-import Binding.Simulation.Functor.BinaryProductFunctor
-import Binding.Simulation.Functor.EffectFunctor
-import Binding.Simulation.Functor.ExponentFunctor
 import Design.Emit.Exports.Command
+import Translation.Comments.Effect
 import Translation.Instances
 import Translation.Names.Effect
 import Translation.Rules
@@ -50,7 +39,7 @@ import all Mathlib.CategoryTheory.Functor.Basic
 # Round Trip
 
 The module defines the round trip of the translator over every declaration of Falkara Simulation
-that the binding exports to TypeScript: the core of a declaration printed back into Lean
+that the library exports to TypeScript: the core of a declaration printed back into Lean
 and closed against the declaration it was read from by {tactic}`rfl`, where the core has a term of
 Lean. The object of every functor, type constructor, and curried functor at a type closes by
 {tactic}`rfl`, that of the functor of the exponents, a morphism of the category of types, among
@@ -115,7 +104,9 @@ The checks compare the results with their expected values by {lit}`#guard_msgs` 
 refuses.
 -/
 
+export_library "../../../../libraries/presentation/Presentation.library.json"
 export_library "../../../../libraries/simulation/Simulation.library.json"
+export_library "../../../../libraries/cli/Cli.library.json"
 
 open Translator Translator.Lean Translator.Target
 
@@ -156,7 +147,7 @@ def bundlesOf (package : Lean.Name) (names : String → String := id) : Lean.Met
   declared.flatMapM fun name ↦ do
     unless (← kindOf name) matches .type .bundled do return []
     return (← declarationsOf name).filterMap fun declaration ↦ match declaration.rename names with
-      | .bundled bundle _ _ _ typeParameters _ fields => some (bundle, typeParameters, fields)
+      | .bundled bundle _ _ typeParameters _ fields => some (bundle, typeParameters, fields)
       | _ => none
 
 /-- Gives the interpretation, as an expression of Lean, of the type parameters, the monad, and the

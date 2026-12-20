@@ -1,7 +1,7 @@
 name = "falkara"
 license = "MIT AND CC-BY-SA-4.0"
 reservoir = false
-defaultTargets = ["Falkara", "Catalog", "Translator", "Translation", "Binding", "Correctness"]
+defaultTargets = ["Falkara", "Catalog", "Translator", "Translation", "Correctness"]
 testDriver = "FalkaraTest"
 lintDriver = "batteries/runLinter"
 requiresModuleSystem = true
@@ -48,9 +48,6 @@ globs = ["FalkaraTest.+"]
 name = "Translation"
 
 [[lean_lib]]
-name = "Binding"
-
-[[lean_lib]]
 name = "Correctness"
 
 # Lake follows no file that a module reads as it is built, by `include_str` or by a check, so each is declared here, and every library that reads one names it in `needs` and is built anew when it changes.
@@ -79,6 +76,11 @@ text = true
 filter.fileName.endsWith = ".library.json"
 
 [[input_file]]
+name = "cliLibrary"
+path = "../libraries/cli/Cli.library.json"
+text = true
+
+[[input_file]]
 name = "presentationLibrary"
 path = "../libraries/presentation/Presentation.library.json"
 text = true
@@ -100,7 +102,7 @@ text = true
 [[lean_lib]]
 name = "CorrectnessTest"
 globs = ["CorrectnessTest.+"]
-needs = ["designs", "simulationLibrary"]
+needs = ["designs", "cliLibrary", "presentationLibrary", "simulationLibrary"]
 # The checks read the design files of the editor that they check, which the editor reads as well, so no constant of Lean copies them.
 leanOptions = { weak.linter.style.includeStr = false }
 
@@ -126,7 +128,7 @@ globs = ["Program.+"]
 [[lean_lib]]
 name = "TranslatorTest"
 globs = ["TranslatorTest.+"]
-needs = ["simulationLibrary"]
+needs = ["cliLibrary", "presentationLibrary", "simulationLibrary"]
 
 [[lean_lib]]
 name = "Audit"

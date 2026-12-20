@@ -317,11 +317,11 @@ def design : Form where
         { name := "theory", documentation := "The module that declares what the translator writes \
             the module from: a module of the theory, of Mathlib for a declaration that the library \
             publishes as Mathlib states it, such as `Mathlib.CategoryTheory.Endofunctor.Algebra`, \
-            or of the binding, none for a module that the boxes of the library or a person write.",
+            none for a module that the boxes of the library or a person write.",
           shape := .string, optional := true },
         { name := "declarations", documentation := "The declarations of the theory that the module \
-            exports, each a box, in order, none for a module that the boxes of the library, a \
-            person or the binding write, and empty for one that exports nothing yet, which the \
+            exports, each a box, in order, none for a module that the boxes of the library or \
+            a person write, and empty for one that exports nothing yet, which the \
             elaborator writes as an empty module.",
           shape := .array (.named "Declaration"), optional := true },
         { name := "position", documentation := "Where the top left corner of the group of the \

@@ -485,7 +485,7 @@ export const parallelEffect: {
 );
 
 /**
- * The machine that gives upon every input the value of a function at the input, upon a state that holds nothing.
+ * The machine of a function, which gives upon every input the value of the function at the input, upon the type of one state.
  *
  * @see https://doi.org/10.1051/ita:2002009 Section 2.2
  */
@@ -507,7 +507,7 @@ export const ofFunctionEffect = <Input, Output, E = never, R = never>(
   });
 
 /**
- * The machine that gives every input as its output, upon a state that holds nothing.
+ * The identity machine, which gives every input as its output, the machine of the identity function.
  *
  * @see https://doi.org/10.1051/ita:2002009 Definition 2.4
  */

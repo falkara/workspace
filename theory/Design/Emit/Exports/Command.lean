@@ -25,13 +25,15 @@ holds them, so that a check of a design reads the exports that the programs read
 The command takes the path of the design from the directory of the module that states it, as
 {lit}`include_str` takes the path of its file.
 
-The command leaves out every declaration of the design that no import of the module gives an export,
-so a check imports the modules of the binding and the items of the catalog that it needs alone. An item gives its export where the module imports the item whole, and the comments of the
-fields where it imports the module that declares them whole, as Lean keeps documentation from every
-other import.
+The command leaves out every declaration of the design that no import of the module gives an export
+and, where the design states the export in full, that no import declares, so a check imports the
+modules of the theory and the items of the catalog that it needs alone. A module of the theory and
+an item give their exports where the module imports them whole, and the comments of the fields where
+it imports the module that declares them whole, as Lean keeps documentation from every other
+import.
 
-The command keeps the exports of the binding that the design states not, such as those of another
-package.
+The command keeps the exports that the module holds already, such as those of the design of another
+library or of the sample theory.
 -/
 
 public meta section
@@ -56,10 +58,12 @@ def elaborateExportLibrary : Lean.Elab.Command.CommandElab := fun command ↦ do
   let environment ← Lean.getEnv
   let catalog ← Translator.Lean.Export.offeredOf environment
   let held := (Design.statedDeclarationsOf name text).filter fun (_, declared) ↦
-    catalog.any (·.declaration == declared.declaration.toName)
+    -- A declaration that the design states in full needs its declaration alone.
+    catalog.any (·.declaration == declared.declaration.toName) ||
+      (declared.documentation.isSome && environment.contains declared.declaration.toName)
   match Design.exportsOfStated catalog name held with
   | .error reason => Lean.throwErrorAt path s!"{reason}."
   | .ok exports =>
-    Lean.setEnv (Design.withExports environment (Design.withBindingOf environment exports))
+    Lean.setEnv (Design.withExports environment (Design.withCommandsOf environment exports))
 
 end Design.Exports.Command

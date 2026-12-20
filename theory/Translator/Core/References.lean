@@ -124,14 +124,14 @@ def TypeParameter.references (parameter : TypeParameter Argument) : List Lean.Na
 
 /-- Gives the declarations that a declaration names beyond itself, in order. -/
 def Declaration.references : Declaration TypeTerm Argument → List Lean.Name
-  | .data _ _ _ _ fields => fields.flatMap (·.type.references)
-  | .refinement _ _ _ base condition => base.references ++ [condition]
-  | .structure _ _ _ typeParameters fields =>
+  | .data _ _ fields => fields.flatMap (·.type.references)
+  | .refinement _ _ base condition => base.references ++ [condition]
+  | .structure _ _ typeParameters fields =>
     typeParameters.flatMap TypeParameter.references ++ fields.flatMap (·.type.references)
-  | .bundled _ _ _ root typeParameters extended fields =>
+  | .bundled _ _ root typeParameters extended fields =>
     (match root with
-      | .own .. => []
-      | .label label _ => [label]) ++
+      | .own => []
+      | .label label => [label]) ++
       typeParameters.flatMap TypeParameter.references ++
       extended.toList.flatMap TypeTerm.references ++ fields.flatMap (·.type.references)
   | .lambda _ _ typeParameters object =>
@@ -139,7 +139,7 @@ def Declaration.references : Declaration TypeTerm Argument → List Lean.Name
   | .curried _ _ typeParameters _ object record =>
     typeParameters.flatMap TypeParameter.references ++ object.references ++
       record.toList.flatMap (·.arguments.flatMap TypeTerm.references)
-  | .functorClass _ _ _ _ _ fields laws =>
+  | .functorClass _ _ _ fields laws =>
     fields.flatMap (·.type.references) ++ laws.flatMap fun law ↦
       law.parameters.flatMap (·.2.references) ++ law.domain.references ++
         law.equivalence.toList.flatMap TypeTerm.references ++ law.left.references ++
@@ -148,8 +148,8 @@ def Declaration.references : Declaration TypeTerm Argument → List Lean.Name
     type.references
   | .function _ _ _ _ _ signature _ => signature.references
   | .value _ _ type contents => type.references ++ contents.references
-  | .instance _ _ typeParameters _ => typeParameters.flatMap TypeParameter.references
-  | .computationConstructor _ _ typeParameters _ computation fields =>
+  | .instance _ typeParameters _ => typeParameters.flatMap TypeParameter.references
+  | .computationConstructor _ typeParameters _ computation fields =>
     typeParameters.flatMap TypeParameter.references ++ [computation] ++
       fields.flatMap (·.type.references)
 

@@ -21,8 +21,7 @@ computations, where its monad is a type parameter.
 A bundled structure that applies a structure that the theory labels extends the label at its
 functors where every functor has a type lambda, so the reading of the extension is an attempt,
 which a failure leaves out rather than refuses. Its root is the label itself, which needs no type
-lambda, and a bundled structure whose structure no other declaration labels is its own root, which
-takes the comments of a primitive constructor and of a guard.
+lambda, and a bundled structure whose structure no other declaration labels is its own root.
 -/
 
 public section
@@ -49,17 +48,9 @@ def readBundled (subject : Subject) (evidence : BundledEvidence) :
           (← functorClassOf).isNone then
         Lean.throwError (Refusal.render (.noConstructorClass name))
       -- The root builds every value of the structure: the declaration that labels the structure,
-      -- where another declaration labels it, whose primitive constructor lends the structure its
-      -- comment with the citation of the structure, and the structure itself otherwise, which
-      -- takes the primitive constructor and the guard.
+      -- where another declaration labels it, and the structure itself otherwise.
       let label? ← labelOf? name structureName
-      let root ← match label? with
-        | some label => do
-          let primitive ← subject.derived .primitiveConstructor
-          pure (Core.Root.label label
-            { primitive with addresses := (← subject.comment).addresses })
-        | none =>
-          pure (.own (← subject.derived .primitiveConstructor) (← subject.derived .guard))
+      let root := (label?.map Core.Root.label).getD .own
       let fields ← subject.fieldsOf structureName fields
       -- A functor that a target names nowhere, such as the identity functor, leaves the fields
       -- of the structure unfolded, so the extension is an attempt, which a failure leaves out.
@@ -86,10 +77,9 @@ def readBundled (subject : Subject) (evidence : BundledEvidence) :
           ← effectLabelOf? rules with
         | some monad, some effect =>
           pure [Core.Declaration.computationConstructor name
-            (← subject.derived .effectConstructor)
             (ordered.filter (·.default.isNone)) monad.name effect fields]
         | _, _ => pure []
-      return [.bundled name (← subject.comment) (← subject.derived .constructor) root ordered
-        extended fields] ++ computationConstructor
+      return [.bundled name (← subject.comment) root ordered extended fields] ++
+        computationConstructor
 
 end Translator.Lean

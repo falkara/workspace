@@ -1,0 +1,33 @@
+{
+  "boxes": [],
+  "wires": [],
+  "package": {
+    "name": "@falkara/cli",
+    "kind": "library",
+    "modules": [
+      {
+        "path": "Filename",
+        "theory": "Falkara.Cli.Filename",
+        "declarations": [
+          { "declaration": "Falkara.Cli.maximumFilenameLength" },
+          { "declaration": "Falkara.Cli.reservedNames" },
+          { "declaration": "Falkara.Cli.portableFilenameCharacters" },
+          { "declaration": "Falkara.Cli.isPortableFilenameCharacter" },
+          { "declaration": "Falkara.Cli.isPortableFilename" },
+          { "declaration": "Falkara.Cli.hasLeadingHyphenMinus" },
+          { "declaration": "Falkara.Cli.hasTrailingPeriod" },
+          { "declaration": "Falkara.Cli.isReservedName" },
+          { "declaration": "Falkara.Cli.isFilename" },
+          { "declaration": "Falkara.Cli.Filename" },
+          { "declaration": "Falkara.Cli.isFilename_dot" },
+          { "declaration": "Falkara.Cli.isFilename_dotDot" },
+          { "declaration": "Falkara.Cli.isReservedName_extension" },
+          { "declaration": "Falkara.Cli.isReservedName_extensions" },
+          { "declaration": "Falkara.Cli.isReservedName_lowercase" },
+          { "declaration": "Falkara.Cli.hasLeadingHyphenMinus_option" },
+          { "declaration": "Falkara.Cli.isFilename_portable" }
+        ]
+      }
+    ]
+  }
+}

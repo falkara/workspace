@@ -15,8 +15,9 @@ declaration that labels it. It refuses a name that names no declaration, a name 
 binder nor a field of the declaration, a clause with neither a name nor a comment, two clauses of
 one field, and a second export. The command {lit}`name_api` names a field in a target, where no
 clause names it, and refuses a second name of one field, a name of no field, and a word that names no
-target. The
-command records the comment that a function the translator derives from the declaration takes under
+target. The command {lit}`comment_api` gives the function of a role its comment in a target, where
+the export gives none, and refuses a second comment of one role. The command {lit}`export_api`
+records the comment that a function the translator derives from the declaration takes under
 each of the roles {lit}`schema`, {lit}`constructor`, {lit}`primitiveConstructor`, {lit}`guard`,
 {lit}`axioms`, and {lit}`instance`, and none where the command gives none, still takes a clause for
 a field named as a role, and refuses a second comment of one role and a comment out of the order of
@@ -113,6 +114,23 @@ name_api Drawer for effect (weight → "Mass")
 /-- error: `rust` names no target, which is one of `effect`. -/
 #guard_msgs in
 name_api Drawer for rust (height → "tallness")
+
+comment_api Drawer for effect
+  constructor
+    r"Creates a drawer."
+
+/-- info: (some "Creates a drawer.", none) -/
+#guard_msgs in
+#eval show Lean.CoreM (Option String × Option String) from do
+  let environment ← Lean.getEnv
+  return (Export.derivedCommentOf? environment ``Drawer .constructor,
+    Export.derivedCommentOf? environment ``Drawer .schema)
+
+/-- error: `constructor` of `Drawer` has a comment in `effect` already. -/
+#guard_msgs in
+comment_api Drawer for effect
+  constructor
+    r"Creates another drawer."
 
 /-- error: `markedDeclaration` has an export already. -/
 #guard_msgs in

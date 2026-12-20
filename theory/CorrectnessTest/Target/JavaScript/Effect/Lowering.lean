@@ -9,22 +9,10 @@ meta import Translator.Core.Rename
 meta import Translator.Lean.Body
 meta import Translator.Lean.Reify.Declaration
 meta import Translator.Translate
-import Binding.Cli.Filename
-import Falkara.Simulation.Functor.EffectFunctor
-import Binding.Presentation.Colorimetry.Chromaticity
-import Binding.Presentation.Colorimetry.Tristimulus
-import Binding.Simulation.Coalgebra.DeterministicAutomaton
-import Binding.Simulation.Coalgebra.MealyMachine
-import Binding.Simulation.Coalgebra.ResumptionCoalgebra
-import Binding.Simulation.Coalgebra.SequenceCoalgebra
-import Binding.Simulation.Coalgebra.StreamCoalgebra
-import Binding.Simulation.Functor.BinaryCoproductFunctor
-import Binding.Simulation.Functor.BinaryProductFunctor
-import Binding.Simulation.Functor.EffectFunctor
-import Binding.Simulation.Functor.ExponentFunctor
 import Design.Emit.Exports.Command
 import Correctness.Target.JavaScript.Effect.Implementation
 import Correctness.Target.JavaScript.Status
+import Translation.Comments.Effect
 import Translation.Instances
 import Translation.Names.Effect
 import Translation.Rules
@@ -38,6 +26,7 @@ import all Falkara.Simulation.Coalgebra.MealyMachine
 import all Falkara.Simulation.Coalgebra.ResumptionCoalgebra
 import all Falkara.Simulation.Coalgebra.SequenceCoalgebra
 import all Falkara.Simulation.Coalgebra.StreamCoalgebra
+import all Falkara.Simulation.Functor.EffectFunctor
 -- The kernel decides that a term is free of capture by the names that the lowering writes, which
 -- the functions of the strings of Lean build, and by the equality of the strings, which the order
 -- of the strings of Lean gives, from the comparison of their bytes.
@@ -111,7 +100,9 @@ The check compares the result with its expected value by {lit}`#guard_msgs` on {
 Mathlib refuses.
 -/
 
+export_library "../../../../../libraries/presentation/Presentation.library.json"
 export_library "../../../../../libraries/simulation/Simulation.library.json"
+export_library "../../../../../libraries/cli/Cli.library.json"
 
 open Translator Translator.Lean Translator.Target
 

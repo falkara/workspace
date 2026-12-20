@@ -39,7 +39,7 @@ export const reservedNames: ReadonlyArray<string> = [
 ];
 
 /**
- * The characters of the portable filename character set.
+ * The portable filename character set, as the standard lists it: the letters from `A` to `Z` and from `a` to `z`, the digits from `0` to `9`, `.`, `_`, and `-`.
  *
  * @see https://doi.org/10.1109/IEEESTD.2024.10555529 3.265
  */

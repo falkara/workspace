@@ -17,17 +17,12 @@ declarations the library exports, and the environment that holds the exports.
 
 ## Implementation Notes
 
-A design chooses the declarations that a library exports and the modules that export them, and the
-binding of the library gives every declaration its name and its comments, by the command
-{lit}`export_api`, so a declaration of the design names its declaration alone and takes its export
-from the binding, wherever its module lies there. A person who draws a design writes no comment, and
-a comment of the theory is stated once, in the theory.
-
-A declaration that an item of the catalog forwards takes its export from the item, where the binding
-gives it none. A declaration that neither gives an export takes the one that the design states in
-full, with its documentation, so a library that has no binding yet states its exports in its design.
-
-A design that states no declaration leaves the exports of the library to its binding whole.
+A design alone chooses the declarations that a library exports and the modules that export them. A
+declaration that an item of the catalog forwards takes its export from the item, and a declaration
+of the theory from its own documentation, so a person who draws a design writes no comment, and a
+comment is stated once. A declaration that neither gives an export, such as a functor of Mathlib
+that is no item, and a declaration that the library names otherwise than the theory take the export
+that the design states in full, with its documentation.
 -/
 
 public section
@@ -40,12 +35,12 @@ def theoryOf (name : String) : Lean.Name :=
   Lean.Name.mkStr `Falkara name
 
 /-- Gives the export that the translator writes of a declaration that a module of the design of a
-library states, given the exports of the binding, the namespace of the theory of the library, and the
-path of the module, which names the module under the namespace, whether a file holds it or the design
-alone places declarations in it: the export that the binding gives the declaration, in the module of the design, where the
-design states no documentation of it, and else the export that the design states in full. It
-refuses with the reason where neither gives the declaration its documentation or the design names a
-role or a target that the translator lacks. -/
+library states, given the exports of the catalog and the theory, the namespace of the theory of the
+library, and the path of the module, which names the module under the namespace, whether a file holds
+it or the design alone places declarations in it: the export that the catalog or the theory gives
+the declaration, in the module of the design, where the design states no documentation of it, and
+else the export that the design states in full. It refuses with the reason where neither gives the
+declaration its documentation or the design names a role or a target that the translator lacks. -/
 def statedExportOf (catalog : List Translator.Lean.Export) (theory : Lean.Name) (path : String)
     (declared : Design.Declaration) : Except String Translator.Lean.Export := do
   let module := (path.splitOn "/").foldl Lean.Name.mkStr theory
@@ -82,9 +77,9 @@ def statedDeclarationsOf (name text : String) : List (String × Design.Declarati
   | .error _ => []
 
 /-- Gives the exports of a library of a name from the declarations that its design states, each with
-the path of its module, given the exports of the binding and of the catalog, in the order of the
-design, every item of the catalog followed by those of its members that the design states nowhere, in
-the module of the item, or refuses with the reason where a declaration takes no export. -/
+the path of its module, given the exports of the catalog and the theory, in the order of the design,
+every item of the catalog followed by those of its members that the design states nowhere, in the
+module of the item, or refuses with the reason where a declaration takes no export. -/
 def exportsOfStated (catalog : List Translator.Lean.Export) (name : String)
     (stated : List (String × Design.Declaration)) :
     Except String (List Translator.Lean.Export) := do
@@ -102,8 +97,8 @@ def exportsOf (catalog : List Translator.Lean.Export) (name text : String) :
     Except String (List Translator.Lean.Export) :=
   exportsOfStated catalog name (statedDeclarationsOf name text)
 
-/-- Gives the modules whose declarations a library exports, given the modules of its theory and of
-its binding and its exports: every module, and after them those that the design alone places
+/-- Gives the modules whose declarations a library exports, given the modules of its theory
+and its exports: every module, and after them those that the design alone places
 declarations in. -/
 def sourcesOf (modules : List Lean.Name) (exports : List Translator.Lean.Export) :
     List Lean.Name :=
@@ -114,20 +109,21 @@ def sourcesOf (modules : List Lean.Name) (exports : List Translator.Lean.Export)
 def libraryNameOf? (path : String) : Option String :=
   ((System.FilePath.mk path).fileName.bind (·.dropSuffix? ".library.json")).map (·.toString)
 
-/-- Gives the exports that the designs of libraries state together with every export of the binding
-that none of them states, each in the module of the binding that exports it, so that a check of the
-whole theory reads the libraries with a design and those that the binding alone states. -/
-def withBindingOf (environment : Lean.Environment) (stated : List Translator.Lean.Export) :
+/-- Gives the exports that the design of a library states together with every export of a command of
+the imported modules that neither the design nor the environment states yet, each in the module whose
+command exports it, so that a check reads the library beside the sample theory. -/
+def withCommandsOf (environment : Lean.Environment) (stated : List Translator.Lean.Export) :
     List Translator.Lean.Export :=
+  let held := stated ++ Translator.Lean.Export.exportExtension.getEntries environment
   let unstated := (Translator.Lean.Export.catalogOf environment).filter fun declared ↦
-    !stated.any (·.declaration == declared.declaration)
+    !held.any (·.declaration == declared.declaration)
   unstated.map (fun declared ↦ { declared with
     module? := Translator.Lean.Export.exportingModuleOf? environment declared.declaration }) ++
     stated
 
 /-- Gives an environment with the exports of a library, added from the last, as the extension
 keeps the entries of the current module the newest first, so that they read in the order of the
-design, as the commands of a binding read in their order. -/
+design. -/
 def withExports (environment : Lean.Environment) (exports : List Translator.Lean.Export) :
     Lean.Environment :=
   exports.reverse.foldl Translator.Lean.Export.exportExtension.addEntry environment

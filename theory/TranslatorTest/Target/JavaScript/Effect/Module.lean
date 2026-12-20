@@ -9,7 +9,9 @@ meta import Translator.Target.JavaScript.Print
 The module defines the checks of the declarations of a module of the core: a function and an
 instance without a body take no declaration, a function with a body takes its implementation alone,
 of the type that its arrow function gives, and of its two signatures where a pipe applies it, and a
-body that names fewer parameters than the signature refuses.
+body that names fewer parameters than the signature refuses. A function at the monad of the
+computations takes the documentation that Effect gives it in place of that of the core, and refuses
+where Effect gives none.
 
 ## Implementation Notes
 
@@ -45,13 +47,13 @@ private meta def fixtureContextOf (takesModuleName : Bool) : Context :=
   let module : Core.Module Core.TypeTerm Core.Argument := {
     module := `Fixture.Chime
     declarations :=
-      [.instance chime (documentation "The instance of the functor of the chimes.")
+      [.instance chime
           [{ name := "B", kind := .type, default := none },
             { name := "F", kind := .functor, default := none }] none,
         .function `Chime.next (documentation "Gives the next state of a chime.") [] [] none
           (.function [] [.mk "state" .rational] .rational) none]
     functorClass := some `Functor }
-  match lowerModule context module with
+  match lowerModule context .empty module with
   | .ok statements => IO.print statements.length
   | .error _ => IO.print "refused"
 
@@ -67,7 +69,7 @@ private meta def fixtureContextOf (takesModuleName : Bool) : Context :=
           (.function [] [.mk "state" .rational] .rational)
           (some { parameters := [], term := .bound "state" })]
     functorClass := none }
-  match lowerModule context module with
+  match lowerModule context .empty module with
   | .ok statements => IO.print (JavaScript.Statement.printBlock statements)
   | .error _ => IO.print "refused"
 
@@ -100,6 +102,30 @@ count: Rational.Rational,
           (.function [] [.mk "chime" chime, .mk "count" .rational] chime)
           (some { parameters := ["chime", "count"], term := .bound "chime" })]
     functorClass := none }
-  match lowerModule context module with
+  match lowerModule context .empty module with
   | .ok statements => IO.print (JavaScript.Statement.printBlock statements)
   | .error _ => IO.print "refused"
+
+/--
+info: /** The next state of a chime as an effect. */
+refused
+-/
+#guard_msgs in
+#eval
+  let context := fixtureContextOf false
+  let module : Core.Module Core.TypeTerm Core.Argument := {
+    module := `Fixture.Chime
+    declarations :=
+      [.function `Chime.next
+          { text := "Gives the next state of a chime.", addresses := [] } [] []
+          (some (.computation "E" "R")) (.function [] [.mk "state" .rational] .rational)
+          (some { parameters := ["state"], term := .bound "state" })]
+    functorClass := none }
+  let given : DerivedComments := fun _ role _ ↦
+    if role == .effect then
+      pure { text := "The next state of a chime as an effect.", addresses := [] }
+    else throw .arguments
+  let firstLineOf := fun (comments : DerivedComments) ↦ match lowerModule context comments module with
+    | .ok statements => ((JavaScript.Statement.printBlock statements).splitOn "\n").headD ""
+    | .error _ => "refused"
+  IO.println s!"{firstLineOf given}\n{firstLineOf fun _ _ _ ↦ throw .arguments}"

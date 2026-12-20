@@ -255,7 +255,7 @@ def primitivesOf (theory packageNamespace : Lean.Name) (namingOf : Lean.Name →
     | some definition => pure definition
     | none => throw (Primitive.Refusal.noDefinition name)
   let loweredOf := fun (declaration : Core.Declaration Core.TypeTerm Core.Argument) ↦
-    (JavaScript.Effect.lowerDeclaration context module.functorClass declaration).mapError
+    (JavaScript.Effect.lowerDeclaration context .empty module.functorClass declaration).mapError
       Primitive.Refusal.translation
   -- The source of TypeScript is the declaration that the target Effect writes, without its
   -- documentation comment, which the description of the primitive gives.
@@ -273,7 +273,7 @@ def primitivesOf (theory packageNamespace : Lean.Name) (namingOf : Lean.Name →
     | some parameter => throw (Primitive.Refusal.undeterminedImplicit name parameter)
     | none => pure ()
   module.declarations.filterMapM fun declaration ↦ match declaration with
-    | .bundled name documentation _ _ typeParameters _ fields => do
+    | .bundled name documentation _ typeParameters _ fields => do
       let naming := namingOf name
       let identities := typeParameters.filterMap fun parameter ↦ match parameter.default with
         | some (.typeConstructor (.identity _)) => some parameter.name

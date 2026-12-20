@@ -10,7 +10,7 @@ describe('Coalgebra/DeterministicAutomaton', () => {
   const tableOf = <Value extends Schema.Constraint>(value: Value) =>
     Schema.Tuple([value, value, value]);
 
-  /** Running a deterministic automaton whose every transition is an effect with mapped outputs gives the outputs of running it, mapped, and the same failure. */
+  /** In every lawful monad, the behavior of the automaton that maps every output of a deterministic automaton maps every output of the behavior of the automaton. */
   it.prop(
     'DeterministicAutomaton.behaviorM_mapOutput',
     {
@@ -73,7 +73,7 @@ describe('Coalgebra/DeterministicAutomaton', () => {
     },
   );
 
-  /** Running a deterministic automaton whose every transition is an effect with mapped inputs gives what running it upon the mapped inputs gives, and the same failure. */
+  /** In every lawful monad, the behavior of the automaton that maps every input of a deterministic automaton is the behavior of the automaton upon the mapped inputs. */
   it.prop(
     'DeterministicAutomaton.behaviorM_mapInput',
     {
@@ -134,7 +134,7 @@ describe('Coalgebra/DeterministicAutomaton', () => {
   );
 
   /**
-   * Running a deterministic automaton upon inputs gives first the output of its state and then what running it from the state that the first input leads to gives upon the rest of the inputs.
+   * The behavior of a deterministic automaton at a state upon a stream of inputs opens with the output of the state and goes on with the behavior at the state that the first input leads to upon the rest of the inputs.
    *
    * @see https://doi.org/10.1017/CBO9781316823187 Exercise 2.2.8.1 on streams rather than lists
    */
@@ -186,7 +186,7 @@ describe('Coalgebra/DeterministicAutomaton', () => {
     },
   );
 
-  /** Running a deterministic automaton with mapped outputs gives the outputs of running it, mapped. */
+  /** The behavior of the automaton that maps every output of a deterministic automaton maps every output of the behavior of the automaton. */
   it.prop(
     'DeterministicAutomaton.behavior_mapOutput',
     {
@@ -235,7 +235,7 @@ describe('Coalgebra/DeterministicAutomaton', () => {
     },
   );
 
-  /** Running a deterministic automaton with mapped inputs gives what running it upon the mapped inputs gives. */
+  /** The behavior of the automaton that maps every input before a deterministic automaton takes it is the behavior of the automaton upon the mapped inputs. */
   it.prop(
     'DeterministicAutomaton.behavior_mapInput',
     {
@@ -285,7 +285,7 @@ describe('Coalgebra/DeterministicAutomaton', () => {
     },
   );
 
-  /** Running the Mealy machine of a deterministic automaton gives what running the automaton gives. */
+  /** The Mealy machine of a deterministic automaton behaves upon every stream of inputs as the automaton. */
   it.prop(
     'DeterministicAutomaton.behavior_toMealyMachine',
     {

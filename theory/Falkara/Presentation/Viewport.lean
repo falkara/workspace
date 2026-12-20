@@ -37,27 +37,33 @@ def minimumViewportWidth : ℚ :=
   320
 
 /-- The ratio of the maximum to the minimum viewport width, 4, the page zoom of 400 % by which an
-informative note of WCAG 2.2 Reflow equates a desktop viewport with the minimum viewport width.
+informative note of WCAG 2.2 Reflow equates a desktop viewport of 1280 CSS pixels with the minimum
+viewport width. WCAG 2.2 sets no maximum viewport width, while fluid values need one to stay
+resizable, and a wider one would loosen the maximum text growth factor and spread growth over more
+screens.
 
 [{cite "w3c2024web"}[Success Criterion 1.4.10]](https://www.w3.org/TR/WCAG22/#reflow) -/
 def viewportWidthFactor : ℚ :=
   4
 
 /-- The maximum viewport width, the minimum viewport width grown by the viewport width factor, at
-and beyond which fluid values hold their largest size, in CSS pixels.
+and beyond which fluid values hold their largest size, so that text stays resizable on every wider
+screen, in CSS pixels.
 
 [{cite "w3c2024web"}[Success Criterion 1.4.10]](https://www.w3.org/TR/WCAG22/#reflow) -/
 def maximumViewportWidth : ℚ :=
   minimumViewportWidth * viewportWidthFactor
 
 /-- The maximum page zoom factor that Safari implements, 3, the lowest maximum among the Baseline
-core browsers. -/
+core browsers, so that a reader reaches it in every one of them. What a reader must be able to reach
+by zooming rests on it. -/
 @[nolint sourced] -- Safari implements its maximum page zoom, which no specification states.
 def lowestMaximumPageZoomFactor : ℚ :=
   3
 
 /-- The maximum page zoom factor that Chromium and Firefox implement, 5, the highest maximum among
-the Baseline core browsers. -/
+the Baseline core browsers, so that no reader zooms further in any of them. What must hold however
+far a reader zooms rests on it. -/
 @[nolint sourced] -- Chromium and Firefox implement their maximum page zoom, which no specification
 -- states.
 def highestMaximumPageZoomFactor : ℚ :=

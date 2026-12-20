@@ -33,7 +33,7 @@ so the rules of {lit}`Translation.Rules`, which resolve every constant when the 
 are the one list of the constants that the translator knows. The reading takes the rules as an
 argument, as it reads them from the environment once rather than at every node.
 
-A declaration of Mathlib that the binding exports, such as the coalgebras of an endofunctor or the
+A declaration of Mathlib that a library exports, such as the coalgebras of an endofunctor or the
 functor of binary products, is read as a declaration whose value is the declaration itself, so the
 reading takes a structure as the class of the functors or as the root of the bundled structures
 that apply it, and a functor by the declaration that names the fields of the structure that its
@@ -279,7 +279,7 @@ a type, over a functor on types, or over a type constructor, named as the comman
 {lit}`export_api` names them or else as their binders, leaving out every instance of a class
 on a parameter, such as {lit}`Monad m`, which constrains the parameter and is no parameter of its
 own, with the rest of its type and its value applied to the parameters, where it has a value, the
-declaration itself for a declaration of Mathlib that the binding exports, and with every category
+declaration itself for a declaration of Mathlib that a library exports, and with every category
 that is a parameter, a binder over a type followed by an instance of the class of the categories on
 it, taken as the category of types, the one category of a target, or refuses where the category of
 types does not fit. -/
@@ -291,7 +291,7 @@ def parametersOf {m : Type → Type} [Monad m] [MonadControlT Lean.MetaM m]
   let levels ← monadLift (information.levelParams.mapM fun _ ↦ Lean.Meta.mkFreshLevelMVar :
     Lean.MetaM (List Lean.Level))
   let environment ← monadLift (Lean.getEnv : Lean.MetaM Lean.Environment)
-  -- A declaration of Mathlib that the binding exports takes itself as its value.
+  -- A declaration of Mathlib that a library exports takes itself as its value.
   let value := if Source.isAdopted environment information.name then
       some (Lean.mkConst information.name levels)
     else information.value?.map (·.instantiateLevelParams information.levelParams levels)

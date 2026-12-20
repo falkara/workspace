@@ -80,7 +80,7 @@ export const paletteUpdate = {
             }),
         }),
   ),
-  // A declaration chosen in the palette is exported by the library of the design from the module chosen, `targetModuleOf`, the module selected, or that of the declaration selected, else the first, as no module is made for it, its box laid out in the group of the module, by its name in Lean alone, as the binding states its name in the package and its comments, in one step of the history; a library that holds no module says to add one first, and a design that is no library, or exports it already, stays as it is. The click that ends a drag of it adds nothing more, as the drop placed it.
+  // A declaration chosen in the palette is exported by the library of the design from the module chosen, `targetModuleOf`, the module selected, or that of the declaration selected, else the first, as no module is made for it, its box laid out in the group of the module, by its name in Lean alone, as the palette states its name in the package and its comments, in one step of the history; a library that holds no module says to add one first, and a design that is no library, or exports it already, stays as it is. The click that ends a drag of it adds nothing more, as the drop placed it.
   ClickedPaletteDeclaration: EditorDef.update(
     'ClickedPaletteDeclaration',
     ($, { declaration, pointer }) => {

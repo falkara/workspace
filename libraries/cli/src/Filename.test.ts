@@ -6,7 +6,7 @@ import * as Filename from '#src/Filename';
 
 describe('Filename', () => {
   /**
-   * Dot is no filename.
+   * Dot is no filename, as it ends with a period.
    *
    * @see https://doi.org/10.1109/IEEESTD.2024.10555529 3.110
    */
@@ -17,7 +17,7 @@ describe('Filename', () => {
   });
 
   /**
-   * Dot-dot is no filename.
+   * Dot-dot is no filename, as it ends with a period.
    *
    * @see https://doi.org/10.1109/IEEESTD.2024.10555529 3.111
    */

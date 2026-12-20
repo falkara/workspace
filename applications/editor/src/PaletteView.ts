@@ -569,7 +569,7 @@ const paletteCard = EditorDef.fragment(
         ),
         styled(h.span, styles.cardBody).children(
           styled(h.span, styles.cardText).children(card.text),
-          // What Mathlib says of it, in its own words, under what the binding says, each paragraph of its docstring a block and its notation, in backticks, set apart in the mono, as the host makes no element of MathML yet (`EFFECT-UI.md` entry 51). Its text is Markdown, as Lean renders a docstring of Verso, so a backslash before a sign of punctuation stands for the sign itself.
+          // What Mathlib says of it, in its own words, under the comment of its package, each paragraph of its docstring a block and its notation, in backticks, set apart in the mono, as the host makes no element of MathML yet (`EFFECT-UI.md` entry 51). Its text is Markdown, as Lean renders a docstring of Verso, so a backslash before a sign of punctuation stands for the sign itself.
           card.quote === undefined
             ? []
             : [

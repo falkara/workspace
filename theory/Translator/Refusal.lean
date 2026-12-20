@@ -147,7 +147,7 @@ inductive Refusal where
   | templateArity (primitive : String)
   /-- The rule of a target assumes a statement of its primitive that no vector checks. -/
   | unverifiedRule (primitive statement : String)
-  /-- A function of the theory that the binding exports and no vector checks. -/
+  /-- A function of the theory that a library exports and no vector checks. -/
   | vectorlessFunction (function : Lean.Name)
   /-- The template of the rule of a target takes an argument for a function that gives a function,
   and the application gives another expression. -/
@@ -371,7 +371,7 @@ def Refusal.render : Refusal → Lean.MessageData
       that the application of the primitive does not give."
   | .unverifiedRule primitive statement => m!"The rule of the target for `{primitive}` assumes \
       that {statement}, and no vector checks it."
-  | .vectorlessFunction function => m!"The binding exports the function `{function}`, and no \
+  | .vectorlessFunction function => m!"A library exports the function `{function}`, and no \
       vector checks it, so the function that a target writes from its definition is checked at \
       no value."
   | .uncurriedArgument primitive index => m!"The rule of the target for `{primitive}` takes its \

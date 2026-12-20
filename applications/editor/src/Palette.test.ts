@@ -30,9 +30,9 @@ describe('declarations', () => {
     ]);
   });
 
-  it('gives every declaration that the design of Falkara Simulation exports, from the same module, the design naming the declaration alone, as the binding states its name and its comments', () => {
+  it('gives every declaration that the design of Falkara Simulation exports, from the same module', () => {
     const simulation = Schema.decodeSync(Design.DesignJson)(simulationText);
-    // Each declaration with its module, in the order of its name, as the design orders its modules by its own hand; the position of a box is the design's alone, and the name and the comments are the binding's.
+    // Each declaration with its module, in the order of its name, as the design orders its modules by its own hand; the position of a box is the design's alone, and the palette states every export in full.
     const byName = (
       declarations: ReadonlyArray<{ readonly module: string; readonly design: Design.Declaration }>,
     ) =>

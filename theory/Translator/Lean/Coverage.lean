@@ -23,7 +23,7 @@ rather than kept.
 ## Implementation Notes
 
 The expressions that the translator reads are the type of every constant whose name extends the
-name of a declaration or a theorem that the binding exports, or of a declaration that the records
+name of a declaration or a theorem that a library exports, or of a declaration that the records
 of the translation name, a vector of a primitive or of a function, the sample of a functor, or the
 equation of an instance or of a value, and the value of every such constant that is no theorem, as
 the reading reads a body and no proof, and every expression that the reading reaches from them by
@@ -48,9 +48,9 @@ public section
 
 namespace Translator.Lean
 
-/-- Gives the expressions that the translator reads of the theories, of their binding, and of the
-records of the translation: the type of every constant whose name extends the name of a declaration
-or a theorem that the binding exports or of a declaration that the records name, the value of
+/-- Gives the expressions that the translator reads of the theories and of the records of the
+translation: the type of every constant whose name extends the name of a declaration
+or a theorem that a library exports or of a declaration that the records name, the value of
 every such constant that is no theorem, and every expression that unfolding reaches from them. -/
 def readExpressionsOf (environment : Lean.Environment) : List Lean.Expr :=
   let roots : Std.HashSet Lean.Name := Std.HashSet.ofList

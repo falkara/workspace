@@ -598,24 +598,13 @@ namespace Subject
 def comment (subject : Subject) : Lean.MetaM Core.Documentation :=
   documentationOf (Source.commentOf subject.environment subject.name)
 
-/-- Gives the documentation of what the declaration derives in a role, or refuses with its
-reason. -/
-def derived (subject : Subject) (role : Export.Derived) : Lean.MetaM Core.Documentation :=
-  documentationOf (Source.derivedCommentOf subject.environment subject.name role)
-
-/-- Gives the documentation of the constructor of a declaration whose constructor is not the smart
-one, by the word of the constructor, or refuses with its reason. -/
-def constructorBy (subject : Subject) (constructor : String) : Lean.MetaM Core.Documentation :=
-  documentationOf
-    (Source.derivedCommentOf subject.environment subject.name .constructor constructor)
-
 /-- Gives the instance of the class of functors that a functor takes, given its type parameters, or
 refuses where the theory gives no class of functors. -/
 def instanceOf (subject : Subject) (typeParameters : List (Core.TypeParameter Tree)) :
     Lean.MetaM (Core.Declaration Tree Tree) := do
   if (← functorClassOf).isNone then
     Lean.throwError (Refusal.render (.noInstanceClass subject.name))
-  return Core.Declaration.instance subject.name (← subject.derived .instance) typeParameters none
+  return Core.Declaration.instance subject.name typeParameters none
 
 /-- Gives the fields of the core that the fields of a structure take, each by its name, its
 documentation, and the tree of its type. -/

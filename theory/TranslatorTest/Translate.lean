@@ -1,8 +1,9 @@
 module
 
 meta import Translator.Package
-import Binding.Cli.Filename
+import Design.Emit.Exports.Command
 import Falkara.Linter.Bibliography -- shake: keep
+import Translation.Comments.Effect
 import Translation.Rules
 
 import all Falkara.Cli.Filename
@@ -48,6 +49,8 @@ its stream of coproducts holds results of Effect. The module of filenames of Fal
 values and every condition from its definition, by the rules of the strings, the characters, and
 the lists, and filters its refinement by the condition of the module itself.
 -/
+
+export_library "../../libraries/cli/Cli.library.json"
 
 /--
 info: // Written by the translator from `Fixture.Point`, so every change by hand is lost when the translator runs.
@@ -452,7 +455,7 @@ export const maximumFilenameLength: number = 255;
 export const reservedNames: ReadonlyArray<string> = ['CON', 'PRN', 'AUX', 'NUL', 'COM1', 'COM2', 'COM3', 'COM4', 'COM5', 'COM6', 'COM7', 'COM8', 'COM9', 'LPT1', 'LPT2', 'LPT3', 'LPT4', 'LPT5', 'LPT6', 'LPT7', 'LPT8', 'LPT9'];
 
 /**
- * The characters of the portable filename character set.
+ * The portable filename character set, as the standard lists it: the letters from `A` to `Z` and from `a` to `z`, the digits from `0` to `9`, `.`, `_`, and `-`.
  *
  * @see https://doi.org/10.1109/IEEESTD.2024.10555529 3.265
  */

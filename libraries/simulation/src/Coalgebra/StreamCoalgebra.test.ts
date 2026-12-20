@@ -10,7 +10,7 @@ describe('Coalgebra/StreamCoalgebra', () => {
   const tableOf = <Value extends Schema.Constraint>(value: Value) =>
     Schema.Tuple([value, value, value]);
 
-  /** Running a stream coalgebra whose every step is an effect gives the outputs of its steps, and the same failure. */
+  /** In every lawful monad, the behavior of a stream coalgebra is the stream of the outputs of its steps. */
   it.prop(
     'StreamCoalgebra.behaviorM_eq_map_stepsM',
     {
@@ -46,7 +46,7 @@ describe('Coalgebra/StreamCoalgebra', () => {
     },
   );
 
-  /** Running a stream coalgebra whose every step is an effect with mapped outputs gives the outputs of running it, mapped, and the same failure. */
+  /** In every lawful monad, the behavior of the coalgebra that maps every output of a stream coalgebra maps every output of the behavior of the coalgebra. */
   it.prop(
     'StreamCoalgebra.behaviorM_mapOutput',
     {
@@ -94,7 +94,7 @@ describe('Coalgebra/StreamCoalgebra', () => {
     },
   );
 
-  /** Running the Mealy machine of a stream coalgebra whose every step is an effect upon any inputs gives what running the coalgebra gives, and the same failure. */
+  /** In every lawful monad, the Mealy machine of a stream coalgebra behaves upon any inputs as the coalgebra. */
   it.prop(
     'StreamCoalgebra.behaviorM_toMealyMachine',
     {
@@ -144,7 +144,7 @@ describe('Coalgebra/StreamCoalgebra', () => {
   );
 
   /**
-   * Running a stream coalgebra from a state gives first the output of the state and then what running it from the next state gives.
+   * The behavior of a stream coalgebra at a state opens with the output that the coalgebra gives from the state and goes on with the behavior at the next state.
    *
    * @see https://doi.org/10.1017/CBO9781316823187 Corollary 2.3.6.1
    */
@@ -178,7 +178,7 @@ describe('Coalgebra/StreamCoalgebra', () => {
     },
   );
 
-  /** Running the steps of a stream coalgebra from a state gives first the step from the state and then what running them from the next state gives. */
+  /** The steps of a stream coalgebra at a state open with the step that the coalgebra takes from the state and go on with the steps from the next state. */
   it.prop(
     'StreamCoalgebra.steps_eq',
     {
@@ -209,7 +209,7 @@ describe('Coalgebra/StreamCoalgebra', () => {
     },
   );
 
-  /** Running a stream coalgebra gives the outputs of its steps. */
+  /** The behavior of a stream coalgebra at a state is the stream of the outputs of its steps. */
   it.prop(
     'StreamCoalgebra.behavior_eq_map_steps',
     {
@@ -238,7 +238,7 @@ describe('Coalgebra/StreamCoalgebra', () => {
     },
   );
 
-  /** Running a stream coalgebra with mapped outputs gives the outputs of running it, mapped. */
+  /** The behavior of the coalgebra that maps every output of a stream coalgebra maps every output of the behavior of the coalgebra. */
   it.prop(
     'StreamCoalgebra.behavior_mapOutput',
     {
@@ -279,7 +279,7 @@ describe('Coalgebra/StreamCoalgebra', () => {
     },
   );
 
-  /** Running the Mealy machine of a stream coalgebra upon any inputs gives what running the coalgebra gives. */
+  /** The Mealy machine of a stream coalgebra behaves upon any inputs as the coalgebra. */
   it.prop(
     'StreamCoalgebra.behavior_toMealyMachine',
     {

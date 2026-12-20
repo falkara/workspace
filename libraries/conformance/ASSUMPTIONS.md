@@ -18,7 +18,7 @@ The binding assumes that an effect of Effect behaves as its model on every expre
 
 - Declaration: `Falkara.Simulation.EffectFunctor E R`
 - Value: `ReaderT R (Except E)`
-- Comment: The effect functor, the monad of the computations that read requirements of type `R` and either fail with a failure of type `E` or give a value, which leaves out what an effect of Effect does beyond that: fibers, interruption, concurrency, asynchrony, defects, scopes, schedules, laziness, chunking, and the safety of the stack.
+- Comment: An effect functor, which maps every type to the effects that need the requirements and either fail with the failure or succeed with a value of the type. The effect functor is the monad of the computations that read requirements of type `R` and either fail with a failure of type `E` or give a value, which leaves out what an effect of Effect does beyond that: fibers, interruption, concurrency, asynchrony, defects, scopes, schedules, laziness, chunking, and the safety of the stack.
 
 ## Assumptions
 
@@ -756,15 +756,15 @@ A primitive that Effect does not implement fails the translation of every defini
 
 ## Exported functions without a theorem
 
-A function that the binding exports and that no theorem that it exports states is checked by its vectors alone, at their own values, as no test of a theorem draws data for it.
+A function that a library exports and that no theorem that it exports states is checked by its vectors alone, at their own values, as no test of a theorem draws data for it.
 
-- `Falkara.Cli.isPortableFilenameCharacter`
-- `Falkara.Cli.isPortableFilename`
-- `Falkara.Cli.hasTrailingPeriod`
 - `Falkara.Presentation.Chromaticity.z`
 - `Falkara.Simulation.MealyMachine.feedback`
 - `Falkara.Simulation.ResumptionCoalgebra.toSequenceCoalgebra`
 - `Falkara.Simulation.ResumptionCoalgebra.stepsM`
+- `Falkara.Cli.isPortableFilenameCharacter`
+- `Falkara.Cli.isPortableFilename`
+- `Falkara.Cli.hasTrailingPeriod`
 
 ## Harness
 

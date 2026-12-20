@@ -114,6 +114,7 @@ export type MusicBoxV<T> = T extends MusicBox<infer _Key, infer _Tone, infer _V>
         theory := `Fixture, mainModule := core.module
         namingOf := ← Translator.namingOf `Geometry
         parametersOf := ← Translator.effectParametersOf, channels := false }
+      (← Translator.derivedCommentsOf)
       { core with declarations := declarations.map fun
           | .function name documentation typeParameters bundled monad signature _ =>
             .function name documentation typeParameters bundled monad signature (some body)

@@ -86,21 +86,22 @@ readonly type: Option.Option<this['Target']>;
       parametersOf := fun _ ↦ [], channels := false }
   let coordinate : Lean.Name := `Coordinate
   let documentation := fun (text : String) ↦ ({ text, addresses := [] } : Core.Documentation)
+  -- The documentation of the functions that Effect derives comes beside the core.
+  let comments : DerivedComments := fun declaration role _ ↦ pure (documentation
+    (if role == .schema then s!"A schema of a {declaration.toString.decapitalize}."
+      else "Brands a value."))
   IO.print (JavaScript.Statement.printBlock
     (([Core.Declaration.data coordinate (documentation "A coordinate.")
-        (documentation "A schema of a coordinate.") (documentation "Brands a coordinate.")
         [{ name := "value", documentation := documentation "The value of the coordinate."
            type := .rational }],
-      .refinement `Filename (documentation "A filename.")
-        (documentation "A schema of a filename.") .string `isFilename,
+      .refinement `Filename (documentation "A filename.") .string `isFilename,
       .alias `Shelf (documentation "A shelf of items.")
         [{ name := "Item", kind := .type, default := none }] (.option (.parameter "Item")),
       .value `origin (documentation "The coordinate at the origin.") (.declared coordinate [])
         (.structure coordinate [("value", .rational 1 2)]),
       .lambda `shelfFunctor (documentation "The functor of the shelves.") [] (.option .lambdaParameter),
-      .instance `shelfFunctor
-        (documentation "The instance of the functor of the shelves.") [] none].flatMapM
-      (lowerDeclaration context none)).toOption.getD []))
+      .instance `shelfFunctor [] none].flatMapM
+      (lowerDeclaration context comments none)).toOption.getD []))
 
 /--
 error: `Signal` has no schema in TypeScript, as it holds a type that is no type of data.
@@ -111,8 +112,8 @@ error: `Signal` has no schema in TypeScript, as it holds a type that is no type 
     { theory := `Fixture, mainModule := `Fixture.Coordinate, namingOf := fixtureNamingOf
       parametersOf := fun _ ↦ [], channels := false }
   let documentation : Core.Documentation := { text := "A signal.", addresses := [] }
-  if let .error refusal := lowerDeclaration context none
-      (.data `Signal documentation documentation documentation
+  if let .error refusal := lowerDeclaration context .empty none
+      (.data `Signal documentation
         [{ name := "values", documentation, type := .stream .rational }])
   then
     Lean.throwError refusal.render

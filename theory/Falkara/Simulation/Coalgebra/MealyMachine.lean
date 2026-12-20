@@ -224,7 +224,8 @@ def MealyMachine.identity {Value : Type u} {m : Type u → Type u} [Monad m] [La
   MealyMachine.ofFunction fun value ↦ value
 
 /-- The machine that feeds the second part of every output of a Mealy machine back as the second
-part of its next input, upon the pairs of a state of the machine and the value fed back.
+part of its next input, upon the pairs of a state of the machine and the value fed back, so the
+first value fed back is a part of the state that it starts from.
 
 {cite "katis2002feedback"}[Proposition 2.5] -/
 def MealyMachine.feedback {Input Output Loop : Type u} {m : Type u → Type u} [Monad m]

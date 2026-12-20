@@ -90,7 +90,7 @@ def imageOf (theory : Lean.Name) (modules : List (Lean.Name × String)) :
       Lean.mkStrLit (Lean.toJson ((← instantiationSchemeOf context.rules name).map
         fun (parameter, source) ↦ (names parameter, source))).compress)
   -- The module of every declaration that a term of the image names, as the records of the theory
-  -- and of the binding give it, which the checker cannot read.
+  -- give it, which the checker cannot read.
   let environment ← Lean.getEnv
   let moduleOf := Lean.Source.declaringModuleOf environment
   let named := combinators.map (fun (_, name) ↦ name) ++

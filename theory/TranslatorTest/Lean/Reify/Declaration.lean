@@ -67,14 +67,14 @@ info: [("Clock", "bundled", ["V"]), ("ChimingClock", "bundled", ["B", "V"]), ("C
     let names := fun (parameters : List (Core.TypeParameter Tree)) ↦ parameters.map (·.name)
     let (name, kind, parameters) : Lean.Name × String × List String :=
       match declaration with
-      | .structure name _ _ typeParameters _ => (name, "structure", names typeParameters)
-      | .bundled name _ _ _ typeParameters .. => (name, "bundled", names typeParameters)
+      | .structure name _ typeParameters _ => (name, "structure", names typeParameters)
+      | .bundled name _ _ typeParameters .. => (name, "bundled", names typeParameters)
       | .lambda name _ typeParameters _ => (name, "lambda", names typeParameters)
       | .curried name _ typeParameters parameter .. =>
         (name, "curried", names typeParameters ++ [parameter])
-      | .functorClass name _ _ _ functor _ laws =>
+      | .functorClass name _ functor _ laws =>
         (name, "functorClass", functor :: laws.map (·.name))
-      | .instance name _ typeParameters _ => (name, "instance", names typeParameters)
+      | .instance name typeParameters _ => (name, "instance", names typeParameters)
       | .data name .. | .refinement name .. | .alias name .. | .function name ..
       | .value name .. | .computationConstructor name .. => (name, "other", [])
     ("".intercalate (namingOf name).words, kind, parameters)

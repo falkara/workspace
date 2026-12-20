@@ -148,19 +148,19 @@ export const Primitive = Schema.Struct({
 /** A primitive of the theory as the editor offers it. */
 export type Primitive = typeof Primitive.Type;
 
-/** A schema of a declaration of the theory that a library may export, as the palette offers it: its name in Lean, the module of the package that its binding places it in, its title, its comment, whether it is a theorem, and the declarations among those the palette offers that it needs first, which its box in the frame of the library takes a wire from. */
+/** A schema of a declaration of the theory that a library may export, as the palette offers it: its name in Lean, the module of the package that the library places it in, its title, its comment, whether it is a theorem, and the declarations among those the palette offers that it needs first, which its box in the frame of the library takes a wire from. */
 export const Declaration = Schema.Struct({
   /** The name of the declaration in Lean, such as `CategoryTheory.Endofunctor.Coalgebra`. */
   declaration: Schema.String,
-  /** The path of the module of the package that the binding places the declaration in, such as `Coalgebra/MealyMachine`. */
+  /** The path of the module of the package that the library places the declaration in, such as `Coalgebra/MealyMachine`. */
   module: Schema.String,
   /** The place of the declaration in the catalog of the theory, the namespace of its item, such as `System`, for a declaration an item of the catalog forwards, and none for a member of an item, which comes with the box of its item. */
   catalog: Schema.optionalKey(Schema.String),
   /** The declaration of the item of the catalog that the declaration is a member of, such as `CategoryTheory.Functor` for `CategoryTheory.Functor.id`, which a library exports wherever it exports the item. */
   owner: Schema.optionalKey(Schema.String),
-  /** The title of the declaration, the name of its item where the catalog holds it, else the name its package gives it where the binding gives one, else the last part of its name in Lean. */
+  /** The title of the declaration, the name of its item where the catalog holds it, else the name its package gives it where the design of the library gives one, else the last part of its name in Lean. */
   title: Schema.String,
-  /** The comment its package gives the declaration, as the binding states it. */
+  /** The comment its package gives the declaration. */
   description: Schema.String,
   /** The docstring Mathlib gives the declaration, as Mathlib writes it, its paragraphs apart by blank lines and its notation in backticks, for a declaration of Mathlib that has one. */
   mathlib: Schema.optionalKey(Schema.String),
@@ -184,7 +184,7 @@ export const Declaration = Schema.Struct({
   ),
   /** The declarations the palette offers that the declaration needs first, by their names in Lean. */
   references: Schema.Array(Schema.String),
-  /** The declaration as a module of a design exports it, with the comments of its binders and of the functions derived from it as the binding states them, which the editor shows of a box that names the declaration alone. */
+  /** The declaration as a module of a design exports it, with the comments of its binders and of the functions derived from it, which the editor shows of a box that names the declaration alone. */
   design: Exported,
 });
 
@@ -255,9 +255,9 @@ export type Derived = {
 export { derived } from '#src/Palette.theory';
 
 /**
- * The declarations of the theory that a library may export, in the order of the exports of their binding, which the palette offers while the design is a library.
+ * The declarations of the theory that a library may export, in the order of the design of Falkara Simulation, which the palette offers while the design is a library.
  *
- * The program `elaborator` writes them from the binding of the theory, `Design.Exportable.declarationsOf`, with the declarations each needs first, and gives a declaration that the catalog of the theory holds the name and the place of its item.
+ * The program `elaborator` writes them from the theory, `Design.Exportable.declarationsOf`, with the declarations each needs first, and gives a declaration that the catalog of the theory holds the name and the place of its item.
  */
 export { declarations } from '#src/Palette.theory';
 
@@ -288,7 +288,7 @@ export const membersOf = (name: string): ReadonlyArray<Declaration> =>
   Theory.declarations.filter(({ owner }) => owner === name);
 
 /**
- * Gives a declaration of a design with the name and the comments its package gives it: as the design states it where it states its documentation, else as the binding states it, which the palette holds, at the place the design gives it, as a design names a declaration of the theory alone and the theory states its comments once.
+ * Gives a declaration of a design with the name and the comments its package gives it: as the design states it where it states its documentation, else as the palette holds it, at the place the design gives it, as a design names a declaration of the theory alone and the theory states its comments once.
  *
  * @param declaration The declaration a module of the design exports.
  */

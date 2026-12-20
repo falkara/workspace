@@ -43,8 +43,7 @@ whatever their path holds. The schemas fail the same way.
 Given a library, {lit}`<Name>.library.json`, and its directory alone, the program writes the
 diagnostics and the files of its package, and, where the design states the declarations that its
 modules export, the modules of its source too: the declarations of the design are the exports of
-the library in place of the commands {lit}`export_api` of its binding, whose modules the program
-then leaves out, and the translator writes every module from them. A refusal of the translator, as
+the library, and the translator writes every module from them. A refusal of the translator, as
 where an export needs a declaration that the library exports not, is a refusal of the library in
 its diagnostics.
 
@@ -71,18 +70,18 @@ until a person deletes it.
 
 The program reads the design file and the modules of the theory, calls the functions of
 {module}`Design.Elaborate.Check` and {module}`Design.Format.Schema`, and writes what they give. A
-check imports the modules of the theory and of its binding with their environment extensions and
-runs their initializers, which the parser of the texts of the parameters takes the notations of the
-imported modules from, and the program takes the interpreter of Lean for the elaboration of the
+check imports the modules of the theory with their environment extensions and runs their
+initializers, which the parser of the texts of the parameters takes the notations of the imported
+modules from, and the program takes the interpreter of Lean for the elaboration of the
 texts. The primitives take the labels of their structures from every module of the theory, and the
 rules of the translator lie in a module of their own, which the theory never imports.
 -/
 
 /-- Gives the name of the library whose design lies at a path and the environment that the palette
-and the designs of the library take: the modules of its theory, the whole binding, the rules of the
-translator, and the catalog, with the exports that the design places in its modules. It fails where
-the path names no design of a library, the text at the path is no design, or a declaration of the
-design takes no export. -/
+and the designs of the library take: the modules of the whole theory, the rules of the translator,
+and the catalog, with the exports that the design places in its modules. It fails where the path
+names no design of a library, the text at the path is no design, or a declaration of the design
+takes no export. -/
 def libraryEnvironmentOf (library : String) : IO (String × Lean.Environment) := do
   let some (name, "library") :=
       Design.Elaborate.designFileOf? ((System.FilePath.mk library).fileName.getD "")
@@ -92,10 +91,10 @@ def libraryEnvironmentOf (library : String) : IO (String × Lean.Environment) :=
   Lean.initSearchPath (← Lean.findSysroot)
   Translator.Lean.Source.enableInitializers
   let environment ← Lean.importModules
-    -- The whole binding, as the design alone tells where a declaration lies in the package, and the
+    -- The whole theory, as the design alone tells where a declaration lies in the package, and the
     -- catalog, whose items the operations of the palette name.
-    (((← Translator.Lean.Source.modulesOf name) ++ (← Translator.Lean.Source.bindingModules) ++
-        [`Translation.Names.Effect, `Translation.Rules, `Catalog]).map ({ module := · })).toArray {}
+    (((← Translator.Lean.Source.modulesOf name) ++ [`Falkara, `Translation.Comments.Effect,
+        `Translation.Names.Effect, `Translation.Rules, `Catalog]).map ({ module := · })).toArray {}
     (loadExts := true)
   match Design.exportsOf (← Translator.Lean.Export.offeredOf environment) name text with
   | .ok exports => return (name, Design.withExports environment exports)
@@ -148,8 +147,8 @@ public def main (arguments : List String) : IO Unit := do
     Translator.Lean.Source.enableInitializers
     let text ← IO.FS.readFile file
     let theory := Lean.Name.mkStr `Falkara name
-    -- The modules of the theory of the library and of its binding, where the theory has a
-    -- directory, whose exports the diagnostics give.
+    -- The modules of the theory of the library, where the theory has a directory, whose exports the
+    -- diagnostics give.
     let modules ← if ← (System.FilePath.mk "Falkara" / name).pathExists then
         Translator.Lean.Source.modulesOf name
       else pure []
@@ -163,21 +162,20 @@ public def main (arguments : List String) : IO Unit := do
       IO.FS.writeFile (directory / s!"{name}.library.diagnostics.json")
         ({ design := name, refusals := [.untranslatable name reason], types := [],
             terms := [] } : Design.Diagnostics).render
-    -- The whole binding gives the declarations that the design states their names and their
-    -- comments, as a design of any name places the declarations of any theory. A design that states
-    -- none leaves the exports to its own binding, so it takes no other.
-    let binding ← if (Design.statedDeclarationsOf name text).isEmpty then pure []
-      else Translator.Lean.Source.bindingModules
+    -- The whole theory gives the declarations that the design states their comments, as a design of
+    -- any name places the declarations of any theory. A design that states none exports none, so it
+    -- takes no other theory.
+    let theories := if (Design.statedDeclarationsOf name text).isEmpty then [] else [`Falkara]
     let environment ← Lean.importModules
       -- The catalog, whose items the operations of the palette name, and the rules of the
       -- translator with the equations of the instances and of the values, which the translation of
       -- the source takes.
-      ((modules ++ binding ++
-          [`Translation.Names.Effect, `Translation.Rules, `Translation.Instances,
-            `Translation.Values, `Catalog]).map ({ module := · })).toArray {}
+      ((modules ++ theories ++
+          [`Translation.Comments.Effect, `Translation.Names.Effect, `Translation.Rules,
+            `Translation.Instances, `Translation.Values, `Catalog]).map ({ module := · })).toArray {}
       (loadExts := true)
     -- The declarations that the design of the library states in its modules, which are its
-    -- exports where it states any, each with the comments that the binding or its item gives it.
+    -- exports where it states any, each with the comments of its item or of the theory.
     let converted := Design.exportsOf (← Translator.Lean.Export.offeredOf environment) name text
     if let .error reason := converted then
       refused s!"{reason}."

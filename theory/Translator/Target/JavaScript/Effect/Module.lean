@@ -5,11 +5,9 @@ Authors: Filip Falcon
 -/
 module
 
-public import Translator.Refusal
-public import Translator.Target.JavaScript.Effect.Type
+public import Translator.Target.JavaScript.Effect.Declaration
 
 import Translator.Target.JavaScript.Effect.Body
-import Translator.Target.JavaScript.Effect.Declaration
 import Translator.Target.JavaScript.Effect.Shape
 import Translator.Target.JavaScript.Effect.Term
 import Translator.Target.JavaScript.Name
@@ -90,8 +88,10 @@ def instanceImplementationOf (context : Context) (functorClass : Option Lean.Nam
 the module, given the functions that the modules of the package declare, by their modules and their
 names, and the bundled structures of the other modules of the theory: a function with its
 implementation alone, which carries its documentation and its type, and an instance with its
-implementation, or refuses with the reason of the first body without an implementation. -/
-def lowerModule (context : Context) (module : Core.Module Core.TypeTerm Core.Argument)
+implementation, with the documentation of every function that Effect derives, or refuses with the
+reason of the first body without an implementation or function without a documentation. -/
+def lowerModule (context : Context) (comments : DerivedComments)
+    (module : Core.Module Core.TypeTerm Core.Argument)
     (functions : List (Lean.Name × String) := []) (bundles : List Lean.Name := []) :
     Except Refusal (List JavaScript.Statement) := do
   let bundles := bundles ++ module.declarations.filterMap fun
@@ -101,15 +101,16 @@ def lowerModule (context : Context) (module : Core.Module Core.TypeTerm Core.Arg
     match declaration with
     | .function reference documentation typeParameters bundledParameters monad signature
         (some body) =>
-      return [← implementationOf context bundles functions reference documentation
+      return [← implementationOf context bundles functions reference
+        (← functionCommentOf comments reference documentation monad)
         (typeParameters ++ bundledParameters) monad signature body]
     -- A function without a body is no declaration of a module, as a function of the theory takes
     -- its body from the theory or a refusal.
     | .function .. => return []
-    | .instance reference documentation typeParameters (some body) =>
-      return (← lowerDeclaration context module.functorClass declaration) ++
-        (← instanceImplementationOf context module.functorClass reference documentation
-          typeParameters body)
-    | _ => lowerDeclaration context module.functorClass declaration
+    | .instance reference typeParameters (some body) =>
+      return (← lowerDeclaration context comments module.functorClass declaration) ++
+        (← instanceImplementationOf context module.functorClass reference
+          (← comments reference .instance "") typeParameters body)
+    | _ => lowerDeclaration context comments module.functorClass declaration
 
 end Translator.Target.JavaScript.Effect

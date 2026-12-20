@@ -28,7 +28,7 @@ open Translator.Core
   let module : Module TypeTerm Argument := {
     module := `Fixture.Point
     declarations :=
-      [.data point documentation documentation documentation
+      [.data point documentation
           [{ name := "first", documentation, type := .declared coordinate [] }],
         .function `Geometry.pointAt documentation ["X"] [] none
           (.function []

@@ -29,8 +29,7 @@ def readFunctorClass (subject : Subject) : Lean.MetaM (List (Core.Declaration Tr
     functorFieldsOf subject.rules value fun functor fields axioms ↦ do
       let laws ← axioms.mapM fun (field, statement) ↦
         lawOf subject.context structureName functor field statement
-      return [.functorClass subject.name (← subject.comment) (← subject.constructorBy "data")
-        (← subject.derived .axioms)
-        (← binderNameOf functor) (← subject.fieldsOf structureName fields) laws]
+      return [.functorClass subject.name (← subject.comment) (← binderNameOf functor)
+        (← subject.fieldsOf structureName fields) laws]
 
 end Translator.Lean

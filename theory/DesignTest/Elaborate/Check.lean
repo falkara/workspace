@@ -1,11 +1,8 @@
 module
 
 meta import Design.Elaborate.Check
-import Binding.Simulation.Coalgebra.MealyMachine
-import Binding.Simulation.Functor.BinaryProductFunctor
-import Binding.Simulation.Functor.EffectFunctor
-import Binding.Simulation.Functor.ExponentFunctor
 import Design.Emit.Exports.Command
+import Translation.Comments.Effect
 import Translation.Names.Effect
 import Translation.Rules
 import all Falkara.Simulation.Functor.EffectFunctor

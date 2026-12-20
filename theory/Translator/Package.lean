@@ -8,9 +8,7 @@ module
 public import Lean.Meta.Basic
 public import Translator.Core.Specification
 public import Translator.Lean.Source
-public import Translator.Target.JavaScript.Effect.Naming
-public import Translator.Target.JavaScript.Effect.Parameter
-public import Translator.Target.JavaScript.Syntax
+public import Translator.Target.JavaScript.Effect.Declaration
 
 import Lean.DocString
 import Translator.Core.References
@@ -46,7 +44,7 @@ the theory: the translation reads its definition, or the equation of its value o
 that the rules give, and writes its implementation into the file, and fails with the reason where
 the definition has no implementation. The package takes the entry point {lit}`Entrypoint.ts`,
 which exports every module of the theory as a namespace, where it keeps no module of its own. The
-theorems of a module that the binding exports take the file of tests of the same path, such as
+theorems of a module that the library exports take the file of tests of the same path, such as
 {lit}`Coalgebra/MealyMachine.test.ts`, as the translator reads a theorem into a tree under its
 variables, translates it into a specification of the core, and lowers the specification into a
 test of Effect, and the laws of the class of functors at every instance of the module take tests of
@@ -68,8 +66,8 @@ A module of the theory is the module of the package, and a module of the package
 path fails the program rather than takes the declarations of the theory beside it, as
 {module}`Translator.Write` guards it. The header and the file {lit}`.gitattributes` mark every file
 that the program writes as generated, and the header names the translator and the module of the
-theory that the file comes from, or the module of the binding where another module declares the
-declarations of the file, such as the functors of Mathlib and the effect functor.
+theory that the file comes from, or the module of the design where another module declares the
+declarations of the file, such as the functors of Mathlib.
 
 The imports of a file follow from the names that its declarations name alone, so a file imports
 exactly what it names.
@@ -129,9 +127,9 @@ def implementedModuleOf (module : Lean.Name) :
         (some body)
     -- An instance takes the action of its functor from the equation that the rules give the
     -- functor.
-    | .instance name documentation typeParameters none => do
+    | .instance name typeParameters none => do
       match ← instanceBodyOf termContext name with
-      | .ok body => return .instance name documentation typeParameters (some body)
+      | .ok body => return .instance name typeParameters (some body)
       | .error refusal => Lean.throwError refusal.render
     | declaration => return declaration
   return { core with declarations }
@@ -147,16 +145,18 @@ def originOf (environment : Lean.Environment) (theory module : Lean.Name) : Stri
 
 /-- Gives the file of TypeScript that holds the declarations of a module of the core of the theory
 of a package, or its JavaScript, the file without its types, where it is to be erased, given the
-naming and the type parameters of every declaration, what the header says the file comes from, the
-functions that the modules of the package declare, by their modules and their names, and the bundled
-structures of the theory, or refuses with the reason of the first body without an implementation. -/
+naming and the type parameters of every declaration, the documentation of the functions that Effect
+derives, what the header says the file comes from, the functions that the modules of the package
+declare, by their modules and their names, and the bundled structures of the theory, or refuses with
+the reason of the first body without an implementation. -/
 def printedFileOf (theory : Lean.Name) (namingOf : Lean.Name → JavaScript.Effect.Naming)
     (parametersOf : Lean.Name → List JavaScript.Effect.DeclaredParameter)
+    (comments : JavaScript.Effect.DerivedComments)
     (core : Core.Module Core.TypeTerm Core.Argument)
     (origin : String) (functions : List (Lean.Name × String) := [])
     (bundles : List Lean.Name := []) (erased : Bool := false) : Except Refusal String := do
   let statements ← JavaScript.Effect.lowerModule
-    { theory, mainModule := core.module, namingOf, parametersOf, channels := false } core
+    { theory, mainModule := core.module, namingOf, parametersOf, channels := false } comments core
     functions bundles
   let module : JavaScript.Module := {
     header := s!"Written by the translator from {origin}, so every change by hand is lost when the \
@@ -172,7 +172,7 @@ without one. -/
 def fileOf (theory packageNamespace module : Lean.Name) : Lean.MetaM String := do
   let core := (← implementedModuleOf module).rename (← targetNamesOf)
   let namingOf ← namingOf packageNamespace
-  match printedFileOf theory namingOf (← effectParametersOf) core
+  match printedFileOf theory namingOf (← effectParametersOf) (← derivedCommentsOf) core
       (originOf (← Lean.getEnv) theory module) (core.declarations.filterMap fun
       | .function name _ _ _ monad _ (some _) =>
         some (module, JavaScript.Effect.valueNameOf (JavaScript.Effect.functionNamingOf monad (namingOf name)))
@@ -213,9 +213,9 @@ def testOf (theory packageNamespace name : Lean.Name)
 one, which the core states as a kind rather than as a declaration that it names. -/
 def Core.Declaration.isOfFunctors : Core.Declaration Core.TypeTerm Core.Argument → Bool
   | .lambda .. | .curried .. => true
-  | .structure _ _ _ typeParameters _ | .bundled _ _ _ _ typeParameters _ _
-  | .alias _ _ typeParameters _ | .instance _ _ typeParameters _
-  | .computationConstructor _ _ typeParameters .. =>
+  | .structure _ _ typeParameters _ | .bundled _ _ _ typeParameters _ _
+  | .alias _ _ typeParameters _ | .instance _ typeParameters _
+  | .computationConstructor _ typeParameters .. =>
     typeParameters.any (·.kind == .functor)
   | _ => false
 
@@ -242,7 +242,7 @@ def lawTestsOf (theory : Lean.Name) (core : Core.Module Core.TypeTerm Core.Argum
   let namingOf ← namingOf theory
   let names ← targetNamesOf
   core.declarations.flatMapM fun
-    | .instance name _ typeParameters (some _) => do
+    | .instance name typeParameters (some _) => do
       return (← instanceLawsOf name
         (typeParameters.map fun parameter ↦ (parameter.name, parameter.kind))).map
           fun law ↦ JavaScript.Effect.lowerInstanceLaw theory namingOf functorClass (law.rename names)
@@ -323,6 +323,7 @@ def packageFilesOf (theory : Lean.Name) (sources : List Lean.Source.Module)
   -- module writes it there.
   let namingOf ← namingOf theory
   let parametersOf ← effectParametersOf
+  let comments ← derivedCommentsOf
   let functions := cores.flatMap fun (module, core) ↦ core.declarations.filterMap fun
     | .function name _ _ _ monad _ (some _) =>
       some (module, JavaScript.Effect.valueNameOf (JavaScript.Effect.functionNamingOf monad (namingOf name)))
@@ -332,7 +333,8 @@ def packageFilesOf (theory : Lean.Name) (sources : List Lean.Source.Module)
     return (← kindOf name) matches .type .bundled
   let moduleFiles ← cores.mapM fun (module, core) ↦ do
     let origin := originOf (← Lean.getEnv) theory module
-    match printedFileOf theory namingOf parametersOf core origin functions bundles erased with
+    match printedFileOf theory namingOf parametersOf comments core origin functions bundles
+        erased with
     | .ok file => return ((pathOf module).addExtension (if erased then "js" else "ts"), file)
     | .error refusal => Lean.throwError refusal.render
   -- The package takes its entry point from the translator where it keeps no module of its own,

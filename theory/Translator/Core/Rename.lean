@@ -208,23 +208,23 @@ def Record.rename (f : String → String) (record : Record TypeTerm) : Record Ty
 /-- Gives a declaration with every name that it holds renamed but those of declarations. -/
 def Declaration.rename (f : String → String) :
     Declaration TypeTerm Argument → Declaration TypeTerm Argument
-  | .data declaration documentation schema constructor fields =>
-    .data declaration documentation schema constructor (fields.map (·.rename f))
-  | .refinement declaration documentation schema base condition =>
-    .refinement declaration documentation schema (base.rename f) condition
-  | .structure declaration documentation constructor typeParameters fields =>
-    .structure declaration documentation constructor (typeParameters.map (·.rename f))
+  | .data declaration documentation fields =>
+    .data declaration documentation (fields.map (·.rename f))
+  | .refinement declaration documentation base condition =>
+    .refinement declaration documentation (base.rename f) condition
+  | .structure declaration documentation typeParameters fields =>
+    .structure declaration documentation (typeParameters.map (·.rename f))
       (fields.map (·.rename f))
-  | .bundled declaration documentation constructor root typeParameters extended fields =>
-    .bundled declaration documentation constructor root (typeParameters.map (·.rename f))
+  | .bundled declaration documentation root typeParameters extended fields =>
+    .bundled declaration documentation root (typeParameters.map (·.rename f))
       (extended.map (·.rename f)) (fields.map (·.rename f))
   | .lambda declaration documentation typeParameters object =>
     .lambda declaration documentation (typeParameters.map (·.rename f)) (object.rename f)
   | .curried declaration documentation typeParameters parameter object record =>
     .curried declaration documentation (typeParameters.map (·.rename f)) (f parameter)
       (object.rename f) (record.map (·.rename f))
-  | .functorClass declaration documentation constructor axioms functor fields laws =>
-    .functorClass declaration documentation constructor axioms (f functor)
+  | .functorClass declaration documentation functor fields laws =>
+    .functorClass declaration documentation (f functor)
       (fields.map (·.rename f)) (laws.map (·.rename f))
   | .alias declaration documentation typeParameters type =>
     .alias declaration documentation (typeParameters.map (·.rename f)) (type.rename f)
@@ -233,11 +233,11 @@ def Declaration.rename (f : String → String) :
       (monad.map (·.rename f)) (signature.rename f) (body.map (·.rename f))
   | .value declaration documentation type contents =>
     .value declaration documentation (type.rename f) (contents.rename f)
-  | .instance declaration documentation typeParameters body =>
-    .instance declaration documentation (typeParameters.map (·.rename f)) (body.map (·.rename f))
-  | .computationConstructor declaration documentation typeParameters monad computation fields =>
-    .computationConstructor declaration documentation (typeParameters.map (·.rename f)) (f monad)
-      computation (fields.map (·.rename f))
+  | .instance declaration typeParameters body =>
+    .instance declaration (typeParameters.map (·.rename f)) (body.map (·.rename f))
+  | .computationConstructor declaration typeParameters monad computation fields =>
+    .computationConstructor declaration (typeParameters.map (·.rename f)) (f monad) computation
+      (fields.map (·.rename f))
 
 /-- Gives a module with every name that its declarations hold renamed. -/
 def Module.rename (f : String → String) (module : Module TypeTerm Argument) :

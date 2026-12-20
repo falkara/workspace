@@ -7,15 +7,12 @@ module
 
 public import Translator.Core.Specification
 public import Translator.Lean.Reify.Declaration -- shake: keep
-public import Translator.Target.JavaScript.Effect.Naming
-public import Translator.Target.JavaScript.Effect.Parameter
-public import Translator.Target.JavaScript.Syntax
+public import Translator.Target.JavaScript.Effect.Declaration
 
 import Translator.Core.Rename
 import Translator.Lean.Body
 import Translator.Lean.Reify.Vector
 import Translator.Lean.ToCore.Declaration
-import Translator.Target.JavaScript.Effect.Declaration
 import Translator.Target.JavaScript.Effect.Declaration.Basic
 import Translator.Target.JavaScript.Runtime.Effect
 import Translator.Target.JavaScript.Effect.Schema
@@ -66,8 +63,7 @@ def contextOf : Lean.MetaM ToCore.Context := do
     effect := ← effectLabelOf? rules }
 
 /-- Gives the naming of Effect of every declaration of the theory of a package, by the module and
-the name that the records of the theory and of the binding give the declaration in the environment
-of the reading. -/
+the name that the records of the theory give the declaration in the environment of the reading. -/
 def namingOf (packageNamespace : Lean.Name) : Lean.MetaM (Lean.Name → JavaScript.Effect.Naming) := do
   let environment ← Lean.getEnv
   -- The constructor of a structure of data brands a value without a check, which its name says.
@@ -93,6 +89,14 @@ def targetTermOf (term : Core.Term) : Lean.MetaM Core.Term := do
 def targetModuleOf (core : Core.Module Core.TypeTerm Core.Argument) :
     Lean.MetaM (Core.Module Core.TypeTerm Core.Argument) := do
   return core.rename (← targetNamesOf)
+
+/-- Gives the documentation that the target Effect writes of every function that it derives from a
+declaration, which every lowering into Effect takes beside the core, as the core holds the
+documentation of the theory alone. -/
+def derivedCommentsOf : Lean.MetaM JavaScript.Effect.DerivedComments := do
+  let environment ← Lean.getEnv
+  return fun declaration role constructor ↦
+    Lean.Source.derivedCommentOf environment declaration role constructor
 
 /-- Gives the roles of the functions that the translator derives from a declaration of a kind, in
 the order of {name}`Lean.Export.Derived.order`: the schema and the constructor of a
@@ -191,7 +195,7 @@ def declarationOf (packageNamespace name : Lean.Name) : Lean.MetaM String := do
     { theory := packageNamespace, mainModule := (← Lean.getEnv).mainModule,
       namingOf := ← namingOf packageNamespace, parametersOf := ← effectParametersOf
       channels := false }
-    (← functorClassOf)) with
+    (← derivedCommentsOf) (← functorClassOf)) with
   | .ok statements => return JavaScript.Statement.printBlock statements
   | .error refusal => Lean.throwError refusal.render
 
@@ -320,10 +324,12 @@ def exportedDeclarationsOf (packageNamespace module : Lean.Name) (declarations :
   let context : JavaScript.Effect.Context :=
     { theory := packageNamespace, mainModule := module, namingOf,
       parametersOf := ← effectParametersOf, channels := false }
+  let comments ← derivedCommentsOf
   declarations.mapM fun name ↦ do
     let naming := namingOf name
     let own := core.declarations.filter (·.declaration == name)
-    let statements ← match own.flatMapM (JavaScript.Effect.lowerDeclaration context core.functorClass) with
+    let statements ← match own.flatMapM
+        (JavaScript.Effect.lowerDeclaration context comments core.functorClass) with
       | .ok statements => pure statements
       | .error refusal => Lean.throwError refusal.render
     -- The module writes the instance of a functor apart from its declarations.

@@ -20,7 +20,8 @@ for (const library of fs.readdirSync(path.join(root, 'libraries'))) {
   for (const file of fs.readdirSync(directory).filter((name) => name.endsWith('.library.json'))) {
     const designPath = path.join(directory, file);
     const design: { readonly package?: Package } = JSON.parse(fs.readFileSync(designPath, 'utf8'));
-    if (design.package?.kind !== 'library') {
+    // A design that states no version publishes no package, as that of `libraries/cli`, so Changesets writes none for it.
+    if (design.package?.kind !== 'library' || design.package.version === undefined) {
       continue;
     }
     const manifest: { readonly version: string } = JSON.parse(

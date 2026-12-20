@@ -10,8 +10,8 @@ public import Translator.Lean.Reify.Declaration.Basic
 /-!
 # Data Structure
 
-The module defines the reading of a structure of data of the theory into a declaration of the core:
-its fields, with the documentation of its schema and of its constructor.
+The module defines the reading of a structure of data of the theory into a declaration of the core,
+its fields.
 -/
 
 public section
@@ -22,8 +22,6 @@ namespace Translator.Lean
 def readDataStructure (subject : Subject) : Lean.MetaM (List (Core.Declaration Tree Tree)) :=
   subject.withParameters fun parameters _ _ _ ↦ do
     let fields ← subject.fieldsOf subject.name (← fieldTypesOf subject.name parameters)
-    -- The constructor that the binding names brands the fields without a check.
-    return [.data subject.name (← subject.comment) (← subject.derived .schema)
-      (← subject.constructorBy "unsafe") fields]
+    return [.data subject.name (← subject.comment) fields]
 
 end Translator.Lean

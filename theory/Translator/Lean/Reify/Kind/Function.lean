@@ -17,8 +17,8 @@ monad as a type parameter.
 ## Implementation Notes
 
 A function in a monad is read at every monad that it is written at, each under the name of the
-function, as every target names a function at a monad by conventions of its own, and the one at the
-monad of the computations takes the comment of its role.
+function and with its documentation, as every target names and documents a function at a monad by
+conventions of its own.
 -/
 
 public section
@@ -48,10 +48,7 @@ def readFunction (subject : Subject) : Lean.MetaM (List (Core.Declaration Tree T
     return ← readings.flatMapM fun (information, monad) ↦
       parametersOf subject.rules information fun parameters rest value? ↦ do
         let typeParameters ← parameters.toList.mapM (typeParameterOf subject.context)
-        match monad with
-        | .computation .. =>
-          functionOf subject (← subject.derived .effect) typeParameters (some monad) rest value?
-        | _ => functionOf subject (← subject.comment) typeParameters (some monad) rest value?
+        functionOf subject (← subject.comment) typeParameters (some monad) rest value?
   subject.withParameters fun _ typeParameters rest value? ↦ do
     functionOf subject (← subject.comment) typeParameters none rest value?
 

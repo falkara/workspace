@@ -1291,7 +1291,7 @@ describe('view', () => {
           ['Machines', ['Falkara.Simulation.MealyMachine']],
           ['Systems', ['CategoryTheory.Endofunctor.Coalgebra']],
         ]);
-        // The box names the declaration alone, and the editor shows it as the binding states it: its comment, and the names of its binders.
+        // The box names the declaration alone, and the editor shows it as the palette states it: its comment, and the names of its binders.
         expect(story.model.design.package?.modules?.[0]?.declarations?.[0]).toStrictEqual({
           declaration: 'Falkara.Simulation.MealyMachine',
         });

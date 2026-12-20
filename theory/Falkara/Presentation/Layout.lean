@@ -29,7 +29,12 @@ so a line length in ex meets it at every length that the tokens give.
 
 namespace Falkara.Presentation
 
-/-- The line lengths of the measure tokens of USWDS 3, from the shortest to the longest, in ex.
+/-- The line lengths of the measure tokens of USWDS 3, from the shortest to the longest, in ex, the
+x-height of the font they are set in, a relative unit, so that a column follows the font and every
+size a reader gives it and narrows with the window. Narrowing the window is the mechanism by which
+WCAG 2.2 Visual Presentation lets a reader bring lines to 80 characters or fewer, and its sufficient
+technique C20 tests for it by column widths in relative units, without asking the default view to
+stay under 80 characters.
 
 [{cite "uswds2024measure"}[Measure tokens]](https://designsystem.digital.gov/design-tokens/typesetting/measure/#measure-tokens)
 [{cite "w3c2024web"}[Success Criterion 1.4.8]](https://www.w3.org/TR/WCAG22/#visual-presentation)

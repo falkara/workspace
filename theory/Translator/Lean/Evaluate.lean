@@ -94,7 +94,7 @@ def rationalOf (environment : Lean.Environment) (fuel : Nat) (expression : Lean.
 
 /-- Gives the value of an expression of a type of the theory for a declaration: a rational number
 by its numerator and its denominator, a natural number, an integer, a boolean, an ordering, a
-character, a string, and a structure that the binding exports by the value of every field, or
+character, a string, and a structure that a library exports by the value of every field, or
 refuses with the reason where the type has no value or the fuel runs out. -/
 def literalOf (environment : Lean.Environment) (name : Lean.Name) :
     Nat → Lean.Expr → Lean.Expr → Except Refusal Core.Value
