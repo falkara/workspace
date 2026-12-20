@@ -14,7 +14,7 @@
     "@falkara/presentation": "*",
     "@falkara/simulation": "*",
     "@fontsource-variable/jetbrains-mono": "5.3.0",
-    "@fontsource-variable/stix-two-text": "5.3.0",
+    "@fontsource-variable/stix-two-text": "5.3.1",
     "@stylexjs/stylex": "0.19.2",
     "effect": "4.2.0",
     "shaders": "5.0.0"
