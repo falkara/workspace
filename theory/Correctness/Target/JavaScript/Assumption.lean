@@ -39,13 +39,15 @@ that names its fields and a record are represented by every value whose properti
 represent the fields, whatever else it holds, as the lowering writes them as objects and a
 constructor of a kind of system may give a value of its own. A type parameter and a computation are
 represented as the representation gives, a computation by a relation that lifts what represents its
-values, as the model of JavaScript holds no runtime of Effect. A stream, a sequence, a resumption,
-and a stream or a resumption in a monad are values of the host that the host observes by their
-prefixes alone: every prefix that the host takes of the value, or that a computation of the host
-collects, represents the prefix of the meaning, as a value of the host is observed and never
-compared whole. What represents a stream and a sequence is a value of the host by
-the relation as well, as a function that a stream pipes into tells the stream apart from
-{lit}`undefined`.
+values, as the model of JavaScript holds no runtime of Effect. A stream and a sequence are
+represented as the representation gives as well, by a relation that lifts what represents their
+elements, as a function of a stream may read more of it than a run of its result takes, so the
+prefixes that a run takes say too little of what it reads. What represents a stream and a sequence
+is moreover a value of the host, as a function that a stream pipes into tells the stream apart from
+{lit}`undefined`. A resumption, and a stream or a resumption in a monad are values of the host that
+the host observes by their prefixes alone: every prefix that the host takes of the value, or that a
+computation of the host collects, represents the prefix of the meaning, as a value of the host is
+observed and never compared whole.
 
 A function is represented by every value whose call, with any value of {lit}`this` and any further
 arguments after its first, gives a value that represents the value of the function at a value that
@@ -93,8 +95,12 @@ structure Representation (interpretation : Interpretation) where
   parameters : (name : String) → Value → interpretation.types.parameters name → Prop
   /-- The computation that a value represents, given what represents the values that it gives. -/
   monadic : {α : Type} → (Value → α → Prop) → Value → interpretation.types.monad α → Prop
-  /-- The values that the first elements of a stream that a value is are, or that a value collects
-  of one, by their count. -/
+  /-- The stream that a value represents, given what represents its elements. -/
+  stream : {α : Type} → (Value → α → Prop) → Value → Stream' α → Prop
+  /-- The sequence that a value represents, given what represents its elements. -/
+  sequence : {α : Type} → (Value → α → Prop) → Value → Stream'.Seq α → Prop
+  /-- The values that a value collects of the first elements of a stream in a monad, by their
+  count. -/
   takes : Value → ℕ → List Value → Prop
   /-- The computation that collects the first elements of a stream in a monad that a value is, by
   their count. -/
@@ -131,12 +137,10 @@ def Represents : (type : SemanticType) → Value → type.Denotation interpretat
     ∀ this argument x rest, Represents domain argument x →
       ∃ result, Calls host value this (argument :: rest) result ∧ Represents codomain result (f x)
   | .parameter name, value, x => representation.parameters name value x
-  | .stream item, value, x => (∃ identity, value = .host identity) ∧ ∀ count, ∃ elements,
-    representation.takes value count elements ∧
-      List.Forall₂ (Represents item) elements (Stream'.take count x)
-  | .sequence item, value, x => (∃ identity, value = .host identity) ∧ ∀ count, ∃ elements,
-    representation.takes value count elements ∧
-      List.Forall₂ (Represents item) elements (Stream'.Seq.take count x)
+  | .stream item, value, x => (∃ identity held, value = .host identity held) ∧
+    representation.stream (Represents item) value x
+  | .sequence item, value, x => (∃ identity held, value = .host identity held) ∧
+    representation.sequence (Represents item) value x
   | .resumption item result, value, x => ∀ count, ∃ outputs ending,
     representation.steps value count outputs ending ∧
       List.Forall₂ (Represents item) outputs (x.take count).1 ∧

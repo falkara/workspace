@@ -9,4 +9,5 @@ public import Correctness.Target.JavaScript.Runtime.Effect
 public import Correctness.Target.JavaScript.Runtime.Fiber
 public import Correctness.Target.JavaScript.Runtime.Monad
 public import Correctness.Target.JavaScript.Runtime.Plain
+public import Correctness.Target.JavaScript.Runtime.Stream
 public import Correctness.Target.JavaScript.Status

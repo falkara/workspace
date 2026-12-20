@@ -39,10 +39,7 @@ theorem not_correct :
     cases calleeOf
     cases calls with
     | host _ calls =>
-      have failed : ∃ held, effect = .array [.boolean false, held] := by
-        obtain ⟨⟨⟩, _⟩ | ⟨_, held, _, gives⟩ | ⟨⟨⟩, _⟩ | ⟨⟨⟩, _⟩ | ⟨⟨⟩, _⟩ := calls
-        exact ⟨held, gives⟩
-      obtain ⟨held, rfl⟩ := failed
+      obtain ⟨held⟩ : Effect.Gives (.number 1) _ effect := calls
       cases found
       obtain ⟨outcome, runs, isOutcome⟩ := runs ()
       cases runs

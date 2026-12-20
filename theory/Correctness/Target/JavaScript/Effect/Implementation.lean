@@ -314,7 +314,8 @@ theorem host_of_forall₂ {types : List SemanticType} {arguments : List Value}
       ∃ x, Represents host representation type argument x) types arguments)
     (streamed : ∃ item, types.getLast? = some (.stream item) ∨
       types.getLast? = some (.sequence item)) :
-    ∃ argument, arguments.getLast? = some argument ∧ ∃ identity, argument = .host identity := by
+    ∃ argument, arguments.getLast? = some argument ∧
+      ∃ identity held, argument = .host identity held := by
   obtain ⟨item, lastTyped | lastTyped⟩ := streamed <;>
   · obtain ⟨initialTypes, rfl⟩ := List.getLast?_eq_some_iff.mp lastTyped
     have reversed := List.forall₂_reverse_iff.mpr represented
@@ -414,7 +415,7 @@ theorem represents_of_implementationOf {context : Effect.Context} {bundles : Lis
   · -- The last argument, a stream, is a value of the host, so no `undefined`, and the function
     -- gives the lowered body.
     refine ⟨_, .function, curried _ fun arguments represented value evaluated ↦ ?_⟩
-    obtain ⟨argument, lastArgument, identity, rfl⟩ :=
+    obtain ⟨argument, lastArgument, identity, held, rfl⟩ :=
       host_of_forall₂ host representation represented (streamed isPipeable)
     have length : body.parameters.length = arguments.length := by
       rw [← typed]

@@ -54,12 +54,12 @@ info: | Primitive | Effect | Plain objects |
 | `sequenceNil` | assumed | unavailable |
 | `sequenceCons` | assumed | unavailable |
 | `optionMap` | assumed | unavailable |
-| `streamUnfold` | assumed | unavailable |
-| `sequenceUnfold` | assumed | unavailable |
+| `streamUnfold` | proved given the runtime model | unavailable |
+| `sequenceUnfold` | proved given the runtime model | unavailable |
 | `sumGetRight` | assumed | unavailable |
 | `sumRight` | assumed | unavailable |
-| `streamMapAccum` | assumed | unavailable |
-| `streamScan` | assumed | unavailable |
+| `streamMapAccum` | proved given the runtime model | unavailable |
+| `streamScan` | proved given the runtime model | unavailable |
 | `monadPure` | proved given the runtime model | proved given the runtime model |
 | `monadMap` | proved given the runtime model | proved given the runtime model |
 | `monadBind` | proved given the runtime model | proved given the runtime model |

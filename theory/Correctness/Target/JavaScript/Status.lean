@@ -64,13 +64,13 @@ def Status.ofEffect : Primitive → Status
   | .booleanExclusiveOr | .booleanEquivalent | .booleanDifference
   | .sequenceDestruct | .orderingLess | .orderingEqual | .orderingGreater
   | .orderingCases => .proved
-  | .monadPure | .monadMap | .monadBind | .monadMap₂ | .computationFail => .conditional
+  | .streamUnfold | .sequenceUnfold | .streamMapAccum | .streamScan | .monadPure | .monadMap
+  | .monadBind | .monadMap₂ | .computationFail => .conditional
   | .sequenceMap | .streamZip | .streamCons | .streamTail | .streamConst | .sequenceNil
   | .sequenceCons | .resumptionOutputs | .monadicResumptionOutputs | .rationalLiteral
   | .rationalFraction | .rationalNegate | .rationalAdd | .rationalSubtract
-  | .rationalMultiply | .optionSome | .optionNone | .streamMap | .optionMap | .streamUnfold
-  | .sequenceUnfold | .sumGetRight | .sumRight | .streamMapAccum | .streamScan
-  | .monadicStreamUnfold | .monadicStreamUnfoldOption
+  | .rationalMultiply | .optionSome | .optionNone | .streamMap | .optionMap | .sumGetRight
+  | .sumRight | .monadicStreamUnfold | .monadicStreamUnfoldOption
   | .monadicStreamMapAccum | .monadicStreamScan | .monadicStreamMap | .optionGetD | .sumMap
   | .sumLeft | .resumptionUnfold | .monadicResumptionUnfold | .rationalDivide | .rationalQuotient
   | .rationalMinimum | .rationalMaximum | .rationalLessThan | .rationalLessEqual | .rationalEquals
@@ -166,7 +166,11 @@ theorem assumption_of_status_conditional (runtime : JavaScript.Runtime)
     Assumption runtime host representation primitive := by
   cases runtime
   · cases primitive <;> simp only [Primitive.status, Status.ofEffect, reduceCtorEq] at conditional
-    exacts [Runtime.Effect.assumption_monadPure hypothesis,
+    exacts [Runtime.Effect.assumption_streamUnfold hypothesis,
+      Runtime.Effect.assumption_sequenceUnfold hypothesis,
+      Runtime.Effect.assumption_streamMapAccum hypothesis,
+      Runtime.Effect.assumption_streamScan hypothesis,
+      Runtime.Effect.assumption_monadPure hypothesis,
       Runtime.Effect.assumption_monadMap hypothesis,
       Runtime.Effect.assumption_monadBind hypothesis,
       Runtime.Effect.assumption_computationFail hypothesis,

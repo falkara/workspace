@@ -11,7 +11,7 @@ The kernel of Lean accepts functions of the packages and diagrams of signals. Th
 | Function | The kernel checks the certificate of the function.                                         | The TypeScript of the function takes arguments that represent values of Lean to a result that represents the value of the function in Lean at those values. | The time and the memory that the TypeScript takes.                                                                                                                                               |
 | Diagram  | The kernel checks the type of the term of the diagram and computes the first five outputs. | The term has its type, and the five outputs are values of the term.                                                                                         | Whether the term is the one that the diagram draws, and whether the TypeScript of the diagram keeps the meaning of the term outside the sample diagrams `Twice`, `Accumulator`, and `Threshold`. |
 
-`Falkara.Simulation.MealyMachine.behavior` is an accepted function, and its certificate assumes one rule of Effect, `streamMapAccum`. `Accumulator` is an accepted diagram. The design `wireMismatch` is refused, as the type of a wire differs from the type of its port.
+`Falkara.Simulation.MealyMachine.behavior` is an accepted function, and its certificate rests on the model of the runtime of Effect for one rule, `streamMapAccum`, and assumes no other. `Accumulator` is an accepted diagram. The design `wireMismatch` is refused, as the type of a wire differs from the type of its port.
 
 ## Layering
 
