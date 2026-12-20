@@ -13,7 +13,6 @@ import Design.Palette.Operation
 import Design.Wiring.Grammar
 import Lean.AddDecl
 import Design.Elaborate.Refusal
-import Translator.Target.JavaScript.Runtime.Effect
 import Translator.Core.Json
 import Translator.Core.References
 import Translator.Lean.Body

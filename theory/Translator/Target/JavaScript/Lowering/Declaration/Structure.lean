@@ -5,21 +5,21 @@ Authors: Filip Falcon
 -/
 module
 
-public import Translator.Target.JavaScript.Effect.Type
+public import Translator.Target.JavaScript.Lowering.Type
 
-import Translator.Target.JavaScript.Effect.Declaration.Basic
+import Translator.Target.JavaScript.Lowering.Declaration.Basic
 
 /-!
 # Structure
 
 The module defines the declarations of TypeScript that a structure of the core with type parameters
-or a field of a type other than data takes in Effect: an interface with a field for every field and
-a constructor that gives a value as a caller writes it.
+or a field of a type other than data takes: an interface with a field for every field and a
+constructor that gives a value as a caller writes it.
 -/
 
 public section
 
-namespace Translator.Target.JavaScript.Effect
+namespace Translator.Target.JavaScript
 
 /-- Gives the declarations of TypeScript that a structure takes, given its naming, its documentation
 and that of its constructor, its type parameters, and its fields. -/
@@ -39,4 +39,4 @@ def lowerStructure (context : Context) (naming : Naming)
         [.mk (.identifier "fields") (some (.reference (.identifier typeName) arguments))] .inline
         none (.expression (.identifier "fields")))]
 
-end Translator.Target.JavaScript.Effect
+end Translator.Target.JavaScript

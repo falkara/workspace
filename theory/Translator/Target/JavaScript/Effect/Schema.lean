@@ -5,7 +5,7 @@ Authors: Filip Falcon
 -/
 module
 
-public import Translator.Target.JavaScript.Effect.Type
+public import Translator.Target.JavaScript.Lowering.Type
 
 /-!
 # Schema

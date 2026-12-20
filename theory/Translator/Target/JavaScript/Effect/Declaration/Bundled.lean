@@ -5,10 +5,10 @@ Authors: Filip Falcon
 -/
 module
 
-public import Translator.Target.JavaScript.Effect.Type
+public import Translator.Target.JavaScript.Lowering.Type
 
-import Translator.Target.JavaScript.Effect.Declaration.Basic
-import Translator.Target.JavaScript.Effect.Shape
+import Translator.Target.JavaScript.Lowering.Declaration.Basic
+import Translator.Target.JavaScript.Lowering.Signature
 
 /-!
 # Bundled
@@ -54,11 +54,6 @@ type parameters of the root as a type lambda and every other type as {lit}`unkno
 public section
 
 namespace Translator.Target.JavaScript.Effect
-
-/-- Gives the name of the primitive constructor of a bundled structure: {lit}`of` where it takes the
-name of its module, and its words in camel case followed by {lit}`Of` otherwise. -/
-def primitiveNameOf (naming : Naming) : String :=
-  if naming.takesModuleName then "of" else s!"{valueNameOf naming}Of"
 
 /-- Gives the name of a constant that the module of a root keeps to itself, such as its brand: the
 name alone where the root takes the name of its module, and after the name of the root otherwise. -/

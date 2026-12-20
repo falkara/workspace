@@ -7,13 +7,12 @@ module
 
 public import Lean.CoreM
 public import Design.Palette.Primitive.Type
-public import Translator.Target.JavaScript.Effect.Naming
+public import Translator.Target.JavaScript.Lowering.Naming
 
 import Design.Wiring
 import Lean.DocString
 import Translator.Target.JavaScript.Effect.Declaration
-import Translator.Target.JavaScript.Effect.Declaration.Basic
-import Translator.Target.JavaScript.Effect.Shape
+import Translator.Target.JavaScript.Lowering.Polarity
 import Translator.Target.JavaScript.Print
 
 /-!
@@ -137,7 +136,7 @@ structure Signals where
 /-- Gives the title of a name in camel case or in Pascal case, its words apart, the first
 capitalized and every other in lowercase, such as {lit}`Map output` for {lit}`mapOutput`. -/
 def titleOf (name : String) : String :=
-  match JavaScript.Effect.wordsOf name with
+  match JavaScript.wordsOf name with
   | [] => ""
   | first :: rest => " ".intercalate (first.capitalize :: rest.map String.toLower)
 
@@ -234,15 +233,15 @@ def plumbing : Lean.CoreM (List Primitive) := do
 namespaces of the theory and of the package, the naming of Effect and the type parameters of every
 declaration, and the definition of every declaration as the file of its module writes it, or
 refuses with the first declaration that has no primitive. -/
-def primitivesOf (theory packageNamespace : Lean.Name) (namingOf : Lean.Name → JavaScript.Effect.Naming)
-    (parametersOf : Lean.Name → List JavaScript.Effect.DeclaredParameter)
+def primitivesOf (theory packageNamespace : Lean.Name) (namingOf : Lean.Name → JavaScript.Naming)
+    (parametersOf : Lean.Name → List JavaScript.DeclaredParameter)
     (definitions : List (Lean.Name × String))
     (module : Core.Module Core.TypeTerm Core.Argument) :
     Except Primitive.Refusal (List Primitive) :=
-  let context : JavaScript.Effect.Context :=
+  let context : JavaScript.Context :=
     { theory, mainModule := module.module, namingOf, parametersOf, channels := false }
   -- A type takes in the palette the name that its declaration takes in Effect.
-  let nameOf := fun (declaration : Lean.Name) ↦ JavaScript.Effect.typeNameOf (namingOf declaration)
+  let nameOf := fun (declaration : Lean.Name) ↦ JavaScript.typeNameOf (namingOf declaration)
   let bundles := module.declarations.filterMap fun
     | .bundled name .. => some name
     | _ => none
@@ -250,7 +249,7 @@ def primitivesOf (theory packageNamespace : Lean.Name) (namingOf : Lean.Name →
     | .str _ last => last
     | _ => ""
   let outputNameOf := fun (name : Lean.Name) ↦
-    ((JavaScript.Effect.wordsOf (lastOf name)).getLastD "").toLower
+    ((JavaScript.wordsOf (lastOf name)).getLastD "").toLower
   let definitionOf := fun (name : Lean.Name) ↦ match definitions.lookup name with
     | some definition => pure definition
     | none => throw (Primitive.Refusal.noDefinition name)
@@ -269,7 +268,7 @@ def primitivesOf (theory packageNamespace : Lean.Name) (namingOf : Lean.Name →
       | statement => statement)).dropEndWhile (· == '\n') |>.copy
   let determine := fun (name : Lean.Name) (typeParameters : List String)
       (types : List Core.TypeTerm) ↦
-    match typeParameters.find? fun parameter ↦ !types.any (JavaScript.Effect.TypeTerm.mentions parameter) with
+    match typeParameters.find? fun parameter ↦ !types.any (JavaScript.TypeTerm.mentions parameter) with
     | some parameter => throw (Primitive.Refusal.undeterminedImplicit name parameter)
     | none => pure ()
   module.declarations.filterMapM fun declaration ↦ match declaration with
@@ -282,7 +281,7 @@ def primitivesOf (theory packageNamespace : Lean.Name) (namingOf : Lean.Name →
       determine name constructed (fields.map (·.type))
       return some {
         name :=
-          s!"{name.replacePrefix packageNamespace .anonymous}.{JavaScript.Effect.constructorNameOf naming}"
+          s!"{name.replacePrefix packageNamespace .anonymous}.{JavaScript.constructorNameOf naming}"
         declaration := name
         title := titleOf (lastOf name)
         description := documentation.text
@@ -299,14 +298,14 @@ def primitivesOf (theory packageNamespace : Lean.Name) (namingOf : Lean.Name →
           lean := ← definitionOf name
           effect := effectOf
             ((← loweredOf declaration).filter fun
-              | .constant _ _ constant .. => constant == JavaScript.Effect.constructorNameOf naming
+              | .constant _ _ constant .. => constant == JavaScript.constructorNameOf naming
               | _ => false) } }
     -- A function at the monad of Effect takes no box, as a design builds its systems in the
     -- identity monad.
     | .function _ _ _ _ (some (.computation ..)) _ _ => pure none
     | .function name documentation typeParameters bundledParameters _ signature _ => do
       let naming := namingOf name
-      let (explicit, result) := JavaScript.Effect.parametersAndResultOf signature
+      let (explicit, result) := JavaScript.parametersAndResultOf signature
       let all := typeParameters ++ bundledParameters
       -- A function without parameters takes no box where it takes type parameters, as no port and
       -- no parameter fixes them.
@@ -329,8 +328,8 @@ def primitivesOf (theory packageNamespace : Lean.Name) (namingOf : Lean.Name →
           name := match result with
             | .declared resultDeclaration .. =>
               if bundles.contains resultDeclaration then outputNameOf resultDeclaration
-              else JavaScript.Effect.valueNameOf naming
-            | _ => JavaScript.Effect.valueNameOf naming
+              else JavaScript.valueNameOf naming
+            | _ => JavaScript.valueNameOf naming
           type := ← typeOf parametersOf nameOf name [] result }]
         parameters := ← portsOf (explicit.filter (!isPort ·))
         source := {

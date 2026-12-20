@@ -1,16 +1,16 @@
 module
 
-meta import Translator.Target.JavaScript.Effect.Naming
+meta import Translator.Target.JavaScript.Lowering.Naming
 
 /-!
 # Naming
 
-The module defines the checks of the naming of a declaration of the theory in Effect: a declaration
-named after its module, which takes the words after the name of the module, a declaration that
-takes the name of its module, in either case of its first letter, a declaration of another module,
-which keeps every word, a declaration outside the namespace of the package, a declaration of
-Mathlib, which takes the words from the word that names its module, and a declaration that its
-export names otherwise.
+The module defines the checks of the naming of a declaration of the theory in JavaScript: a
+declaration named after its module, which takes the words after the name of the module, a
+declaration that takes the name of its module, in either case of its first letter, a declaration of
+another module, which keeps every word, a declaration outside the namespace of the package, a
+declaration of Mathlib, which takes the words from the word that names its module, a declaration
+that its export names otherwise, and a function at the monad of the computations of each runtime.
 
 ## Implementation Notes
 
@@ -19,7 +19,7 @@ The checks compare the printed namings with their text by {lit}`#guard_msgs` on 
 refuses.
 -/
 
-open Translator Translator.Target.JavaScript.Effect
+open Translator Translator.Target.JavaScript
 
 /-- Gives the module of a declaration that the checks name, and no module for every other
 declaration. -/
@@ -64,3 +64,17 @@ Falkara.Simulation.Functor.ExponentFunctor [exponentFunctor] true
         `Simulation.streamCoalgebra, `Simulation.Functor.id, `Prod.map,
         `Simulation.Unplaced, `CategoryTheory.Functor.comp,
         `CategoryTheory.Endofunctor.Coalgebra, `CategoryTheory.coyoneda].map namingTextOf))
+
+/--
+info: behaviorEffect
+behaviorComputation
+behaviorM
+-/
+#guard_msgs in
+#eval
+  let naming : Naming :=
+    { module := `Simulation.Machine, words := ["behaviorM"], takesModuleName := false }
+  let computation := some (.computation "E" "R")
+  IO.print ("\n".intercalate
+    ([functionNamingOf .effect computation naming, functionNamingOf .plain computation naming,
+        functionNamingOf .plain (some (.parameter "Monad")) naming].map valueNameOf))

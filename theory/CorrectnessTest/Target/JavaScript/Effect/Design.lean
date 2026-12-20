@@ -92,7 +92,7 @@ open Translator Translator.Lean Translator.Target
 
 /-- A term written in no module of the theory binds no name that a declaration reads there. -/
 public theorem captureFree_none (interpretation : Core.Interpretation)
-    (namingOf : Lean.Name → JavaScript.Effect.Naming) (term : Core.Term) :
+    (namingOf : Lean.Name → JavaScript.Naming) (term : Core.Term) :
     term.captureFree interpretation namingOf none = true := by
   simp [Core.Term.captureFree, Core.Term.readNames]
 
@@ -174,11 +174,11 @@ def certifyBinding (interpretation : Lean.Expr) (term : Core.Term) (context : Co
       fun denotedVariable ↦ do
       let statement ← `(∀ (host : JavaScript.Host)
           (representation : Correctness.Target.JavaScript.Representation interpretation)
-          (lowering : JavaScript.Effect.TermContext) (body : JavaScript.Body)
+          (lowering : JavaScript.TermContext) (body : JavaScript.Body)
           (environment : JavaScript.Environment)
           (values : Core.Context.Denotation interpretation.types context),
         lowering.readers = [] → lowering.module = none →
-        JavaScript.Effect.lowerBody lowering term = .ok body →
+        JavaScript.lowerBody lowering term = .ok body →
         Correctness.Target.JavaScript.Hypothesis host representation lowering.runtime →
         (∀ primitive ∈ term.primitives, primitive.status lowering.runtime ≠ .proved →
           primitive.status lowering.runtime ≠ .conditional →
@@ -194,7 +194,7 @@ def certifyBinding (interpretation : Lean.Expr) (term : Core.Term) (context : Co
           values →
         environment.lookup "undefined" = none →
         Correctness.Target.JavaScript.Computes host representation environment
-          (JavaScript.Effect.expressionOf body) type (meaning values))
+          (JavaScript.expressionOf body) type (meaning values))
       let proof ← `(fun host representation lowering body environment values readers inModule
           lowered hypothesis assumed named structured bundled represented unbound ↦
         Correctness.Target.JavaScript.Effect.computes_of_lowerBody host representation readers rfl

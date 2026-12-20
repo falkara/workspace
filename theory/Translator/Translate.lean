@@ -15,7 +15,6 @@ import Translator.Lean.Reify.Declaration.Bundled
 import Translator.Lean.Reify.Declaration.Function
 import Translator.Lean.Reify.Vector
 import Translator.Lean.ToCore.Declaration
-import Translator.Target.JavaScript.Runtime.Effect
 import Translator.Target.JavaScript.Effect.Schema
 import Translator.Target.JavaScript.Print
 
@@ -66,14 +65,14 @@ def contextOf : Lean.MetaM ToCore.Context := do
 
 /-- Gives the naming of Effect of every declaration of the theory of a package, by the module and
 the name that the records of the theory give the declaration in the environment of the reading. -/
-def namingOf (packageNamespace : Lean.Name) : Lean.MetaM (Lean.Name → JavaScript.Effect.Naming) := do
+def namingOf (packageNamespace : Lean.Name) : Lean.MetaM (Lean.Name → JavaScript.Naming) := do
   let environment ← Lean.getEnv
   -- The constructor of a structure of data brands a value without a check, which its name says.
   let structures := ((Lean.Export.exportsOf environment).map (·.declaration)).filter
     (Lean.isStructure environment)
   let unchecked ← structures.filterM fun name ↦ do
     try return (← kindOf name) matches .type .dataStructure catch _ => return false
-  let namingOf := JavaScript.Effect.namingOf packageNamespace (Lean.Source.declaringModuleOf environment)
+  let namingOf := JavaScript.namingOf packageNamespace (Lean.Source.declaringModuleOf environment)
     (Lean.Export.exportedNameOf? environment .effect)
   return fun declaration ↦
     { namingOf declaration with unchecked := unchecked.contains declaration }
@@ -161,7 +160,7 @@ polarities at which the declaration takes it, as the reading of the theory gives
 parameter for every other declaration, or fails with the reason where a default value has no
 translation. -/
 def declaredParametersIn (context : ToCore.Context) (name : Lean.Name) :
-    Lean.MetaM (List JavaScript.Effect.DeclaredParameter) := do
+    Lean.MetaM (List JavaScript.DeclaredParameter) := do
   let some information := (← Lean.getEnv).find? name | return []
   -- A declaration that gives no type, such as a functor or a function, takes its arguments as its
   -- reading orders them.
@@ -170,14 +169,14 @@ def declaredParametersIn (context : ToCore.Context) (name : Lean.Name) :
   let parameters ← declaredParametersOf { rules := context.rules, lambdaParameter := none } name
   match parameters.mapM fun (parameter, polarities) ↦ do
       return ({ default := (← TypeParameter.toCore context parameter).default, polarities } :
-        JavaScript.Effect.DeclaredParameter) with
+        JavaScript.DeclaredParameter) with
   | .ok parameters => return parameters
   | .error refusal => Lean.throwError refusal.render
 
 /-- Gives what the target Effect knows of the type parameters of every declaration of the theory
 that the theory gives a counterpart, as {name}`declaredParametersIn` gives it, or fails with the
 reason where a default value has no translation. -/
-def effectParametersOf : Lean.MetaM (Lean.Name → List JavaScript.Effect.DeclaredParameter) := do
+def effectParametersOf : Lean.MetaM (Lean.Name → List JavaScript.DeclaredParameter) := do
   let context ← contextOf
   let table ← (Lean.Export.exportsOf (← Lean.getEnv)).mapM fun exported ↦
     return (exported.declaration, ← declaredParametersIn context exported.declaration)
@@ -213,7 +212,7 @@ def typeOf (packageNamespace : Lean.Name) (type : Lean.Expr) : Lean.MetaM String
   let tree ← reify { rules := context.rules, lambdaParameter := none } (fuelOf type) type
   match tree.toType context with
   | .ok core =>
-    return (JavaScript.Effect.lowerType
+    return (JavaScript.lowerType
       { theory := packageNamespace, mainModule := (← Lean.getEnv).mainModule,
         namingOf := ← namingOf packageNamespace, parametersOf := ← effectParametersOf
         channels := false }

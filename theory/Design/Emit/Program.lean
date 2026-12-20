@@ -8,12 +8,12 @@ module
 public import Design.Emit.Core
 public import Design.Format.Read
 public import Translator.Refusal
-public import Translator.Target.JavaScript.Effect.Naming
-public import Translator.Target.JavaScript.Effect.Parameter
-public import Translator.Target.JavaScript.Syntax
+public import Translator.Target.JavaScript.Lowering.Naming
+public import Translator.Target.JavaScript.Lowering.Parameter
 
 import Translator.Target.JavaScript.Effect.Harness
-import Translator.Target.JavaScript.Effect.Term
+import Translator.Target.JavaScript.Effect.Declaration.Basic
+import Translator.Target.JavaScript.Lowering.Term
 import Translator.Target.JavaScript.Imports
 import Translator.Target.JavaScript.Name
 
@@ -47,7 +47,7 @@ public section
 
 namespace Design.Emit.Program
 
-open Translator Translator.Target Translator.Target.JavaScript.Effect
+open Translator Translator.Target Translator.Target.JavaScript Translator.Target.JavaScript.Effect
 
 /-- Tells whether a name is one that a program binds a term to, a name that opens with a letter,
 {lit}`_`, or {lit}`$`, goes on with letters, digits, {lit}`_`, and {lit}`$`, and is no reserved word
@@ -70,7 +70,7 @@ def bindingNameOf? (id : String) : Option String :=
 /-- Gives the name of the package of a theory by the directory of the theory, which the program of
 a design imports it by, such as {lit}`@falkara/simulation` for {lit}`Simulation`. -/
 def packageNameOf (directoryOfTheory : String) : String :=
-  s!"@falkara/{"-".intercalate (JavaScript.Effect.wordsOf directoryOfTheory |>.map String.toLower)}"
+  s!"@falkara/{"-".intercalate (JavaScript.wordsOf directoryOfTheory |>.map String.toLower)}"
 
 /-- Gives the header of the program of a design and of its test, given the name of the design. -/
 def designHeaderOf (name : String) : String :=

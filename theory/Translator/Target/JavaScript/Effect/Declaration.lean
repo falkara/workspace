@@ -6,29 +6,30 @@ Authors: Filip Falcon
 module
 
 public import Translator.Refusal
-public import Translator.Target.JavaScript.Effect.Type
+public import Translator.Target.JavaScript.Lowering.Type
 
-import Translator.Target.JavaScript.Effect.Declaration.Alias
 import Translator.Target.JavaScript.Effect.Declaration.Basic
 import Translator.Target.JavaScript.Effect.Declaration.Bundled
 import Translator.Target.JavaScript.Effect.Declaration.CurriedFunctor
 import Translator.Target.JavaScript.Effect.Declaration.DataStructure
-import Translator.Target.JavaScript.Effect.Declaration.Function
 import Translator.Target.JavaScript.Effect.Declaration.FunctorClass
 import Translator.Target.JavaScript.Effect.Declaration.Refinement
-import Translator.Target.JavaScript.Effect.Declaration.Structure
 import Translator.Target.JavaScript.Effect.Declaration.TypeLambda
 import Translator.Target.JavaScript.Effect.Declaration.Value
+import Translator.Target.JavaScript.Lowering.Declaration.Alias
+import Translator.Target.JavaScript.Lowering.Declaration.Function
+import Translator.Target.JavaScript.Lowering.Declaration.Structure
 
 /-!
 # Declaration
 
 The module defines the declarations of TypeScript that a declaration of the core takes in Effect,
-by the kind of the declaration, each kind in a module of its own under
-{lit}`Translator/Target/JavaScript/Effect/Declaration`, as the reading of the theory reads each kind in a
-module of its own: a structure of data, a refinement, a structure, a bundled structure, a type
-lambda, a curried functor, a class of functors, a type alias, a function, and a value. Every
-declaration and every field takes its documentation comment.
+by the kind of the declaration, each kind in a module of its own, as the reading of the theory reads
+each kind in a module of its own: a structure, a type alias, and a function, which every runtime
+writes alike, under {lit}`Translator/Target/JavaScript/Lowering/Declaration`, and a structure of
+data, a refinement, a bundled structure, a type lambda, a curried functor, a class of functors, and
+a value under {lit}`Translator/Target/JavaScript/Effect/Declaration`. Every declaration and every
+field takes its documentation comment.
 
 ## Implementation Notes
 

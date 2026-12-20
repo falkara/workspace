@@ -7,7 +7,7 @@ module
 
 public import Design.Check.Image
 public import Design.Emit.Core
-public import Translator.Target.JavaScript.Effect.Parameter
+public import Translator.Target.JavaScript.Lowering.Parameter
 
 import Design.Check.Image.Layout
 import Design.Check.Reduce
@@ -365,8 +365,8 @@ def modulesOf (image : Image) (design : Design.Core) :
 of the core names, as the image holds it, or refuses with the first declaration whose type
 parameters the image does not hold, as the checker reads no declaration of the theory. -/
 def parametersOf (image : Image) (design : Design.Core) :
-    Except DesignRefusal (List (Lean.Name × List JavaScript.Effect.DeclaredParameter)) := do
-  let parameters : List (Lean.Name × List JavaScript.Effect.DeclaredParameter) ←
+    Except DesignRefusal (List (Lean.Name × List JavaScript.DeclaredParameter)) := do
+  let parameters : List (Lean.Name × List JavaScript.DeclaredParameter) ←
     (jsonOf image Image.parametersName).mapError (DesignRefusal.untranslatable design.name ·)
   match design.references.find? fun declaration ↦ (parameters.lookup declaration).isNone with
   | some declaration =>
@@ -397,7 +397,7 @@ def programOf (image : Image) (name text : String) :
     | .ok (modules, parameters) =>
       -- The image holds no declaration that takes another name in its package than its own, as
       -- the palette refuses one.
-      let namingOf := JavaScript.Effect.namingOf theory
+      let namingOf := JavaScript.namingOf theory
         (fun declaration ↦ (modules.lookup declaration).getD .anonymous) fun _ ↦ none
       let parametersOf := fun declaration ↦ (parameters.lookup declaration).getD []
       match Design.Emit.Program.designModuleOf theory namingOf parametersOf

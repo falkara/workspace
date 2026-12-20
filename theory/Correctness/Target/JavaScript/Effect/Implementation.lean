@@ -6,12 +6,13 @@ Authors: Filip Falcon
 module
 
 public import Correctness.Target.JavaScript.Effect.Lowering
-public import Translator.Target.JavaScript.Effect.Body
-public import Translator.Target.JavaScript.Effect.Shape
+public import Translator.Target.JavaScript.Lowering.Body
+public import Translator.Target.JavaScript.Lowering.Signature
 
-import all Translator.Target.JavaScript.Effect.Body
-import all Translator.Target.JavaScript.Effect.Shape
-import all Translator.Target.JavaScript.Effect.Term
+import all Translator.Target.JavaScript.Lowering.Block
+import all Translator.Target.JavaScript.Lowering.Body
+import all Translator.Target.JavaScript.Lowering.Signature
+import all Translator.Target.JavaScript.Lowering.Term
 
 /-!
 # Implementation
@@ -30,9 +31,10 @@ assumption of {lit}`Function.dual` of Effect.
 The implementation is an arrow function of all the parameters of the function at once, whose body
 gives the lowered body of the function, or the value that {lit}`Function.dual` of Effect gives at
 the number of the parameters and the arrow function, or a function whose last parameter is a
-stream, which gives the lowered body where the stream is given. The theorem reads the function of
-its parameters that the body is, a function of one parameter for every parameter, which the
-lowering writes as one arrow function of one parameter in another, and which
+stream, which gives the lowered body where the stream is given. The theorem holds in every runtime,
+of which the runtime of plain objects writes the arrow function alone. The theorem reads the
+function of its parameters that the body is, a function of one parameter for every parameter, which
+the lowering writes as one arrow function of one parameter in another, and which
 {name}`Translator.Correctness.Target.JavaScript.Effect.computes_of_lowerBody` covers, so its trust
 is that of the lowering,
 and the body of the innermost arrow function is the body of the implementation, evaluated in the
@@ -75,22 +77,23 @@ variable {interpretation : Interpretation} (host : Host)
 a body: an arrow function of one parameter for every parameter, the first outermost. -/
 def arrowsOf (parameters : List String) (body : JavaScript.Body) : JavaScript.Body :=
   parameters.foldr (fun parameter body ↦ .expression (.arrow [] [.mk (.identifier parameter) none]
-    .inline none (Effect.arrowBodyOf body))) body
+    .inline none (JavaScript.arrowBodyOf body))) body
 
 /-- The lowering without readers of a function of parameters other than {lit}`undefined` gives an
 arrow function of one parameter for every parameter around the lowered body. -/
-theorem lowerBody_arrowsOf {lowering : Effect.TermContext} (readers : lowering.readers = [])
-    {term : Term} {inner : JavaScript.Body} (lowered : Effect.lowerBody lowering term = .ok inner) :
+theorem lowerBody_arrowsOf {lowering : JavaScript.TermContext} (readers : lowering.readers = [])
+    {term : Term} {inner : JavaScript.Body}
+    (lowered : JavaScript.lowerBody lowering term = .ok inner) :
     ∀ {parameters : List String}, "undefined" ∉ parameters →
-      Effect.lowerBody lowering
+      JavaScript.lowerBody lowering
           (parameters.foldr (fun parameter term ↦ .lambda ⟨.name parameter, none⟩ term) term) =
         .ok (arrowsOf parameters inner)
   | [], _ => lowered
   | parameter :: rest, unnamed => by
     simp only [List.mem_cons, not_or] at unnamed
-    simp only [List.foldr_cons, Effect.lowerBody, filter_readers readers, Effect.boundOf,
+    simp only [List.foldr_cons, JavaScript.lowerBody, filter_readers readers, JavaScript.boundOf,
       List.contains_cons, List.contains_nil, Bool.or_false, beq_iff_eq, unnamed.1, ↓reduceIte,
-      Effect.bindingOf, Option.filter_none, Option.map_none,
+      JavaScript.bindingOf, Option.filter_none, Option.map_none,
       lowerBody_arrowsOf readers lowered unnamed.2, bind,
       Except.bind, pure, Except.pure, arrowsOf]
 
@@ -128,7 +131,7 @@ theorem bindParameters?_of_named :
 /-- The statements of a block that gives what a body gives return what the body gives. -/
 theorem evaluatesStatements_of_evaluatesBody {environment : Environment} {value : Value} :
     ∀ {body : JavaScript.Body}, EvaluatesBody host environment body value →
-      EvaluatesStatements host environment (Effect.statementsOf body) value
+      EvaluatesStatements host environment (JavaScript.statementsOf body) value
   | .expression _, .expression evaluated => .return evaluated
   | .block _, .block evaluated => evaluated
 
@@ -142,8 +145,8 @@ theorem representsCall_of_arrowsOf {environment : Environment} {names : List Str
     {body final : JavaScript.Body} {types : List SemanticType} {result : SemanticType}
     (finished : ∀ arguments, List.Forall₂ (fun type argument ↦
         ∃ x, Represents host representation type argument x) types arguments → ∀ value,
-      EvaluatesBody host ((names.zip arguments).reverse ++ environment) (Effect.arrowBodyOf body)
-        value →
+      EvaluatesBody host ((names.zip arguments).reverse ++ environment)
+        (JavaScript.arrowBodyOf body) value →
       EvaluatesBody host ((names.zip arguments).reverse ++ environment) final value) :
     ∀ {rest : List String} {consumed : List String} {consumedTypes restTypes : List SemanticType}
       {arguments : List Value} {f : (restTypes.foldr .function result).Denotation
@@ -153,7 +156,7 @@ theorem representsCall_of_arrowsOf {environment : Environment} {names : List Str
       List.Forall₂ (fun type argument ↦ ∃ x, Represents host representation type argument x)
         consumedTypes arguments →
       EvaluatesBody host ((consumed.zip arguments).reverse ++ environment)
-        (Effect.arrowBodyOf (arrowsOf rest body)) value →
+        (JavaScript.arrowBodyOf (arrowsOf rest body)) value →
       Represents host representation (restTypes.foldr .function result) value f →
       RepresentsCall host representation (.closure environment written final) arguments
         rest.length (restTypes.foldr .function result) f
@@ -170,7 +173,7 @@ theorem representsCall_of_arrowsOf {environment : Environment} {names : List Str
       typed, length, consumedLength, represented, evaluated, represents => by
     intro argument x argumentRepresents
     change EvaluatesBody host _ (.expression (.arrow [] [.mk (.identifier parameter) none] .inline
-      none (Effect.arrowBodyOf (arrowsOf rest body)))) value at evaluated
+      none (JavaScript.arrowBodyOf (arrowsOf rest body)))) value at evaluated
     cases evaluated with
     | expression evaluated =>
       cases evaluated
@@ -210,11 +213,11 @@ theorem representsCall_of_calls {function dual : Value} {arity : ℕ}
     | _ => exact False.elim represented
 
 /-- The signature of a function takes a parameter of TypeScript for every parameter. -/
-theorem signatureOf_parameters_length {context : Effect.Context} {typeParameters : List String}
+theorem signatureOf_parameters_length {context : JavaScript.Context} {typeParameters : List String}
     {monad : Option FunctionMonad} {signature : TypeTerm} :
-    (Effect.signatureOf context typeParameters monad signature).parameters.length =
-      (Effect.parametersAndResultOf signature).1.length := by
-  simp [Effect.signatureOf]
+    (JavaScript.signatureOf context typeParameters monad signature).parameters.length =
+      (JavaScript.parametersAndResultOf signature).1.length := by
+  simp [JavaScript.signatureOf]
 
 /-- The implementation of a function with a body binds no parameter {lit}`undefined`, and is the
 arrow function of its parameters around the lowered body, the value that {lit}`Function.dual` gives
@@ -222,39 +225,40 @@ at the number of the parameters and the arrow function where the function is an 
 type, or a function of the parameters whose first statement returns where the last parameter is
 {lit}`undefined` and whose other statements give the lowered body where the last parameter is a
 stream. -/
-theorem implementationOf_eq {context : Effect.Context} {bundles : List Lean.Name}
+theorem implementationOf_eq {context : JavaScript.Context} {bundles : List Lean.Name}
     {functions : List (Lean.Name × String)} {reference : Lean.Name}
     {documentation : Core.Documentation} {typeParameters : List String}
     {monad : Option FunctionMonad} {signature : TypeTerm} {body : Core.Body}
     {statement : JavaScript.Statement}
-    (implemented : Effect.implementationOf context bundles functions reference documentation
+    (implemented : JavaScript.implementationOf context bundles functions reference documentation
       typeParameters monad signature body = .ok statement) :
     "undefined" ∉ body.parameters ∧ ∃ inner written,
-      Effect.lowerBody
+      JavaScript.lowerBody
           { theory := context.theory, namingOf := context.namingOf,
             parametersOf := context.parametersOf, readers := [],
-            module := some context.mainModule, bundles, functions, monad }
+            module := some context.mainModule, bundles, functions, monad,
+            runtime := context.runtime }
           body.term = .ok inner ∧
         Named body.parameters written ∧
       ((∃ documentation exported name type typeParameters result,
           statement = .constant documentation exported name type
-            (.arrow typeParameters written .lines result (Effect.arrowBodyOf inner))) ∨
-        (Effect.formOf (Effect.parametersAndResultOf signature).1
-              (Effect.parametersAndResultOf signature).2 = .dual ∧
+            (.arrow typeParameters written .lines result (JavaScript.arrowBodyOf inner))) ∨
+        (JavaScript.formIn context.runtime (JavaScript.parametersAndResultOf signature).1
+              (JavaScript.parametersAndResultOf signature).2 = .dual ∧
           ∃ documentation exported name type typeParameters result,
             statement = .constant documentation exported name type
               (.call (.symbol (.effect "Function" "dual"))
                 [.literal (.number body.parameters.length),
-                  .arrow typeParameters written .lines result (Effect.arrowBodyOf inner)])) ∨
-        (Effect.formOf (Effect.parametersAndResultOf signature).1
-              (Effect.parametersAndResultOf signature).2 = .pipeable ∧
+                  .arrow typeParameters written .lines result (JavaScript.arrowBodyOf inner)])) ∨
+        (JavaScript.formIn context.runtime (JavaScript.parametersAndResultOf signature).1
+              (JavaScript.parametersAndResultOf signature).2 = .pipeable ∧
           ∃ last documentation exported name overloads typeParameters optional result piped,
             body.parameters.getLast? = some last ∧
             statement = .function documentation exported name overloads typeParameters written
               optional result (.returnWhen (.binary .strictEquals (.identifier last)
                 (.identifier "undefined")) piped ::
-                  Effect.statementsOf (Effect.arrowBodyOf inner)))) := by
-  unfold Effect.implementationOf at implemented
+                  JavaScript.statementsOf (JavaScript.arrowBodyOf inner)))) := by
+  unfold JavaScript.implementationOf at implemented
   simp only [bind, Except.bind] at implemented
   split at implemented
   rotate_left
@@ -269,7 +273,7 @@ theorem implementationOf_eq {context : Effect.Context} {bundles : List Lean.Name
   · cases implemented
   rename_i inner lowered
   have named := named_zip_map (names := body.parameters)
-    (parameters := (Effect.signatureOf context typeParameters monad signature).parameters)
+    (parameters := (JavaScript.signatureOf context typeParameters monad signature).parameters)
     (f := fun (name, parameter) ↦ match parameter with
       | .mk _ type => JavaScript.Parameter.mk (.identifier name) type)
     (fun _ parameter ↦ by cases parameter; exact ⟨_, rfl⟩)
@@ -335,40 +339,43 @@ body applies, the representation in the environment of every declaration of the 
 body names, of every structure of the theory, and of every bundled structure, the assumption of
 {lit}`Function.dual` where the function is an operation on a type, and a semantic type of the last
 parameter that is a stream or a sequence where the function takes a stream last. -/
-theorem represents_of_implementationOf {context : Effect.Context} {bundles : List Lean.Name}
+theorem represents_of_implementationOf {context : JavaScript.Context} {bundles : List Lean.Name}
     {functions : List (Lean.Name × String)} {reference : Lean.Name}
     {documentation : Core.Documentation} {typeParameters : List String}
     {monad : Option FunctionMonad} {signature : TypeTerm} {body : Core.Body}
     {statement : JavaScript.Statement}
-    (implemented : Effect.implementationOf context bundles functions reference documentation
+    (implemented : JavaScript.implementationOf context bundles functions reference documentation
       typeParameters monad signature body = .ok statement)
     (covered : body.lambda.covered)
     (free : body.lambda.captureFree interpretation context.namingOf
       (some context.mainModule))
     {environment : Environment}
     (assumed : ∀ primitive ∈ body.lambda.primitives,
-      Assumption .effect host representation primitive)
+      Assumption context.runtime host representation primitive)
     (named : ∀ global ∈ body.lambda.globals, Global host representation
       { theory := context.theory, namingOf := context.namingOf,
         parametersOf := context.parametersOf, readers := [],
-        module := some context.mainModule, bundles, functions, monad } environment global)
+        module := some context.mainModule, bundles, functions, monad,
+        runtime := context.runtime } environment global)
     (structured : ∀ reference interpreted,
       interpretation.structure? reference = some interpreted →
         Structure host representation
           { theory := context.theory, namingOf := context.namingOf,
             parametersOf := context.parametersOf, readers := [],
-            module := some context.mainModule, bundles, functions, monad }
+            module := some context.mainModule, bundles, functions, monad,
+            runtime := context.runtime }
           environment reference interpreted)
     (bundled : ∀ reference ∈ interpretation.bundles, Bundle host
       { theory := context.theory, namingOf := context.namingOf,
         parametersOf := context.parametersOf, readers := [],
-        module := some context.mainModule, bundles, functions, monad } environment reference)
+        module := some context.mainModule, bundles, functions, monad,
+        runtime := context.runtime } environment reference)
     (unbound : environment.lookup "undefined" = none)
-    (dual : Effect.formOf (Effect.parametersAndResultOf signature).1
-        (Effect.parametersAndResultOf signature).2 = .dual → Dual host)
+    (dual : JavaScript.formIn context.runtime (JavaScript.parametersAndResultOf signature).1
+        (JavaScript.parametersAndResultOf signature).2 = .dual → Dual host)
     {types : List SemanticType} {result : SemanticType}
-    (streamed : Effect.formOf (Effect.parametersAndResultOf signature).1
-        (Effect.parametersAndResultOf signature).2 = .pipeable →
+    (streamed : JavaScript.formIn context.runtime (JavaScript.parametersAndResultOf signature).1
+        (JavaScript.parametersAndResultOf signature).2 = .pipeable →
       ∃ item, types.getLast? = some (.stream item) ∨ types.getLast? = some (.sequence item))
     (typed : types.length = body.parameters.length)
     {meaning : Context.Denotation interpretation.types [] →
@@ -387,7 +394,7 @@ theorem represents_of_implementationOf {context : Effect.Context} {bundles : Lis
   have curried : ∀ final, (∀ arguments, List.Forall₂ (fun type argument ↦
         ∃ x, Represents host representation type argument x) types arguments → ∀ value,
       EvaluatesBody host ((body.parameters.zip arguments).reverse ++ environment)
-        (Effect.arrowBodyOf inner) value →
+        (JavaScript.arrowBodyOf inner) value →
       EvaluatesBody host ((body.parameters.zip arguments).reverse ++ environment) final value) →
       RepresentsCall host representation (.closure environment written final) []
         body.parameters.length (types.foldr .function result) (meaning ()) :=
@@ -399,7 +406,7 @@ theorem represents_of_implementationOf {context : Effect.Context} {bundles : Lis
   · exact ⟨_, .constant .arrow, curried _ fun _ _ _ evaluated ↦ evaluated⟩
   · -- The function that `Function.dual` gives gives what the arrow function gives.
     obtain ⟨function, calls, same⟩ := dual isDual body.parameters.length
-      (.closure environment written (Effect.arrowBodyOf inner))
+      (.closure environment written (JavaScript.arrowBodyOf inner))
     exact ⟨function, .constant (.call (by simp) (by simp) .symbol
         (.cons .literal (.cons .arrow .nil)) calls),
       representsCall_of_calls host representation same (by simp)

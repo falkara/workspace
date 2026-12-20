@@ -6,6 +6,7 @@ Authors: Filip Falcon
 module
 
 public import Translator.Target.JavaScript.Runtime.Monad
+public import Translator.Target.JavaScript.Runtime.Type
 
 /-!
 # Effect
@@ -128,6 +129,35 @@ def monad : MonadRealization where
   fail := {
     template := .call (.symbol (.effect "Effect" "fail")) [.argument 0]
     trust := .assumption "`Effect.fail(x)` fails with `x`" }
+
+/-- The realization of the types by Effect, the types of its modules: a sum is a result, which
+succeeds with a value of the right summand, the one that a computation goes on with, and fails with
+a value of the left, and a type constructor a type lambda, which {lit}`HKT.Kind` applies. -/
+def types : TypeRealization where
+  rational := .reference (.symbol (.effect "Rational" "Rational")) []
+  ordering := .reference (.symbol (.effect "Ordering" "Ordering")) []
+  option element := .reference (.symbol (.effect "Option" "Option")) [element]
+  stream element channels := .reference (.symbol (.effect "Stream" "Stream"))
+    (element :: match channels with
+      | some (failure, requirements) => [failure, requirements]
+      | none => [])
+  sum left right := .reference (.symbol (.effect "Result" "Result")) [right, left]
+  computation success failure requirements :=
+    .reference (.symbol (.effect "Effect" "Effect")) [success, failure, requirements]
+  computationStream element failure requirements :=
+    .reference (.symbol (.effect "Stream" "Stream")) [element, failure, requirements]
+  resumption element result := .reference (.symbol (.effect "Channel" "Channel"))
+    [.reference (.symbol (.effect "Array" "NonEmptyReadonlyArray")) [element], .keyword .never,
+      result]
+  computationResumption element result failure requirements :=
+    .reference (.symbol (.effect "Channel" "Channel"))
+      [.reference (.symbol (.effect "Array" "NonEmptyReadonlyArray")) [element], failure, result,
+        .keyword .unknown, .keyword .unknown, .keyword .unknown, requirements]
+  typeConstructor := .reference (.symbol (.effect "HKT" "TypeLambda")) []
+  optionConstructor := .reference (.symbol (.effect "Option" "OptionTypeLambda")) []
+  object constructor argument := .reference (.symbol (.effect "HKT" "Kind"))
+    [constructor, .keyword .never, .keyword .never, .keyword .never, argument]
+  lambdaParameter := .indexed .this (.literal (.string "Target"))
 
 /-- Gives the rule by which Effect implements a primitive. -/
 def rule : Core.Primitive → Realization

@@ -1,15 +1,13 @@
 module
 
-meta import Translator.Target.JavaScript.Effect.Shape
+meta import Translator.Target.JavaScript.Lowering.Signature
 meta import Translator.Target.JavaScript.Print
 
 /-!
-# Shape
+# Signature
 
-The module defines the checks of the idioms of Effect that a declaration of the core takes beyond
-its types: the variance of a type parameter that a function takes, that a function gives, that it
-both takes and gives, that a declaration takes at the variances it declares, and that occurs
-nowhere; a type parameter that is a functor with its default value; and the signature of a function
+The module defines the checks of the signature of a function and of a type parameter in the runtime
+Effect: a type parameter that is a functor with its default value, and the signature of a function
 as a type alias, as an interface that pipes a stream into the function with the channels {lit}`E`
 and {lit}`R`, and as an interface without its first parameter, as {lit}`Function.dual` of Effect
 gives it, where the function is an operation on a type. A function at the monad of Effect gives
@@ -19,12 +17,12 @@ takes the monad as a type lambda.
 
 ## Implementation Notes
 
-The checks compare the variances and the printed declarations with their expected values by
-{lit}`#guard_msgs` on {lit}`#eval`, as {lit}`#guard` emits no message on success, which the linter
+The checks compare the printed declarations with their expected values by {lit}`#guard_msgs` on
+{lit}`#eval`, as {lit}`#guard` emits no message on success, which the linter
 {option}`linter.hashCommand` of Mathlib refuses.
 -/
 
-open Translator Translator.Target Translator.Target.JavaScript.Effect
+open Translator Translator.Target Translator.Target.JavaScript
 
 /-- Gives the naming of a declaration that the checks name: its module and its words, and for every
 other declaration its name as its one word in no module. -/
@@ -35,27 +33,6 @@ private meta def fixtureNamingOf : Lean.Name → Naming
   | `Machine => { module := `System, words := ["Machine"] }
   | `Effect => { module := `System, words := ["Effect"] }
   | declaration => { module := .anonymous, words := [declaration.toString] }
-
-/-- info: ["in", "out", "in out", "in out", ""] -/
-#guard_msgs in
-#eval
-  let printed := fun (variance : JavaScript.Variance) ↦ match variance with
-    | .contravariant => "in"
-    | .covariant => "out"
-    | .invariant => "in out"
-    | .inferred => ""
-  let function : Core.TypeTerm :=
-    .function [] [.mk "input" (.parameter "Input")] (.parameter "Output")
-  let pair : Core.TypeTerm :=
-    .declared `Pair [.type (.parameter "First")]
-  let parametersOf : Lean.Name → List DeclaredParameter := fun
-    | `Pair => [{ default := none, polarities := [true, false] }]
-    | _ => []
-  (["Input", "Output", "State"].map fun parameter ↦
-    printed (varianceOf parametersOf parameter
-      [function, .function [] [.mk "state" (.parameter "State")] (.parameter "State")])) ++
-    [printed (varianceOf parametersOf "First" [pair]),
-      printed (varianceOf parametersOf "Other" [function])]
 
 /-- info: "Monad extends HKT.TypeLambda = Functor.Id" -/
 #guard_msgs in

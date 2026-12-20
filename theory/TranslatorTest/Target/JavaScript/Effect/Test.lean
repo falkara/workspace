@@ -24,7 +24,7 @@ The checks compare the printed tests with the text that the translator writes by
 {option}`linter.hashCommand` of Mathlib refuses.
 -/
 
-open Translator Translator.Target Translator.Target.JavaScript.Effect
+open Translator Translator.Target Translator.Target.JavaScript Translator.Target.JavaScript.Effect
 
 /-- Gives the naming that the checks give a declaration: a function by its word in the module of
 its namespace, and a structure, a class, and an instance by the name of its module. -/

@@ -215,6 +215,11 @@ inductive Refusal where
   /-- A test applies a primitive that the target does not implement, for the reason that the rule
   of the target gives. -/
   | unavailablePrimitive (expression : Lean.Expr) (reason : String)
+  /-- A body applies a primitive that the runtime does not implement, for the reason that the rule
+  of the runtime gives. -/
+  | unimplementedPrimitive (primitive reason : String)
+  /-- A declaration is of a kind that the runtime of plain objects does not write. -/
+  | noPlainDeclaration (name : Lean.Name)
   /-- A function or a binding binds a name that Lean makes up in place of the theory. -/
   | unnamedBinder (expression : Lean.Expr)
   /-- A term takes apart a pair other than the parameter of the function that it opens. -/
@@ -432,6 +437,10 @@ def Refusal.render : Refusal → Lean.MessageData
       the first element of a stream that the test does not draw takes an effect."
   | .unavailablePrimitive expression reason => m!"`{expression}` has no expression in a test of \
       TypeScript, as {reason}."
+  | .unimplementedPrimitive primitive reason => m!"The runtime does not implement the primitive \
+      `{primitive}`, as {reason}."
+  | .noPlainDeclaration name => m!"`{name}` has no declaration in the runtime of plain objects, \
+      which writes structures, types, and functions alone."
   | .unnamedBinder expression => m!"`{expression}` has no expression in TypeScript, as it binds a \
       name that Lean makes up in place of the theory."
   | .unboundPattern expression => m!"`{expression}` has no expression in TypeScript, as it takes \

@@ -126,6 +126,30 @@ def monad : MonadRealization where
     trust := .assumption "`fail(e)` is the function of the environment that gives the object of \
       the failure of `e`" }
 
+/-- The realization of the types by the runtime of plain objects: a computation is a function of the
+environment that gives the object of its success or of its failure, an ordering the literal of its
+number, and every type that the runtime gives no value of is {lit}`unknown`, which holds every
+value, as the lowering refuses a term of such a type by its primitives. -/
+def types : TypeRealization where
+  rational := .keyword .unknown
+  ordering := .union ([.lt, .eq, .gt].map fun ordering ↦ .literal (.ofOrdering ordering))
+  option _ := .keyword .unknown
+  stream _ _ := .keyword .unknown
+  sum _ _ := .keyword .unknown
+  computation success failure requirements :=
+    .function [] [.mk (.identifier "environment") (some requirements)] (.union
+      [.object [.property none "_tag" (.literal (.string "Success")),
+        .property none "value" success],
+        .object [.property none "_tag" (.literal (.string "Failure")),
+          .property none "error" failure]])
+  computationStream _ _ _ := .keyword .unknown
+  resumption _ _ := .keyword .unknown
+  computationResumption _ _ _ _ := .keyword .unknown
+  typeConstructor := .keyword .unknown
+  optionConstructor := .keyword .unknown
+  object _ _ := .keyword .unknown
+  lambdaParameter := .keyword .unknown
+
 /-- Gives the rule by which the runtime of plain objects implements a primitive. -/
 def rule (primitive : Core.Primitive) : Realization :=
   match primitive with

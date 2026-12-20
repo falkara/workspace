@@ -13,7 +13,6 @@ import Lean.DocString
 import Translator.Lean.Body
 import Translator.Lean.Reify.Theorem
 import Translator.Lean.ToCore.Theorem
-import Translator.Target.JavaScript.Runtime.Effect
 import Translator.Translate
 
 /-!
