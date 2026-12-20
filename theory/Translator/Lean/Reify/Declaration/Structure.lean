@@ -23,8 +23,6 @@ namespace Translator.Lean
 def readStructure (subject : Subject) : Lean.MetaM (List (Core.Declaration Tree Tree)) :=
   subject.withParameters fun parameters typeParameters _ _ ↦ do
     let fields ← subject.fieldsOf subject.name (← fieldTypesOf subject.name parameters)
-    -- The constructor of a structure without a schema gives the fields as they are.
-    return [.structure subject.name (← subject.comment) (← subject.constructorBy "data")
-      typeParameters fields]
+    return [.structure subject.name (← subject.comment) typeParameters fields]
 
 end Translator.Lean

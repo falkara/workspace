@@ -10,7 +10,7 @@ describe('Coalgebra/ResumptionCoalgebra', () => {
   const tableOf = <Value extends Schema.Constraint>(value: Value) =>
     Schema.Tuple([value, value, value]);
 
-  /** The outputs of the channel of a resumption coalgebra whose every step is an effect are what running it gives, and the same failure. */
+  /** In every lawful monad, the outputs of the channel of a resumption coalgebra are its behavior. */
   it.prop(
     'ResumptionCoalgebra.channelM_outputs',
     {
@@ -51,7 +51,7 @@ describe('Coalgebra/ResumptionCoalgebra', () => {
     },
   );
 
-  /** The outputs of the channel of a resumption coalgebra are what running it gives. */
+  /** The outputs of the channel of a resumption coalgebra are its behavior. */
   it.prop(
     'ResumptionCoalgebra.channel_outputs',
     {
@@ -79,7 +79,7 @@ describe('Coalgebra/ResumptionCoalgebra', () => {
     },
   );
 
-  /** Running a resumption coalgebra gives the outputs of its steps. */
+  /** The behavior of a resumption coalgebra at a state is the sequence of the outputs of its steps. */
   it.prop(
     'ResumptionCoalgebra.behavior_eq_map_steps',
     {

@@ -21,7 +21,7 @@ of Lean and of Mathlib by which the kernel computes the value of every vector, t
 effect, every primitive of the core by the trust of its rule, each with the constants of Lean that
 read as the primitive, the template by which Effect writes it, the statement that it assumes, and
 the vectors that check it, the reason of every primitive that Effect does not implement, every
-function that the binding exports and no theorem that it exports states, which its vectors alone
+function that a library exports and no theorem that it exports states, which its vectors alone
 check, and the harness of a test.
 
 ## Implementation Notes
@@ -72,8 +72,8 @@ def holedOf : JavaScript.Template → JavaScript.Expression
 
 /-- Gives the register of the assumptions of the binding of Effect as Markdown, given the rules of
 the translator, the vectors of every primitive, the model of an effect, as its declaration applied
-to its parameters, its value, and its comment, where the binding gives one, the functions that the
-binding exports and no theorem that it exports states, the version of Lean, and the tag and the
+to its parameters, its value, and its comment, where the theory gives one, the functions that a
+library exports and no theorem that it exports states, the version of Lean, and the tag and the
 commit of Mathlib. -/
 def registerOf (rules : List Translator.Lean.Rule) (vectors : Core.Primitive → List Lean.Name)
     (model : Option (String × String × String)) (unstated : List Lean.Name) (lean : String)
@@ -162,7 +162,7 @@ def registerOf (rules : List Translator.Lean.Rule) (vectors : Core.Primitive →
           some (primitive, [s!"Read from: {readingOf primitive}", s!"Reason: {reason}"])
         | .implemented .. => none),
     "## Exported functions without a theorem\n",
-    "A function that the binding exports and that no theorem that it exports states is checked by \
+    "A function that a library exports and that no theorem that it exports states is checked by \
       its vectors alone, at their own values, as no test of a theorem draws data for it.\n",
     match unstated with
       | [] => "None.\n"

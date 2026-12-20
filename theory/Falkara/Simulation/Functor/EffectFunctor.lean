@@ -37,7 +37,10 @@ universe u
 
 -- The documentation names its source in Verso, as the documentation of the theory does, so that
 -- the translator reads it.
-/-- The effect functor, the monad of the computations that read requirements of type {lit}`R` and
+/-- An effect functor, which maps every type to the effects that need the requirements and either
+fail with the failure or succeed with a value of the type.
+
+The effect functor is the monad of the computations that read requirements of type {lit}`R` and
 either fail with a failure of type {lit}`E` or give a value, which leaves out what an effect of
 Effect does beyond that: fibers, interruption, concurrency, asynchrony, defects, scopes, schedules,
 laziness, chunking, and the safety of the stack.

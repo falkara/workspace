@@ -73,18 +73,17 @@ reason of the first tree without a translation. -/
 def Declaration.toCore (context : ToCore.Context) :
     Core.Declaration Tree Tree →
       Except Refusal (Core.Declaration Core.TypeTerm Core.Argument)
-  | .data reference documentation schema constructor fields => do
-    return .data reference documentation schema constructor
-      (← fields.mapM (Field.toCore (·.toDataType context)))
-  | .refinement reference documentation schema base condition => do
-    return .refinement reference documentation schema (← base.toDataType context) condition
-  | .structure reference documentation constructor typeParameters fields => do
-    return .structure reference documentation constructor
+  | .data reference documentation fields => do
+    return .data reference documentation (← fields.mapM (Field.toCore (·.toDataType context)))
+  | .refinement reference documentation base condition => do
+    return .refinement reference documentation (← base.toDataType context) condition
+  | .structure reference documentation typeParameters fields => do
+    return .structure reference documentation
       (← typeParameters.mapM (TypeParameter.toCore context))
       (← fields.mapM (Field.toCore (·.toType context)))
-  | .bundled reference documentation constructor root typeParameters extended fields => do
+  | .bundled reference documentation root typeParameters extended fields => do
     -- The extension is an attempt, which a type without a translation leaves out.
-    return .bundled reference documentation constructor root
+    return .bundled reference documentation root
       (← typeParameters.mapM (TypeParameter.toCore context))
       (extended.bind fun extended ↦ (extended.toType context).toOption)
       (← fields.mapM (Field.toCore (·.toType context)))
@@ -96,8 +95,8 @@ def Declaration.toCore (context : ToCore.Context) :
       parameter (← object.toType context)
       (← record.mapM fun record ↦ do
         return { record with arguments := ← record.arguments.mapM (·.toType context) })
-  | .functorClass reference documentation constructor axioms functor fields laws => do
-    return .functorClass reference documentation constructor axioms functor
+  | .functorClass reference documentation functor fields laws => do
+    return .functorClass reference documentation functor
       (← fields.mapM (Field.toCore (·.toType context))) (← laws.mapM (Law.toCore context))
   | .alias reference documentation typeParameters type => do
     return .alias reference documentation (← typeParameters.mapM (TypeParameter.toCore context))
@@ -107,11 +106,10 @@ def Declaration.toCore (context : ToCore.Context) :
       (← signature.toType context) body
   | .value reference documentation type value => do
     return .value reference documentation (← type.toType context) value
-  | .instance reference documentation typeParameters body => do
-    return .instance reference documentation (← typeParameters.mapM (TypeParameter.toCore context))
-      body
-  | .computationConstructor reference documentation typeParameters monad computation fields => do
-    return .computationConstructor reference documentation
+  | .instance reference typeParameters body => do
+    return .instance reference (← typeParameters.mapM (TypeParameter.toCore context)) body
+  | .computationConstructor reference typeParameters monad computation fields => do
+    return .computationConstructor reference
       (← typeParameters.mapM (TypeParameter.toCore context)) monad computation
       (← fields.mapM (Field.toCore (·.toType context)))
 

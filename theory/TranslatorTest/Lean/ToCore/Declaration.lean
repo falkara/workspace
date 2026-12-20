@@ -56,15 +56,13 @@ info: Except.ok (Translator.Core.Declaration.alias
 #eval
   (Declaration.toCore { rules := formers, identity := none }
     (.bundled `Shelf
-      { text := "A shelf.", addresses := [] } { text := "Creates a shelf.", addresses := [] }
-      (.own { text := "Creates a shelf from its fields.", addresses := [] }
-        { text := "Tells whether a value is a shelf.", addresses := [] }) []
+      { text := "A shelf.", addresses := [] } .own []
       (some (.constant `Nat [] (.const `Nat [])))
       [{ name := "item"
          documentation := { text := "The item.", addresses := [] }
          type := .constant `Rat [] (.const `Rat []) }])).map
     (fun
-      | .bundled _ _ _ _ _ extended _ => extended
+      | .bundled _ _ _ _ extended _ => extended
       | _ => none) |>.mapError (fun _ ↦ "refused")
 
 /--
@@ -74,7 +72,7 @@ error: `Nat` has no declaration in TypeScript, as the theory never gives it a co
 #eval show Lean.MetaM Unit from do
   if let .error refusal := Declaration.toCore { rules := formers, identity := none }
       (.structure `Shelf
-        { text := "A shelf.", addresses := [] } { text := "Creates a shelf.", addresses := [] } []
+        { text := "A shelf.", addresses := [] } []
         [{ name := "count"
            documentation := { text := "The count.", addresses := [] }
            type := .constant `Nat [] (.const `Nat []) }]) then

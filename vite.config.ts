@@ -97,18 +97,17 @@ export default defineConfig(
         },
         'theory:audit': {
           command:
-            'lake exe translator rules Presentation ../libraries/simulation/Simulation.library.json Cli',
+            'lake exe translator rules ../libraries/presentation/Presentation.library.json ../libraries/simulation/Simulation.library.json ../libraries/cli/Cli.library.json',
           cwd: 'theory',
           dependsOn: ['theory:build'],
           // Nothing written, as the command checks alone.
           cache: { output: [] },
         },
         'theory:translate': {
-          // The modules of `libraries/simulation`, whose design states its exports, written by the program `elaborator` from the design in `theory:designs` instead.
+          // The modules of the published libraries written by the program `elaborator` beside their packages in `theory:designs` instead.
           command: [
-            'lake exe translator Presentation ../libraries/presentation/src',
-            'lake exe translator Cli ../libraries/cli/src',
-            'lake exe translator conformance ../libraries/conformance ../libraries/simulation/Simulation.library.json',
+            'lake exe translator ../libraries/cli/Cli.library.json ../libraries/cli/src',
+            'lake exe translator conformance ../libraries/conformance ../libraries/presentation/Presentation.library.json ../libraries/simulation/Simulation.library.json ../libraries/cli/Cli.library.json',
           ],
           cwd: 'theory',
           dependsOn: ['theory:build'],
@@ -125,8 +124,8 @@ export default defineConfig(
         'theory:javascript': {
           // The JavaScript of the packages whose modules the translator writes, erased from their TypeScript only once `theory:check` passes, and compared with what the type stripper of Node.js gives of the same TypeScript.
           command: [
-            'lake exe translator javascript Cli .lake/javascript/cli',
-            'lake exe translator javascript Presentation .lake/javascript/presentation',
+            'lake exe translator javascript ../libraries/cli/Cli.library.json .lake/javascript/cli',
+            'lake exe translator javascript ../libraries/presentation/Presentation.library.json .lake/javascript/presentation',
             'node ../scripts/compare-erasure.ts ../libraries/cli/src .lake/javascript/cli',
             'node ../scripts/compare-erasure.ts ../libraries/presentation/src .lake/javascript/presentation',
           ],

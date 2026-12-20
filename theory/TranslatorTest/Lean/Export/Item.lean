@@ -2,6 +2,7 @@ module
 
 import Catalog.Category.Functor
 import Catalog.System.Coalgebra
+import Falkara.Simulation.Coalgebra.StreamCoalgebra
 meta import Lean.Environment
 meta import Translator.Lean.Export.Item
 
@@ -11,7 +12,8 @@ meta import Translator.Lean.Export.Item
 The module defines the check of the export that an item of the catalog gives the declaration that
 it forwards: the comment from the first paragraph of the documentation of the item, and the comment
 of every field from the documentation that Mathlib gives the field. The members of an item follow it
-in the order of their lines, each with the declaration of the item as its owner.
+in the order of their lines, each with the declaration of the item as its owner. A declaration of
+the theory takes its comment from the first paragraph of its own documentation, without its source.
 
 ## Implementation Notes
 
@@ -44,3 +46,12 @@ info: [(`CategoryTheory.Functor, none), (`CategoryTheory.Functor.id, some `Categ
   let exports ← Export.itemExportsOf
     (← Lean.importModules #[{ module := `Catalog.Category.Functor }] {})
   return exports.map fun exported ↦ (exported.declaration, exported.owner?)
+
+/--
+info: some "A stream coalgebra, which gives from every state an output and the next state in a monad."
+-/
+#guard_msgs in
+#eval show IO (Option String) from do
+  let exports ← Export.theoryExportsOf
+    (← Lean.importModules #[{ module := `Falkara.Simulation.Coalgebra.StreamCoalgebra }] {})
+  return (exports.find? (·.declaration == `Falkara.Simulation.StreamCoalgebra)).map (·.comment)

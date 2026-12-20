@@ -13,7 +13,7 @@ import ImportGraph.Imports.ImportGraph
 # Layering
 
 The module defines the layers of the package and what each may import: the table of the layers of
-the core, the theory, the catalog, the translation, the binding, the syntax of JavaScript and its
+the core, the theory, the catalog, the translation, the syntax of JavaScript and its
 semantics, the checker, the translator, the runtimes of JavaScript, the design and its palette, the
 export, the semantics, the correctness of the lowering, the audit, and the sample theory, each with
 the layers whose modules a module of it may import, and the violations of a table in an
@@ -33,9 +33,9 @@ of the package that the table does not list, and what a layer reaches along its 
 from the table: the checker in {lit}`Design/Check` reaches the format and the wiring of the design
 alone and no palette, the mathematics of the systems, of the colorimetry, and of the command line
 reach neither each other nor the translation, no layer of the translator but the semantics of the
-core reaches the theory, which the translation, the binding, the semantics, and the sample theory
-alone import, the semantics reaches the core and the theory alone, and the program of the checker
-reaches neither the reading of the theory nor another program.
+core reaches the theory, which the translation, the semantics, and the sample theory alone import,
+the semantics reaches the core and the theory alone, and the program of the checker reaches neither
+the reading of the theory nor another program.
 
 The violations read the graph of the imports of an environment that {name}`Lean.Environment.importGraph`
 of the package {lit}`importGraph` gives, the imports that Lean records of every module, rather than
@@ -89,8 +89,6 @@ def layers : List Layer := [
     ["Cli", "ExportCommand", "Mathlib", "Presentation", "Simulation", "Rule"]⟩,
   ⟨"Export", [`Translator.Lean.Export], []⟩,
   ⟨"ExportCommand", [`Translator.Lean.Export.Command], ["Export"]⟩,
-  ⟨"Binding", [`Binding],
-    ["Cli", "ExportCommand", "Mathlib", "Presentation", "Simulation"]⟩,
   ⟨"JavaScript", [`Translator.Target.JavaScript], []⟩,
   ⟨"JavaScriptSemantics", [`Translator.Target.JavaScript.Semantics], ["JavaScript"]⟩,
   ⟨"Design", [`Design], []⟩,
@@ -156,8 +154,8 @@ def wholeImports : List ((String × String) × String) := [
 /-- The root modules of the libraries of the package, each of which imports every module of its
 library. -/
 def roots : List Name :=
-  [`Falkara, `Examples, `Catalog, `Translator, `Translation, `Binding, `Correctness, `Design,
-    `Audit, `Fixture]
+  [`Falkara, `Examples, `Catalog, `Translator, `Translation, `Correctness, `Design, `Audit,
+    `Fixture]
 
 /-- The library of the programs, which has no root module, as each program declares a
 {lit}`main`, which one environment holds once. -/

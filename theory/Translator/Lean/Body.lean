@@ -9,7 +9,7 @@ public import Lean.Meta.Basic
 public import Translator.Lean.ToCore.Term
 public import Translator.Lean.ToCore.Type
 
-import Translator.Lean.Reify
+import Translator.Lean.Reify.Type
 import Translator.Lean.Reify.Term
 
 /-!

@@ -5,7 +5,9 @@ Authors: Filip Falcon
 -/
 module
 
-import Mathlib.CategoryTheory.Endofunctor.Algebra
+import Falkara.Simulation.Coalgebra.DeterministicAutomaton
+import Falkara.Simulation.Coalgebra.ResumptionCoalgebra
+import Falkara.Simulation.Coalgebra.StreamCoalgebra
 import Translator.Lean.Export.Command
 
 /-!
@@ -25,8 +27,15 @@ composite applies the functor {lit}`F` first and then the functor {lit}`G`. The 
 curried functor of constant functors maps takes the name of a constant, as Jacobs calls the functor
 that maps every set to the same set a constant functor.
 
+The type that the curried functor of binary products maps takes the name of a factor, as Jacobs
+builds a polynomial functor as a product of functors, whose factor the type is, and the type that
+the coyoneda embedding maps the name of an exponent, as it is the exponent of $`Y^k`.
+
 The carrier and the structure morphism of a coalgebra take the names of the state space and of the
 coalgebra structure, as Jacobs names them.
+
+The monad of a kind of system takes its name as a word, as the modules of Effect give the letter
+{lit}`F` to a type lambda.
 -/
 
 name_api CategoryTheory.Functor for effect
@@ -39,7 +48,40 @@ name_api CategoryTheory.Functor.comp for effect
 name_api CategoryTheory.Functor.const for effect
   (X → "Constant")
 
+name_api CategoryTheory.Limits.Types.binaryProductFunctor for effect
+  (X → "Factor")
+
+name_api CategoryTheory.coyoneda for effect
+  (k → "Exponent")
+
 name_api CategoryTheory.Endofunctor.Coalgebra for effect
   (F → "Endofunctor")
   (V → "State")
   (str → "structure")
+
+name_api Falkara.Simulation.StreamCoalgebra for effect
+  (m → "Monad")
+
+name_api Falkara.Simulation.StreamCoalgebra.toMealyMachine for effect
+  (m → "Monad")
+
+name_api Falkara.Simulation.DeterministicAutomaton for effect
+  (m → "Monad")
+
+name_api Falkara.Simulation.DeterministicAutomaton.mapOutput for effect
+  (m → "Monad")
+
+name_api Falkara.Simulation.DeterministicAutomaton.mapInput for effect
+  (m → "Monad")
+
+name_api Falkara.Simulation.MealyMachine for effect
+  (m → "Monad")
+
+name_api Falkara.Simulation.MealyMachine.mapInput for effect
+  (m → "Monad")
+
+name_api Falkara.Simulation.ResumptionCoalgebra for effect
+  (m → "Monad")
+
+name_api Falkara.Simulation.SequenceCoalgebra for effect
+  (m → "Monad")

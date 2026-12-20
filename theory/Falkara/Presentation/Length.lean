@@ -28,14 +28,16 @@ WebKit and Chromium lay out the page zoomed.
 
 namespace Falkara.Presentation
 
-/-- The layout unit that WebKit and Chromium implement, $`1/64` of a rendered pixel, the finest
-among the Baseline core browsers. -/
+/-- The layout unit that WebKit and Chromium implement, $`1/64` of a rendered pixel, a CSS pixel
+times the page zoom, the finest among the Baseline core browsers, so that a rounding below it stays
+below the layout unit of every one of them. -/
 @[nolint sourced] -- WebKit and Chromium implement the layout unit, which no specification states.
 def finestLayoutUnit : ℚ :=
   1 / 64
 
-/-- The layout unit that Gecko implements, its app unit, $`1/60` of a CSS pixel, the coarsest among
-the Baseline core browsers. -/
+/-- The layout unit that Gecko implements, its app unit, $`1/60` of a CSS pixel at every page zoom,
+the coarsest among the Baseline core browsers, so that lengths apart by at least it fall on
+different points of the layout grid of every one of them. -/
 @[nolint sourced] -- Gecko implements the app unit, which no specification states.
 def coarsestLayoutUnit : ℚ :=
   1 / 60
@@ -58,8 +60,7 @@ def pointsPerInch : ℚ :=
 def point : ℚ :=
   inch / pointsPerInch
 
-/-- The number of vw units in the viewport width, 100, as CSS defines $`1\,\mathrm{vw}` as 1 % of
-it.
+/-- The number of vw units in the viewport width, 100, as CSS defines 1vw as 1 % of it.
 
 [{cite "w3c2024css"}[Viewport-relative lengths]](https://www.w3.org/TR/2024/WD-css-values-4-20240312/#viewport-relative-lengths) -/
 def viewportWidthUnits : ℚ :=

@@ -8,17 +8,25 @@ module
 public import Translator.Lean.Reify.Declaration.Basic
 public import Translator.Lean.Reify.Kind
 
-import Translator.Lean.Reify.Kind.Function
-import Translator.Lean.Reify.Kind.Type
-import Translator.Lean.Reify.Kind.Value
+import Translator.Lean.Reify.Declaration.Alias
+import Translator.Lean.Reify.Declaration.Bundled
+import Translator.Lean.Reify.Declaration.CurriedFunctor
+import Translator.Lean.Reify.Declaration.DataStructure
+import Translator.Lean.Reify.Declaration.Function
+import Translator.Lean.Reify.Declaration.Functor
+import Translator.Lean.Reify.Declaration.FunctorClass
+import Translator.Lean.Reify.Declaration.Refinement
+import Translator.Lean.Reify.Declaration.Structure
+import Translator.Lean.Reify.Declaration.TypeConstructor
+import Translator.Lean.Reify.Declaration.Value
 
 /-!
 # Declaration
 
 The module defines the reading of a declaration of the theory into the declarations of the core
 whose types are trees: the reading finds the kind of the declaration with its evidence and hands
-the declaration to the reading of its kind, which a module of its own defines, as the reading of a
-type hands it to the reading of its subkind.
+the declaration to the reading of its kind, and a type to that of its subkind, which a module of its
+own under {lit}`Translator/Lean/Reify/Declaration` defines.
 
 ## Implementation Notes
 
@@ -34,7 +42,15 @@ namespace Translator.Lean
 evidence of the kind. -/
 def read (subject : Subject) :
     (kind : DeclarationKind) → Evidence kind → Lean.MetaM (List (Core.Declaration Tree Tree))
-  | .type subkind, evidence => readType subject subkind evidence
+  | .type .dataStructure, _ => readDataStructure subject
+  | .type .structure, _ => readStructure subject
+  | .type .refinement, evidence => readRefinement subject evidence
+  | .type .bundled, evidence => readBundled subject evidence
+  | .type .alias, _ => readAlias subject
+  | .type .functor, _ => readFunctor subject
+  | .type .curriedFunctor, _ => readCurriedFunctor subject
+  | .type .functorClass, _ => readFunctorClass subject
+  | .type .typeConstructor, _ => readTypeConstructor subject
   | .function, _ => readFunction subject
   | .value, _ => readValue subject
 

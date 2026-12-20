@@ -16,11 +16,11 @@ import Lean.Meta.InferType
 # Exportable
 
 The module defines the declarations of the theory that a library may export, which the palette
-offers it: every declaration that the binding of a package exports, by its name in Lean, the path of
+offers it: every declaration that the design of a library exports, by its name in Lean, the path of
 the module of the package that the library places it in, its title, its comment, whether it is a
 type, a function or a theorem, which the editor draws it in the color of, the declarations among
 them that it names, which the editor draws a wire from to its box in the frame of the library, and
-the declaration as a design exports it, as the binding states it; and the expression of TypeScript
+the declaration as a design exports it, its export in full; and the expression of TypeScript
 that each takes in the palette of the editor.
 
 ## Implementation Notes
@@ -32,12 +32,12 @@ keeps the transitive reduction, those that no other of them needs, through the d
 names in turn, so that a function of a kind of system names the kind alone and not the functors
 that the kind applies.
 
-The palette offers the declarations that the binding exports today, as the translator writes them
+The palette offers the declarations that the library exports today, as the translator writes them
 alone, so that every declaration the palette offers is one that a package can export.
 
 The catalog names and places the declarations that it holds: the editor offers such a declaration
 under the namespace of its item, by the name of the item. Every other declaration keeps the module
-and the name that the binding gives it until its item moves into the catalog. The palette finds the
+and the name that the library gives it until its item moves into the catalog. The palette finds the
 items in the environment that it runs in and imports no module of the catalog.
 -/
 
@@ -121,14 +121,14 @@ structure Exportable where
   {lit}`CategoryTheory.Functor` for {lit}`CategoryTheory.Functor.id`. -/
   owner : Option Lean.Name
   /-- The title of the declaration, the name of its item where the catalog holds it, else the name
-  that its package gives it where the binding gives one, and else the last part of its name in
+  that its package gives it where the design gives one, and else the last part of its name in
   Lean. -/
   title : String
-  /-- The comment that the binding gives the declaration in its package, on one line. -/
+  /-- The comment that the declaration takes in its package, on one line. -/
   description : String
   /-- The docstring that Mathlib gives the declaration, as Mathlib writes it, its notation in
   backticks, for a declaration of Mathlib that has one, which the editor shows beside the comment
-  of the binding. -/
+  of the package. -/
   mathlib : Option String
   /-- Where the declaration comes from, Mathlib or the theory of Falkara, by the module that
   declares it. -/
@@ -141,9 +141,8 @@ structure Exportable where
   /-- The declarations that the palette offers which the declaration names and which no other of
   them needs already, in the order of the palette. -/
   references : List Lean.Name
-  /-- The export that the binding states of the declaration, with the comments of its binders and
-  of the functions derived from it, which a library that exports the declaration states in its
-  design as the binding states them. -/
+  /-- The export of the declaration in full, with the comments of its binders and of the functions
+  derived from it. -/
   exported : Translator.Lean.Export
 
 end Design
@@ -237,7 +236,8 @@ def declarationsOf (theory : Lean.Name)
       source := ← sourceOf declared.declaration
       -- The editor shows the binders and the fields by their names in the package.
       exported := { declared with
-        clauses := Translator.Lean.Export.namedClausesOf environment declared }
+        clauses := Translator.Lean.Export.namedClausesOf environment declared
+        derived := Translator.Lean.Export.derivedCommentsOf environment declared }
       kind
       subkind := ← if kind == .type then subkindWordOf? declared.declaration else pure none
       -- A box takes a wire from what it needs first alone.
@@ -245,14 +245,14 @@ def declarationsOf (theory : Lean.Name)
 
 /-- Gives the expression of TypeScript of the declaration as a module of a design exports it, an
 object of the type {lit}`Declaration` of a design file: its name in Lean, the name that its package
-gives it where the binding gives one, its comment, the comments of its binders, a binder by the name
+gives it where the design gives one, its comment, the comments of its binders, a binder by the name
 that its package gives it where that differs, the comments of the functions derived from it, and
-its clauses for one target, each written as the binding states it, every comment on one line. -/
+its clauses for one target, each written as the export states it, every comment on one line. -/
 def designExpressionOf (exported : Translator.Lean.Export) : Translator.Target.JavaScript.Expression :=
   let string := fun (text : String) ↦ Translator.Target.JavaScript.Expression.literal (.string text)
   let field := fun (name : String) (value : Translator.Target.JavaScript.Expression) ↦
     Translator.Target.JavaScript.Property.mk none name value
-  -- A field of a value that the binding may give none of, left out where it gives none.
+  -- A field of a value that the export may give none of, left out where it gives none.
   let optional := fun (name : String) (value : Option Translator.Target.JavaScript.Expression) ↦
     (value.map fun value ↦ [field name value]).toList.flatten
   -- A field of a list, left out where it is empty, as a design writes none.

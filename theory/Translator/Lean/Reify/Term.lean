@@ -9,9 +9,11 @@ public import Lean.Meta.Basic
 public import Translator.Lean.Rule
 public import Translator.Lean.Tree.Term
 
+import Lean.Meta.FunInfo
 import Lean.Meta.Match.MatcherApp.Basic
-import Translator.Lean.Reify.Declaration.Basic
+import Translator.Lean.Reify.Instantiation
 import Translator.Lean.Reify.Kind
+import Translator.Lean.Reify.Type
 
 /-!
 # Term
@@ -135,7 +137,7 @@ def headOf (rules : List Translator.Lean.Rule) (function : Lean.Expr) (expected 
   let name := function.constName
   let environment ← Lean.getEnv
   if let some projection := environment.getProjectionFnInfo? name then
-    -- A field of a structure of Mathlib is written where the binding exports the structure or a
+    -- A field of a structure of Mathlib is written where a library exports the structure or a
     -- declaration that labels it, such as `CategoryTheory.Endofunctor.Coalgebra` itself.
     if (Export.exportsOf environment).any fun declared ↦
         Export.labels environment declared.declaration name.getPrefix then

@@ -3,7 +3,6 @@ module
 meta import Translator.Lean.Source
 import Translator.Lean.Export.Command
 import Falkara.Linter.Bibliography -- shake: keep
-import Binding.Simulation.Functor.ExponentFunctor
 import Design.Emit.Exports.Command
 import Mathlib.CategoryTheory.Functor.Const
 import Mathlib.CategoryTheory.Yoneda
@@ -13,19 +12,19 @@ import all Fixture.Point
 /-!
 # Source
 
-The module defines the checks of what the records of the theory and of the binding give a module:
+The module defines the checks of what the record of the exports gives a module:
 the declarations and the theorems of a module that the command {lit}`export_api` exports,
 each in the order of their lines, the documentation of a declaration, of a field, and of a function
 that a target derives from a declaration, a comment whose lines join into one paragraph with the
 address of every source that the last paragraph of the documentation of the declaration names:
 the DOI of a work followed by the label of the citation, the page of an item, and the page of a
 declaration of Mathlib, each once, while a link around no citation and a paragraph before the last
-name none, and a reason where the theory gives no counterpart. A declaration of Mathlib that the
-binding exports lies in the module of the binding that exports it, in the order of the commands of
-the module, and takes its own page in the documentation of Mathlib as its source, while a
-declaration of the theory lies in its own module and is not adopted from Mathlib. The
-checks compare as well the definition of a declaration, from the line that names it to the end of
-its range, without its documentation comment, its attributes, and what follows on its last line.
+name none, and a reason where the theory gives no counterpart. A declaration of Mathlib that a
+library exports lies in the module that the design places it in, in the order of the design, and
+takes its own page in the documentation of Mathlib as its source, while a declaration of the
+theory lies in its own module and is not adopted from Mathlib. The checks compare as well the
+definition of a declaration, from the line that names it to the end of its range, without its
+documentation comment, its attributes, and what follows on its last line.
 
 ## Implementation Notes
 

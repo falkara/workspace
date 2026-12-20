@@ -14,7 +14,7 @@ public import Translator.Refusal
 The module defines the audit of the rules of a target, which refuses every rule that assumes a
 statement no vector checks, as the obligation of {module}`Translator.Target.JavaScript.Runtime.Trust` states, every
 template that holds an expression naming a variable it does not bind, and every function of the
-theory that the binding exports and no vector checks, as a target writes every such function from
+theory that a library exports and no vector checks, as a target writes every such function from
 its definition by its rules, and a vector checks it at a value that the kernel of Lean computes.
 -/
 
@@ -24,9 +24,9 @@ namespace Translator.Target.JavaScript
 
 /-- Gives a refusal for every rule of a target that assumes a statement of its primitive where no
 vector checks the primitive, for every rule whose template holds an expression that names a
-variable it does not bind, and for every function that the binding exports where no vector checks
-it, given the rule of the target, whether a primitive has a vector, the functions that the binding
-exports, and whether a function has a vector. -/
+variable it does not bind, and for every function that a library exports where no vector checks
+it, given the rule of the target, whether a primitive has a vector, the functions that the libraries
+export, and whether a function has a vector. -/
 def audit (rule : Core.Primitive → Realization) (verified : Core.Primitive → Bool)
     (functions : List Lean.Name) (vectored : Lean.Name → Bool) : List Refusal :=
   let unverified := unverifiedOf (fun primitive ↦

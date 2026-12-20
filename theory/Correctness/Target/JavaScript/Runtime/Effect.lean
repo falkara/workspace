@@ -169,8 +169,7 @@ theorem assumption_monadPure (hypothesis : Hypothesis host representation) :
     Assumption .effect host representation .monadPure := by
   intro item environment value x expression ⟨held, evaluated, represents⟩
     ⟨template, trust, ruled, instantiated⟩
-  simp only [JavaScript.Runtime.rule, Translator.Target.JavaScript.Effect.rule,
-    Realization.implemented.injEq] at ruled
+  simp only [JavaScript.Runtime.rule, Translator.Target.JavaScript.Effect.rule] at ruled
   obtain ⟨rfl, rfl⟩ := ruled
   cases instantiated
   obtain ⟨effect, calls, found⟩ := hypothesis.succeed held
@@ -186,8 +185,7 @@ theorem assumption_computationFail (hypothesis : Hypothesis host representation)
     Assumption .effect host representation .computationFail := by
   intro errorType failing failure item environment error e expression
     ⟨held, evaluated, represents⟩ ⟨template, trust, ruled, instantiated⟩
-  simp only [JavaScript.Runtime.rule, Translator.Target.JavaScript.Effect.rule,
-    Realization.implemented.injEq] at ruled
+  simp only [JavaScript.Runtime.rule, Translator.Target.JavaScript.Effect.rule] at ruled
   obtain ⟨rfl, rfl⟩ := ruled
   cases instantiated
   obtain ⟨effect, calls, found⟩ := hypothesis.fail held
@@ -206,8 +204,7 @@ theorem assumption_monadMap (hypothesis : Hypothesis host representation) :
   intro domain codomain environment function computation f c expression
     ⟨first, firstEvaluates, firstRepresents⟩ ⟨second, secondEvaluates, secondRepresents⟩
     ⟨template, trust, ruled, instantiated⟩
-  simp only [JavaScript.Runtime.rule, Translator.Target.JavaScript.Effect.rule,
-    Realization.implemented.injEq] at ruled
+  simp only [JavaScript.Runtime.rule, Translator.Target.JavaScript.Effect.rule] at ruled
   obtain ⟨rfl, rfl⟩ := ruled
   cases instantiated
   obtain ⟨effect, calls, found⟩ := hypothesis.map second first
@@ -229,8 +226,7 @@ theorem assumption_monadBind (hypothesis : Hypothesis host representation) :
   intro domain codomain environment computation function c f expression
     ⟨first, firstEvaluates, firstRepresents⟩ ⟨second, secondEvaluates, secondRepresents⟩
     ⟨template, trust, ruled, instantiated⟩
-  simp only [JavaScript.Runtime.rule, Translator.Target.JavaScript.Effect.rule,
-    Realization.implemented.injEq] at ruled
+  simp only [JavaScript.Runtime.rule, Translator.Target.JavaScript.Effect.rule] at ruled
   obtain ⟨rfl, rfl⟩ := ruled
   cases instantiated
   obtain ⟨effect, calls, found⟩ := hypothesis.flatMap first second
@@ -257,8 +253,7 @@ theorem assumption_monadMap₂ (hypothesis : Hypothesis host representation) :
   intro firstType secondType codomain environment function left right f x y expression
     ⟨first, firstEvaluates, firstRepresents⟩ ⟨second, secondEvaluates, secondRepresents⟩
     ⟨third, thirdEvaluates, thirdRepresents⟩ ⟨template, trust, ruled, instantiated⟩
-  simp only [JavaScript.Runtime.rule, Translator.Target.JavaScript.Effect.rule,
-    Realization.implemented.injEq] at ruled
+  simp only [JavaScript.Runtime.rule, Translator.Target.JavaScript.Effect.rule] at ruled
   obtain ⟨rfl, rfl⟩ := ruled
   obtain ⟨callee, all, calleeOf, allOf, rfl⟩ := instantiate_call instantiated
   cases calleeOf

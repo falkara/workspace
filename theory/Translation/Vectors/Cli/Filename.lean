@@ -12,7 +12,7 @@ import Translator.Lean.Rule.Command
 /-!
 # Filename
 
-The module gives every function of {module}`Falkara.Cli.Filename` that the binding exports a
+The module gives every function of {module}`Falkara.Cli.Filename` that the library exports a
 vector: a closed declaration that applies the function to values, whose value the kernel of Lean
 computes, against which a target checks the function that it writes from the definition.
 

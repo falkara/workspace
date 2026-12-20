@@ -14,14 +14,13 @@ import Lean.Elab.DocString.Builtin
 /-!
 # Source
 
-The module defines what the records of the theory and of the binding give a module: the
-declarations and the theorems that the command {lit}`export_api` exports, in the order of
-their lines, the module that a declaration lies in, the name that a field takes in a target, and
-the documentation that the command gives a declaration, a field, or a function that
-a target derives from a declaration, with the address of every source that the last paragraph of
-the documentation of the declaration names. The module defines as well the text of the definition
-of a declaration as the file of its module writes it, from the ranges that Lean holds of the
-declaration, the modules of the theory of a package and of its binding, by their files, and the
+The module defines what the record of the exports gives a module: the declarations and the theorems
+that a library exports, in the order of their lines, the module that a declaration lies in, the name
+that a field takes in a target, and the documentation that the export gives a declaration, a field,
+or a function that a target derives from a declaration, with the address of every source that the
+last paragraph of the documentation of the declaration names. The module defines as well the text of
+the definition of a declaration as the file of its module writes it, from the ranges that Lean
+holds of the declaration, the modules of the theory of a package, by their files, and the
 initializers of the imported modules, which every program of the translator, the palette, and the
 design runs before it imports the theory.
 
@@ -42,9 +41,8 @@ addresses before it reads the theory, as Lean renders Markdown in a computation 
 
 A declaration lies in the module of the theory that declares it, and a declaration that another
 module declares, such as a functor of Mathlib, in the module that places it in the package, such as
-{lit}`Falkara.Simulation.Functor` for {lit}`CategoryTheory.Functor`. The design of a library that
-states its declarations names that module, which no file needs to hold, and the module of the
-binding that exports the declaration stands for it in every other library.
+{lit}`Falkara.Simulation.Functor` for {lit}`CategoryTheory.Functor`. The design of the library names
+that module, which no file needs to hold.
 
 The initializers are enabled by the one {lit}`unsafe` declaration of the theory, which
 {lit}`opaque` implements, as Lean runs the initializers of the modules that a program imports only
@@ -55,10 +53,10 @@ public section
 
 namespace Translator.Lean.Source
 
-/-- The declarations and the theorems of a module of the theory or of the binding that the command
-{lit}`export_api` exports, each in the order of their lines. -/
+/-- The declarations and the theorems of a module that a library exports, each in the order of their
+lines. -/
 structure Module where
-  /-- The module of the theory or of the binding. -/
+  /-- The module of the theory or of the design. -/
   module : Lean.Name
   /-- The declarations of the module, which are no theorems. -/
   declarations : List Lean.Name
@@ -66,20 +64,18 @@ structure Module where
   theorems : List Lean.Name
   deriving Repr, DecidableEq
 
-/-- Gives the imported module that exports a declaration where another module than the module of
-the theory at the path of the exporting module declares it, such as a module of Mathlib or of the
-binding, and none otherwise. -/
+/-- Gives the module that exports a declaration where another module declares it, such as a module of
+Mathlib, and none otherwise. -/
 def foreignExportingModuleOf? (environment : Lean.Environment) (name : Lean.Name) :
     Option Lean.Name := do
   let index ← environment.getModuleIdxFor? name
   let module ← environment.header.moduleNames[index.toNat]?
   let exporting ← Export.exportingModuleOf? environment name
-  if exporting.replacePrefix `Binding `Falkara == module then none else some exporting
+  if exporting == module then none else some exporting
 
-/-- Gives the module whose file writes a declaration in a target: the imported module that exports
-it where another module than the module of the theory at the path of the exporting module declares
-it, the imported module that declares it otherwise, or the module being written where the
-declaration lies in no imported module. -/
+/-- Gives the module whose file writes a declaration in a target: the module that exports it where
+another module declares it, the imported module that declares it otherwise, or the module being
+written where the declaration lies in no imported module. -/
 def declaringModuleOf (environment : Lean.Environment) (name : Lean.Name) : Lean.Name :=
   match foreignExportingModuleOf? environment name with
   | some exporting => exporting
@@ -89,19 +85,19 @@ def declaringModuleOf (environment : Lean.Environment) (name : Lean.Name) : Lean
     | some module => module
     | none => environment.mainModule
 
-/-- Tells whether a declaration is one of Mathlib or of the core of Lean that the binding exports as
-it stands, such as {lit}`CategoryTheory.Endofunctor.Coalgebra`, rather than one that the theory or
-the binding declares. -/
+/-- Tells whether a declaration is one of Mathlib or of the core of Lean that a library exports as it
+stands, such as {lit}`CategoryTheory.Endofunctor.Coalgebra`, rather than one that the theory
+declares. -/
 def isAdopted (environment : Lean.Environment) (name : Lean.Name) : Bool :=
   (foreignExportingModuleOf? environment name).isSome &&
     match (environment.getModuleIdxFor? name).bind fun index ↦
         environment.header.moduleNames[index.toNat]? with
-    | some module => !(`Falkara).isPrefixOf module && !(`Binding).isPrefixOf module
+    | some module => !(`Falkara).isPrefixOf module
     | none => false
 
-/-- Gives what the records of the theory and of the binding give an imported module, its
-declarations and its theorems that the command {lit}`export_api` exports, each in the order
-of their lines, or in the order of their commands where another module declares them. -/
+/-- Gives what the record of the exports gives a module, its declarations and its theorems that a
+library exports, each in the order of their lines, or in the order of their exports where another
+module declares them. -/
 def moduleOf (environment : Lean.Environment) (module : Lean.Name) : Module :=
   let marked := (Export.exportsOf environment).filterMap fun declared ↦
     if (environment.getModuleIdxFor? declared.declaration).isSome &&
@@ -109,7 +105,7 @@ def moduleOf (environment : Lean.Environment) (module : Lean.Name) : Module :=
       some declared.declaration
     else none
   -- A declaration that another module declares, such as one of Mathlib, keeps the place of its
-  -- command among the commands of the module, as its own line lies in the file of that module.
+  -- export among the exports of the module, as its own line lies in the file of that module.
   let lineOf := fun (name : Lean.Name) ↦
     if (foreignExportingModuleOf? environment name).isSome then marked.idxOf name
     else ((Lean.declRangeExt.find? environment name).map (·.range.pos.line)).getD 0
@@ -182,14 +178,14 @@ def renderedAddressesOf (name : Lean.Name) : Lean.CoreM (List String) := do
     | _ => return []
   | none => return []
 
-/-- The addresses of the sources that the documentation of every declaration that the binding
+/-- The addresses of the sources that the documentation of every declaration that a library
 exports, of the structure that it labels, and of their fields names, by the name of what the
 documentation documents, which a program records before it reads the theory. -/
 initialize addressesExtension : Lean.EnvExtension (Lean.NameMap (List String)) ←
   Lean.registerEnvExtension (pure {})
 
-/-- Records the addresses of the sources that the documentation of every declaration that the
-binding exports, of the structure that it labels, and of their fields names, as Lean renders the
+/-- Records the addresses of the sources that the documentation of every declaration that a
+library exports, of the structure that it labels, and of their fields names, as Lean renders the
 documentation in Markdown. -/
 def recordAddresses : Lean.CoreM Unit := do
   let environment ← Lean.getEnv
@@ -202,7 +198,7 @@ def recordAddresses : Lean.CoreM Unit := do
       (Lean.getStructureFieldsFlattened environment structureName).toList.map (structureName ++ ·)
     else []
   let addresses ← documented.foldlM (init := {}) fun recorded name ↦ do
-    -- A declaration of Mathlib that the binding exports is its own source.
+    -- A declaration of Mathlib that a library exports is its own source.
     return match ← renderedAddressesOf name with
       | [] => if isAdopted environment name then recorded.insert name [pageOf name] else recorded
       | addresses => recorded.insert name addresses
@@ -278,15 +274,13 @@ def definitionOf (ranges : Lean.DeclarationRanges) (text : String) : String :=
   "\n".intercalate (lines.dropLast ++
     lines.getLast?.toList.map fun line ↦ (line.take ranges.range.endPos.column).copy)
 
-/-- Gives every module of the theory of a package, of its binding, and of the vectors of its
-functions, the files of Lean under the directory of the theory, such as
-{lit}`Falkara/Presentation`, then under the directory of the theory in the binding, such as
-{lit}`Binding/Presentation`, and then under the directory of the theory in the
-vectors, such as {lit}`Translation/Vectors/Presentation`, each in the order of their names, as the
-order in which a directory lists its files differs by the system. -/
+/-- Gives every module of the theory of a package and of the vectors of its functions, the files of
+Lean under the directory of the theory, such as {lit}`Falkara/Presentation`, and then under the
+directory of the theory in the vectors, such as {lit}`Translation/Vectors/Presentation`, each in
+the order of their names, as the order in which a directory lists its files differs by the
+system. -/
 def modulesOf (directoryOfTheory : String) : IO (List Lean.Name) :=
   [System.FilePath.mk "Falkara" / directoryOfTheory,
-    System.FilePath.mk "Binding" / directoryOfTheory,
     System.FilePath.mk "Translation" / "Vectors" / directoryOfTheory].flatMapM fun root ↦ do
       let modules := (← root.walkDir).filterMap fun path ↦
         if path.extension == some "lean" then
@@ -294,23 +288,13 @@ def modulesOf (directoryOfTheory : String) : IO (List Lean.Name) :=
         else none
       return (modules.qsort (·.toString < ·.toString)).toList
 
-/-- Gives every module of the binding, the files of Lean under {lit}`Binding`, in the
-order of their names, as the order in which a directory lists its files differs by the system. -/
-def bindingModules : IO (List Lean.Name) := do
-  let paths ← (System.FilePath.mk "Binding").walkDir
-  let modules := paths.filterMap fun path ↦
-    if path.extension == some "lean" then
-      some ((path.withExtension "").components.foldl Lean.Name.mkStr .anonymous)
-    else none
-  return (modules.qsort (·.toString < ·.toString)).toList
-
 /-- Enables the initializers of the imported modules, as {lit}`enableInitializers` does. -/
 unsafe def enableInitializersUnsafe : IO Unit := Lean.enableInitializersExecution
 
-/-- Enables the initializers of the imported modules before a program imports the theory and its
-binding, which the extensions of the environment, the instances of the monads, the information of
-the matchers, and the notations of the theory and of Mathlib that the parser of a term of Lean
-takes are loaded by. -/
+/-- Enables the initializers of the imported modules before a program imports the theory, which the
+extensions of the environment, the instances of the monads, the information of the matchers, and
+the notations of the theory and of Mathlib that the parser of a term of Lean takes are loaded
+by. -/
 @[implemented_by enableInitializersUnsafe]
 opaque enableInitializers : IO Unit
 

@@ -1,7 +1,6 @@
 module
 
 import Audit
-import Binding
 import Catalog
 import Correctness
 import Design

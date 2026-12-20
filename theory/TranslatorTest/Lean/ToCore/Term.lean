@@ -2,14 +2,10 @@ module
 
 public meta import Translator.Lean.Rule
 public meta import Translator.Lean.ToCore.Term
-public meta import Translator.Lean.Reify
+public meta import Translator.Lean.Reify.Basic
 public meta import Translator.Lean.Reify.Term
-import Binding.Simulation.Coalgebra.MealyMachine
-import Binding.Simulation.Coalgebra.StreamCoalgebra
-import Binding.Simulation.Functor.BinaryProductFunctor
-import Binding.Simulation.Functor.EffectFunctor
-import Binding.Simulation.Functor.ExponentFunctor
 import Design.Emit.Exports.Command
+import Translation.Comments.Effect
 import Translation.Names.Effect
 import Translation.Rules
 import all Catalog.Category.Functor

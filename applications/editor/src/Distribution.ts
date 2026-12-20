@@ -96,7 +96,7 @@ export interface Group {
 }
 
 /**
- * Gives the name a declaration of the design takes in the package of a target, as the design states it, or the binding where the design names the declaration alone: the name of its clause of the target, else its name in the package, else the last part of its name in Lean.
+ * Gives the name a declaration of the design takes in the package of a target, as the design states it, or the palette where the design names the declaration alone: the name of its clause of the target, else its name in the package, else the last part of its name in Lean.
  *
  * @param declaration The declaration a module of the design exports.
  * @param target The target whose package is shown.
@@ -613,7 +613,7 @@ export const rowsOf = (
     : [{ name: 'program', theory: undefined, exported: undefined }];
 
 /**
- * Tells whether the package of a design is drawn as a frame that holds its modules, which it is where it is a library and a module of it states its declarations, none as for a module just added: a library whose modules state none, as one whose binding alone states its API, keeps the node of rows.
+ * Tells whether the package of a design is drawn as a frame that holds its modules, which it is where it is a library and a module of it states its declarations, none as for a module just added: a library whose modules state none keeps the node of rows.
  *
  * @param chosen The package of the design.
  */

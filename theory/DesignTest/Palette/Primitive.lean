@@ -69,8 +69,7 @@ info: [("Walker.make",
     module := `Geometry.Walker
     functorClass := none
     declarations := [
-      .bundled walker ⟨"A walker.", []⟩ ⟨"Creates a walker.", []⟩
-        (.own ⟨"Creates a walker from its fields.", []⟩ ⟨"Tells whether a value is a walker.", []⟩)
+      .bundled walker ⟨"A walker.", []⟩ .own
         [⟨"Input", .type, none⟩, ⟨"State", .type, none⟩,
           ⟨"Monad", .typeConstructor, some (.typeConstructor (.identity `Geometry.id))⟩]
         none

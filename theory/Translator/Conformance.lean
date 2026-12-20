@@ -23,7 +23,7 @@ The module defines the conformance suite: the tests of every vector of the rules
 rule of the translator that assumes a statement of Effect against the value that the kernel of Lean
 computes, and the register of the assumptions, by {module}`Translator.Target.JavaScript.Effect.Register`, with
 the versions of Lean and of Mathlib, which {lit}`lake-manifest.json` pins, and the audit of the
-rules of Effect and of the functions that the binding exports, which refuses an assumption and a
+rules of Effect and of the functions that the libraries export, which refuses an assumption and a
 function that no vector checks.
 
 ## Implementation Notes
@@ -48,7 +48,7 @@ def vectorsOf : Lean.MetaM (List Core.Vector) := do
       let (term, expected) ← vectorTermOf vector.declaration
       return { primitive, term, expected }
 
-/-- Gives every function of the theory that the binding exports, a declaration that is no theorem
+/-- Gives every function of the theory that a library exports, a declaration that is no theorem
 and takes parameters, in the order of the exports. -/
 def exportedFunctionsOf : Lean.MetaM (List Lean.Name) := do
   let environment ← Lean.getEnv
@@ -57,8 +57,8 @@ def exportedFunctionsOf : Lean.MetaM (List Lean.Name) := do
     return if (← kindOf exported.declaration) matches .function then some exported.declaration
       else none
 
-/-- Gives the refusals of the audit of the rules of Effect and of the functions that the binding
-exports, by the vectors that the records of the translation hold. -/
+/-- Gives the refusals of the audit of the rules of Effect and of the functions that the libraries
+export, by the vectors that the records of the translation hold. -/
 def auditOf : Lean.MetaM (List Refusal) := do
   let environment ← Lean.getEnv
   return JavaScript.audit JavaScript.Effect.rule
@@ -87,11 +87,10 @@ def mathlibOf? (manifest : String) : Option (String × String) := do
   return (← (mathlib.getObjValAs? String "inputRev").toOption,
     ← (mathlib.getObjValAs? String "rev").toOption)
 
-/-- Gives the register of the assumptions of the binding of Effect, given the tag and the commit of
+/-- Gives the register of the assumptions of the target Effect, given the tag and the commit of
 Mathlib, with the model of an effect that the theory gives a counterpart, as its declaration applied
 to its parameters, its value, and its comment joined into one paragraph, and every function that
-the binding exports and whose constant the statement of no theorem that the binding exports names.
--/
+a library exports and whose constant the statement of no theorem that a library exports names. -/
 def registerFileOf (mathlib : String × String) : Lean.MetaM String := do
   let environment ← Lean.getEnv
   let rules ← rulesOf
@@ -104,7 +103,7 @@ def registerFileOf (mathlib : String × String) : Lean.MetaM String := do
         return some (" ".intercalate (name.toString :: (← binders.toList.mapM binderNameOf)),
           toString (← Lean.Meta.ppExpr body),
           " ".intercalate ((comment.trimAscii.copy.splitOn "\n").map (·.trimAscii.copy)))
-  -- Every constant that the statement of a theorem that the binding exports names.
+  -- Every constant that the statement of a theorem that a library exports names.
   let stated := (Lean.Export.exportsOf environment).flatMap fun exported ↦
     match environment.find? exported.declaration with
     | some (.thmInfo theorem_) => theorem_.type.getUsedConstants.toList

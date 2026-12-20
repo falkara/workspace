@@ -23,7 +23,7 @@ namespace Translator.Lean
 def readRefinement (subject : Subject) (evidence : RefinementEvidence) :
     Lean.MetaM (List (Core.Declaration Tree Tree)) :=
   subject.withParameters fun _ _ _ _ ↦ do
-    return [.refinement subject.name (← subject.comment) (← subject.derived .schema)
+    return [.refinement subject.name (← subject.comment)
       (← reify subject.context (fuelOf evidence.base) evidence.base) evidence.condition]
 
 end Translator.Lean

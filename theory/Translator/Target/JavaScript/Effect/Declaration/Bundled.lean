@@ -81,10 +81,12 @@ def broadestOf : JavaScript.TypeExpression → JavaScript.TypeExpression
   | _ => .keyword .unknown
 
 /-- Gives the declarations of TypeScript that a bundled structure takes, given its naming, its
-documentation and that of its constructor, its root, its type parameters, the type it extends, and
-its fields, with the class of functors, where the theory gives one. -/
+documentation and that of its constructor, of its primitive constructor, and of its guard, where it
+takes one, its root, its type parameters, the type it extends, and its fields, with the class of
+functors, where the theory gives one. -/
 def lowerBundled (context : Context) (functorClass : Option Lean.Name) (naming : Naming)
-    (documentation constructor : Core.Documentation) (root : Core.Root)
+    (documentation constructor primitive : Core.Documentation) (guard : Option Core.Documentation)
+    (root : Core.Root)
     (typeParameters : List (Core.TypeParameter Core.Argument)) (extended : Option Core.TypeTerm)
     (fields : List (Core.Field Core.TypeTerm)) : List JavaScript.Statement :=
   let typeParameters := orderedParametersOf typeParameters
@@ -139,7 +141,7 @@ def lowerBundled (context : Context) (functorClass : Option Lean.Name) (naming :
   -- A bundled structure that applies the structure of a root takes a primitive constructor at
   -- every monad, which a function of the theory calls at the monad of its result, and which
   -- passes the fields to the primitive constructor of the root.
-  | .label label primitive =>
+  | .label label =>
     [interfaceOf (extended.map (lowerType context)) [], made,
       .constant (some (documentationOf primitive)) true (primitiveNameOf naming) none
         (.arrow (generics typeParameters)
@@ -150,7 +152,7 @@ def lowerBundled (context : Context) (functorClass : Option Lean.Name) (naming :
             (theoryMemberOf context.theory context.mainModule (context.namingOf label)
               (primitiveNameOf (context.namingOf label)))
             [.identifier "fields"])))]
-  | .own primitive guard =>
+  | .own =>
     let typeId := privateNameOf naming "TypeId"
     let prototype := privateNameOf naming "Prototype"
     let pipeable :=
@@ -184,7 +186,7 @@ def lowerBundled (context : Context) (functorClass : Option Lean.Name) (naming :
           (.expression (.call (.member (.identifier "Object") "assign")
             [.call (.member (.identifier "Object") "create") [.identifier prototype],
               .identifier "fields"]))),
-      .constant (some (documentationOf guard)) true s!"is{typeName}" none
+      .constant (guard.map documentationOf) true s!"is{typeName}" none
         (.arrow [] [.mk (.identifier "u") (some (.keyword .unknown))] .inline
           (some (.predicate "u" (.reference (.identifier typeName)
             (typeParameters.map fun parameter ↦ if parameter.kind == .type then .keyword .unknown

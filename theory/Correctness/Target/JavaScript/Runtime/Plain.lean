@@ -154,8 +154,7 @@ theorem assumption_monadPure (hypothesis : Hypothesis host representation) :
     Assumption .plain host representation .monadPure := by
   intro item environment value x expression ⟨held, evaluated, represents⟩
     ⟨template, trust, ruled, instantiated⟩
-  simp only [JavaScript.Runtime.rule, Plain.rule, Realization.implemented.injEq]
-    at ruled
+  simp only [JavaScript.Runtime.rule, Plain.rule] at ruled
   obtain ⟨rfl, rfl⟩ := ruled
   cases instantiated
   refine ⟨_, evaluates_callArrow (.cons evaluated .nil) rfl (.expression .arrow), ?_⟩
@@ -173,8 +172,7 @@ theorem assumption_computationFail (hypothesis : Hypothesis host representation)
     Assumption .plain host representation .computationFail := by
   intro errorType failing failure item environment error e expression
     ⟨held, evaluated, represents⟩ ⟨template, trust, ruled, instantiated⟩
-  simp only [JavaScript.Runtime.rule, Plain.rule, Realization.implemented.injEq]
-    at ruled
+  simp only [JavaScript.Runtime.rule, Plain.rule] at ruled
   obtain ⟨rfl, rfl⟩ := ruled
   cases instantiated
   refine ⟨_, evaluates_callArrow (.cons evaluated .nil) rfl (.expression .arrow), ?_⟩
@@ -194,8 +192,7 @@ theorem assumption_monadBind (hypothesis : Hypothesis host representation) :
   intro domain codomain environment computation function c f expression
     ⟨first, firstEvaluates, firstRepresents⟩ ⟨second, secondEvaluates, secondRepresents⟩
     ⟨template, trust, ruled, instantiated⟩
-  simp only [JavaScript.Runtime.rule, Plain.rule, Realization.implemented.injEq]
-    at ruled
+  simp only [JavaScript.Runtime.rule, Plain.rule] at ruled
   obtain ⟨rfl, rfl⟩ := ruled
   cases instantiated
   refine ⟨_, evaluates_callArrow (.cons firstEvaluates (.cons secondEvaluates .nil)) rfl
@@ -233,8 +230,7 @@ theorem assumption_monadMap (hypothesis : Hypothesis host representation) :
   intro domain codomain environment function computation f c expression
     ⟨first, firstEvaluates, firstRepresents⟩ ⟨second, secondEvaluates, secondRepresents⟩
     ⟨template, trust, ruled, instantiated⟩
-  simp only [JavaScript.Runtime.rule, Plain.rule, Realization.implemented.injEq]
-    at ruled
+  simp only [JavaScript.Runtime.rule, Plain.rule] at ruled
   obtain ⟨rfl, rfl⟩ := ruled
   cases instantiated
   refine ⟨_, evaluates_callArrow (.cons firstEvaluates (.cons secondEvaluates .nil)) rfl
@@ -273,8 +269,7 @@ theorem assumption_monadMap₂ (hypothesis : Hypothesis host representation) :
   intro firstType secondType codomain environment function left right f x y expression
     ⟨first, firstEvaluates, firstRepresents⟩ ⟨second, secondEvaluates, secondRepresents⟩
     ⟨third, thirdEvaluates, thirdRepresents⟩ ⟨template, trust, ruled, instantiated⟩
-  simp only [JavaScript.Runtime.rule, Plain.rule, Realization.implemented.injEq]
-    at ruled
+  simp only [JavaScript.Runtime.rule, Plain.rule] at ruled
   obtain ⟨rfl, rfl⟩ := ruled
   cases instantiated
   refine ⟨_, evaluates_callArrow

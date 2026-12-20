@@ -206,7 +206,7 @@ export const stepsEffect = <Output, Done, State, E, R>(
   SequenceCoalgebra.stepsEffect(toSequenceCoalgebraEffect(coalgebra), state);
 
 /**
- * The channel of a resumption coalgebra, which emits from every state the outputs that the coalgebra gives from the state on and ends with the result that the coalgebra gives at last.
+ * The channel of a resumption coalgebra, which gives from every state the resumption of the outputs that the coalgebra gives from the state on and of the result that it gives at last.
  *
  * @see https://doi.org/10.1017/CBO9781316823187 Definition 2.3.1
  */

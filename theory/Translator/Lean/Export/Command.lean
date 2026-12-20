@@ -68,20 +68,19 @@ The module defines as well the command {lit}`name_api`, which gives the binders 
 declaration the names that they take in every package of one target, as
 {lit}`name_api CategoryTheory.Functor for effect (obj → "Endofunctor")`. A binder or a field without
 such a name keeps the name of the theory, and the name of a clause of {lit}`export_api` stands
-before the name of the target.
+before the name of the target. The command {lit}`comment_api` gives the functions that the
+translator derives from a declaration the comments that they take in every package of one target,
+each a raw string literal after the word of its role, as
+{lit}`comment_api Falkara.Simulation.StreamCoalgebra.behaviorM for effect effect r"The behavior."`,
+and a comment of {lit}`export_api` stands before that of the target.
 
 ## Implementation Notes
 
-The command gives a declaration its counterpart in the packages by hand rather than every
-declaration of a library, so a declaration that the theory alone needs, such as a data table
-licensed otherwise than the packages, stays out of the packages. It lies in a module of the binding
-under {lit}`Binding` and the directory of the package, such as
-{lit}`Binding/Presentation/Length.lean`, apart from the module of the theory that declares the
-declaration, so the theory names no target, and under no directory of a target, as it states the
-export once for every target. It resolves
-the declaration and checks every clause against the binders and the fields of the declaration as
-the module compiles, so a renamed binder or a declaration that no module declares fails to
-elaborate.
+The design of a library states the exports of the library, so the command {lit}`export_api` serves
+the declarations that no design lists, those of the sample theory in {lit}`Fixture` and of the
+checks, beside their declaration. It resolves the declaration and checks every clause against the
+binders and the fields of the declaration as the module compiles, so a renamed binder or a
+declaration that no module declares fails to elaborate.
 
 A type parameter or a field takes in TypeScript the term that names what it is, such as
 {lit}`State` for the carrier of a coalgebra, {lit}`Endofunctor` for its functor, or
@@ -91,28 +90,27 @@ whose own modules name a type lambda {lit}`F`. A clause that names no name keeps
 binder or the field.
 
 A declaration of Mathlib that a package takes, such as {lit}`CategoryTheory.Functor`, is exported
-under its own name, and the design of the library places it in the package, or the module of the
-binding that exports it where the design states no declaration, so the theory forwards no declaration
-of Mathlib to give it a counterpart. A declaration that an item of the catalog forwards, such as
-{lit}`Catalog.System.Coalgebra`, takes no command, as {lit}`Translator.Lean.Export.Item` gives
-its export. The name of a declaration in the package keeps the words of its name from the word that
-names its module, such as {lit}`comp` of {lit}`CategoryTheory.Functor.comp` in the module
-{lit}`Functor`, and takes the name after
-{lit}`as` where Mathlib names it otherwise than the work that the package follows, as
-{lit}`exponentFunctor` for {lit}`CategoryTheory.coyoneda`, the functor of Mathlib that maps every
-type to the functions from a type.
+under its own name, and the design of the library places it in the package, so the theory forwards no
+declaration of Mathlib to give it a counterpart. A declaration that an item of the catalog forwards,
+such as {lit}`Catalog.System.Coalgebra`, takes no command, as {lit}`Translator.Lean.Export.Item`
+gives its export, and neither does a declaration of the theory, whose documentation is its comment,
+such as {lit}`Falkara.Simulation.StreamCoalgebra`. The name of a declaration in the package keeps
+the words of its name from the word that names its module, such as {lit}`comp` of
+{lit}`CategoryTheory.Functor.comp` in the module {lit}`Functor`, and takes the name after {lit}`as`
+where Mathlib names it otherwise than the work that the package follows, as {lit}`exponentFunctor`
+for {lit}`CategoryTheory.coyoneda`, the functor of Mathlib that maps every type to the functions
+from a type.
 
-Every other declaration and every field that a package writes takes its comment from the command,
-which requires the comment, and never from the documentation comment of the theory, as
-the theory speaks of mathematics and a package to the developers who use it, even where the two
-comments say the same. The comment is one for every target, written in the terms of a developer of
-any language, TypeScript the first that the translator writes, and the editor shows it as what the
-declaration is. A comment in TypeScript is a raw string literal rather than a documentation
-comment of Lean, so it reads as the text that the translator writes into another language rather
-than as the documentation of Lean code, and keeps every backslash of a formula unescaped; the syntax
-refuses an ordinary string literal there, which would escape them. A comment in TypeScript cites no
-work of its own, as it speaks in the terms of a developer rather than of a work, and the source
-that the documentation of the declaration names gives the developer the source of the declaration.
+A declaration that takes the command takes its comment from the command, which requires the comment,
+before the documentation of the theory. The comment is one for every target, written in the terms of
+a developer of any language, TypeScript the first that the translator writes, and the editor shows
+it as what the declaration is. A comment in TypeScript is a raw string literal rather than a
+documentation comment of Lean, so it reads as the text that the translator writes into another
+language rather than as the documentation of Lean code, and keeps every backslash of a formula
+unescaped; the syntax refuses an ordinary string literal there, which would escape them. A comment
+in TypeScript cites no work of its own, as it speaks in the terms of a developer rather than of a
+work, and the source that the documentation of the declaration names gives the developer the source
+of the declaration.
 
 A function that the translator derives from a declaration, such as the constructor of a structure,
 takes its comment from the command as the declaration does, under the word of its role, as a person
@@ -128,7 +126,7 @@ stands after the last clause without parentheses.
 The clauses of a structure of Mathlib lie on the command of the structure itself, such as
 {lit}`CategoryTheory.Endofunctor.Coalgebra`, or on the declaration that labels it, a declaration
 whose value is the structure, as either is what TypeScript writes, so the translator finds the
-clauses of a field by the label of its structure, which a structure that the binding exports is
+clauses of a field by the label of its structure, which a structure that a library exports is
 itself.
 
 A label that no other declaration labels the structure of, such as
@@ -291,7 +289,7 @@ def targetClauseOf (clause : Lean.TSyntax ``targetClause) : Lean.MetaM TargetCla
   return { target, name := name?.map (·.getString), omitted }
 
 /-- The command that gives a declaration its export, refusing a name that names no declaration, a
-declaration that the binding exports already, a name that the declaration does not bind, a clause
+declaration that has an export already, a name that the declaration does not bind, a clause
 with neither a name nor a comment, a second clause of one binder or field, a second comment of one
 role, a comment out of the order of the roles, and a second clause of one target. -/
 @[command_elab exportApi]
@@ -384,5 +382,32 @@ def elaborateNames : Lean.Elab.Command.CommandElab := fun command ↦ do
         `{target.word}` already."
     Lean.modifyEnv (targetNameExtension.addEntry ·
       { target, declaration, binder := binder.getId, name := name.getString })
+
+/-- The syntax of the comments that a target gives the functions derived from a declaration: the
+declaration, the word of the target, and the comment of every function under its role. -/
+syntax (name := commentApi) "comment_api " ident " for " ident (ppSpace derivedComment)+ : command
+
+/-- The command that gives the functions that the translator derives from a declaration the comments
+that they take in a target, refusing a name that names no declaration, a word that names no target,
+and a second comment of one role in one target. -/
+@[command_elab commentApi]
+def elaborateComments : Lean.Elab.Command.CommandElab := fun command ↦ do
+  let `(comment_api $identifier:ident for $word:ident $comments:derivedComment*) := command
+    | Lean.Elab.throwUnsupportedSyntax
+  Lean.Elab.Command.liftTermElabM <| Lean.withoutExporting do
+  let declaration ← Lean.Elab.realizeGlobalConstNoOverloadWithInfo identifier
+  -- A comment records the name of its declaration alone, which `lake shake` sees in no constant.
+  Lean.recordExtraModUseFromDecl declaration (isMeta := false)
+  let target ← targetOf word
+  comments.toList.forM fun (comment : Lean.TSyntax ``derivedComment) ↦ do
+    let `(derivedComment| $word:derivedRole $text:typeScriptComment) := comment
+      | Lean.throwErrorAt comment "A comment of a target takes the word of its role and its text."
+    let role ← roleOf word
+    if (targetCommentsOf (← Lean.getEnv)).any fun given ↦ given.target == target &&
+        given.declaration == declaration && given.role == role then
+      Lean.throwErrorAt word m!"`{role.word}` of `{declaration}` has a comment in \
+        `{target.word}` already."
+    Lean.modifyEnv (targetCommentExtension.addEntry ·
+      { target, declaration, role, comment := textOf text })
 
 end Translator.Lean.Export.Command

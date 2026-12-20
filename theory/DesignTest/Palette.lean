@@ -54,7 +54,7 @@ type parameters, nor the delay, nor takes ports of signals, as none gives a mach
 holds as well the plumbing of a diagram of signals, the delay marked among it, every declaration
 that the fixtures export, each in the module of its fixture with the declarations it needs first,
 the bell the curried functor of the chimes and its peal the bell alone, each a type or a function by
-its type, as a design exports it, with the comments of the binding, and the identity of the
+its type, as a design exports it, with its comments, and the identity of the
 image of the checker that it is given.
 -/
 

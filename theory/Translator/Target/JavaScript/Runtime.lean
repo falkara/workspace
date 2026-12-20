@@ -11,8 +11,9 @@ public import Translator.Target.JavaScript.Runtime.Plain
 # Runtime
 
 The module defines the runtimes of the target JavaScript, the libraries that the expressions of a
-program call beside the operators and the literals of JavaScript, and the rule by which each
-runtime implements every primitive of the translator.
+program call beside the operators and the literals of JavaScript, the realization of the monad of
+the computations by each runtime, and the rule by which it implements every primitive of the
+translator.
 
 ## Implementation Notes
 
@@ -32,6 +33,12 @@ inductive Runtime where
   /-- The runtime of plain objects, which needs no library. -/
   | plain
   deriving Repr, DecidableEq
+
+/-- Gives the realization of the monad of the computations by a runtime, which every runtime has, as
+every runtime writes computations. -/
+def Runtime.monad : Runtime → MonadRealization
+  | .effect => Effect.monad
+  | .plain => Plain.monad
 
 /-- Gives the rule by which a runtime implements a primitive. -/
 def Runtime.rule : Runtime → Core.Primitive → JavaScript.Realization

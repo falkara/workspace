@@ -9,7 +9,7 @@ public import Lean.Meta.Basic
 public import Translator.Lean.Tree.Term
 
 import Translator.Lean.Evaluate
-import Translator.Lean.Reify
+import Translator.Lean.Reify.Basic
 import Translator.Lean.Reify.Term
 
 /-!

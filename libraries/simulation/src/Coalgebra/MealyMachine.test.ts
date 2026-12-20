@@ -9,7 +9,7 @@ describe('Coalgebra/MealyMachine', () => {
   const tableOf = <Value extends Schema.Constraint>(value: Value) =>
     Schema.Tuple([value, value, value]);
 
-  /** Running a Mealy machine whose every step is an effect gives the outputs of its steps, and the same failure. */
+  /** In every lawful monad, the behavior of a Mealy machine upon a stream of inputs is the stream of the outputs of its steps. */
   it.prop(
     'MealyMachine.behaviorM_eq_map_stepsM',
     {
@@ -63,7 +63,7 @@ describe('Coalgebra/MealyMachine', () => {
     },
   );
 
-  /** Running a Mealy machine whose every step is an effect with mapped outputs gives the outputs of running it, mapped, and the same failure. */
+  /** In every lawful monad, the behavior of the machine that maps every output of a Mealy machine maps every output of the behavior of the machine. */
   it.prop(
     'MealyMachine.behaviorM_mapOutput',
     {
@@ -122,7 +122,7 @@ describe('Coalgebra/MealyMachine', () => {
     },
   );
 
-  /** Running a Mealy machine whose every step is an effect with mapped inputs gives what running it upon the mapped inputs gives, and the same failure. */
+  /** In every lawful monad, the behavior of the machine that maps every input of a Mealy machine is the behavior of the machine upon the mapped inputs. */
   it.prop(
     'MealyMachine.behaviorM_mapInput',
     {
@@ -182,7 +182,7 @@ describe('Coalgebra/MealyMachine', () => {
     },
   );
 
-  /** Running the machine of a function in series with a Mealy machine whose every step is an effect gives what running the machine with inputs mapped by the function gives, and the same failure. */
+  /** In every lawful monad, the behavior of the machine of a function in series with a Mealy machine is the behavior of the machine that maps every input by the function before the machine takes it. */
   it.prop(
     'MealyMachine.behaviorM_ofFunction_series',
     {
@@ -246,7 +246,7 @@ describe('Coalgebra/MealyMachine', () => {
     },
   );
 
-  /** Running a Mealy machine whose every step is an effect in series with the machine of a function gives what running the machine with outputs mapped by the function gives, and the same failure. */
+  /** In every lawful monad, the behavior of a Mealy machine in series with the machine of a function is the behavior of the machine that maps every output of the machine by the function. */
   it.prop(
     'MealyMachine.behaviorM_series_ofFunction',
     {
@@ -310,7 +310,7 @@ describe('Coalgebra/MealyMachine', () => {
     },
   );
 
-  /** Running the identity machine in series with a Mealy machine whose every step is an effect gives what running the machine gives, and the same failure. */
+  /** In every lawful monad, the behavior of the identity machine in series with a Mealy machine is the behavior of the machine. */
   it.prop(
     'MealyMachine.behaviorM_identity_series',
     {
@@ -366,7 +366,7 @@ describe('Coalgebra/MealyMachine', () => {
     },
   );
 
-  /** Running a Mealy machine whose every step is an effect in series with the identity machine gives what running the machine gives, and the same failure. */
+  /** In every lawful monad, the behavior of a Mealy machine in series with the identity machine is the behavior of the machine. */
   it.prop(
     'MealyMachine.behaviorM_series_identity',
     {
@@ -422,7 +422,7 @@ describe('Coalgebra/MealyMachine', () => {
     },
   );
 
-  /** Running three Mealy machines whose every step is an effect in series gives the same outputs and the same failure whichever two of them are put in series first. */
+  /** In every lawful monad, the behavior of three Mealy machines in series is the same whichever two of them compose first. */
   it.prop(
     'MealyMachine.behaviorM_series_assoc',
     {
@@ -517,7 +517,7 @@ describe('Coalgebra/MealyMachine', () => {
   );
 
   /**
-   * Running a Mealy machine upon inputs gives first its output upon the first input and then what running it from the next state gives upon the rest of the inputs.
+   * The behavior of a Mealy machine at a state upon a stream of inputs opens with the output that the machine gives upon the first input and goes on with the behavior at the next state upon the rest of the inputs.
    *
    * @see https://doi.org/10.1017/CBO9781316823187 Exercise 2.3.2.3
    */
@@ -565,7 +565,7 @@ describe('Coalgebra/MealyMachine', () => {
     },
   );
 
-  /** Running the steps of a Mealy machine upon inputs gives first its step upon the first input and then what running them from the next state gives upon the rest of the inputs. */
+  /** The steps of a Mealy machine at a state upon a stream of inputs open with the step that the machine takes upon the first input and go on with the steps from the next state upon the rest of the inputs. */
   it.prop(
     'MealyMachine.steps_eq',
     {
@@ -610,7 +610,7 @@ describe('Coalgebra/MealyMachine', () => {
     },
   );
 
-  /** Running a Mealy machine gives the outputs of its steps. */
+  /** The behavior of a Mealy machine at a state upon a stream of inputs is the stream of the outputs of its steps. */
   it.prop(
     'MealyMachine.behavior_eq_map_steps',
     {
@@ -650,7 +650,7 @@ describe('Coalgebra/MealyMachine', () => {
     },
   );
 
-  /** Running a Mealy machine with mapped outputs gives the outputs of running it, mapped. */
+  /** The behavior of the machine that maps every output of a Mealy machine maps every output of the behavior of the machine. */
   it.prop(
     'MealyMachine.behavior_mapOutput',
     {
@@ -695,7 +695,7 @@ describe('Coalgebra/MealyMachine', () => {
     },
   );
 
-  /** Running a Mealy machine with mapped inputs gives what running it upon the mapped inputs gives. */
+  /** The behavior of the machine that maps every input before a Mealy machine takes it is the behavior of the machine upon the mapped inputs. */
   it.prop(
     'MealyMachine.behavior_mapInput',
     {
@@ -741,7 +741,7 @@ describe('Coalgebra/MealyMachine', () => {
     },
   );
 
-  /** Running two Mealy machines in series gives what running the second upon the outputs of the first gives. */
+  /** The behavior of two Mealy machines in series is the behavior of the second upon the behavior of the first. */
   it.prop(
     'MealyMachine.behavior_series',
     {
@@ -795,7 +795,7 @@ describe('Coalgebra/MealyMachine', () => {
     },
   );
 
-  /** Running two Mealy machines side by side gives the pairs of what each gives upon its part of the inputs. */
+  /** The behavior of two Mealy machines side by side pairs the behavior of the first upon the first parts of the inputs with the behavior of the second upon the second parts. */
   it.prop(
     'MealyMachine.behavior_parallel',
     {
@@ -857,7 +857,7 @@ describe('Coalgebra/MealyMachine', () => {
     },
   );
 
-  /** Running the machine of a function gives the value of the function at every input. */
+  /** The behavior of the machine of a function maps every input by the function. */
   it.prop(
     'MealyMachine.behavior_ofFunction',
     {
@@ -891,7 +891,7 @@ describe('Coalgebra/MealyMachine', () => {
     },
   );
 
-  /** Running the identity machine gives the inputs as they are. */
+  /** The behavior of the identity machine gives the inputs as they are. */
   it.prop(
     'MealyMachine.behavior_identity',
     { state: Schema.Void, inputs: Schema.Array(Schema.Literals([0, 1, 2])) },
@@ -913,7 +913,7 @@ describe('Coalgebra/MealyMachine', () => {
   );
 
   /**
-   * Running the identity machine in series with a Mealy machine gives what running the machine gives.
+   * The behavior of the identity machine in series with a Mealy machine is the behavior of the machine.
    *
    * @see https://doi.org/10.1051/ita:2002009 Definition 2.4 for behaviors rather than up to an isomorphism of the state spaces
    */
@@ -959,7 +959,7 @@ describe('Coalgebra/MealyMachine', () => {
   );
 
   /**
-   * Running a Mealy machine in series with the identity machine gives what running the machine gives.
+   * The behavior of a Mealy machine in series with the identity machine is the behavior of the machine.
    *
    * @see https://doi.org/10.1051/ita:2002009 Definition 2.4 for behaviors rather than up to an isomorphism of the state spaces
    */
@@ -1004,7 +1004,7 @@ describe('Coalgebra/MealyMachine', () => {
     },
   );
 
-  /** Running the machine of a function in series with a Mealy machine gives what running the machine with inputs mapped by the function gives. */
+  /** The behavior of the machine of a function in series with a Mealy machine is the behavior of the machine that maps every input by the function before the machine takes it. */
   it.prop(
     'MealyMachine.behavior_ofFunction_series',
     {
@@ -1054,7 +1054,7 @@ describe('Coalgebra/MealyMachine', () => {
     },
   );
 
-  /** Running a Mealy machine in series with the machine of a function gives what running the machine with outputs mapped by the function gives. */
+  /** The behavior of a Mealy machine in series with the machine of a function is the behavior of the machine that maps every output of the machine by the function. */
   it.prop(
     'MealyMachine.behavior_series_ofFunction',
     {
@@ -1105,7 +1105,7 @@ describe('Coalgebra/MealyMachine', () => {
   );
 
   /**
-   * Running three Mealy machines in series gives the same outputs whichever two of them are put in series first.
+   * The behavior of three Mealy machines in series is the same whichever two of them compose first.
    *
    * @see https://doi.org/10.48550/arXiv.2010.10069 Proposition 3.10 for behaviors rather than up to an isomorphism of the state spaces
    */

@@ -9,7 +9,7 @@ describe('Coalgebra/SequenceCoalgebra', () => {
   const tableOf = <Value extends Schema.Constraint>(value: Value) =>
     Schema.Tuple([value, value, value]);
 
-  /** Running a sequence coalgebra whose every step is an effect gives the outputs of its steps, and the same failure. */
+  /** In every lawful monad, the behavior of a sequence coalgebra is the stream of the outputs of its steps. */
   it.prop(
     'SequenceCoalgebra.behaviorM_eq_map_stepsM',
     {
@@ -47,7 +47,7 @@ describe('Coalgebra/SequenceCoalgebra', () => {
     },
   );
 
-  /** Running a sequence coalgebra whose every step is an effect with mapped outputs gives the outputs of running it, mapped, and the same failure. */
+  /** In every lawful monad, the behavior of the coalgebra that maps every output of a sequence coalgebra maps every output of the behavior of the coalgebra. */
   it.prop(
     'SequenceCoalgebra.behaviorM_mapOutput',
     {
@@ -98,7 +98,7 @@ describe('Coalgebra/SequenceCoalgebra', () => {
   );
 
   /**
-   * Running a sequence coalgebra gives nothing where its structure gives nothing, and otherwise the output of its structure and then what running it from the next state gives.
+   * The behavior of a sequence coalgebra at a state ends where the coalgebra gives nothing, and otherwise opens with the output that the coalgebra gives and goes on with the behavior at the next state.
    *
    * @see https://doi.org/10.1017/CBO9781316823187 Proposition 1.2.1
    */
@@ -137,7 +137,7 @@ describe('Coalgebra/SequenceCoalgebra', () => {
     },
   );
 
-  /** Running the steps of a sequence coalgebra gives nothing where its structure gives nothing, and otherwise the step of its structure and then what running them from the next state gives. */
+  /** The steps of a sequence coalgebra at a state end where the coalgebra gives nothing, and otherwise open with the step that the coalgebra takes and go on with the steps from the next state. */
   it.prop(
     'SequenceCoalgebra.steps_eq',
     {
@@ -173,7 +173,7 @@ describe('Coalgebra/SequenceCoalgebra', () => {
     },
   );
 
-  /** Running a sequence coalgebra gives the outputs of its steps. */
+  /** The behavior of a sequence coalgebra at a state is the sequence of the outputs of its steps. */
   it.prop(
     'SequenceCoalgebra.behavior_eq_map_steps',
     {
@@ -203,7 +203,7 @@ describe('Coalgebra/SequenceCoalgebra', () => {
     },
   );
 
-  /** Running a sequence coalgebra with mapped outputs gives the outputs of running it, mapped. */
+  /** The behavior of the coalgebra that maps every output of a sequence coalgebra maps every output of the behavior of the coalgebra. */
   it.prop(
     'SequenceCoalgebra.behavior_mapOutput',
     {

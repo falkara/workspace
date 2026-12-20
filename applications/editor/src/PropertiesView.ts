@@ -440,7 +440,7 @@ const roleWordsOf = (role: string): string => {
  */
 export const declarationProperties = EditorDef.fragment(
   (h, model: EditorModel, module: string, placed: Design.Declaration) => {
-    // The declaration with the name and the comments its package gives it, which the binding states where the design names the declaration alone.
+    // The declaration with the name and the comments its package gives it, which the palette states where the design names the declaration alone.
     const declaration = Palette.statedOf(placed);
     const offered = Option.getOrUndefined(Palette.findDeclaration(declaration.declaration));
     const title = Distribution.nameOf(declaration, model.exportTarget);

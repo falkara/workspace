@@ -1118,7 +1118,8 @@ theorem assumption_of_unavailable {primitive : Primitive} {reason : String}
   cases primitive
   case computationFail =>
     cases runtime <;>
-      simp [JavaScript.Runtime.rule, JavaScript.Effect.rule, Plain.rule] at unavailable
+      simp [JavaScript.Runtime.rule, JavaScript.Effect.rule, Plain.rule,
+        Implementation.realization] at unavailable
   all_goals simp [Assumption, writes]
 
 end Translator.Correctness.Target.JavaScript

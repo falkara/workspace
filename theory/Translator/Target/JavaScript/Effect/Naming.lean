@@ -24,9 +24,9 @@ A naming holds the words of a name rather than the name, as a declaration takes 
 case where it is a type and in camel case where it is a value.
 
 The module of a declaration is a function of the name of the declaration that the naming is given,
-as the module follows from where the theory and its binding declare and export the declaration,
+as the module follows from where the theory declares and the design exports the declaration,
 which the name alone does not tell. The name that the export of a declaration gives is a function of
-the name as well, as the binding gives it.
+the name as well, as the design gives it.
 
 A declaration of Mathlib takes the words of its name from the last word that names its module, such
 as {lit}`Functor` and {lit}`comp` for {lit}`CategoryTheory.Functor.comp` in the module

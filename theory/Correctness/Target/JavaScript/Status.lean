@@ -6,6 +6,7 @@ Authors: Filip Falcon
 module
 
 public import Correctness.Target.JavaScript.Runtime.Effect
+public import Correctness.Target.JavaScript.Runtime.Monad
 public import Correctness.Target.JavaScript.Runtime.Plain
 
 /-!
@@ -17,8 +18,9 @@ hypothesis of the runtime, that it assumes it, or that it does not state it yet,
 every runtime that names every primitive, and the hypothesis of every runtime. The module
 proves the assumption of every primitive whose assumption the certificate proves, the assumption of
 every primitive whose assumption the certificate proves given the hypothesis of its runtime under
-the hypothesis, and that the assumption of every primitive whose assumption it does not state is
-the proposition that is false.
+the hypothesis, that the realization of the monad of the computations by every runtime is correct
+under the hypothesis, and that the assumption of every primitive whose assumption it does not state
+is the proposition that is false.
 
 ## Implementation Notes
 
@@ -175,6 +177,15 @@ theorem assumption_of_status_conditional (runtime : JavaScript.Runtime)
       Runtime.Plain.assumption_monadBind hypothesis,
       Runtime.Plain.assumption_computationFail hypothesis,
       Runtime.Plain.assumption_monadMap₂ hypothesis]
+
+/-- The realization of the monad of the computations by every runtime is correct under the
+hypothesis of the runtime. -/
+theorem monad_correct (runtime : JavaScript.Runtime)
+    (hypothesis : Hypothesis host representation runtime) :
+    runtime.monad.Correct host representation := by
+  refine (monad_correct_iff runtime).mpr ⟨?_, ?_, ?_, ?_, ?_⟩ <;>
+    exact assumption_of_status_conditional host representation runtime hypothesis
+      (by cases runtime <;> rfl)
 
 /-- The assumption of every primitive whose assumption the certificate does not state in a runtime
 is the proposition that is false. -/

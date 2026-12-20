@@ -55,7 +55,7 @@ info: [none, some "a sum of two values is out of reach"]
   return [unavailableOf rule .rationalAdd, unavailableOf rule .rationalMultiply]
 
 /--
-error: The binding exports the function `Point.translate`, and no vector checks it, so the function that a target writes from its definition is checked at no value.
+error: A library exports the function `Point.translate`, and no vector checks it, so the function that a target writes from its definition is checked at no value.
 -/
 #guard_msgs in
 #eval show Lean.MetaM Unit from do

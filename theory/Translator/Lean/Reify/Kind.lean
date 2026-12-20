@@ -8,7 +8,7 @@ module
 public import Lean.Meta.Basic
 public import Translator.Lean.Rule
 
-import Translator.Lean.Reify
+import Translator.Lean.Reify.Type
 
 /-!
 # Kind
