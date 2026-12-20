@@ -1,5 +1,6 @@
 module
 
+meta import Translator.Compile
 meta import Translator.Package
 import Translation.Rules
 
@@ -176,7 +177,7 @@ error: `(bell.peal
     state).head` has no expression in a test of TypeScript, as the first element of a stream that the test does not draw takes an effect.
 -/
 #guard_msgs in
-#eval testOf `Fixture `Geometry ``Geometry.Bell.head_peal
+#eval specificationOf ``Geometry.Bell.head_peal
 
 /--
 error: `(Stream'.const (bell.peal state)).tail =
@@ -185,7 +186,7 @@ error: `(Stream'.const (bell.peal state)).tail =
       state)` is no equation that a test can check, as a test compares a prefix of a stream and no stream of streams.
 -/
 #guard_msgs in
-#eval testOf `Fixture `Geometry ``Geometry.Bell.tail_const_peal
+#eval specificationOf ``Geometry.Bell.tail_const_peal
 
 /--
 info: // Written by the translator from `Fixture.Organ`, so every change by hand is lost when the translator runs.
@@ -216,7 +217,7 @@ expect(actual).toEqual(expected);
 error: `B × B → B` has no schema that a test can draw from, as a test draws a function from a type variable alone.
 -/
 #guard_msgs in
-#eval testOf `Fixture `Geometry ``Geometry.choice_mk_fst_snd
+#eval specificationOf ``Geometry.choice_mk_fst_snd
 
 /--
 error: `Stream'.zip (fun first x ↦ first) heard
@@ -224,17 +225,17 @@ error: `Stream'.zip (fun first x ↦ first) heard
   first` is no `Prod.mk`.
 -/
 #guard_msgs in
-#eval testOf `Fixture `Geometry ``Geometry.zip_first
+#eval specificationOf ``Geometry.zip_first
 
 /--
 error: `Stream'.map Prod.fst (Stream'.zip Prod.mk first second) =
   first` is no equation that a test can check, as a test compares a prefix as long as the one stream it draws and `Geometry.map_fst_zip` takes several.
 -/
 #guard_msgs in
-#eval testOf `Fixture `Geometry ``Geometry.map_fst_zip
+#eval specificationOf ``Geometry.map_fst_zip
 
 /--
 error: `Stream'.Seq.nil.destruct` has no expression in a test of TypeScript, as a stream of Effect gives its first element and the rest only by an effect, which the translator does not write yet.
 -/
 #guard_msgs in
-#eval testOf `Fixture `Geometry ``Geometry.destruct_nil
+#eval specificationOf ``Geometry.destruct_nil

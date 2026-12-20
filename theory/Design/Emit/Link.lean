@@ -1,0 +1,54 @@
+/-
+Copyright (c) 2026 Filip Falcon. All rights reserved.
+Released under MIT license as described in the file LICENSE.
+Authors: Filip Falcon
+-/
+module
+
+public import Translator.Link
+
+import Design.Emit.Exports
+
+/-!
+# Link
+
+The module defines the library that the design of a library chooses from a compiled theory, which
+{lit}`Translator.Link` links into the files of its package.
+
+## Implementation Notes
+
+A compiled theory holds every declaration as the theory describes it, so a design that states the
+documentation or the names of a declaration itself is refused here, as its declaration compiles from
+the theory and the design together.
+-/
+
+public section
+
+namespace Design
+
+/-- Gives the library that a design chooses from a compiled theory, given the name of the library
+and the text of its design, or refuses with the reason where the text is no design, the compiled
+theory lacks a declaration of it, or the design describes a declaration itself. -/
+def linkingOf (compiled : Translator.Compiled) (name text : String) :
+    Except String Translator.Linking := do
+  if let .error refusal := Design.read name text then throw refusal.render
+  if let some (_, declared) := (statedDeclarationsOf name text).find?
+      (·.2.documentation.isSome) then
+    throw s!"The design describes `{declared.declaration}` itself, so it compiles with the theory \
+      alone."
+  let catalog : List Translator.Lean.Export := compiled.declarations.map fun declared ↦ {
+    declaration := declared.declaration
+    exportedName := declared.exportedName
+    comment := ""
+    clauses := []
+    derived := []
+    owner? := declared.owner }
+  let exports ← (exportsOf catalog name text).mapError (s!"{·}.")
+  return {
+    theory := theoryOf name
+    compiled
+    choices := exports.map fun exported ↦ {
+      declaration := exported.declaration
+      module := exported.module?.getD .anonymous } }
+
+end Design

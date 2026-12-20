@@ -6,6 +6,7 @@ Authors: Filip Falcon
 module
 
 public import Design.Elaborate
+public import Translator.Link
 
 import Design.Elaborate.Library
 import Design.Elaborate.Wiring
@@ -13,6 +14,7 @@ import Translator.Target.JavaScript.Runtime.Effect
 import Design.Emit.Package
 import Design.Emit.Program
 import Design.Palette
+import Translator.Package
 import Translator.Path
 import Translator.Translate
 import Translator.Target.JavaScript.Print
@@ -177,22 +179,23 @@ def wiringOf (theory : Lean.Name) (package : String) (sources : List (Lean.Name 
     designFilesOf theory package "wiring" name (← Elaborate.Wiring.elaborate
       (← contextOf) theory (JavaScript.unavailableOf JavaScript.Effect.rule) primitives behavior design)
 
-/-- Gives the declarations that every module of the theory of a library exports, by the path of the
-module, in the order of the paths, leaving out every module that exports none, given the namespace
-of the theory and its modules, or fails with the reason where a declaration has no counterpart. -/
-def libraryExportsOf (theory : Lean.Name) (modules : List Lean.Name) :
-    Lean.MetaM (List (String × List Design.ExportedDeclaration)) := do
+/-- Gives the declarations that modules of a library export, by the path of the module, in the order
+of the paths, leaving out every module that exports none, given the library to link, or refuses
+with every reason where a declaration has no counterpart. -/
+def libraryExportsOf (linking : Linking) (modules : List Lean.Name) :
+    Except (List Refusal) (List (String × List Design.ExportedDeclaration)) := do
+  let refusals := linking.refusalsOf modules
+  unless refusals.isEmpty do throw refusals
   -- The modules in the order of their paths, as the order in which a directory lists its files
   -- differs by the system.
   let modules := modules.mergeSort fun first second ↦
-    decide (pathOf theory first ≤ pathOf theory second)
+    decide (pathOf linking.theory first ≤ pathOf linking.theory second)
   modules.filterMapM fun module ↦ do
-    let source := Translator.Lean.Source.moduleOf (← Lean.getEnv) module
-    if source.declarations.isEmpty then return none
-    let exported ← exportedDeclarationsOf theory module source.declarations
-    return some (pathOf theory module, exported.map fun declared ↦ {
+    if (linking.declarationsOf module).isEmpty then return none
+    let exported ← (linking.exportedOf module).mapError ([·])
+    return some (pathOf linking.theory module, exported.map fun declared ↦ {
       declaration := declared.declaration.toString
-      kind := declared.kind.word
+      kind := declared.kind
       roles := declared.roles.map (·.word)
       counterparts := declared.counterparts.map fun counterpart ↦ {
         target := counterpart.target.word
@@ -200,16 +203,16 @@ def libraryExportsOf (theory : Lean.Name) (modules : List Lean.Name) :
         signature := counterpart.signature } })
 
 /-- Gives every file that the check of a library of a name whose file holds a text gives, each by
-its path from the directory of the library and its text, given the modules of its theory: the
-diagnostics, {lit}`<Name>.library.diagnostics.json`, with the declarations that every module of the
-theory exports where the theory has a module, and, where Lean accepts the library, the module of
-every module of the library in its source, such as {lit}`src/Length.ts`, the test of every module
+its path from the directory of the library and its text, given the library to link with its modules,
+where it has any: the diagnostics, {lit}`<Name>.library.diagnostics.json`, with the declarations
+that every one of the modules exports, and, where Lean accepts the library, the module of every
+module of the library in its source, such as {lit}`src/Length.ts`, the test of every module
 whose values state properties, such as {lit}`src/Length.test.ts`, and, where the library names its
 package, every other file of the package that {module}`Design.Emit.Package` gives, or a refusal
 where the package lacks a field that the files take or a module that the boxes name. The namespace
 of the library is that of a theory of its name, such as {lit}`Falkara.Presentation`, which no
 declaration of the terms of a library lies under, as they are declarations of Mathlib. -/
-def libraryFilesOf (modules : List Lean.Name) (name text : String) :
+def libraryFilesOf (library : Option (Linking × List Lean.Name)) (name text : String) :
     Lean.MetaM (List (String × String)) := do
   let diagnosticsName := s!"{name}.library.diagnostics.json"
   match Design.read name text with
@@ -220,8 +223,8 @@ def libraryFilesOf (modules : List Lean.Name) (name text : String) :
     let theory := Lean.Name.mkStr `Falkara name
     let outcome ← Elaborate.Library.elaborate (← contextOf)
       (JavaScript.unavailableOf JavaScript.Effect.rule) design
-    let exports ← if modules.isEmpty then pure none
-      else some <$> libraryExportsOf theory modules
+    let exports ← library.mapM fun (linking, modules) ↦
+      linkedOrFail (libraryExportsOf linking modules)
     let diagnostics := { ← outcomeDiagnosticsOf theory name outcome with modules := exports }
     if !diagnostics.refusals.isEmpty then return [(diagnosticsName, diagnostics.render)]
     let header := Emit.Program.designHeaderOf name

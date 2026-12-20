@@ -21,7 +21,7 @@ the linter {option}`linter.hashCommand` of Mathlib refuses.
 open Translator Translator.Lean
 
 /--
-info: ("pointAt_eq",
+info: ("Geometry.pointAt_eq",
  [Translator.Core.Variable.value "first" (Translator.Core.Draw.schema `Geometry.Coordinate),
   Translator.Core.Variable.value "second" (Translator.Core.Draw.schema `Geometry.Coordinate)],
  [true],
@@ -29,10 +29,10 @@ info: ("pointAt_eq",
 -/
 #guard_msgs in
 #eval show Lean.MetaM (String × List Core.Variable × List Bool × Core.Comparison) from do
-  reifyTheorem `Geometry ``Geometry.pointAt_eq fun tree ↦
+  reifyTheorem ``Geometry.pointAt_eq fun tree ↦
     pure (.ok (tree.name, tree.variables, tree.hypotheses.map (·.1), tree.comparison))
 
 /-- error: `Type` is no equation that a test can check. -/
 #guard_msgs in
 #eval show Lean.MetaM Unit from do
-  reifyTheorem `Geometry ``Geometry.Point fun _ ↦ pure (.ok ())
+  reifyTheorem ``Geometry.Point fun _ ↦ pure (.ok ())

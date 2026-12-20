@@ -70,6 +70,12 @@ structure Documentation where
   addresses : List String
   deriving Repr, DecidableEq
 
+/-- Gives the documentation of a text, its lines joined into one paragraph, with the addresses that
+it cites. -/
+def Documentation.ofText (text : String) (addresses : List String) : Documentation where
+  text := " ".intercalate ((text.trimAscii.copy.splitOn "\n").map (·.trimAscii.copy))
+  addresses
+
 /-- The kind of a type parameter: a type, a functor on types, or a type constructor. -/
 inductive ParameterKind where
   /-- A type. -/

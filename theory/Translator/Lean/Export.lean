@@ -112,6 +112,15 @@ def Derived.defaultComment? (typeName : String) : Derived → Option String
   | .instance => some s!"Gives the instance of `{typeName}`."
   | _ => none
 
+/-- Gives the documentation comment that the function of a role takes from the name that its type
+takes in TypeScript, the word of its constructor, and the comment that the theory or a target gives
+the role, where one gives it: the comment that the translator writes itself, and else the comment
+given, and else the comment that the role takes by default. -/
+def Derived.commentOf? (typeName constructor : String) (stated : Option String) (role : Derived) :
+    Option String :=
+  (role.writtenComment? typeName constructor).orElse fun _ ↦ stated.orElse fun _ ↦
+    role.defaultComment? typeName.capitalize
+
 /-- Gives the word that names a role in the command {lit}`export_api`. -/
 def Derived.word : Derived → String
   | .schema => "schema"
@@ -404,19 +413,28 @@ def nameOf? (environment : Lean.Environment) (declaration binder : Lean.Name) : 
     ((targetNamesOf environment).find? fun named ↦
       named.declaration == declaration && named.binder == binder)
 
-/-- Gives the name that a target puts in place of a name of the core: for the full name of a binder
-or a field that some target names, after the name of a parameter or alone, the name that the target
-gives it, or else its name in the theory, and every other name as it stands. -/
-def targetNameOf (environment : Lean.Environment) (target : Target) : String → String :=
+/-- Gives every full name of a binder or a field that some target names, with the name that a target
+puts in its place, the name that the target gives it, or else its name in the theory. -/
+def nameTableOf (environment : Lean.Environment) (target : Target) : List (String × String) :=
   let names := targetNamesOf environment
   -- The name of the target where it gives one, and else that of the theory.
-  let table := (names.map (·.coreName)).eraseDups.map fun coreName ↦
+  (names.map (·.coreName)).eraseDups.map fun coreName ↦
     let given := names.filter (·.coreName == coreName)
     (coreName, ((given.find? (·.target == target)).map (·.name)).getD
       ((given.head?.map (·.binder.toString)).getD coreName))
-  fun name ↦ match table.find? fun (coreName, _) ↦ name.endsWith coreName with
-    | some (coreName, chosen) => (name.dropEnd coreName.length).toString ++ chosen
-    | none => name
+
+/-- Gives the name that a table puts in place of a name of the core: for a full name of the table,
+after the name of a parameter or alone, the name that the table gives it, and every other name as
+it stands. -/
+def renamedBy (table : List (String × String)) (name : String) : String :=
+  match table.find? fun (coreName, _) ↦ name.endsWith coreName with
+  | some (coreName, chosen) => (name.dropEnd coreName.length).toString ++ chosen
+  | none => name
+
+/-- Gives the name that a target puts in place of a name of the core, as {name}`nameTableOf` gives
+it. -/
+def targetNameOf (environment : Lean.Environment) (target : Target) : String → String :=
+  renamedBy (nameTableOf environment target)
 
 /-- Gives the clauses of an export with the names that a target gives its binders and fields, first
 those that the target names, in the order of their names, and then every other. -/

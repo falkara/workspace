@@ -191,8 +191,12 @@ public def main (arguments : List String) : IO Unit := do
     -- The modules of the library, those that its design alone places declarations in among them.
     let sources := Design.sourcesOf modules exports
     let environment := Design.withExports environment offered exports
+    -- The check and the files of the source link the library from one compilation of its theory.
+    let linking ← Translator.runIn environment (Translator.linkingOf theory theory sources)
     let some files ← (some <$> Translator.runIn environment
-        (Design.Elaborate.libraryFilesOf sources name text)).tryCatch fun error ↦ do
+        (Design.Elaborate.libraryFilesOf
+          (if sources.isEmpty then none else some (linking, sources)) name text)).tryCatch
+        fun error ↦ do
           refused (toString error)
           pure none
       | return
@@ -213,9 +217,8 @@ public def main (arguments : List String) : IO Unit := do
       let held ← (← source.walkDir).toList.filterM fun path ↦ do
         return !(← path.isDir)
       let some translated ← (some <$> Translator.runIn environment
-          (Translator.packageFilesOf theory
-            (sources.map (Translator.Lean.Source.moduleOf environment)) source held
-            (some (← IO.FS.readFile entrypoint)))).tryCatch fun error ↦ do
+          (Translator.linkedOrFail (linking.filesOf sources source held
+            (some (← IO.FS.readFile entrypoint))))).tryCatch fun error ↦ do
             refused (toString error)
             pure none
         | return

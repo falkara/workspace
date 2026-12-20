@@ -226,9 +226,8 @@ def textWithoutSourcesOf? (name : Lean.Name) : Lean.CoreM (Option String) := do
 /-- Gives the documentation of a text, its lines joined into one paragraph, with the address of
 every source that the documentation of a declaration names, each once. -/
 def documentationOf (environment : Lean.Environment) (text : String) (source : Option Lean.Name) :
-    Core.Documentation := {
-  text := " ".intercalate ((text.trimAscii.copy.splitOn "\n").map (·.trimAscii.copy))
-  addresses := (source.map (addressesOf environment)).getD [] }
+    Core.Documentation :=
+  .ofText text ((source.map (addressesOf environment)).getD [])
 
 /-- Gives the documentation of a declaration, the comment that the command
 {lit}`export_api` gives, with the address of every source that the declaration names, or
@@ -260,10 +259,8 @@ def derivedCommentOf (environment : Lean.Environment) (name : Lean.Name)
   let typeName := ((Export.describedOf environment).findSome? fun declared ↦
     if declared.declaration == name then declared.exportedName else none).getD
       name.getString!
-  if let some written := role.writtenComment? typeName constructor then
-    return documentationOf environment written name
-  let some comment := (Export.derivedCommentOf? environment name role).orElse fun _ ↦
-      role.defaultComment? typeName.capitalize
+  let some comment := role.commentOf? typeName constructor
+      (Export.derivedCommentOf? environment name role)
     | throw (.noDerivedComment name role)
   return documentationOf environment comment name
 

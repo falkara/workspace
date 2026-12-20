@@ -6,6 +6,8 @@ Authors: Filip Falcon
 module
 
 import Design.Emit.Exports
+import Design.Emit.Link
+import Translator.Compile
 import Translator.Conformance
 import Translator.Lean.Export.Item
 import Translator.Lean.Coverage
@@ -41,6 +43,12 @@ Given the word {lit}`javascript`, the design of a library, and a directory, the
 program writes the JavaScript of the file of every module of the theory into the directory, such as
 {lit}`Coalgebra/MealyMachine.js`, the file of TypeScript without its types, which the task that runs
 it writes once the type check and the lint of the TypeScript pass.
+
+Given the word {lit}`compile` and a path, the program compiles every declaration that the theory
+offers and writes the compiled theory to the path as JSON, and given the word {lit}`link`, the path
+of a compiled theory, the design of a library, and the directory of the source of its package, it
+writes the files of the package from the compiled theory, the same as it writes from the theory,
+without reading the theory.
 
 Given the word {lit}`conformance`, a directory, such as {lit}`libraries/conformance`, and the designs
 of the libraries, the program writes the conformance suite into the directory instead: the tests of
@@ -111,6 +119,33 @@ public def main (arguments : List String) : IO Unit := do
     unless refusals.isEmpty do
       throw (IO.userError ("\n\n".intercalate (← refusals.mapM (·.render.toString))))
     return
+  if let ["compile", file] := arguments then
+    Lean.initSearchPath (← Lean.findSysroot)
+    Translator.Lean.Source.enableInitializers
+    let environment ← Lean.importModules
+      ([`Falkara, `Translation, `Catalog].map ({ module := · })).toArray {} (loadExts := true)
+    let offered ← Translator.Lean.Export.offeredOf environment
+    let compiled ← Translator.runIn
+      (Translator.Lean.Export.withOffered environment offered [])
+      (Translator.compiledOf (offered := offered))
+    IO.FS.writeFile file (Lean.toJson compiled).compress
+    return
+  if let ["link", file, library, directory] := arguments then
+    let name ← libraryNameOf library
+    let compiled : Translator.Compiled ← IO.ofExcept
+      (Lean.Json.parse (← IO.FS.readFile file) >>= Lean.fromJson?)
+    let linking ← IO.ofExcept
+      (Design.linkingOf compiled name (← IO.FS.readFile library))
+    let directory := System.FilePath.mk directory
+    let entrypoint := directory / "Entrypoint.ts"
+    let held ← if ← directory.pathExists then do pure (← directory.walkDir).toList else pure []
+    let text ← if ← entrypoint.pathExists then do pure (some (← IO.FS.readFile entrypoint))
+      else pure none
+    match linking.filesOf (linking.choices.map (·.module)).eraseDups directory held text with
+    | .ok files => Translator.writeOwnFiles "the translator" held files
+    | .error refusals =>
+      throw (IO.userError ("\n\n".intercalate (← refusals.mapM (·.render.toString))))
+    return
   if let "conformance" :: directory :: libraries := arguments then
     Lean.initSearchPath (← Lean.findSysroot)
     -- The rules and their vectors lie in modules of their own, which the theory never imports, and
@@ -158,7 +193,8 @@ public def main (arguments : List String) : IO Unit := do
   let held ← if ← directory.pathExists then do pure (← directory.walkDir).toList else pure []
   let text ← if ← entrypoint.pathExists then do pure (some (← IO.FS.readFile entrypoint))
     else pure none
-  let files ← Translator.runIn environment (Translator.packageFilesOf
-    (Lean.Name.mkStr `Falkara directoryOfTheory)
-    (modules.map (Translator.Lean.Source.moduleOf environment)) directory held text erased)
+  let theory := Design.theoryOf directoryOfTheory
+  let files ← Translator.runIn environment do
+    let linking ← Translator.linkingOf theory theory modules
+    Translator.linkedOrFail (linking.filesOf modules directory held text erased)
   Translator.writeOwnFiles "the translator" held files
