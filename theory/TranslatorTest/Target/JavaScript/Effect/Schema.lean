@@ -18,7 +18,7 @@ The checks compare the printed schemas with the text that the translator writes 
 {option}`linter.hashCommand` of Mathlib refuses.
 -/
 
-open Translator Translator.Target Translator.Target.JavaScript.Effect
+open Translator Translator.Target Translator.Target.JavaScript Translator.Target.JavaScript.Effect
 
 /-- Gives the naming of a declaration that the checks name: its module and its words, and for every
 other declaration its name as its one word in no module. -/

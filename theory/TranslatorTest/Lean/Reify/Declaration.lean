@@ -1,7 +1,7 @@
 module
 
 meta import Translator.Lean.Reify.Declaration
-meta import Translator.Target.JavaScript.Effect.Naming
+meta import Translator.Target.JavaScript.Lowering.Naming
 import Translation.Rules
 import all Fixture.Clock
 import all Fixture.Coordinate
@@ -33,7 +33,7 @@ info: [("Coordinate", "data"), ("unit", "value"), ("shift", "function")]
 #guard_msgs in
 #eval show Lean.MetaM (List (String × String)) from do
   let module ← reifyModule `Fixture.Coordinate
-  let namingOf := JavaScript.Effect.namingOf `Geometry (Source.declaringModuleOf (← Lean.getEnv))
+  let namingOf := JavaScript.namingOf `Geometry (Source.declaringModuleOf (← Lean.getEnv))
     (Export.exportedNameOf? (← Lean.getEnv) .effect)
   return module.declarations.map fun declaration ↦
     let (name, kind) : Lean.Name × String := match declaration with
@@ -61,7 +61,7 @@ info: [("Clock", "bundled", ["V"]), ("ChimingClock", "bundled", ["B", "V"]), ("C
 #guard_msgs in
 #eval show Lean.MetaM (List (String × String × List String)) from do
   let module ← reifyModule `Fixture.Clock
-  let namingOf := JavaScript.Effect.namingOf `Geometry (Source.declaringModuleOf (← Lean.getEnv))
+  let namingOf := JavaScript.namingOf `Geometry (Source.declaringModuleOf (← Lean.getEnv))
     (Export.exportedNameOf? (← Lean.getEnv) .effect)
   return module.declarations.map fun declaration ↦
     let names := fun (parameters : List (Core.TypeParameter Tree)) ↦ parameters.map (·.name)

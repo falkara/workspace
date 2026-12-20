@@ -74,8 +74,6 @@ public import Translator.Target.JavaScript.Effect.Declaration.TypeLambda
 public import Translator.Target.JavaScript.Effect.Declaration.Value
 public import Translator.Target.JavaScript.Effect.Harness
 public import Translator.Target.JavaScript.Effect.Module
-public import Translator.Target.JavaScript.Effect.Naming
-public import Translator.Target.JavaScript.Effect.Parameter
 public import Translator.Target.JavaScript.Effect.Register
 public import Translator.Target.JavaScript.Effect.Schema
 public import Translator.Target.JavaScript.Effect.Shape
@@ -85,6 +83,10 @@ public import Translator.Target.JavaScript.Effect.Type
 public import Translator.Target.JavaScript.Effect.Vector
 public import Translator.Target.JavaScript.Erasure
 public import Translator.Target.JavaScript.Imports
+public import Translator.Target.JavaScript.Lowering.Block
+public import Translator.Target.JavaScript.Lowering.Naming
+public import Translator.Target.JavaScript.Lowering.Parameter
+public import Translator.Target.JavaScript.Lowering.Polarity
 public import Translator.Target.JavaScript.Name
 public import Translator.Target.JavaScript.Print
 public import Translator.Target.JavaScript.Runtime

@@ -5,12 +5,9 @@ Authors: Filip Falcon
 -/
 module
 
-public import Translator.Refusal
 public import Translator.Target.JavaScript.Effect.Declaration.Basic
-public import Translator.Target.JavaScript.Effect.Declaration.Bundled
+public import Translator.Target.JavaScript.Lowering.Block
 public import Translator.Target.JavaScript.Runtime
-
-import Translator.Path
 
 /-!
 # Term
@@ -35,11 +32,6 @@ module of the theory, such as {lit}`Point.make`, as a value, as a test calls the
 A parameter of a function shadows a variable of the same name, so it reads as itself in the body,
 and so does every name that a pattern or a constant binds.
 
-A function whose body binds a value takes the block of the constants and the return of the body as
-its body, and a binding anywhere else is the call of a function of no parameters with that block,
-as an expression of TypeScript binds no constant. A function that gives an object takes it between
-parentheses, which TypeScript would read as a block otherwise.
-
 The type of a parameter names every declaration of the theory after the namespace of its module,
 as a term with the type of a parameter is written outside every module of the theory.
 
@@ -56,9 +48,8 @@ function of the theory is called in the module of its declaration, and a term at
 Effect calls a function in a monad at the monad of Effect, where the module writes it there, as the
 function at the same monad is the one that its definition applies.
 
-The one value of the type of one value is no parameter of a function, and a pattern refuses it as
-a component of a pair, which no reading of the theory gives. The value is the name {lit}`undefined`,
-so a function or a binding that binds the name refuses, as the name would capture the value.
+The one value of the type of one value is the name {lit}`undefined`, so a function or a binding that
+binds the name refuses, as the name would capture the value.
 -/
 
 public section
@@ -94,66 +85,6 @@ structure TermContext where
   monad : Option Core.FunctionMonad := none
   /-- The runtime whose rules write the primitives. -/
   runtime : JavaScript.Runtime := .effect
-
-/-- Gives the symbol of a member of the module of the package that holds a declaration, which a
-test imports as a namespace after the last word of the module of the theory. -/
-def packageOf (theory : Lean.Name) (naming : Naming) (member : String) :
-    JavaScript.Symbol :=
-  .package (match naming.module with
-      | .str _ last => last
-      | _ => "")
-    (pathOf theory naming.module) member
-/-- Gives the pattern of TypeScript that a pattern of the core binds a parameter to, or refuses
-where the one value of the type of one value is a component of a pair. -/
-def bindingOf : Core.Pattern → Except Refusal JavaScript.Binding
-  | .name name => pure (.identifier name)
-  | .pair none first second => return .array [← bindingOf first, ← bindingOf second]
-  | .pair (some (firstName, secondName)) first second =>
-    return .object [(firstName, ← bindingOf first), (secondName, ← bindingOf second)]
-  | .unit => throw .unitComponent
-
-/-- Gives the names that a pattern of the core binds, in order. -/
-def boundOf : Core.Pattern → List String
-  | .name name => [name]
-  | .pair _ first second => boundOf first ++ boundOf second
-  | .unit => []
-
-/-- Gives the expression that the body of an arrow function gives: the expression itself, or the
-call of a function of no parameters with the block. -/
-def expressionOf : JavaScript.Body → JavaScript.Expression
-  | .expression expression => expression
-  | .block statements => .call (.parenthesized (.arrow [] [] .inline none (.block statements))) []
-
-/-- Gives the statements of a block that gives what the body of an arrow function gives: the
-statements of the block itself, or the return of the expression. -/
-def statementsOf : JavaScript.Body → List JavaScript.Statement
-  | .expression expression => [.«return» expression]
-  | .block statements => statements
-
-mutual
-
-/-- Tells whether TypeScript types a value of a type as the literal it is written as, rather than
-as the type, where a tuple of constants holds it: a boolean, a natural number, a string, a
-character, or a product of which a field is one, as {lit}`[value, true] as const` gives the type
-{lit}`readonly [boolean, true]`. -/
-def literalTyped : Core.TypeTerm → Bool
-  | .boolean | .natural | .string | .character => true
-  | .product first second => literalTyped first || literalTyped second
-  | .record _ fields => literalTypedFields fields
-  | _ => false
-
-/-- Tells whether TypeScript types a value of a field of fields as the literal it is written as. -/
-def literalTypedFields : List Core.NamedType → Bool
-  | [] => false
-  | .mk _ type :: rest => literalTyped type || literalTypedFields rest
-
-end
-
-/-- Gives the body that an arrow function takes to give what a body gives: an object between
-parentheses, which JavaScript would read as a block without them, and every other body itself. -/
-def arrowBodyOf : JavaScript.Body → JavaScript.Body
-  | .expression (.object properties) => .expression (.parenthesized (.object properties))
-  | body => body
 
 mutual
 

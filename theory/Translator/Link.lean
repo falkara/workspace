@@ -84,9 +84,9 @@ def declarationsOf (linking : Linking) (module : Lean.Name) (theorems : Bool := 
     |>.filter (·.isTheorem == theorems)
 
 /-- Gives the naming of Effect of a declaration of the package. -/
-def namingOf (linking : Linking) (declaration : Lean.Name) : JavaScript.Effect.Naming :=
+def namingOf (linking : Linking) (declaration : Lean.Name) : JavaScript.Naming :=
   let held := linking.held[declaration]?
-  { JavaScript.Effect.namingOf linking.packageNamespace
+  { JavaScript.namingOf linking.packageNamespace
       (fun name ↦ (linking.homes[name]?).getD ((held.map (·.module)).getD .anonymous))
       (fun _ ↦ held.bind (·.effectName)) declaration with
     -- The constructor of a structure of data brands a value without a check, which its name says.
@@ -94,7 +94,7 @@ def namingOf (linking : Linking) (declaration : Lean.Name) : JavaScript.Effect.N
 
 /-- Gives what Effect knows of the type parameters of a declaration. -/
 def parametersOf (linking : Linking) (declaration : Lean.Name) :
-    List JavaScript.Effect.DeclaredParameter :=
+    List JavaScript.DeclaredParameter :=
   ((linking.held[declaration]?).map (·.parameters)).getD []
 
 /-- Gives the documentation of the functions that Effect derives from the declarations. -/
@@ -158,7 +158,7 @@ name that Effect gives it. -/
 def functionsOf (linking : Linking) (core : Core.Module Core.TypeTerm Core.Argument) :
     List (Lean.Name × String) :=
   core.declarations.filterMap fun
-    | .function name _ _ _ monad _ (some _) => some (core.module, JavaScript.Effect.valueNameOf
+    | .function name _ _ _ monad _ (some _) => some (core.module, JavaScript.valueNameOf
         (JavaScript.Effect.functionNamingOf monad (linking.namingOf name)))
     | _ => none
 
@@ -358,17 +358,17 @@ def Linking.exportedOf (linking : Linking) (module : Lean.Name) :
       (JavaScript.Effect.lowerDeclaration context linking.comments core.functorClass)
     -- The module writes the instance of a functor apart from its declarations.
     let instances := own.filterMap fun
-      | .instance .. => some (JavaScript.Effect.instanceNameOf
+      | .instance .. => some (JavaScript.instanceNameOf
           (core.functorClass.map linking.namingOf) naming)
       | _ => none
     -- A function without its body takes the statement of its type, named as a type, so the names
     -- of a function are those of its readings at their monads, each a value.
     let readings := own.filterMap fun
       | .function _ _ _ _ monad .. =>
-        some (JavaScript.Effect.valueNameOf (JavaScript.Effect.functionNamingOf monad naming))
+        some (JavaScript.valueNameOf (JavaScript.Effect.functionNamingOf monad naming))
       | _ => none
     let exported := statements.filter (exportedNameOf? · |>.isSome)
-    let ownNames := [JavaScript.Effect.typeNameOf naming, JavaScript.Effect.valueNameOf naming]
+    let ownNames := [JavaScript.typeNameOf naming, JavaScript.valueNameOf naming]
     let principal := (exported.find? fun statement ↦
       (exportedNameOf? statement).any ownNames.contains).orElse fun _ ↦ exported.head?
     let signature := match readings.head?, principal with

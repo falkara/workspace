@@ -92,7 +92,7 @@ open Translator Translator.Lean Translator.Target
 
 /-- A term written in no module of the theory binds no name that a declaration reads there. -/
 public theorem captureFree_none (interpretation : Core.Interpretation)
-    (namingOf : Lean.Name → JavaScript.Effect.Naming) (term : Core.Term) :
+    (namingOf : Lean.Name → JavaScript.Naming) (term : Core.Term) :
     term.captureFree interpretation namingOf none = true := by
   simp [Core.Term.captureFree, Core.Term.readNames]
 
@@ -194,7 +194,7 @@ def certifyBinding (interpretation : Lean.Expr) (term : Core.Term) (context : Co
           values →
         environment.lookup "undefined" = none →
         Correctness.Target.JavaScript.Computes host representation environment
-          (JavaScript.Effect.expressionOf body) type (meaning values))
+          (JavaScript.expressionOf body) type (meaning values))
       let proof ← `(fun host representation lowering body environment values readers inModule
           lowered hypothesis assumed named structured bundled represented unbound ↦
         Correctness.Target.JavaScript.Effect.computes_of_lowerBody host representation readers rfl

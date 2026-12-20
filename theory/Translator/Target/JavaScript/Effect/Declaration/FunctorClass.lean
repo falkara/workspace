@@ -8,7 +8,7 @@ module
 public import Translator.Target.JavaScript.Effect.Type
 
 import Translator.Target.JavaScript.Effect.Declaration.Basic
-import Translator.Target.JavaScript.Effect.Shape
+import Translator.Target.JavaScript.Lowering.Polarity
 
 /-!
 # Functor Class

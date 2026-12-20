@@ -46,8 +46,9 @@ import all Init.Data.String.Slice.Pattern
 import all Init.Data.String.TakeDrop
 import all Init.Prelude
 import all Translator.Target.JavaScript.Effect.Declaration.Basic
-import all Translator.Target.JavaScript.Effect.Declaration.Bundled
 import all Translator.Target.JavaScript.Effect.Term
+import all Translator.Target.JavaScript.Lowering.Block
+import all Translator.Target.JavaScript.Lowering.Naming
 import all Translator.Target.JavaScript.Name
 
 /-!
@@ -114,11 +115,11 @@ public meta section
 function that gives every declaration of the list the naming that a function gives it, decided by
 the equality of names that the kernel reduces, and every other declaration the naming without
 words of no module. -/
-def namingExpressionOf (namingOf : Lean.Name → JavaScript.Effect.Naming)
+def namingExpressionOf (namingOf : Lean.Name → JavaScript.Naming)
     (declarations : List Lean.Name) : Lean.MetaM Lean.Expr := do
-  let namingType := Lean.mkConst ``JavaScript.Effect.Naming
-  let expressionOf := fun (naming : JavaScript.Effect.Naming) ↦
-    Lean.mkApp4 (Lean.mkConst ``JavaScript.Effect.Naming.mk) (Lean.toExpr naming.module)
+  let namingType := Lean.mkConst ``JavaScript.Naming
+  let expressionOf := fun (naming : JavaScript.Naming) ↦
+    Lean.mkApp4 (Lean.mkConst ``JavaScript.Naming.mk) (Lean.toExpr naming.module)
       (Lean.toExpr naming.words) (Lean.toExpr naming.takesModuleName)
       (Lean.toExpr naming.unchecked)
   Lean.Meta.withLocalDeclD `declaration (Lean.mkConst ``Lean.Name) fun bound ↦ do
@@ -173,7 +174,7 @@ def certify (quantified : Array Lean.Expr) (interpretation : Lean.Expr) (body : 
   let covered := Lean.mkApp3 (Lean.mkConst ``Eq [1]) (Lean.mkConst ``Bool)
     (Lean.mkApp (Lean.mkConst ``Core.Term.covered) term) (Lean.mkConst ``Bool.true)
   let namingType := Lean.mkForall `declaration .default (Lean.mkConst ``Lean.Name)
-    (Lean.mkConst ``JavaScript.Effect.Naming)
+    (Lean.mkConst ``JavaScript.Naming)
   -- The freedom of capture of the term at the naming of a variable.
   let captureFreeAt := fun (namingVariable : Lean.Expr) ↦
     Lean.mkApp4 (Lean.mkConst ``Core.Term.captureFree) interpretation namingVariable
@@ -533,7 +534,7 @@ def calledReference : Lean.Name :=
 /-- Gives the naming of a declaration of the checks: the word {lit}`called` in a module
 {lit}`Called` for {lit}`calledReference`, as the module declares it, and the name of the
 declaration in no module for every other declaration. -/
-def calledNamingOf : Lean.Name → JavaScript.Effect.Naming
+def calledNamingOf : Lean.Name → JavaScript.Naming
   | `Called.called => { module := `Called, words := ["called"] }
   | declaration => { module := .anonymous, words := [declaration.toString] }
 
@@ -559,7 +560,7 @@ example (host : JavaScript.Host)
       (calledReference, [("α", .natural)], some 0))
     (unbound : environment.lookup "undefined" = none) :
     Correctness.Target.JavaScript.Computes host representation environment
-      (JavaScript.Effect.expressionOf body) .natural (3 : ℕ) :=
+      (JavaScript.expressionOf body) .natural (3 : ℕ) :=
   Correctness.Target.JavaScript.Effect.computes_of_lowerBody (context := []) (type := .natural)
     (meaning := fun _ ↦ (3 : ℕ)) host representation readers rfl rfl lowered
     (fun _ member ↦ nomatch member)

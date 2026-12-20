@@ -5,9 +5,8 @@ Authors: Filip Falcon
 -/
 module
 
-public import Translator.Target.JavaScript.Effect.Naming
-public import Translator.Target.JavaScript.Effect.Parameter
-public import Translator.Target.JavaScript.Syntax
+public import Translator.Target.JavaScript.Lowering.Naming
+public import Translator.Target.JavaScript.Lowering.Parameter
 
 import Translator.Path
 import Translator.Target.JavaScript.Name

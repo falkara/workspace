@@ -8,9 +8,8 @@ module
 public import Translator.Target.JavaScript.Effect.Type
 
 import Translator.Lean.Export
-import Translator.Path
 import Translator.Target.JavaScript.Effect.Shape
-import Translator.Target.JavaScript.Name
+import Translator.Target.JavaScript.Lowering.Polarity
 
 /-!
 # Declaration
@@ -44,14 +43,6 @@ namespace Translator.Target.JavaScript.Effect
 def documentationOf (documentation : Core.Documentation) : JavaScript.Documentation :=
   { text := documentation.text, addresses := documentation.addresses }
 
-/-- Gives the name that a declaration takes as a type, its words in Pascal case. -/
-def typeNameOf (naming : Naming) : String :=
-  JavaScript.pascalCaseOf naming.words
-
-/-- Gives the name that a declaration takes as a value, its words in camel case. -/
-def valueNameOf (naming : Naming) : String :=
-  JavaScript.camelCaseOf naming.words
-
 /-- Gives the naming that a function takes at the monad that it is written at: at the monad of
 the computations, the words of the function without a final {lit}`M`, followed by {lit}`Effect`,
 and the naming itself at every other monad. -/
@@ -65,13 +56,6 @@ def functionNamingOf (monad : Option Core.FunctionMonad) (naming : Naming) : Nam
           else naming.words ++ ["Effect"]
         | none => ["Effect"] }
   else naming
-
-/-- Gives the name that the instance of the class of functors that a functor takes takes, given the
-class: the name of the class in camel case where the functor takes the name of its module, such as
-{lit}`functor`, and the name of the functor otherwise. -/
-def instanceNameOf (functorClass : Option Naming) (naming : Naming) : String :=
-  if naming.takesModuleName then ((functorClass.map typeNameOf).getD "").decapitalize
-  else valueNameOf naming
 
 /-- Gives the parameters and the type of the instance of the class of functors that a functor
 takes, given the class: an instance of every functor among the type parameters, named as the
@@ -88,24 +72,6 @@ def instanceSignatureOf (context : Context) (functorClass : Option Lean.Name)
     .reference className
       [.reference (.identifier (typeNameOf naming))
         (typeParameters.map fun parameter ↦ .reference (.identifier parameter.name) [])])
-
-/-- Gives the name of the constructor of a structure: {lit}`make` where it takes the name of its
-module, and its words in camel case otherwise, followed by {lit}`Unsafe` where the constructor
-brands a value without a check, as Effect names a constructor that checks nothing. -/
-def constructorNameOf (naming : Naming) : String :=
-  s!"{if naming.takesModuleName then "make" else valueNameOf naming}\
-    {if naming.unchecked then "Unsafe" else ""}"
-
-/-- Gives the expression of a member of the module that holds a declaration, in a module: the name
-alone where the module is the same, and the symbol of the module of the declaration otherwise,
-which the file imports as a namespace after the last word of the module of the theory. -/
-def theoryMemberOf (theory module : Lean.Name) (naming : Naming) (member : String) :
-    JavaScript.Expression :=
-  if naming.module == module then .identifier member
-  else .symbol (.theory (match naming.module with
-      | .str _ last => last
-      | _ => "")
-    (pathOf theory naming.module) member)
 
 /-- Gives the type of TypeScript that the object of a type lambda that is a parameter takes at a
 type, {lit}`HKT.Kind<F, never, never, never, X>`. -/

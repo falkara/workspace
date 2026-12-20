@@ -7,7 +7,7 @@ module
 
 public import Translator.Core.Specification
 public import Translator.Lean.Export
-public import Translator.Target.JavaScript.Effect.Parameter
+public import Translator.Target.JavaScript.Lowering.Parameter
 
 import Translator.Core.Json
 
@@ -62,7 +62,7 @@ structure CompiledDeclaration where
   /-- The roles of the functions that the translator derives from it. -/
   roles : List Lean.Export.Derived
   /-- What Effect knows of its type parameters. -/
-  parameters : List JavaScript.Effect.DeclaredParameter
+  parameters : List JavaScript.DeclaredParameter
   /-- Its declarations of the core, with their bodies. -/
   core : List (Core.Declaration Core.TypeTerm Core.Argument)
   /-- Its specification, where it is a theorem with a test. -/

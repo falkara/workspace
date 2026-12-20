@@ -1,16 +1,16 @@
 module
 
-meta import Translator.Target.JavaScript.Effect.Naming
+meta import Translator.Target.JavaScript.Lowering.Naming
 
 /-!
 # Naming
 
-The module defines the checks of the naming of a declaration of the theory in Effect: a declaration
-named after its module, which takes the words after the name of the module, a declaration that
-takes the name of its module, in either case of its first letter, a declaration of another module,
-which keeps every word, a declaration outside the namespace of the package, a declaration of
-Mathlib, which takes the words from the word that names its module, and a declaration that its
-export names otherwise.
+The module defines the checks of the naming of a declaration of the theory in JavaScript: a
+declaration named after its module, which takes the words after the name of the module, a
+declaration that takes the name of its module, in either case of its first letter, a declaration of
+another module, which keeps every word, a declaration outside the namespace of the package, a
+declaration of Mathlib, which takes the words from the word that names its module, and a declaration
+that its export names otherwise.
 
 ## Implementation Notes
 
@@ -19,7 +19,7 @@ The checks compare the printed namings with their text by {lit}`#guard_msgs` on 
 refuses.
 -/
 
-open Translator Translator.Target.JavaScript.Effect
+open Translator Translator.Target.JavaScript
 
 /-- Gives the module of a declaration that the checks name, and no module for every other
 declaration. -/

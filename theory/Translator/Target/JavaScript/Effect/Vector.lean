@@ -139,7 +139,7 @@ def lowerVector (vector : Core.Vector) : Except Refusal JavaScript.Statement :=
   -- parameter is asked for.
   vectorTestOf
     { theory := .anonymous
-      namingOf := Effect.namingOf .anonymous (fun _ ↦ .anonymous) fun _ ↦ none
+      namingOf := JavaScript.namingOf .anonymous (fun _ ↦ .anonymous) fun _ ↦ none
       parametersOf := fun _ ↦ [], readers := [] }
     vector.primitive.word
     { text := s!"Checks that {statement}.", addresses := [] } vector.term vector.expected

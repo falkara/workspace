@@ -6,7 +6,7 @@ Authors: Filip Falcon
 module
 
 public import Design.Palette.Primitive.Refusal
-public import Translator.Target.JavaScript.Effect.Parameter
+public import Translator.Target.JavaScript.Lowering.Parameter
 
 /-!
 # Type
@@ -68,7 +68,7 @@ inductive TypeTerm where
   | function (parameters : List TypeTerm) (result : TypeTerm)
   deriving Repr, BEq
 
-variable (parametersOf : Lean.Name → List JavaScript.Effect.DeclaredParameter)
+variable (parametersOf : Lean.Name → List JavaScript.DeclaredParameter)
 
 mutual
 
@@ -93,7 +93,7 @@ def typeOf (nameOf : Lean.Name → String) (name : Lean.Name) (identities : List
   | .sequence element => return .sequence (← typeOf nameOf name identities element)
   | .declared declaration arguments =>
     return .declared (nameOf declaration)
-      (← (JavaScript.Effect.orderedArgumentsOf (parametersOf declaration)
+      (← (JavaScript.orderedArgumentsOf (parametersOf declaration)
         (argumentsOf nameOf name identities arguments)).mapM id)
   | .function [] parameters result =>
     return .function ((← fieldsOf nameOf name identities parameters).map Prod.snd)

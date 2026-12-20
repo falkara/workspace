@@ -9,8 +9,9 @@ public import Correctness.Target.JavaScript.Assumption
 public import Translator.Target.JavaScript.Effect.Term
 
 import all Translator.Target.JavaScript.Effect.Declaration.Basic
-import all Translator.Target.JavaScript.Effect.Declaration.Bundled
 import all Translator.Target.JavaScript.Effect.Term
+import all Translator.Target.JavaScript.Lowering.Block
+import all Translator.Target.JavaScript.Lowering.Naming
 
 /-!
 # Lowering
@@ -178,7 +179,7 @@ def Term.boundNames : Term → List String
   | .pair _ first second | .apply first second | .applyMorphism first second =>
     first.boundNames ++ second.boundNames
   | .call function arguments => function.boundNames ++ Term.boundNamesAll arguments
-  | .lambda binder body _ => JavaScript.Effect.boundOf binder.pattern ++ body.boundNames
+  | .lambda binder body _ => JavaScript.boundOf binder.pattern ++ body.boundNames
   | .bind name value body => name :: (value.boundNames ++ body.boundNames)
   | .construct _ _ fields => Term.boundNamesFields fields
   | .bound _ | .sample _ | .natural _ | .number _ | .character _ | .text _ | .unit => []
@@ -197,23 +198,23 @@ end
 
 /-- Gives every name that the expression of a declaration of the theory may read in the module of
 the declaration, by the naming of the declaration, at every monad that a function is written at. -/
-def _root_.Translator.Target.JavaScript.Effect.Naming.valueNames
-    (naming : JavaScript.Effect.Naming) : List String :=
-  [JavaScript.Effect.valueNameOf naming, JavaScript.Effect.valueNameOf
+def _root_.Translator.Target.JavaScript.Naming.valueNames
+    (naming : JavaScript.Naming) : List String :=
+  [JavaScript.valueNameOf naming, JavaScript.valueNameOf
     (JavaScript.Effect.functionNamingOf (some (.computation "" "")) naming)]
 
 /-- Gives every name that the constructor of a structure of the theory, or the primitive constructor
 of a bundled structure, may read in the module of the structure, by the naming of the structure. -/
-def _root_.Translator.Target.JavaScript.Effect.Naming.constructorNames
-    (naming : JavaScript.Effect.Naming) : List String :=
-  [JavaScript.Effect.constructorNameOf naming, JavaScript.Effect.primitiveNameOf naming]
+def _root_.Translator.Target.JavaScript.Naming.constructorNames
+    (naming : JavaScript.Naming) : List String :=
+  [JavaScript.constructorNameOf naming, JavaScript.primitiveNameOf naming]
 
 /-- Gives every name that the expression of a declaration of the theory that a term names, or the
 constructor of a structure or of a bundled structure of an interpretation, may read in the module
 that the term is written in, where it is written in one, given the naming of every declaration, as
 a declaration of another module is a name that the file imports. -/
 def Term.readNames (interpretation : Interpretation)
-    (namingOf : Lean.Name → JavaScript.Effect.Naming) (module : Option Lean.Name) (term : Term) :
+    (namingOf : Lean.Name → JavaScript.Naming) (module : Option Lean.Name) (term : Term) :
     List String :=
   let inModule := fun declaration : Lean.Name ↦ module.any fun written ↦
     @decide ((namingOf declaration).module = written) (nameDecEq _ _)
@@ -227,7 +228,7 @@ theory that the term names, or the constructor of a structure or of a bundled st
 interpretation, may read in the module that the term is written in, given the naming of every
 declaration, so that no binding of the term captures one. -/
 def Term.captureFree (interpretation : Interpretation)
-    (namingOf : Lean.Name → JavaScript.Effect.Naming) (module : Option Lean.Name) (term : Term) :
+    (namingOf : Lean.Name → JavaScript.Naming) (module : Option Lean.Name) (term : Term) :
     Bool :=
   term.boundNames.all fun name ↦ !(term.readNames interpretation namingOf module).contains name
 
@@ -359,8 +360,8 @@ theorem evaluates_call {environment : Environment} {property : Value → Prop} :
 /-- The expression that the body of an arrow function takes returns, as the statements of a block,
 the value it evaluates to. -/
 theorem evaluatesStatements_of_evaluates {environment : Environment} {value : Value} :
-    ∀ {body : JavaScript.Body}, Evaluates host environment (Effect.expressionOf body) value →
-      EvaluatesStatements host environment (Effect.statementsOf body) value
+    ∀ {body : JavaScript.Body}, Evaluates host environment (JavaScript.expressionOf body) value →
+      EvaluatesStatements host environment (JavaScript.statementsOf body) value
   | .expression _, evaluated => .return evaluated
   | .block _, evaluated => by
     cases evaluated with
@@ -380,7 +381,7 @@ theorem evaluatesStatements_of_evaluates {environment : Environment} {value : Va
 /-- The body of an arrow function gives the value that the expression it takes evaluates to. -/
 theorem evaluatesBody_of_evaluates {environment : Environment} {value : Value}
     {body : JavaScript.Body}
-    (evaluated : Evaluates host environment (Effect.expressionOf body) value) :
+    (evaluated : Evaluates host environment (JavaScript.expressionOf body) value) :
     EvaluatesBody host environment body value := by
   cases body with
   | expression => exact .expression evaluated
@@ -390,8 +391,8 @@ theorem evaluatesBody_of_evaluates {environment : Environment} {value : Value}
 expression of the body evaluates to. -/
 theorem evaluatesBody_arrowBodyOf {environment : Environment} {value : Value}
     {body : JavaScript.Body}
-    (evaluated : Evaluates host environment (Effect.expressionOf body) value) :
-    EvaluatesBody host environment (Effect.arrowBodyOf body) value := by
+    (evaluated : Evaluates host environment (JavaScript.expressionOf body) value) :
+    EvaluatesBody host environment (JavaScript.arrowBodyOf body) value := by
   cases body with
   | block => exact evaluatesBody_of_evaluates host evaluated
   | expression expression =>
@@ -446,33 +447,33 @@ theorem bind?_of_extend? :
         extended.Denotation interpretation.types}
       {environment : Environment} {value : Value} {x : type.Denotation interpretation.types}
       {values : context.Denotation interpretation.types},
-    pattern.covered → Effect.bindingOf pattern = .ok binding →
+    pattern.covered → JavaScript.bindingOf pattern = .ok binding →
     pattern.extend? interpretation.types type context = some ⟨extended, bindValues⟩ →
     Represents host representation type value x →
     RepresentsContext host representation environment context values →
     ∃ bound, bind? binding value = some bound ∧
-      (∀ entry ∈ bound, entry.1 ∈ Effect.boundOf pattern) ∧
+      (∀ entry ∈ bound, entry.1 ∈ JavaScript.boundOf pattern) ∧
       RepresentsContext host representation (bound ++ environment) extended (bindValues (x, values))
   | .name name, _, _, _, _, _, _, _, _, _, _, bound, extended, represents, represented => by
-    simp only [Effect.bindingOf, pure, Except.pure, Except.ok.injEq] at bound
+    simp only [JavaScript.bindingOf, pure, Except.pure, Except.ok.injEq] at bound
     subst bound
     simp only [Pattern.extend?, Option.some.injEq] at extended
     cases extended
-    exact ⟨[(name, _)], rfl, by simp [Effect.boundOf],
+    exact ⟨[(name, _)], rfl, by simp [JavaScript.boundOf],
       representsContext_cons host representation represented represents⟩
   | .unit, _, _, _, _, _, _, _, _, _, _, bound, _, _, _ => by
-    simp only [Effect.bindingOf] at bound
+    simp only [JavaScript.bindingOf] at bound
     cases bound
   | .pair none first second, _, type, _, _, _, _, _, _, _, covered, bound, extended, represents,
     represented => by
     simp only [Pattern.covered, Bool.and_eq_true] at covered
-    cases firstBound : Effect.bindingOf first with
-    | error _ => simp [Effect.bindingOf, firstBound, bind, Except.bind] at bound
+    cases firstBound : JavaScript.bindingOf first with
+    | error _ => simp [JavaScript.bindingOf, firstBound, bind, Except.bind] at bound
     | ok firstBinding =>
-    cases secondBound : Effect.bindingOf second with
-    | error _ => simp [Effect.bindingOf, firstBound, secondBound, bind, Except.bind] at bound
+    cases secondBound : JavaScript.bindingOf second with
+    | error _ => simp [JavaScript.bindingOf, firstBound, secondBound, bind, Except.bind] at bound
     | ok secondBinding =>
-    simp only [Effect.bindingOf, firstBound, secondBound, bind, Except.bind, pure, Except.pure,
+    simp only [JavaScript.bindingOf, firstBound, secondBound, bind, Except.bind, pure, Except.pure,
       Except.ok.injEq] at bound
     subst bound
     cases type with
@@ -493,7 +494,7 @@ theorem bind?_of_extend? :
       · simp [bind?, bindElements?, firstBinds, secondBinds]
       · intro entry member
         simp only [List.mem_append] at member
-        simp only [Effect.boundOf, List.mem_append]
+        simp only [JavaScript.boundOf, List.mem_append]
         exact member.elim (fun named ↦ .inr (secondNamed entry named))
           (fun named ↦ .inl (firstNamed entry named))
       · simpa [List.append_assoc] using secondRepresented
@@ -1353,13 +1354,13 @@ evaluates to. -/
 theorem lowerBody_lambda {lowering : Effect.TermContext} (readers : lowering.readers = [])
     {binder : Binder} {term : Term} {resultType : Option TypeTerm} {result : JavaScript.Body}
     (lowered : Effect.lowerBody lowering (.lambda binder term resultType) = .ok result) :
-    "undefined" ∉ Effect.boundOf binder.pattern ∧
+    "undefined" ∉ JavaScript.boundOf binder.pattern ∧
     ∃ parameters inner arrowBody returnType, Effect.lowerBody lowering term = .ok inner ∧
       result = .expression (.arrow [] parameters .inline returnType arrowBody) ∧
-      (∀ environment value, Evaluates host environment (Effect.expressionOf inner) value →
+      (∀ environment value, Evaluates host environment (JavaScript.expressionOf inner) value →
         EvaluatesBody host environment arrowBody value) ∧
       ((binder.pattern = .unit ∧ parameters = []) ∨
-        ∃ binding type, Effect.bindingOf binder.pattern = .ok binding ∧
+        ∃ binding type, JavaScript.bindingOf binder.pattern = .ok binding ∧
           parameters = [.mk binding type]) := by
   obtain ⟨pattern, annotation⟩ := binder
   simp only [Effect.lowerBody, filter_readers readers] at lowered
@@ -1382,12 +1383,12 @@ theorem lowerBody_lambda {lowering : Effect.TermContext} (readers : lowering.rea
       · rename_i notUnit
         exact absurd rfl notUnit
     | name name =>
-      simp only [Effect.bindingOf, pure, Except.pure, Except.ok.injEq] at lowered
+      simp only [JavaScript.bindingOf, pure, Except.pure, Except.ok.injEq] at lowered
       subst lowered
       exact ⟨_, _, _, _, rfl, rfl, fun _ _ ↦ evaluatesBody_arrowBodyOf host,
         .inr ⟨_, _, rfl, rfl⟩⟩
     | pair fields first second =>
-      cases bound : Effect.bindingOf (.pair fields first second) with
+      cases bound : JavaScript.bindingOf (.pair fields first second) with
       | error _ => simp [bound] at lowered
       | ok binding =>
         simp only [bound, pure, Except.pure, Except.ok.injEq] at lowered
@@ -1404,7 +1405,7 @@ meaning of the term. -/
 theorem sound_of_lowerBody {lowering : Effect.TermContext} (readers : lowering.readers = []) :
     ∀ (term : Term) (body : JavaScript.Body), term.covered →
       Effect.lowerBody lowering term = .ok body →
-      Sound host representation lowering term (Effect.expressionOf body)
+      Sound host representation lowering term (JavaScript.expressionOf body)
   | .bound name, _, _, lowered => by
     simp only [Effect.lowerBody, readers, List.lookup, Option.getD, pure, Except.pure,
       Except.ok.injEq] at lowered
@@ -1808,7 +1809,7 @@ theorem sound_of_lowerBody {lowering : Effect.TermContext} (readers : lowering.r
         (if interpretation.bundles.any fun bundle ↦ decide (bundle = reference) then
           Term.denoteRecord interpretation context fields (.recordCons name record rest)
           else none) = some recordMeaning →
-        Computes host representation environment (Effect.expressionOf body)
+        Computes host representation environment (JavaScript.expressionOf body)
           (.recordCons name record rest) (recordMeaning values) := by
       intro name record rest meaning recordDenoted
       split at recordDenoted
@@ -1909,7 +1910,7 @@ theorem sound_of_lowerBody {lowering : Effect.TermContext} (readers : lowering.r
         .ok (.expression (.call expression [])) := by
       rw [show Effect.lowerBody lowering (.call (.global reference instantiation []) []) = (do
           return .expression (.call
-            (Effect.expressionOf
+            (JavaScript.expressionOf
               (← Effect.lowerBody lowering (.global reference instantiation [])))
             (← Effect.lowerTerms lowering []))) from rfl, emptyLowered]
       rfl
@@ -1967,8 +1968,8 @@ theorem sound_of_lowerBody {lowering : Effect.TermContext} (readers : lowering.r
         rcases terms with _ | ⟨term, _ | ⟨_, _⟩⟩
         all_goals try cases term
         all_goals simp [Term.covered] at covered ⊢
-      simp only [Effect.lowerTerms, Effect.lowerBody, Effect.expressionOf, bind, Except.bind, pure,
-        Except.pure, Except.ok.injEq] at loweredTerms
+      simp only [Effect.lowerTerms, Effect.lowerBody, JavaScript.expressionOf, bind, Except.bind,
+        pure, Except.pure, Except.ok.injEq] at loweredTerms
       subst loweredTerms
       cases type <;> cases denoted
       exact assumed _ primitivesSub.1 environment n expression writes
@@ -1983,8 +1984,8 @@ theorem sound_of_lowerBody {lowering : Effect.TermContext} (readers : lowering.r
         cases denominator with
         | zero => simp [Term.covered] at covered
         | succ denominator => exact ⟨numerator, denominator, rfl⟩
-      simp only [Effect.lowerTerms, Effect.lowerBody, Effect.expressionOf, bind, Except.bind, pure,
-        Except.pure, Except.ok.injEq] at loweredTerms
+      simp only [Effect.lowerTerms, Effect.lowerBody, JavaScript.expressionOf, bind, Except.bind,
+        pure, Except.pure, Except.ok.injEq] at loweredTerms
       subst loweredTerms
       cases type <;> cases denoted
       exact assumed _ primitivesSub.1 environment n d expression writes
@@ -1994,8 +1995,8 @@ theorem sound_of_lowerBody {lowering : Effect.TermContext} (readers : lowering.r
         rcases terms with _ | ⟨term, _ | ⟨_, _⟩⟩
         all_goals try cases term
         all_goals simp [Term.covered] at covered ⊢
-      simp only [Effect.lowerTerms, Effect.lowerBody, Effect.expressionOf, bind, Except.bind, pure,
-        Except.pure, Except.ok.injEq] at loweredTerms
+      simp only [Effect.lowerTerms, Effect.lowerBody, JavaScript.expressionOf, bind, Except.bind,
+        pure, Except.pure, Except.ok.injEq] at loweredTerms
       subst loweredTerms
       cases type <;> cases denoted
       exact assumed _ primitivesSub.1 environment n expression writes
@@ -2081,7 +2082,7 @@ theorem reads_of_lowerBody_global {lowering : Effect.TermContext} {reference : L
     simp only [module, Except.ok.injEq, JavaScript.Body.expression.injEq] at lowered <;>
     subst lowered
   · exact .inl ⟨_, rfl⟩
-  · unfold Effect.theoryMemberOf
+  · unfold JavaScript.theoryMemberOf
     split
     · rename_i inModule
       refine .inr ⟨_, ?_,
@@ -2090,10 +2091,10 @@ theorem reads_of_lowerBody_global {lowering : Effect.TermContext} {reference : L
       · -- The function at the monad that it is written at is the function itself or its form at
         -- the monad of the computations.
         cases lowering.monad with
-        | none => simp [Effect.Naming.valueNames, Effect.functionNamingOf]
+        | none => simp [JavaScript.Naming.valueNames, Effect.functionNamingOf]
         | some monad =>
-          cases monad <;> simp [Effect.Naming.valueNames, Effect.functionNamingOf]
-      · simp [Effect.Naming.valueNames]
+          cases monad <;> simp [JavaScript.Naming.valueNames, Effect.functionNamingOf]
+      · simp [JavaScript.Naming.valueNames]
     · exact .inl ⟨_, rfl⟩
 
 /-- The constructor that the lowering calls on the object of the fields of a structure is a name
@@ -2114,12 +2115,12 @@ theorem reads_of_lowerBody_construct {lowering : Effect.TermContext} {reference 
       JavaScript.Expression.call.injEq] at lowered <;>
     obtain ⟨rfl, -⟩ := lowered
   · exact .inl ⟨_, rfl⟩
-  · unfold Effect.theoryMemberOf
+  · unfold JavaScript.theoryMemberOf
     split
     · rename_i inModule
       refine .inr ⟨_, ?_,
         @decide_eq_true _ (nameDecEq _ _) (Lean.Name.instLawfulBEq.eq_of_beq inModule), rfl⟩
-      split <;> simp [Effect.Naming.constructorNames]
+      split <;> simp [JavaScript.Naming.constructorNames]
     · exact .inl ⟨_, rfl⟩
 
 /-- A name that a file imports, or a name that a scope does not bind, evaluates in an environment
@@ -2140,7 +2141,7 @@ theorem evaluates_append {scope environment : Environment} {expression : JavaScr
 /-- A term free of capture in a module binds no name that the expression of a declaration of the
 module among those that it names, or the constructor of a structure or of a bundled structure of the
 interpretation, may read in the module. -/
-theorem absent_of_captureFree {namingOf : Lean.Name → Effect.Naming}
+theorem absent_of_captureFree {namingOf : Lean.Name → JavaScript.Naming}
     {module : Option Lean.Name} {term : Term}
     (free : term.captureFree interpretation namingOf module) {name : String}
     (read : name ∈ term.readNames interpretation namingOf module) {scope : Environment}
@@ -2177,7 +2178,8 @@ theorem computes_of_lowerBody {lowering : Effect.TermContext} (readers : lowerin
     {type : SemanticType} {meaning : context.Denotation interpretation.types →
       type.Denotation interpretation.types}
     (denoted : Term.denote interpretation context term type = some meaning) :
-    Computes host representation environment (Effect.expressionOf body) type (meaning values) := by
+    Computes host representation environment (JavaScript.expressionOf body) type
+      (meaning values) := by
   -- A name that the term binds captures no name that a declaration reads, so every declaration is
   -- represented in every environment that extends the environment by such names.
   have reads : ∀ scope : Environment, (∀ entry ∈ scope, entry.1 ∈ term.boundNames) →

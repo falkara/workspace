@@ -15,10 +15,10 @@ meta import Mathlib.Init -- shake: keep
 /-!
 # Parameter
 
-The module defines what the target Effect knows of a type parameter of a declaration of the theory
-beside the type of the core that names the declaration, the default value of the parameter and the
-polarities at which the declaration takes it, and the order in which TypeScript takes the type
-parameters of a declaration and the arguments of a type that names one.
+The module defines what the target JavaScript knows of a type parameter of a declaration of the
+theory beside the type of the core that names the declaration, the default value of the parameter
+and the polarities at which the declaration takes it, and the order in which TypeScript takes the
+type parameters of a declaration and the arguments of a type that names one.
 
 ## Implementation Notes
 
@@ -35,7 +35,7 @@ the identity, does not.
 
 public section
 
-namespace Translator.Target.JavaScript.Effect
+namespace Translator.Target.JavaScript
 
 /-- What the target knows of a type parameter of a declaration of the theory. -/
 structure DeclaredParameter where
@@ -69,4 +69,4 @@ def orderedArgumentsOf {α : Type} (parameters : List DeclaredParameter)
     | _ => none
   required ++ (defaulted.reverse.dropWhile (·.2)).reverse.map (·.1)
 
-end Translator.Target.JavaScript.Effect
+end Translator.Target.JavaScript
