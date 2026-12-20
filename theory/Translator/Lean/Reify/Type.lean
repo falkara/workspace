@@ -7,17 +7,15 @@ module
 
 public import Lean.Meta.AppBuilder
 public import Lean.Structure
+public import Translator.Lean.Reify.Basic
 public import Translator.Lean.ToCore.Type
-public import Translator.Lean.Source
 
 import Lean.Meta.WHNF
 
 /-!
-# Reify
+# Type
 
-The module defines the reading of a type of the theory into its tree, the one part of the
-translator that infers and reduces expressions of Lean by the meta-programs of Lean: the shapes of the types that a declaration binds,
-the objects of functors and type constructors that are parameters, the fields of structures, the
+The module defines the reading of a type of the theory into its tree: the fields of structures, the
 structures of data, the objects of functors whose declarations name their fields, the normal form
 of a type, and its tree.
 
@@ -26,12 +24,6 @@ of a type, and its tree.
 The reading decides of no type whether it is a type of data, but asks the translation of the tree
 that it reads, so one definition states the types of data, and a structure is one of data exactly
 where the translation gives every field a type of data.
-
-The reading names no constant of Lean that the theory builds on, such as the functors of Mathlib,
-but takes them by the structural parts and the formers that the rules of the translator give them,
-so the rules of {lit}`Translation.Rules`, which resolve every constant when the theory compiles,
-are the one list of the constants that the translator knows. The reading takes the rules as an
-argument, as it reads them from the environment once rather than at every node.
 
 A declaration of Mathlib that a library exports, such as the coalgebras of an endofunctor or the
 functor of binary products, is read as a declaration whose value is the declaration itself, so the
@@ -47,81 +39,11 @@ to, such as the product that the functor of binary products gives, stays an obje
 declaration that names the fields stays with it, and a morphism {lit}`X ⟶ Y` of the category of
 types stays a morphism rather than a function type, so the reading tells both apart from a product
 and a function of any other kind.
-
-Every reading takes fuel, a step for every node and every unfolding, the depth of the expression
-and a fixed number of unfoldings, and refuses where it runs out, so it ends on every expression.
 -/
 
 public section
 
 namespace Translator.Lean
-
-/-- The number of unfoldings that a reading takes beyond the depth of its expression. -/
-def unfoldingDepth : Nat := 256
-
-/-- Gives the fuel of a reading of an expression: a step for every level of its depth and the
-unfoldings of {name}`unfoldingDepth`. -/
-def fuelOf (expression : Lean.Expr) : Nat :=
-  expression.approxDepth.toNat + unfoldingDepth
-
-/-- Gives the rules of the translator that the environment of the reading records. -/
-def rulesOf : Lean.MetaM (List Translator.Lean.Rule) := do
-  return Rule.rulesOf (← Lean.getEnv)
-
-/-- Gives the constant that the rules give a structural part, or refuses where they give none. -/
-def structuralConstantOf (rules : List Translator.Lean.Rule) (part : Core.Structural) :
-    Lean.MetaM Lean.Name := do
-  let some constant := (Rule.constantsOf rules (.structural part)).head?
-    | Lean.throwError (Refusal.render (.missingRule part.word))
-  return constant
-
-/-- Tells whether an expression is an application of a constant that the rules give a structural
-part. -/
-def isApplicationOf (rules : List Translator.Lean.Rule) (part : Core.Structural)
-    (expression : Lean.Expr) : Bool :=
-  match expression.getAppFn with
-  | .const name _ => Rule.isStructural rules part name
-  | _ => false
-
-/-- Tells whether a type of the theory is the type of a functor on types, such as
-{lit}`Type u ⥤ Type u`. -/
-def isFunctorType (rules : List Translator.Lean.Rule) (type : Lean.Expr) : Bool :=
-  match type.getAppFn, type.getAppArgs with
-  | .const name _, #[.sort _, _, .sort _, _] => Rule.isStructural rules .functor name
-  | _, _ => false
-
-/-- Tells whether a type of the theory is the type of a type constructor, a function from types to
-types, such as {lit}`Type u → Type u` of a monad. -/
-def isTypeConstructorType (type : Lean.Expr) : Bool :=
-  match type.cleanupAnnotations with
-  | .forallE _ (.sort _) (.sort _) _ => true
-  | _ => false
-
-/-- Tells whether a binder of the theory binds a type parameter: a binder over a type, over a
-functor on types, or over a type constructor, with or without a default value. -/
-def isParameterType (rules : List Translator.Lean.Rule) (type : Lean.Expr) : Bool :=
-  let type := type.cleanupAnnotations
-  type.isSort || isFunctorType rules type || isTypeConstructorType type
-
-/-- Gives the number of type parameters of a declaration, the leading binders of its type over a
-type, over a functor on types, or over a type constructor. -/
-def typeParameterCount (rules : List Translator.Lean.Rule) : Lean.Expr → Nat
-  | .forallE _ domain body _ =>
-    if isParameterType rules domain then typeParameterCount rules body + 1 else 0
-  | _ => 0
-
-/-- Gives the functor and the object of an object {lit}`F.obj X` of a functor {lit}`F` that is a
-parameter, which no reduction resolves, or of an application {lit}`m X` of a type constructor
-{lit}`m` that is a parameter, where the type is one. -/
-def parameterObjectOf (rules : List Translator.Lean.Rule) (type : Lean.Expr) :
-    Lean.MetaM (Option (Lean.Expr × Lean.Expr)) := do
-  if let #[_, _, _, _, .fvar functor, object] := type.getAppArgs then
-    if isApplicationOf rules .functorObject type then return some (.fvar functor, object)
-  -- A parameter applied to a type is an object only where the parameter is a type constructor, as
-  -- a function that a binder holds applies to values.
-  if let .app (.fvar constructor) object := type then
-    if isTypeConstructorType (← constructor.getType) then return some (.fvar constructor, object)
-  return none
 
 /-- Gives the type and the condition of a refinement, a type of the theory whose value is a subtype
 {lit}`{ value : T // condition value = true }` of a type {lit}`T` by a function {lit}`condition`
@@ -274,135 +196,6 @@ where
       if binderInfo == .instImplicit then return ← loop next rest
       return (argument, isTypeConstructorType domain) :: (← loop next rest)
 
-/-- Runs a computation on the type parameters of a declaration, the leading binders of its type over
-a type, over a functor on types, or over a type constructor, named as the command
-{lit}`export_api` names them or else as their binders, leaving out every instance of a class
-on a parameter, such as {lit}`Monad m`, which constrains the parameter and is no parameter of its
-own, with the rest of its type and its value applied to the parameters, where it has a value, the
-declaration itself for a declaration of Mathlib that a library exports, and with every category
-that is a parameter, a binder over a type followed by an instance of the class of the categories on
-it, taken as the category of types, the one category of a target, or refuses where the category of
-types does not fit. -/
-def parametersOf {m : Type → Type} [Monad m] [MonadControlT Lean.MetaM m]
-    [MonadLiftT Lean.MetaM m] {α : Type} (rules : List Translator.Lean.Rule)
-    (information : Lean.ConstantInfo)
-    (computation : Array Lean.Expr → Lean.Expr → Option Lean.Expr → m α) : m α := do
-  -- The universes of the declaration stay open, so that the category of types fixes them.
-  let levels ← monadLift (information.levelParams.mapM fun _ ↦ Lean.Meta.mkFreshLevelMVar :
-    Lean.MetaM (List Lean.Level))
-  let environment ← monadLift (Lean.getEnv : Lean.MetaM Lean.Environment)
-  -- A declaration of Mathlib that a library exports takes itself as its value.
-  let value := if Source.isAdopted environment information.name then
-      some (Lean.mkConst information.name levels)
-    else information.value?.map (·.instantiateLevelParams information.levelParams levels)
-  loop information.name information.type.getForallArity
-    (information.instantiateTypeLevelParams levels) value #[]
-where
-  /-- Takes the leading binders of the type one at a time, a category and its instance together,
-  with at most as many steps as the type has binders. -/
-  loop (declaration : Lean.Name) (remaining : Nat) (type : Lean.Expr) (value : Option Lean.Expr)
-      (parameters : Array Lean.Expr) : m α := do
-    let finish : m α := do
-      computation parameters (← monadLift (Lean.instantiateMVars type : Lean.MetaM Lean.Expr))
-        (← monadLift (value.mapM fun value ↦ Lean.instantiateMVars value.headBeta :
-          Lean.MetaM (Option Lean.Expr)))
-    let remaining + 1 := remaining | finish
-    let .forallE name domain body binderInfo := type | finish
-    if let .forallE _ categoryClass@(.app (.const categoryName _) (.bvar 0)) rest
-        .instImplicit := body then
-      if domain.isSort && Rule.isStructural rules .category categoryName then
-        -- The category of types takes its instance of Mathlib, whose type the instance of the
-        -- declaration unifies with.
-        let (category, types) ← monadLift (do
-          let level ← Lean.Meta.mkFreshLevelMVar
-          let category := Lean.mkSort (.succ level)
-          let types := Lean.mkConst (← structuralConstantOf rules .types) [level]
-          unless ← Lean.Meta.isDefEq (← Lean.Meta.inferType types)
-              (categoryClass.instantiate1 category) do
-            Lean.throwError (Refusal.render (.foreignCategory type))
-          return (category, types) : Lean.MetaM (Lean.Expr × Lean.Expr))
-        return ← loop declaration remaining (rest.instantiateRev #[category, types])
-          (value.map (Lean.mkApp2 · category types)) parameters
-    -- An instance of a class on a type parameter, such as `Monad m`, constrains the parameter and
-    -- is no parameter of its own, as a target takes the class by its instances.
-    if binderInfo == .instImplicit &&
-        parameters.any fun parameter ↦ parameter.occurs domain then
-      return ← Lean.Meta.withLocalDecl name binderInfo domain fun constraint ↦
-        loop declaration remaining (body.instantiate1 constraint)
-          (value.map (Lean.mkApp · constraint)) parameters
-    -- A type constructor that the value gives without binding its argument, such as
-    -- `ReaderT R (Except E)`, is the value itself, whose argument is no parameter.
-    if domain.isSort && isTypeConstructorType type &&
-        value.any fun value ↦ !value.headBeta.isLambda then
-      return ← finish
-    if isParameterType rules domain then
-      let environment ← monadLift (Lean.getEnv : Lean.MetaM Lean.Environment)
-      let parameterName := match Export.nameOf? environment declaration name with
-        | some parameterName => parameterName.toName
-        | none => name
-      -- The parameter keeps the default value that its type annotates, which a target gives the
-      -- parameter as well.
-      Lean.Meta.withLocalDecl parameterName binderInfo domain fun parameter ↦
-        loop declaration remaining (body.instantiate1 parameter)
-          (value.map (Lean.mkApp · parameter)) (parameters.push parameter)
-    else finish
-
-/-- Gives the declaration that labels the identity functor of Mathlib, the functor of the identity
-monad {name}`Id`, where the theory gives one a counterpart. -/
-def identityLabelOf? (environment : Lean.Environment) (rules : List Translator.Lean.Rule) :
-    Option Lean.Name :=
-  (Rule.constantsOf rules (.structural .identityFunctor)).head?.bind fun identity ↦
-    (Export.exportsOf environment).findSome? fun declared ↦
-      if Export.labels environment declared.declaration identity then
-        some declared.declaration
-      else none
-
-/-- Gives the declaration of the theory that states the monad of Effect, a type constructor of its
-failures and its requirements whose value applies the former of the computations that read
-requirements to the requirements and to the former of the results that may fail at the failures,
-such as {lit}`EffectFunctor E R := ReaderT R (Except E)`, where the theory gives one a
-counterpart. -/
-def effectLabelOf? (rules : List Translator.Lean.Rule) : Lean.MetaM (Option Lean.Name) := do
-  let environment ← Lean.getEnv
-  (Export.exportsOf environment).findSomeM? fun declared ↦ do
-    let some value := (environment.find? declared.declaration).bind (·.value?) | return none
-    Lean.Meta.lambdaTelescope value fun binders body ↦ do
-      let #[failure, requirements] := binders | return none
-      let .app (.app (.const reader _) read) (.app (.const except _) failed) := body
-        | return none
-      return if Rule.formerOf? rules reader == some .reader &&
-          Rule.formerOf? rules except == some .except && read == requirements &&
-          failed == failure then some declared.declaration else none
-
-/-- Gives the name of a binder that a telescope opens as a free variable, or refuses where the
-expression is no free variable. -/
-def binderNameOf (binder : Lean.Expr) : Lean.MetaM String := do
-  let .fvar binderId := binder | Lean.throwError (Refusal.render (.noBinder binder))
-  return (← binderId.getUserName).toString
-
-/-- Gives the default value of a type parameter, which the type of its binder annotates, such as
-{name}`Id` for {lit}`(m : Type u → Type u := Id)`, where the parameter takes one. -/
-def defaultOf? (parameter : Lean.Expr) : Lean.MetaM (Option Lean.Expr) := do
-  return (← Lean.Meta.inferType parameter).getOptParamDefault?
-
-/-- Gives the name that a field of a structure takes in the core, as
-{name}`Source.fieldNameOf` gives it. -/
-def fieldNameOf {m : Type → Type} [Monad m] [Lean.MonadEnv m] (structureName field : Lean.Name) :
-    m String := do
-  return Source.fieldNameOf (← Lean.getEnv) structureName field
-
-/-- Gives the structure that a type of the theory applies, where the type is a bundled structure,
-one with a field whose value is a type, such as {lit}`Endofunctor.Coalgebra (𝟭 (Type u))` with its
-state space {lit}`V`. -/
-def bundledOf (type : Lean.Expr) : Lean.MetaM (Option Lean.Name) := do
-  let .const structureName _ := type.getAppFn | return none
-  unless Lean.isStructure (← Lean.getEnv) structureName do return none
-  Lean.Meta.withLocalDeclD `self type fun self ↦ do
-    let bundled ← (Lean.getStructureFields (← Lean.getEnv) structureName).anyM fun field ↦ do
-      let fieldType ← Lean.Meta.inferType (← Lean.Meta.mkProjection self field)
-      return (← Lean.Meta.whnfR fieldType).isSort
-    return if bundled then some structureName else none
-
 /-- Runs a computation on the fields of a bundled structure that a type of the theory applies, with
 a type parameter in place of every field whose value is a type, named as the command
 {lit}`export_api` names it or else as the field, and the type of every other field, with
@@ -458,99 +251,6 @@ def lambdaObjectOf {m : Type → Type} [Monad m] [MonadControlT Lean.MetaM m]
   Lean.Meta.withLocalDeclD `target source fun target ↦ do
     computation target (← (normalizedOf rules (Lean.mkAppN (.const objectConstant levels)
       (functorType.getAppArgs ++ #[functor, target])) : Lean.MetaM Lean.Expr))
-
-/-- Gives the polarities of the type parameters of a constant whose former takes every argument at
-a positive polarity: the options, the arrays, and the binary sums. -/
-def covariancesOf (rules : List Translator.Lean.Rule) (name : Lean.Name) :
-    Option (List (List Bool)) :=
-  match Rule.formerOf? rules name with
-  | some .option | some .array => some [[true]]
-  | some .sum => some [[true], [true]]
-  | _ => none
-
-mutual
-
-/-- Gives the polarities at which a type parameter occurs in a type, {name}`true` for a positive
-occurrence and {name}`false` for a negative one, given the polarity of the type, or refuses where
-the fuel runs out. -/
-def polaritiesOf (rules : List Translator.Lean.Rule) :
-    Nat → Lean.Expr → Bool → Lean.Expr → Lean.MetaM (List Bool)
-  | 0, _, _, type => Lean.throwError (Refusal.render (.fuel type))
-  | fuel + 1, parameter, positive, type => do
-    match type with
-    | .fvar _ => return if type == parameter then [positive] else []
-    | .mdata _ inner => polaritiesOf rules fuel parameter positive inner
-    | .forallE _ domain body _ =>
-      return (← polaritiesOf rules fuel parameter (!positive) domain) ++
-        (← polaritiesOf rules fuel parameter positive body)
-    | _ =>
-      -- A morphism takes its domain and gives its codomain, as a function type does.
-      let morphism := match type.getAppArgs with
-        | #[_, _, domain, codomain] =>
-          if isApplicationOf rules .hom type then some (domain, codomain) else none
-        | #[domain, codomain] =>
-          if isApplicationOf rules .typeHom type then some (domain, codomain) else none
-        | _ => none
-      if let some (domain, codomain) := morphism then
-        return (← polaritiesOf rules fuel parameter (!positive) domain) ++
-          (← polaritiesOf rules fuel parameter positive codomain)
-      -- An object of a functor whose declaration names its fields varies with every field alike.
-      if let some record ← recordOf? rules type then
-        return ← record.fields.flatMapM fun (_, _, fieldType) ↦ do
-          polaritiesOf rules fuel parameter positive (← normalizedOf rules fieldType)
-      -- An object of a functor that is a parameter varies with the functor in the direction of the
-      -- natural transformation, so the functor occurs at the polarity of the object, while a
-      -- target sees no variance of the type lambda, so every parameter in the object occurs at
-      -- both polarities.
-      if let some (functor, object) ← parameterObjectOf rules type then
-        return (if functor == parameter then [positive] else []) ++
-          (← polaritiesOf rules fuel parameter positive object) ++
-          (← polaritiesOf rules fuel parameter (!positive) object)
-      -- A computation varies with its value, its failure, and its requirements alike, as Effect
-      -- declares `Effect.Effect`, whereas the requirements of the theory are read.
-      if let .app (.app (.app (.const reader _) requirements) (.app (.const except _) failure))
-          success := type then
-        if Rule.formerOf? rules reader == some .reader &&
-            Rule.formerOf? rules except == some .except then
-          return (← polaritiesOf rules fuel parameter positive success) ++
-            (← polaritiesOf rules fuel parameter positive failure) ++
-            (← polaritiesOf rules fuel parameter positive requirements)
-      let .const name _ := type.getAppFn | return []
-      let variances ← match covariancesOf rules name with
-        | some variances => pure variances
-        | none => variancesOf rules fuel name
-      (type.getAppArgs.toList.zip variances).flatMapM fun (argument, polarities) ↦
-        polarities.flatMapM fun polarity ↦
-          polaritiesOf rules fuel parameter (positive == polarity) argument
-
-/-- Gives the polarities at which every type parameter of a declaration occurs in the fields of the
-declaration where it is a structure, in the fields of the bundled structure that its value applies
-where its value is one, in the object of its type lambda where it is a functor, and in its value
-otherwise, or refuses where the fuel runs out. -/
-def variancesOf (rules : List Translator.Lean.Rule) : Nat → Lean.Name → Lean.MetaM (List (List Bool))
-  | 0, name => Lean.throwError (Refusal.render (.fuel (Lean.mkConst name)))
-  | fuel + 1, name => do
-    parametersOf rules (← Lean.getConstInfo name) fun parameters rest value ↦ do
-      let polaritiesIn := fun (types : List Lean.Expr) ↦
-        parameters.toList.mapM fun parameter ↦
-          types.flatMapM (polaritiesOf rules fuel parameter true)
-      let environment ← Lean.getEnv
-      if Lean.isStructure environment name && !Source.isAdopted environment name then
-        return ← polaritiesIn ((← fieldTypesOf name parameters).map Prod.snd)
-      let some value := value | polaritiesIn []
-      if isFunctorType rules rest then
-        return ← lambdaObjectOf rules value rest fun _ object ↦ polaritiesIn [object]
-      if let .forallE _ domain _ _ := rest then
-        if isTypeConstructorType rest then
-          return ← Lean.Meta.withLocalDeclD `target domain fun target ↦
-            polaritiesIn [Lean.mkApp value target]
-      -- The fields of a bundled structure name its type parameters, which exist only while the
-      -- fields are read, so the polarities are taken there.
-      if (← bundledOf value).isSome then
-        bundledFieldsOf rules value fun _ fields ↦ polaritiesIn (fields.map Prod.snd)
-      else polaritiesIn [value]
-
-end
 
 /-- What a reading of a type knows beyond the type: the rules of the translator and the local that
 stands for the object of a type lambda, where the type is one. -/

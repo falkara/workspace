@@ -8,6 +8,8 @@ module
 public import Translator.Lean.Reify.Declaration.Basic
 public import Translator.Lean.Reify.Kind
 
+import Translator.Lean.Reify.Instantiation
+
 /-!
 # Bundled
 
@@ -27,6 +29,64 @@ lambda, and a bundled structure whose structure no other declaration labels is i
 public section
 
 namespace Translator.Lean
+
+/-- Gives the declaration that labels a structure, other than a given declaration, where the theory
+gives one a counterpart, such as {lit}`CategoryTheory.Endofunctor.Coalgebra` itself, which a library
+exports. -/
+def labelOf? (name structureName : Lean.Name) : Lean.MetaM (Option Lean.Name) := do
+  let environment ← Lean.getEnv
+  return ((Export.exportsOf environment).map (·.declaration)).find? fun declaration ↦
+    declaration != name && Export.labels environment declaration structureName
+
+/-- Gives the root of a bundled structure, whose primitive constructor builds every value of it: the
+declaration that labels the structure that its value applies, other than the bundled structure
+itself, such as {lit}`CategoryTheory.Endofunctor.Coalgebra` for a Mealy machine, and the bundled
+structure itself where no other declaration labels the structure. -/
+def rootOf (name : Lean.Name) : Lean.MetaM Lean.Name := do
+  parametersOf (← rulesOf) (← Lean.getConstInfo name) fun _ _ value ↦ do
+    let some value := value | return name
+    let some structureName ← bundledOf value | return name
+    return (← labelOf? name structureName).getD name
+
+/-- Gives the tree of a functor on types at the position of a type lambda: a functor that is a
+parameter, an object of a curried functor that the theory gives a counterpart, the functor of a type
+constructor as the type constructor, and an application of a functor that the theory gives a
+counterpart to its type arguments, or refuses where the fuel runs out. -/
+def reifyFunctor (context : Reify.Context) : Nat → Lean.Expr → Lean.MetaM Tree
+  | 0, functor => Lean.throwError (Refusal.render (.fuel functor))
+  | fuel + 1, functor => do
+    let environment ← Lean.getEnv
+    let rules := context.rules
+    match functor.getAppFn, functor.getAppArgs with
+    | .fvar _, #[] => reify context fuel functor
+    | .const name _, arguments =>
+      if let #[_, _, _, _, curried, object] := arguments then
+        if Rule.isStructural rules .functorObject name then
+          let .const curriedName _ := curried.getAppFn | return .other functor
+          unless Export.isExported environment curriedName do
+            return .constant curriedName [] functor
+          -- An object of the opposite of the types is a type that the object of the opposite
+          -- takes into the opposite.
+          let object := match object with
+            | .app (.app (.const toOpposite _) _) inner =>
+              if Rule.isStructural rules .toOpposite toOpposite then inner else object
+            | object => object
+          return .declared curriedName false
+            [.mk (← reify context fuel object) false] functor
+      if Rule.isStructural rules .typeFunctor name then
+        -- The functor of a type constructor takes the type lambda of the type constructor.
+        let some constructor := arguments[0]? | return .other functor
+        return ← reify context fuel constructor
+      unless Export.isExported environment name do
+        return .constant name [] functor
+      let typed ← (← typeArgumentsOf rules functor.getAppFn arguments.toList).mapM
+        fun argument ↦ do
+          let argumentType ← Lean.Meta.inferType argument
+          if isFunctorType rules argumentType then
+            return DeclaredArgument.mk (← reifyFunctor context fuel argument) true
+          return .mk (← reify context fuel argument) (isTypeConstructorType argumentType)
+      return .declared name false typed functor
+    | _, _ => return .other functor
 
 /-- Gives the declarations of the core that a bundled structure takes, given the evidence of it, or
 refuses with the reason where it has none. -/

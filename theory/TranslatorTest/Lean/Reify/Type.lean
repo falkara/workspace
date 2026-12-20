@@ -1,12 +1,12 @@
 module
 
 meta import Lean.Elab.Term
-meta import Translator.Lean.Reify
+meta import Translator.Lean.Reify.Type
 import Translator.Lean.Export.Command
 import Translation.Rules
 
 /-!
-# Reify
+# Type
 
 The module defines the checks of the trees that the reading gives the types of the theory: an
 option of a rational number as constants without a counterpart, a product as the constant of its

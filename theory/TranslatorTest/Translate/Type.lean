@@ -1,5 +1,6 @@
 module
 
+meta import Translator.Lean.Reify.Variance
 meta import Translator.Package
 meta import Translator.Translate
 meta import Lean.Elab.Term

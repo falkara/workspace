@@ -11,6 +11,8 @@ public meta import Translator.Core.Semantics.Term
 meta import Translator.Core.Rename
 meta import Translator.Lean.Body
 meta import Translator.Lean.Reify.Declaration
+meta import Translator.Lean.Reify.Declaration.CurriedFunctor
+meta import Translator.Lean.Reify.Declaration.Function
 meta import Translator.Lean.Source
 meta import Translator.Translate
 meta import Translator.Lean.Print

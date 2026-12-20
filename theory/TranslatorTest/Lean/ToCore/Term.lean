@@ -2,7 +2,7 @@ module
 
 public meta import Translator.Lean.Rule
 public meta import Translator.Lean.ToCore.Term
-public meta import Translator.Lean.Reify
+public meta import Translator.Lean.Reify.Basic
 public meta import Translator.Lean.Reify.Term
 import Design.Emit.Exports.Command
 import Translation.Comments.Effect

@@ -9,7 +9,8 @@ public import Lean.Meta.Basic
 public import Translator.Lean.Rule
 public import Translator.Lean.Tree.Term
 
-import Translator.Lean.Reify.Declaration.Basic
+import Translator.Lean.Reify.Declaration.FunctorClass
+import Translator.Lean.Reify.Instantiation
 import Translator.Lean.Reify.Kind
 import Translator.Lean.Reify.Term
 

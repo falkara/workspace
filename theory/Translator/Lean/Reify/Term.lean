@@ -9,9 +9,11 @@ public import Lean.Meta.Basic
 public import Translator.Lean.Rule
 public import Translator.Lean.Tree.Term
 
+import Lean.Meta.FunInfo
 import Lean.Meta.Match.MatcherApp.Basic
-import Translator.Lean.Reify.Declaration.Basic
+import Translator.Lean.Reify.Instantiation
 import Translator.Lean.Reify.Kind
+import Translator.Lean.Reify.Type
 
 /-!
 # Term

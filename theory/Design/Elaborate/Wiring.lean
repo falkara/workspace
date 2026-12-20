@@ -13,7 +13,7 @@ import Design.Emit.Program
 import Design.Palette.Operation
 import Design.Wiring.Grammar
 import Lean.Meta.Reduce
-import Translator.Lean.Reify
+import Translator.Lean.Reify.Basic
 
 /-!
 # Wiring

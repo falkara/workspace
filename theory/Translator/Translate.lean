@@ -11,6 +11,8 @@ public import Translator.Target.JavaScript.Effect.Declaration
 
 import Translator.Core.Rename
 import Translator.Lean.Body
+import Translator.Lean.Reify.Declaration.Bundled
+import Translator.Lean.Reify.Declaration.Function
 import Translator.Lean.Reify.Vector
 import Translator.Lean.ToCore.Declaration
 import Translator.Target.JavaScript.Effect.Declaration.Basic

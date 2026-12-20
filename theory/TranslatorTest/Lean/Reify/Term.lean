@@ -1,6 +1,6 @@
 module
 
-public meta import Translator.Lean.Reify
+public meta import Translator.Lean.Reify.Basic
 public meta import Translator.Lean.Reify.Term
 public meta import Translator.Target.JavaScript.Effect.Naming
 import Design.Emit.Exports.Command
