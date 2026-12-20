@@ -39,10 +39,11 @@ and the body of the innermost arrow function is the body of the implementation, 
 environment that binds every parameter to its argument, as the arrow function of all the
 parameters evaluates it.
 
-{lit}`Function.dual` is a function of Effect, so what it gives is an assumption: the function that
-it gives at a number and a function gives, called with as many arguments as the number, what the
-function gives. The theorem claims the call with every argument alone, and leaves out the call that
-a pipe makes with one fewer, which the assumption does not state.
+{lit}`Function.dual` is a function of Effect, so what it gives is an assumption, which the
+hypothesis of the runtime Effect states: the function that it gives at a number and a function
+gives, called with as many arguments as the number, what the function gives. The theorem claims the
+call with every argument alone, and leaves out the call that a pipe makes with one fewer, which the
+assumption does not state.
 
 A function whose last parameter is a stream returns, where the stream is {lit}`undefined`, a
 function that waits for the stream and calls the function by its own name, and the lowered body
@@ -69,15 +70,6 @@ open Translator.Target Translator.Target.JavaScript
 
 variable {interpretation : Interpretation} (host : Host)
   (representation : Representation interpretation)
-
-/-- The assumption of {lit}`Function.dual` of Effect: called with a number and a function, it gives
-a function that, called with as many arguments as the number and any value of {lit}`this`, gives
-what the function gives. -/
-def Dual : Prop :=
-  ∀ (arity : ℕ) function, ∃ dual,
-    Calls host (host.symbol (.effect "Function" "dual")) .undefined [.number arity, function] dual ∧
-      ∀ this arguments result, arguments.length = arity →
-        Calls host function this arguments result → Calls host dual this arguments result
 
 /-- Gives the body that the lowering gives the function of parameters whose body the lowering gives
 a body: an arrow function of one parameter for every parameter, the first outermost. -/

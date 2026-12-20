@@ -7,7 +7,7 @@ module
 
 public import Correctness.Specification
 public import Correctness.Target.JavaScript.Assumption
-public import Correctness.Target.JavaScript.Runtime.Stream
+public import Correctness.Target.JavaScript.Runtime.Channel
 
 import all Translator.Target.JavaScript.Runtime.Effect
 import all Translator.Target.JavaScript.Runtime
@@ -19,9 +19,10 @@ import all Translator.Target.JavaScript.Template
 The module defines the hypothesis under which the runtime Effect implements the operations of a
 monad, the unfolds of a stream and of a sequence, and the accumulating map and the scan of a
 stream, and proves their assumptions under it. The host runs the model of the stream of Effect, as
-the functions {lit}`Stream.unfold`, {lit}`Stream.mapAccum`, and {lit}`Stream.scan` give a stream
-whose source is the source that the model builds from their arguments, and a value represents a
-stream or a sequence where its source does. The host runs the model of the fiber of Effect, as the
+the functions of the module {lit}`Stream` give a stream whose source is the source that the model
+builds from their arguments, and the model of the channel, as those of the module {lit}`Channel` do,
+and a value represents a stream, a sequence, or a resumption, in the monad or not, where its source
+does. The host runs the model of the fiber of Effect, as the
 functions {lit}`Effect.succeed`, {lit}`Effect.fail`, {lit}`Effect.map`, {lit}`Effect.flatMap`, and
 {lit}`Effect.zipWith` give an effect whose node is the node that the model builds from their
 arguments, and a value represents a computation where it is an effect that runs, in the model, as
@@ -48,6 +49,11 @@ functions at two arguments as well.
 A stream that a program gives to a function of the theory may be one that no function of the
 hypothesis makes, such as one of the elements of an array, so the hypothesis takes the pulls of the
 streams that the host makes as they are.
+
+The functions of the modules {lit}`Option`, {lit}`Result`, {lit}`Exit`, {lit}`Array`, and
+{lit}`Function` that a rule or its adapter calls are stated by what they give, as each is a line of
+Effect that runs nothing. The proofs of the assumptions that the modules {lit}`Data` and
+{lit}`Stream` beside this one hold rest on them.
 
 The check {lit}`CorrectnessTest.Target.JavaScript.Runtime.Effect` gives a host and a representation
 that satisfy the hypothesis, so the theorems that rest on it are not vacuous.
@@ -110,17 +116,107 @@ structure Hypothesis (representation : Representation interpretation) extends
     (initial step : Value) : ∃ identity held,
     Calls host (host.symbol (.effect "Stream" "scan")) .undefined [inputs, initial, step]
       (.host identity held) ∧ source? (.host identity held) = some (.scan source initial step)
-  /-- The chunk that a pull of a stream that the host makes gives with the source after it, or
-  nothing where the stream ends. -/
-  pulled : Value → Option (List Value × Stream.Source) → Prop
+  /-- The map of a stream by a function is a stream, a value of the host, whose source is the map of
+  the source of the stream. -/
+  streamMap {inputs : Value} {source : Stream.Source} (found : source? inputs = some source)
+    (f : Value) : ∃ identity held,
+    Calls host (host.symbol (.effect "Stream" "map")) .undefined [inputs, f]
+      (.host identity held) ∧ source? (.host identity held) = some (.map source f 0)
+  /-- The accumulating map of a stream by a step that gives an effect is a stream whose source is
+  the accumulating map of the source of the stream by the step. -/
+  mapAccumEffect {inputs : Value} {source : Stream.Source} (found : source? inputs = some source)
+    (initial step : Value) : ∃ stream,
+    Calls host (host.symbol (.effect "Stream" "mapAccumEffect")) .undefined
+      [inputs, initial, step] stream ∧
+        source? stream = some (.mapAccumEffect source initial step)
+  /-- The scan of a stream by a step that gives an effect is a stream whose source is the scan of
+  the source of the stream by the step. -/
+  scanEffect {inputs : Value} {source : Stream.Source} (found : source? inputs = some source)
+    (initial step : Value) : ∃ stream,
+    Calls host (host.symbol (.effect "Stream" "scanEffect")) .undefined [inputs, initial, step]
+      stream ∧ source? stream = some (.scanEffect source initial step)
+  /-- The pages of a step from a state are a stream whose source is the pages. -/
+  paginate (state step : Value) : ∃ stream,
+    Calls host (host.symbol (.effect "Stream" "paginate")) .undefined [state, step] stream ∧
+      source? stream = some (.paginate (some state) step)
+  /-- What a pull of a stream that the host makes gives. -/
+  pulled : Value → Stream.Pulled → Prop
+  /-- The value of an exit that succeeds, or the error of one that fails. -/
+  exit : Value → Except Value Value → Prop
   /-- A value represents a stream where its source represents the stream. -/
   stream_iff {α : Type} (value : Value → α → Prop) (stream : Value) (xs : Stream' α) :
     representation.stream value stream xs ↔ ∃ source, source? stream = some source ∧
-      Stream.RepresentsStream host node? pulled value source xs
+      Stream.RepresentsStream host ⟨node?, pulled, representation.option, exit⟩ value source xs
   /-- A value represents a sequence where its source represents the sequence. -/
   sequence_iff {α : Type} (value : Value → α → Prop) (stream : Value) (xs : Stream'.Seq α) :
     representation.sequence value stream xs ↔ ∃ source, source? stream = some source ∧
-      Stream.RepresentsSequence host node? pulled value source xs
+      Stream.RepresentsSequence host ⟨node?, pulled, representation.option, exit⟩ value source xs
+  /-- The source of a channel, by its value. -/
+  channel? : Value → Option Channel.Source
+  /-- The channel of a stream is a channel whose source is the channel of the source. -/
+  toChannel {stream : Value} {source : Stream.Source} (found : source? stream = some source) :
+    ∃ channel, Calls host (host.symbol (.effect "Stream" "toChannel")) .undefined [stream]
+      channel ∧ channel? channel = some (.stream source)
+  /-- The elements of the arrays of a channel are a channel whose source is the elements of the
+  arrays of the source. -/
+  flattenArray {inputs : Value} {source : Channel.Source} (found : channel? inputs = some source) :
+    ∃ channel, Calls host (host.symbol (.effect "Channel" "flattenArray")) .undefined [inputs]
+      channel ∧ channel? channel = some (.flattenArray [] source)
+  /-- The chunks of the takes of a channel are a channel whose source is the chunks of the takes of
+  the source. -/
+  flattenTake {inputs : Value} {source : Channel.Source} (found : channel? inputs = some source) :
+    ∃ channel, Calls host (host.symbol (.effect "Channel" "flattenTake")) .undefined [inputs]
+      channel ∧ channel? channel = some (.flattenTake source)
+  /-- A value represents a resumption where its source represents the resumption. -/
+  resumption_iff {α β : Type} (value : Value → α → Prop) (result : Value → β → Prop)
+    (channel : Value) (x : Falkara.Simulation.Resumption α β) :
+    representation.resumption value result channel x ↔ ∃ source, channel? channel = some source ∧
+      Channel.RepresentsResumption host ⟨node?, pulled, representation.option, exit⟩ value result
+        source x
+  /-- The exit of the success of a value is an exit that succeeds with the value. -/
+  exitSucceed (held : Value) : ∃ value,
+    Calls host (host.symbol (.effect "Exit" "succeed")) .undefined [held] value ∧
+      exit value (.ok held)
+  /-- The array of a value holds the value alone. -/
+  arrayOf (held : Value) :
+    Calls host (host.symbol (.effect "Array" "of")) .undefined [held] (.array [held])
+  /-- The map of an option by a function holds what the function gives at the value that the option
+  holds, and none where the option holds none. -/
+  optionMap {option f : Value} {held mapped : Option Value}
+    (holds : representation.option option held)
+    (gives : Option.Rel (fun held mapped ↦ Calls host f .undefined [held] mapped) held mapped) :
+    ∃ result, Calls host (host.symbol (.effect "Option" "map")) .undefined [option, f] result ∧
+      representation.option result mapped
+  /-- The map of a result by a function holds what the function gives at the success of the result,
+  and the failure of the result where it fails. -/
+  resultMap {sum f : Value} {held mapped : Value ⊕ Value} (holds : representation.result sum held)
+    (gives : Sum.LiftRel Eq (fun held mapped ↦ Calls host f .undefined [held] mapped) held
+      mapped) :
+    ∃ result, Calls host (host.symbol (.effect "Result" "map")) .undefined [sum, f] result ∧
+      representation.result result mapped
+  /-- The option of the success of a result holds its success, and none where it fails. -/
+  getSuccess {sum : Value} {held : Value ⊕ Value} (holds : representation.result sum held) :
+    ∃ option, Calls host (host.symbol (.effect "Result" "getSuccess")) .undefined [sum] option ∧
+      representation.option option held.getRight?
+  /-- The match of a result that fails gives what its function of a failure gives. -/
+  matchFailure {sum held onFailure onSuccess result : Value}
+    (holds : representation.result sum (.inl held))
+    (gives : Calls host onFailure .undefined [held] result) :
+    Calls host (host.symbol (.effect "Result" "match")) .undefined
+      [sum, .object [("onSuccess", onSuccess), ("onFailure", onFailure)]] result
+  /-- The match of a result that succeeds gives what its function of a success gives. -/
+  matchSuccess {sum held onFailure onSuccess result : Value}
+    (holds : representation.result sum (.inr held))
+    (gives : Calls host onSuccess .undefined [held] result) :
+    Calls host (host.symbol (.effect "Result" "match")) .undefined
+      [sum, .object [("onSuccess", onSuccess), ("onFailure", onFailure)]] result
+  /-- The function that gives a function called without its first argument gives the function. -/
+  dual : Effect.Dual host
+  /-- The map of effects by a function gives at an effect the effect whose node is the map. -/
+  mapBy (f : Value) : ∃ function,
+    Calls host (host.symbol (.effect "Effect" "map")) .undefined [f] function ∧
+      ∀ self, ∃ effect, Calls host function .undefined [self] effect ∧
+        node? effect = some (Fiber.map self f)
   /-- The function that gives a value gives the value without an argument. -/
   constant (held : Value) : ∃ function,
     Calls host (host.symbol (.effect "Function" "constant")) .undefined [held] function ∧
@@ -154,6 +250,21 @@ structure Hypothesis (representation : Representation interpretation) extends
   monadic_iff {α : Type} (value : Value → α → Prop) (effect : Value)
     (c : interpretation.types.monad α) :
     representation.monadic value effect c ↔ Fiber.Agrees host node? error value effect (run c)
+  /-- A value represents a stream in the monad where its source represents the stream of the images
+  of its prefixes. -/
+  monadicStream_iff {α : Type} (value : Value → α → Prop) (stream : Value)
+    (x : Falkara.Simulation.MonadicStream interpretation.types.monad α) :
+    representation.monadicStream value stream x ↔ ∃ source, source? stream = some source ∧
+      Stream.RepresentsMonadic host ⟨node?, pulled, representation.option, exit⟩ error value
+        source (fun count ↦ run (x count))
+  /-- A value represents a resumption in the monad where its source represents the resumption of the
+  images of its prefixes. -/
+  monadicResumption_iff {α β : Type} (value : Value → α → Prop) (result : Value → β → Prop)
+    (channel : Value) (x : Falkara.Simulation.MonadicResumption interpretation.types.monad α β) :
+    representation.monadicResumption value result channel x ↔
+      ∃ source, channel? channel = some source ∧
+        Channel.RepresentsMonadicResumption host ⟨node?, pulled, representation.option, exit⟩ error
+          value result source (fun count ↦ run (x count))
   /-- The image of the failure with an error that a value represents, where the computations of
   the interpretation fail, is the failure with an error that the value represents. -/
   run_throw {α : Type} {errorType : SemanticType}
@@ -164,6 +275,10 @@ structure Hypothesis (representation : Representation interpretation) extends
       ∃ raised, run (α := α) (letI := failing; throw e) = throwThe Error raised ∧ error held raised
 
 variable {host} {representation : Representation interpretation}
+
+/-- Gives what the host tells of its values under the hypothesis. -/
+abbrev Hypothesis.observation (hypothesis : Hypothesis host representation) : Stream.Observation :=
+  ⟨hypothesis.node?, hypothesis.pulled, representation.option, hypothesis.exit⟩
 
 /-- The template of a function of both parameters takes, at an argument that it instantiates, an
 arrow function that gives an arrow function, and gives the arrow function of both parameters. -/
@@ -386,7 +501,7 @@ theorem assumption_streamUnfold (hypothesis : Hypothesis host representation) :
       obtain ⟨pair, calls, element, after, rfl, represented, next⟩ :=
         firstRepresents .undefined held a [] represents
       obtain ⟨effect, succeeds, nodeOf⟩ := hypothesis.succeed (.array [element, after])
-      exact ⟨effect, _, element, after, composed _ _ _ calls succeeds, nodeOf, .success,
+      exact ⟨element, after, ⟨effect, _, composed _ _ _ calls succeeds, nodeOf, .success⟩,
         represented, next⟩) secondRepresents
 
 /-- The rule of the unfold of a sequence writes {lit}`Stream.unfold` at the composite of the step
@@ -417,8 +532,8 @@ theorem assumption_sequenceUnfold (hypothesis : Hypothesis host representation) 
       obtain ⟨option, calls, inner, holds, related⟩ :=
         firstRepresents .undefined held a [] represents
       obtain ⟨effect, succeeds, nodeOf⟩ := hypothesis.succeed (inner.getD .undefined)
-      refine ⟨effect, _, inner.getD .undefined,
-        composed _ _ _ _ calls (hypothesis.getOrUndefined holds) succeeds, nodeOf, .success, ?_⟩
+      refine ⟨inner.getD .undefined, ⟨effect, _,
+        composed _ _ _ _ calls (hypothesis.getOrUndefined holds) succeeds, nodeOf, .success⟩, ?_⟩
       generalize f a = given at related
       cases related with
       | none => rfl

@@ -13,7 +13,7 @@ public import Translator.Core.Semantics.Term
 The module defines the specification that every runtime answers to: a morphism of monads from the
 computations of an interpretation to the monad that reads an environment and may fail, which keeps
 the value of a computation, the map, the application, and the bind, and proves that it keeps the
-binary map.
+binary map and the prefixes of the streams and of the resumptions in a monad that a step unfolds.
 
 ## Implementation Notes
 
@@ -62,5 +62,82 @@ theorem Specification.run_map₂ (specification : Specification interpretation) 
   change specification.run (letI := interpretation.monadInstance; f <$> x <*> y) = _
   rw [specification.run_seq, specification.run_map]
   rfl
+
+open Falkara.Simulation
+
+/-- The image of a prefix of an unfold in the monad is the prefix of the unfold of the images. -/
+theorem Specification.run_unfold (specification : Specification interpretation) {σ β : Type}
+    (step : σ → interpretation.types.monad (β × σ)) (state : σ) (count : ℕ) :
+    specification.run
+        (letI := interpretation.monadInstance; MonadicStream.unfold step state count) =
+      MonadicStream.unfold (fun state ↦ specification.run (step state)) state count := by
+  induction count generalizing state with
+  | zero => exact specification.run_pure []
+  | succ count inductionHypothesis =>
+    simp only [MonadicStream.unfold, specification.run_bind, specification.run_map,
+      inductionHypothesis]
+
+/-- The image of a prefix of an unfold in the monad until the step gives none is the prefix of the
+unfold of the images. -/
+theorem Specification.run_unfoldOption (specification : Specification interpretation)
+    {σ β : Type} (step : σ → interpretation.types.monad (Option (β × σ))) (state : σ)
+    (count : ℕ) :
+    specification.run
+        (letI := interpretation.monadInstance; MonadicStream.unfoldOption step state count) =
+      MonadicStream.unfoldOption (fun state ↦ specification.run (step state)) state count := by
+  induction count generalizing state with
+  | zero => exact specification.run_pure []
+  | succ count inductionHypothesis =>
+    simp only [MonadicStream.unfoldOption, specification.run_bind]
+    congr 1
+    funext given
+    cases given with
+    | none => exact specification.run_pure []
+    | some pair => simp only [specification.run_map, inductionHypothesis]
+
+/-- The image of a prefix of an accumulating map in the monad is the prefix of the accumulating map
+of the images. -/
+theorem Specification.run_mapAccum (specification : Specification interpretation)
+    {σ α β : Type} (step : σ → α → interpretation.types.monad (β × σ)) (state : σ)
+    (inputs : Stream' α) (count : ℕ) :
+    specification.run
+        (letI := interpretation.monadInstance; MonadicStream.mapAccum step state inputs count) =
+      MonadicStream.mapAccum (fun state input ↦ specification.run (step state input)) state inputs
+        count := by
+  simp only [MonadicStream.mapAccum, specification.run_unfold, specification.run_map]
+
+/-- The image of a prefix of a scan in the monad is the prefix of the scan of the images. -/
+theorem Specification.run_scan (specification : Specification interpretation) {σ α : Type}
+    (step : σ → α → interpretation.types.monad σ) (state : σ) (inputs : Stream' α) (count : ℕ) :
+    specification.run
+        (letI := interpretation.monadInstance; MonadicStream.scan step state inputs count) =
+      MonadicStream.scan (fun state input ↦ specification.run (step state input)) state inputs
+        count := by
+  induction count generalizing state inputs with
+  | zero => exact specification.run_pure []
+  | succ count inductionHypothesis =>
+    cases count with
+    | zero => exact specification.run_pure [state]
+    | succ count =>
+      simp only [MonadicStream.scan, specification.run_bind, specification.run_map,
+        inductionHypothesis]
+
+/-- The image of a prefix of an unfold of a resumption in the monad is the prefix of the unfold of
+the images. -/
+theorem Specification.run_unfoldResumption (specification : Specification interpretation)
+    {σ α β : Type} (step : σ → interpretation.types.monad (β ⊕ (α × σ))) (state : σ)
+    (count : ℕ) :
+    specification.run
+        (letI := interpretation.monadInstance; MonadicResumption.unfold step state count) =
+      MonadicResumption.unfold (fun state ↦ specification.run (step state)) state count := by
+  induction count generalizing state with
+  | zero => exact specification.run_pure ([], none)
+  | succ count inductionHypothesis =>
+    simp only [MonadicResumption.unfold, specification.run_bind]
+    congr 1
+    funext given
+    cases given with
+    | inl result => exact specification.run_pure ([], some result)
+    | inr next => simp only [specification.run_map, inductionHypothesis]
 
 end Translator.Correctness
