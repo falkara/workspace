@@ -5,7 +5,8 @@ Authors: Filip Falcon
 -/
 module
 
-public import Translator.Target.JavaScript.Syntax
+public import Translator.Core.Declaration
+public import Translator.Target.JavaScript.Runtime
 
 import Lean.Data.Name
 import Translator.Path
@@ -32,6 +33,9 @@ The module of a declaration is a function of the name of the declaration that th
 as the module follows from where the theory declares and the design exports the declaration,
 which the name alone does not tell. The name that the export of a declaration gives is a function of
 the name as well, as the design gives it.
+
+The core holds the words of a function at every monad, as every target names a function at a monad
+by conventions of its own.
 
 A declaration of Mathlib takes the words of its name from the last word that names its module, such
 as {lit}`Functor` and {lit}`comp` for {lit}`CategoryTheory.Functor.comp` in the module
@@ -116,6 +120,22 @@ def typeNameOf (naming : Naming) : String :=
 /-- Gives the name that a declaration takes as a value, its words in camel case. -/
 def valueNameOf (naming : Naming) : String :=
   camelCaseOf naming.words
+
+/-- Gives the naming that a function takes in a runtime at the monad that it is written at: at the
+monad of the computations, the words of the function without a final {lit}`M`, which names a
+function in a monad in Lean, as {lit}`behaviorM`, followed by the word of the runtime, such as
+{lit}`behaviorEffect`, and the naming itself at every other monad. -/
+def functionNamingOf (runtime : Runtime) (monad : Option Core.FunctionMonad) (naming : Naming) :
+    Naming :=
+  if monad matches some (.computation ..) then
+    { naming with
+      words := match naming.words.getLast? with
+        | some last =>
+          if last.endsWith "M" then
+            naming.words.dropLast ++ [String.ofList last.toList.dropLast, runtime.computationWord]
+          else naming.words ++ [runtime.computationWord]
+        | none => [runtime.computationWord] }
+  else naming
 
 /-- Gives the name that the instance of the class of functors that a functor takes takes, given the
 class: the name of the class in camel case where the functor takes the name of its module, such as

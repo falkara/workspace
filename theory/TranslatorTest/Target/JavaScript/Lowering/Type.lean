@@ -1,17 +1,19 @@
 module
 
-meta import Translator.Target.JavaScript.Effect.Type
+meta import Translator.Target.JavaScript.Lowering.Type
 meta import Translator.Target.JavaScript.Print
 
 /-!
 # Type
 
-The module defines the checks of the types of Effect that the types of the core take: the
-primitive types, an option of an array, a sequence, a stream with the channels {lit}`E` and
-{lit}`R`, whose elements carry none, a tuple and a record, a sum with the right summand first, an
-effect, the object of a type constructor that is a parameter at the object of a type lambda, a
-declaration of the module being written and one of another module with their arguments, the type
-lambdas of the options and of the identity functor, and a generic function.
+The module defines the checks of the types of TypeScript that the types of the core take. A pair, a
+rational number, and a computation are checked in the runtime of plain objects, where the rational
+number is {lit}`unknown`, and these in the runtime Effect: the primitive types, an option of an
+array, a sequence, a stream with the channels {lit}`E` and {lit}`R`, whose elements carry none, a
+tuple and a record, a sum with the right summand first, an effect, the object of a type constructor
+that is a parameter at the object of a type lambda, a declaration of the module being written and
+one of another module with their arguments, the type lambdas of the options and of the identity
+functor, and a generic function.
 
 ## Implementation Notes
 
@@ -20,7 +22,7 @@ The checks compare the printed types with the text that the translator writes by
 {option}`linter.hashCommand` of Mathlib refuses.
 -/
 
-open Translator Translator.Target Translator.Target.JavaScript Translator.Target.JavaScript.Effect
+open Translator Translator.Target Translator.Target.JavaScript
 
 /-- Gives the naming of a declaration that the checks name: its module and its words, and for every
 other declaration its name as its one word in no module. -/
@@ -42,7 +44,7 @@ Stream.Stream<Stream.Stream<Output>, E, R>
 -/
 #guard_msgs in
 #eval
-  let context : JavaScript.Effect.Context :=
+  let context : JavaScript.Context :=
     { theory := .anonymous, mainModule := `Functor, namingOf := fixtureNamingOf
       parametersOf := fun _ ↦ [], channels := false }
   IO.print ("\n".intercalate
@@ -62,7 +64,7 @@ HKT.Kind<Monad, never, never, never, this['Target']>
 -/
 #guard_msgs in
 #eval
-  let context : JavaScript.Effect.Context :=
+  let context : JavaScript.Context :=
     { theory := .anonymous, mainModule := `Functor, namingOf := fixtureNamingOf
       parametersOf := fun _ ↦ [], channels := false }
   IO.print ("\n".intercalate
@@ -86,7 +88,7 @@ Coalgebra.Coalgebra<Functor.Id, State>
 -/
 #guard_msgs in
 #eval
-  let context : JavaScript.Effect.Context :=
+  let context : JavaScript.Context :=
     { theory := .anonymous, mainModule := `Functor, namingOf := fixtureNamingOf
       parametersOf := fun _ ↦ [], channels := false }
   IO.print ("\n".intercalate
@@ -102,4 +104,20 @@ Coalgebra.Coalgebra<Functor.Id, State>
               .mk "value" (.parameter "X")]
             (.parameter "Y")),
         lowerType context (.function ["State"] [] (.morphism (.parameter "State") .boolean))].map
+      (·.print)))
+
+/--
+info: readonly [string, boolean]
+unknown
+(environment: R) => { readonly _tag: 'Success'; readonly value: A } | { readonly _tag: 'Failure'; readonly error: E }
+-/
+#guard_msgs in
+#eval
+  let context : JavaScript.Context :=
+    { theory := .anonymous, mainModule := `Functor, namingOf := fixtureNamingOf
+      parametersOf := fun _ ↦ [], channels := false, runtime := .plain }
+  IO.print ("\n".intercalate
+    ([lowerType context (.product .string .boolean),
+        lowerType context .rational,
+        lowerType context (.computation (.parameter "A") (.parameter "E") (.parameter "R"))].map
       (·.print)))

@@ -238,7 +238,7 @@ def primitivesOf (theory packageNamespace : Lean.Name) (namingOf : Lean.Name →
     (definitions : List (Lean.Name × String))
     (module : Core.Module Core.TypeTerm Core.Argument) :
     Except Primitive.Refusal (List Primitive) :=
-  let context : JavaScript.Effect.Context :=
+  let context : JavaScript.Context :=
     { theory, mainModule := module.module, namingOf, parametersOf, channels := false }
   -- A type takes in the palette the name that its declaration takes in Effect.
   let nameOf := fun (declaration : Lean.Name) ↦ JavaScript.typeNameOf (namingOf declaration)
@@ -305,7 +305,7 @@ def primitivesOf (theory packageNamespace : Lean.Name) (namingOf : Lean.Name →
     | .function _ _ _ _ (some (.computation ..)) _ _ => pure none
     | .function name documentation typeParameters bundledParameters _ signature _ => do
       let naming := namingOf name
-      let (explicit, result) := JavaScript.Effect.parametersAndResultOf signature
+      let (explicit, result) := JavaScript.parametersAndResultOf signature
       let all := typeParameters ++ bundledParameters
       -- A function without parameters takes no box where it takes type parameters, as no port and
       -- no parameter fixes them.

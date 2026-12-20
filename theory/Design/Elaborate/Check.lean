@@ -10,7 +10,6 @@ public import Translator.Link
 
 import Design.Elaborate.Library
 import Design.Elaborate.Wiring
-import Translator.Target.JavaScript.Runtime.Effect
 import Design.Emit.Library
 import Design.Emit.Program
 import Design.Palette

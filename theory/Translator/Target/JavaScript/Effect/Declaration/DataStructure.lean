@@ -6,10 +6,11 @@ Authors: Filip Falcon
 module
 
 public import Translator.Refusal
-public import Translator.Target.JavaScript.Effect.Type
+public import Translator.Target.JavaScript.Lowering.Type
 
 import Translator.Target.JavaScript.Effect.Declaration.Basic
 import Translator.Target.JavaScript.Effect.Schema
+import Translator.Target.JavaScript.Lowering.Declaration.Basic
 
 /-!
 # Data Structure

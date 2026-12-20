@@ -174,11 +174,11 @@ def certifyBinding (interpretation : Lean.Expr) (term : Core.Term) (context : Co
       fun denotedVariable ↦ do
       let statement ← `(∀ (host : JavaScript.Host)
           (representation : Correctness.Target.JavaScript.Representation interpretation)
-          (lowering : JavaScript.Effect.TermContext) (body : JavaScript.Body)
+          (lowering : JavaScript.TermContext) (body : JavaScript.Body)
           (environment : JavaScript.Environment)
           (values : Core.Context.Denotation interpretation.types context),
         lowering.readers = [] → lowering.module = none →
-        JavaScript.Effect.lowerBody lowering term = .ok body →
+        JavaScript.lowerBody lowering term = .ok body →
         Correctness.Target.JavaScript.Hypothesis host representation lowering.runtime →
         (∀ primitive ∈ term.primitives, primitive.status lowering.runtime ≠ .proved →
           primitive.status lowering.runtime ≠ .conditional →

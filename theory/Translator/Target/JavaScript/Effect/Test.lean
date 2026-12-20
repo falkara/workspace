@@ -11,8 +11,9 @@ public import Translator.Refusal
 public import Translator.Target.JavaScript.Lowering.Naming
 public import Translator.Target.JavaScript.Lowering.Parameter
 
-import Translator.Target.JavaScript.Effect.Term
 import Translator.Target.JavaScript.Imports
+import Translator.Target.JavaScript.Lowering.Declaration.Basic
+import Translator.Target.JavaScript.Lowering.Term
 
 /-!
 # Test

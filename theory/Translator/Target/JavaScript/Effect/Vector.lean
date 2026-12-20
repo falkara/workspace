@@ -6,10 +6,12 @@ Authors: Filip Falcon
 module
 
 public import Translator.Core.Specification
-public import Translator.Target.JavaScript.Effect.Term
+public import Translator.Target.JavaScript.Lowering.Term
 
+import Translator.Target.JavaScript.Effect.Declaration.Basic
 import Translator.Target.JavaScript.Effect.Harness
 import Translator.Target.JavaScript.Imports
+import Translator.Target.JavaScript.Lowering.Declaration.Basic
 
 /-!
 # Vector

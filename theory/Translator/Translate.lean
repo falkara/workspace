@@ -15,7 +15,6 @@ import Translator.Lean.Reify.Declaration.Bundled
 import Translator.Lean.Reify.Declaration.Function
 import Translator.Lean.Reify.Vector
 import Translator.Lean.ToCore.Declaration
-import Translator.Target.JavaScript.Runtime.Effect
 import Translator.Target.JavaScript.Effect.Schema
 import Translator.Target.JavaScript.Print
 
@@ -213,7 +212,7 @@ def typeOf (packageNamespace : Lean.Name) (type : Lean.Expr) : Lean.MetaM String
   let tree ← reify { rules := context.rules, lambdaParameter := none } (fuelOf type) type
   match tree.toType context with
   | .ok core =>
-    return (JavaScript.Effect.lowerType
+    return (JavaScript.lowerType
       { theory := packageNamespace, mainModule := (← Lean.getEnv).mainModule,
         namingOf := ← namingOf packageNamespace, parametersOf := ← effectParametersOf
         channels := false }

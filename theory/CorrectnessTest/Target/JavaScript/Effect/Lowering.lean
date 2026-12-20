@@ -45,10 +45,9 @@ import all Init.Data.String.Slice
 import all Init.Data.String.Slice.Pattern
 import all Init.Data.String.TakeDrop
 import all Init.Prelude
-import all Translator.Target.JavaScript.Effect.Declaration.Basic
-import all Translator.Target.JavaScript.Effect.Term
 import all Translator.Target.JavaScript.Lowering.Block
 import all Translator.Target.JavaScript.Lowering.Naming
+import all Translator.Target.JavaScript.Lowering.Term
 import all Translator.Target.JavaScript.Name
 
 /-!
@@ -153,8 +152,8 @@ def certify (quantified : Array Lean.Expr) (interpretation : Lean.Expr) (body : 
     Lean.Elab.TermElabM (Except String String) := do
   if body.lambda.primitives.any (·.status .effect == .unstated) then
     return .error "the body applies a primitive whose assumption the certificate does not state"
-  let written := JavaScript.Effect.parametersAndResultOf signature
-  let form := JavaScript.Effect.formOf written.1 written.2
+  let written := JavaScript.parametersAndResultOf signature
+  let form := JavaScript.formOf written.1 written.2
   -- Whether the last parameter takes a stream, or else a sequence, where it takes either.
   let streamed : Option Bool := match types.getLast? with
     | some (.stream _) => some true
@@ -188,9 +187,9 @@ def certify (quantified : Array Lean.Expr) (interpretation : Lean.Expr) (body : 
   -- The form of the declaration, which the kernel of Lean does not compute, as it does not reduce
   -- the equality of two types of the core, so the theorem takes it as the translator computes it.
   let formName ← match form with
-    | .plain => `(JavaScript.Effect.FunctionForm.plain)
-    | .dual => `(JavaScript.Effect.FunctionForm.dual)
-    | .pipeable => `(JavaScript.Effect.FunctionForm.pipeable)
+    | .plain => `(JavaScript.FunctionForm.plain)
+    | .dual => `(JavaScript.FunctionForm.dual)
+    | .pipeable => `(JavaScript.FunctionForm.pipeable)
   -- The model of `Function.dual` where the declaration calls it, and every other form ruled out by
   -- the form of the declaration.
   let conclusion ← `(∃ value, JavaScript.Declares host environment statement value ∧
@@ -198,11 +197,11 @@ def certify (quantified : Array Lean.Expr) (interpretation : Lean.Expr) (body : 
       body.parameters.length type (meaning ()))
   let dual ← if form == .dual then
       `(fun _ ↦ Correctness.Target.JavaScript.Runtime.Effect.Hypothesis.dual hypothesis)
-    else `(fun isDual ↦ absurd (formed.symm.trans isDual) (by decide))
+    else `(fun isDual ↦ absurd (formed.symm.trans (ranIn ▸ isDual)) (by decide))
   let streams ← match form, streamed with
     | .pipeable, some true => `(fun _ ↦ ⟨_, .inl rfl⟩)
     | .pipeable, _ => `(fun _ ↦ ⟨_, .inr rfl⟩)
-    | _, _ => `(fun isPipeable ↦ absurd (formed.symm.trans isPipeable) (by decide))
+    | _, _ => `(fun isPipeable ↦ absurd (formed.symm.trans (ranIn ▸ isPipeable)) (by decide))
   -- Whether the kernel accepts the theorem, given the proof that the term means the meaning.
   let accepts := fun (denotedValue : Lean.Expr) ↦
   Lean.Meta.withLetDecl `interpretation (Lean.mkConst ``Core.Interpretation) interpretation
@@ -229,13 +228,14 @@ def certify (quantified : Array Lean.Expr) (interpretation : Lean.Expr) (body : 
     Lean.Meta.withLetDecl `denoted denotedType denotedValue fun denotedVariable ↦ do
       let statement ← `(∀ (host : JavaScript.Host)
           (representation : Correctness.Target.JavaScript.Representation interpretation)
-          (context : JavaScript.Effect.Context) (bundles : List Lean.Name)
+          (context : JavaScript.Context) (bundles : List Lean.Name)
           (functions : List (Lean.Name × String)) (reference : Lean.Name)
           (documentation : Core.Documentation) (typeParameters : List String)
           (monad : Option Core.FunctionMonad) (statement : JavaScript.Statement),
-        JavaScript.Effect.formOf (JavaScript.Effect.parametersAndResultOf signature).1
-            (JavaScript.Effect.parametersAndResultOf signature).2 = $formName →
-        JavaScript.Effect.implementationOf context bundles functions reference documentation
+        context.runtime = .effect →
+        JavaScript.formIn .effect (JavaScript.parametersAndResultOf signature).1
+            (JavaScript.parametersAndResultOf signature).2 = $formName →
+        JavaScript.implementationOf context bundles functions reference documentation
           typeParameters monad signature body = .ok statement →
         context.mainModule = written →
         context.namingOf = naming →
@@ -247,23 +247,26 @@ def certify (quantified : Array Lean.Expr) (interpretation : Lean.Expr) (body : 
         (∀ global ∈ term.globals, Correctness.Target.JavaScript.Effect.Global host representation
           { theory := context.theory, namingOf := context.namingOf,
             parametersOf := context.parametersOf, readers := [],
-            module := some context.mainModule, bundles, functions, monad } environment global) →
+            module := some context.mainModule, bundles, functions, monad,
+            runtime := context.runtime } environment global) →
         (∀ reference interpreted, interpretation.structure? reference = some interpreted →
           Correctness.Target.JavaScript.Effect.Structure host representation
             { theory := context.theory, namingOf := context.namingOf,
               parametersOf := context.parametersOf, readers := [],
-              module := some context.mainModule, bundles, functions, monad }
+              module := some context.mainModule, bundles, functions, monad,
+              runtime := context.runtime }
             environment reference interpreted) →
         (∀ reference ∈ interpretation.bundles, Correctness.Target.JavaScript.Effect.Bundle host
           { theory := context.theory, namingOf := context.namingOf,
             parametersOf := context.parametersOf, readers := [],
-            module := some context.mainModule, bundles, functions, monad }
+            module := some context.mainModule, bundles, functions, monad,
+            runtime := context.runtime }
           environment reference) →
         environment.lookup "undefined" = none → $conclusion)
       let certificate ← `(Correctness.Target.JavaScript.Effect.represents_of_implementationOf host
             representation (types := types) (result := result) implemented covered
             (by rw [writtenIn, namedIn]; exact free)
-            (fun primitive member ↦
+            (fun primitive member ↦ ranIn ▸
               if isProved : primitive.status .effect = .proved then
                 Correctness.Target.JavaScript.assumption_of_status_proved host representation
                   .effect isProved
@@ -272,8 +275,8 @@ def certify (quantified : Array Lean.Expr) (interpretation : Lean.Expr) (body : 
                   .effect hypothesis isConditional
               else assumed primitive member isProved isConditional)
             named structured bundled unbound $dual $streams rfl denoted)
-      let proof ← `(fun host representation _ _ _ _ _ _ _ _ formed implemented writtenIn namedIn _
-        hypothesis assumed named structured bundled unbound ↦ $certificate)
+      let proof ← `(fun host representation _ _ _ _ _ _ _ _ ranIn formed implemented writtenIn
+        namedIn _ hypothesis assumed named structured bundled unbound ↦ $certificate)
       let statementExpression ← Lean.Elab.Term.elabType statement
       let proofExpression ← Lean.Elab.Term.elabTermEnsuringType proof (some statementExpression)
       Lean.Elab.Term.synthesizeSyntheticMVarsNoPostponing
@@ -552,8 +555,8 @@ the kernel of Lean checks with the covered fragment, the freedom of capture, and
 term by definition. -/
 example (host : JavaScript.Host)
     (representation : Correctness.Target.JavaScript.Representation calledInterpretation)
-    (lowering : JavaScript.Effect.TermContext) (readers : lowering.readers = [])
-    (body : JavaScript.Body) (lowered : JavaScript.Effect.lowerBody lowering
+    (lowering : JavaScript.TermContext) (readers : lowering.readers = [])
+    (body : JavaScript.Body) (lowered : JavaScript.lowerBody lowering
       (.call (.global calledReference [("α", .natural)] []) []) = .ok body)
     (environment : JavaScript.Environment)
     (named : Correctness.Target.JavaScript.Effect.Global host representation lowering environment
@@ -575,12 +578,12 @@ example (host : JavaScript.Host)
 #eval
   -- A function and a binding of the name `undefined` refuse, as the name is the one value of the
   -- type of one value, which the lowering writes for `Term.unit` and the fragment covers.
-  let lowering : JavaScript.Effect.TermContext :=
+  let lowering : JavaScript.TermContext :=
     { theory := `Called, namingOf := calledNamingOf, parametersOf := fun _ ↦ [],
       readers := [] }
-  [JavaScript.Effect.lowerBody lowering (.lambda ⟨.name "undefined", none⟩ (.bound "undefined"))
+  [JavaScript.lowerBody lowering (.lambda ⟨.name "undefined", none⟩ (.bound "undefined"))
       matches .error .undefinedBinder,
-    JavaScript.Effect.lowerBody lowering (.bind "undefined" (.number 1) .unit)
+    JavaScript.lowerBody lowering (.bind "undefined" (.number 1) .unit)
       matches .error .undefinedBinder,
     -- A term that binds the name that a declaration of its module takes there captures it, and
     -- the same term written in another module captures nothing.
@@ -588,5 +591,5 @@ example (host : JavaScript.Host)
       (.lambda ⟨.name "called", none⟩ (.global calledReference [] [])),
     Core.Term.captureFree calledInterpretation calledNamingOf (some `Other)
       (.lambda ⟨.name "called", none⟩ (.global calledReference [] [])),
-    Core.Term.covered .unit && JavaScript.Effect.lowerBody lowering .unit matches
+    Core.Term.covered .unit && JavaScript.lowerBody lowering .unit matches
       .ok (.expression (.identifier "undefined"))]

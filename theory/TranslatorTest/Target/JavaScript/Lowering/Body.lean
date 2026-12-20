@@ -1,7 +1,7 @@
 module
 
 meta import Lean.Meta.Basic
-meta import Translator.Target.JavaScript.Effect.Body
+meta import Translator.Target.JavaScript.Lowering.Body
 meta import Translator.Target.JavaScript.Print
 
 /-!
@@ -22,11 +22,11 @@ The checks compare the printed implementation with the text that the translator 
 {option}`linter.hashCommand` of Mathlib refuses.
 -/
 
-open Translator Translator.Target Translator.Target.JavaScript.Effect
+open Translator Translator.Target Translator.Target.JavaScript
 
 /-- The context that the checks lower in, which names the function {lit}`Chime.echo` by the word
 {lit}`Echo` in the module {lit}`Fixture.Chime`. -/
-meta def bodyContext : Context := {
+meta def bodyContext : JavaScript.Context := {
   theory := `Fixture
   mainModule := `Fixture.Chime
   channels := false

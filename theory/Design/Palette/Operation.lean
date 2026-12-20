@@ -9,7 +9,6 @@ public import Lean.Meta.Basic
 public import Design.Palette.Primitive
 public import Translator.Lean.Rule
 
-import Translator.Target.JavaScript.Runtime.Effect
 import Lean.Meta.FunInfo
 import Lean.Meta.Tactic.Delta
 import Translator.Target.JavaScript.Name

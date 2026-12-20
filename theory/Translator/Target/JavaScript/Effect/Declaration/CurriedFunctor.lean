@@ -5,9 +5,9 @@ Authors: Filip Falcon
 -/
 module
 
-public import Translator.Target.JavaScript.Effect.Type
+public import Translator.Target.JavaScript.Lowering.Type
 
-import Translator.Target.JavaScript.Effect.Declaration.Basic
+import Translator.Target.JavaScript.Lowering.Declaration.Basic
 import Translator.Target.JavaScript.Lowering.Polarity
 
 /-!

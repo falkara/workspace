@@ -12,7 +12,8 @@ public import Translator.Target.JavaScript.Lowering.Naming
 public import Translator.Target.JavaScript.Lowering.Parameter
 
 import Translator.Target.JavaScript.Effect.Harness
-import Translator.Target.JavaScript.Effect.Term
+import Translator.Target.JavaScript.Effect.Declaration.Basic
+import Translator.Target.JavaScript.Lowering.Term
 import Translator.Target.JavaScript.Imports
 import Translator.Target.JavaScript.Name
 

@@ -1,7 +1,7 @@
 module
 
 meta import Lean.Meta.Basic
-meta import Translator.Target.JavaScript.Effect.Term
+meta import Translator.Target.JavaScript.Lowering.Term
 meta import Translator.Target.JavaScript.Print
 
 /-!
@@ -27,7 +27,7 @@ The checks compare the printed expressions with the text that the translator wri
 {option}`linter.hashCommand` of Mathlib refuses.
 -/
 
-open Translator Translator.Target.JavaScript Translator.Target.JavaScript.Effect
+open Translator Translator.Target.JavaScript
 
 /-- Gives the naming that the checks give a declaration: a function by its word in the module of
 its namespace, and a structure by the name of its module. -/
@@ -114,7 +114,7 @@ return value;
   | .error refusal => Lean.throwError refusal.render
 
 /--
-error: The rule of the target for `sequenceDestruct` names an argument that the application of the primitive does not give.
+error: The runtime does not implement the primitive `sequenceDestruct`, as a stream of Effect gives its first element and the rest only by an effect, which the translator does not write yet.
 ---
 error: A pattern has no parameter in TypeScript, as it takes the one value of the type of one value as a component of a pair, which a parameter binds to no name.
 -/

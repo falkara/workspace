@@ -1,14 +1,14 @@
 module
 
-meta import Translator.Target.JavaScript.Effect.Shape
+meta import Translator.Target.JavaScript.Lowering.Signature
 meta import Translator.Target.JavaScript.Print
 
 /-!
-# Shape
+# Signature
 
-The module defines the checks of the idioms of Effect that a declaration of the core takes beyond
-its types: a type parameter that is a functor with its default value, and the signature of a
-function as a type alias, as an interface that pipes a stream into the function with the channels {lit}`E`
+The module defines the checks of the signature of a function and of a type parameter in the runtime
+Effect: a type parameter that is a functor with its default value, and the signature of a function
+as a type alias, as an interface that pipes a stream into the function with the channels {lit}`E`
 and {lit}`R`, and as an interface without its first parameter, as {lit}`Function.dual` of Effect
 gives it, where the function is an operation on a type. A function at the monad of Effect gives
 every parameter that names the monad channels of its own, {lit}`E` and {lit}`R` and then {lit}`E2`
@@ -22,7 +22,7 @@ The checks compare the printed declarations with their expected values by {lit}`
 {option}`linter.hashCommand` of Mathlib refuses.
 -/
 
-open Translator Translator.Target Translator.Target.JavaScript Translator.Target.JavaScript.Effect
+open Translator Translator.Target Translator.Target.JavaScript
 
 /-- Gives the naming of a declaration that the checks name: its module and its words, and for every
 other declaration its name as its one word in no module. -/

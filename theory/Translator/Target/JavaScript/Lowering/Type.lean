@@ -14,19 +14,15 @@ import Translator.Target.JavaScript.Name
 /-!
 # Type
 
-The module defines the type of TypeScript that a type of the core takes in Effect:
-{lit}`Rational.Rational` for a rational number, {lit}`string` for a string and a character,
-{lit}`boolean` for a boolean, {lit}`number` for a natural number, {lit}`bigint` for an integer,
-{lit}`Ordering.Ordering` for an ordering, {lit}`void` for the type of one value,
-{lit}`this['Target']` for the object of a type lambda, {lit}`Option.Option` for an option,
-{lit}`ReadonlyArray` for an array, {lit}`Stream.Stream` for a stream and a sequence, a read-only
-tuple for a product without a presentation and a record for one with it, {lit}`Result.Result` for a
-sum, {lit}`Effect.Effect` for a computation, {lit}`HKT.Kind` for the object of a type constructor,
-the name of a declaration with its arguments, and a function type for a function and for a
-morphism of the category of types, which takes the parameters of the function type that it gives
-after its own, and the type lambda of Effect that a type constructor takes: its name, the type
-lambda of the label of the identity functor, {lit}`Option.OptionTypeLambda` for the options, and
-the name of a declaration with its arguments.
+The module defines the type of TypeScript that a type of the core takes: {lit}`string` for a string
+and a character, {lit}`boolean` for a boolean, {lit}`number` for a natural number, {lit}`bigint`
+for an integer, {lit}`void` for the type of one value, {lit}`ReadonlyArray` for an array, a
+read-only tuple for a product without a presentation and a record for one with it, the name of a
+declaration with its arguments, a function type for a function and for a morphism of the category of
+types, which takes the parameters of the function type that it gives after its own, and for every
+other type the one that the runtime realizes it by, such as {lit}`Stream.Stream` of Effect for a
+stream; and the type that a type constructor takes: its name, the label of the identity functor, the
+constructor of the options of the runtime, and the name of a declaration with its arguments.
 
 A declaration takes its arguments in the order of TypeScript, which {lit}`Parameter` gives from
 what the context knows of the type parameters of the declaration.
@@ -36,23 +32,20 @@ what the context knows of the type parameters of the declaration.
 A declaration takes its name in Pascal case, after the namespace of its module where another module
 declares it, as a file imports every other module as a namespace, such as {lit}`Functor.Comp`.
 
-A binary sum is a result of Effect, which succeeds with a value of the right summand, the one a
-computation goes on with, and fails with a value of the left.
-
 A stream of a function that takes a stream carries the failure {lit}`E` and the requirements
-{lit}`R` of the streams the function takes, as {lit}`Stream.map` of Effect carries them, where the
-context asks for the channels, and its elements carry none.
+{lit}`R` of the streams the function takes, where the context asks for the channels and the runtime
+writes them, and its elements carry none.
 -/
 
 public section
 
-namespace Translator.Target.JavaScript.Effect
+namespace Translator.Target.JavaScript
 
 /-- What a lowering of a type knows beyond the type: the theory of the package, after whose
 namespace the modules take their paths, the module of the theory being written, whose declarations
 take their names alone, the naming of every declaration of the theory, what the target knows of
-the type parameters of every declaration, and whether a stream carries the channels {lit}`E` and
-{lit}`R`. -/
+the type parameters of every declaration, whether a stream carries the channels {lit}`E` and
+{lit}`R`, and the runtime whose types it writes. -/
 structure Context where
   /-- The namespace of the theory of the package. -/
   theory : Lean.Name
@@ -65,6 +58,8 @@ structure Context where
   parametersOf : Lean.Name → List DeclaredParameter
   /-- Whether a stream carries the channels {lit}`E` and {lit}`R`. -/
   channels : Bool
+  /-- The runtime whose types the lowering writes. -/
+  runtime : Runtime := .effect
 
 /-- Gives the name of TypeScript that a declaration takes in a file of a module of the theory: its
 words in Pascal case, as a symbol of its module where the module is another, which the file
@@ -87,7 +82,7 @@ def morphismParameterNameOf : Core.TypeTerm → String
   | .parameter name => if name.all Char.isAlphanum then name.decapitalize else "value"
   | _ => "value"
 
-/-- Gives the parameters and the result of a type as Effect writes it, where a morphism of the
+/-- Gives the parameters and the result of a type as TypeScript writes it, where a morphism of the
 category of types is a function: those of a function type without type parameters, the parameter of
 the domain of a morphism followed by the parameters of the function type without type parameters
 that it gives, and no parameters and the type itself otherwise. -/
@@ -102,48 +97,41 @@ mutual
 
 /-- Gives the type of TypeScript that a type of the core takes. -/
 def lowerType (context : Context) : Core.TypeTerm → JavaScript.TypeExpression
-  | .rational => .reference (.symbol (.effect "Rational" "Rational")) []
+  | .rational => context.runtime.types.rational
   | .string => .keyword .string
   | .boolean => .keyword .boolean
   | .unit => .keyword .void
   | .character => .keyword .string
   | .natural => .keyword .number
   | .integer => .keyword .bigint
-  | .ordering => .reference (.symbol (.effect "Ordering" "Ordering")) []
+  | .ordering => context.runtime.types.ordering
   | .parameter name => .reference (.identifier name) []
-  | .lambdaParameter => .indexed .this (.literal (.string "Target"))
-  | .option element => .reference (.symbol (.effect "Option" "Option")) [lowerType context element]
+  | .lambdaParameter => context.runtime.types.lambdaParameter
+  | .option element => context.runtime.types.option (lowerType context element)
   | .array element => .reference (.identifier "ReadonlyArray") [lowerType context element]
   | .stream element | .sequence element =>
-    .reference (.symbol (.effect "Stream" "Stream"))
-      (lowerType { context with channels := false } element ::
-        if context.channels then [.reference (.identifier "E") [], .reference (.identifier "R") []]
-        else [])
+    context.runtime.types.stream (lowerType { context with channels := false } element)
+      (if context.channels then
+        some (.reference (.identifier "E") [], .reference (.identifier "R") []) else none)
   | .product first second => .tuple [lowerType context first, lowerType context second]
   | .record _ fields =>
     .object ((fields.map (lowerNamedType context)).map fun (name, type) ↦ .property none name type)
   | .sum left right =>
-    .reference (.symbol (.effect "Result" "Result"))
-      [lowerType context right, lowerType context left]
+    context.runtime.types.sum (lowerType context left) (lowerType context right)
   | .computation success failure requirements =>
-    .reference (.symbol (.effect "Effect" "Effect"))
-      [lowerType context success, lowerType context failure, lowerType context requirements]
+    context.runtime.types.computation (lowerType context success) (lowerType context failure)
+      (lowerType context requirements)
   | .computationStream element failure requirements =>
-    .reference (.symbol (.effect "Stream" "Stream"))
-      [lowerType context element, lowerType context failure, lowerType context requirements]
+    context.runtime.types.computationStream (lowerType context element) (lowerType context failure)
+      (lowerType context requirements)
   | .resumption element result =>
-    .reference (.symbol (.effect "Channel" "Channel"))
-      [.reference (.symbol (.effect "Array" "NonEmptyReadonlyArray")) [lowerType context element],
-        .keyword .never, lowerType context result]
+    context.runtime.types.resumption (lowerType context element) (lowerType context result)
   | .computationResumption element result failure requirements =>
-    .reference (.symbol (.effect "Channel" "Channel"))
-      [.reference (.symbol (.effect "Array" "NonEmptyReadonlyArray")) [lowerType context element],
-        lowerType context failure, lowerType context result, .keyword .unknown,
-        .keyword .unknown, .keyword .unknown, lowerType context requirements]
+    context.runtime.types.computationResumption (lowerType context element)
+      (lowerType context result) (lowerType context failure) (lowerType context requirements)
   | .object constructor argument =>
-    .reference (.symbol (.effect "HKT" "Kind"))
-      [lowerTypeConstructor context constructor, .keyword .never, .keyword .never, .keyword .never,
-        lowerType context argument]
+    context.runtime.types.object (lowerTypeConstructor context constructor)
+      (lowerType context argument)
   | .declared reference arguments =>
     .reference (nameOf context reference) (orderedArgumentsOf (context.parametersOf reference)
       (arguments.map fun argument ↦ (argument, lowerArgument context argument)))
@@ -168,11 +156,11 @@ def lowerType (context : Context) : Core.TypeTerm → JavaScript.TypeExpression
       .function [] (parameter :: parameters) result
     | _, result => .function [] [parameter] result
 
-/-- Gives the type lambda of Effect that a type constructor of the core takes. -/
+/-- Gives the type of TypeScript that a type constructor of the core takes. -/
 def lowerTypeConstructor (context : Context) : Core.TypeConstructor → JavaScript.TypeExpression
   | .parameter name => .reference (.identifier name) []
   | .identity label => .reference (nameOf context label) []
-  | .option => .reference (.symbol (.effect "Option" "OptionTypeLambda")) []
+  | .option => context.runtime.types.optionConstructor
   | .declared reference arguments =>
     .reference (nameOf context reference) (orderedArgumentsOf (context.parametersOf reference)
       (arguments.map fun argument ↦ (argument, lowerArgument context argument)))
@@ -188,4 +176,4 @@ def lowerNamedType (context : Context) : Core.NamedType → String × JavaScript
 
 end
 
-end Translator.Target.JavaScript.Effect
+end Translator.Target.JavaScript

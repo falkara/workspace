@@ -17,6 +17,7 @@ import Translator.Target.JavaScript.Effect.Test
 import Translator.Target.JavaScript.Effect.Vector
 import Translator.Target.JavaScript.Erasure
 import Translator.Target.JavaScript.Imports
+import Translator.Target.JavaScript.Plain.Module
 import Translator.Target.JavaScript.Print
 import Translator.Write
 
@@ -154,12 +155,12 @@ def originOf (linking : Linking) (module : Lean.Name) : String :=
     `{linking.theory.getString!}`"
 
 /-- Gives the functions that a module of the core declares with a body, each by its module and the
-name that Effect gives it. -/
-def functionsOf (linking : Linking) (core : Core.Module Core.TypeTerm Core.Argument) :
-    List (Lean.Name × String) :=
+name that it takes in a runtime. -/
+def functionsOf (linking : Linking) (core : Core.Module Core.TypeTerm Core.Argument)
+    (runtime : JavaScript.Runtime := .effect) : List (Lean.Name × String) :=
   core.declarations.filterMap fun
     | .function name _ _ _ monad _ (some _) => some (core.module, JavaScript.valueNameOf
-        (JavaScript.Effect.functionNamingOf monad (linking.namingOf name)))
+        (JavaScript.functionNamingOf runtime monad (linking.namingOf name)))
     | _ => none
 
 /-- Gives the text of the header of a file that the link writes for a module. -/
@@ -171,14 +172,19 @@ def headerOf (linking : Linking) (module : Lean.Name) : String :=
 {name}`coreOf` gives it, or its JavaScript, the file without its types, where it is to be erased,
 given the functions that the modules of the package declare, by their modules and their names, and
 the bundled structures of the package, or refuses with the reason of the first declaration that
-Effect cannot write. -/
+the runtime cannot write. The runtime of plain objects gives JavaScript alone, as it has no type
+for a rational number and the other data that Effect holds. -/
 def fileOf (linking : Linking) (core : Core.Module Core.TypeTerm Core.Argument)
     (functions : List (Lean.Name × String)) (bundles : List Lean.Name := [])
-    (erased : Bool := false) : Except Refusal String := do
-  let statements ← JavaScript.Effect.lowerModule
+    (erased : Bool := false) (runtime : JavaScript.Runtime := .effect) :
+    Except Refusal String := do
+  let context : JavaScript.Context :=
     { theory := linking.theory, mainModule := core.module, namingOf := linking.namingOf,
-      parametersOf := linking.parametersOf, channels := false } linking.comments core functions
-    bundles
+      parametersOf := linking.parametersOf, channels := false, runtime }
+  let statements ← match runtime with
+    | .effect => JavaScript.Effect.lowerModule context linking.comments core functions bundles
+    | .plain => JavaScript.Plain.lowerModule context core functions bundles
+  let erased := erased || runtime == .plain
   let module : JavaScript.Module := {
     header := linking.headerOf core.module
     imports := JavaScript.importsOf (statements.flatMap JavaScript.Statement.symbols)
@@ -347,7 +353,7 @@ or refuses with the reason where a declaration has no counterpart. -/
 def Linking.exportedOf (linking : Linking) (module : Lean.Name) :
     Except Refusal (List ExportedDeclaration) := do
   let core := linking.coreOf module
-  let context : JavaScript.Effect.Context :=
+  let context : JavaScript.Context :=
     { theory := linking.theory, mainModule := module, namingOf := linking.namingOf,
       parametersOf := linking.parametersOf, channels := false }
   (linking.declarationsOf module).mapM fun declared ↦ do
@@ -365,7 +371,7 @@ def Linking.exportedOf (linking : Linking) (module : Lean.Name) :
     -- of a function are those of its readings at their monads, each a value.
     let readings := own.filterMap fun
       | .function _ _ _ _ monad .. =>
-        some (JavaScript.valueNameOf (JavaScript.Effect.functionNamingOf monad naming))
+        some (JavaScript.valueNameOf (JavaScript.functionNamingOf .effect monad naming))
       | _ => none
     let exported := statements.filter (exportedNameOf? · |>.isSome)
     let ownNames := [JavaScript.typeNameOf naming, JavaScript.valueNameOf naming]

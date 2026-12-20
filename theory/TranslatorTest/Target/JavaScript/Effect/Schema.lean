@@ -37,7 +37,7 @@ none
 -/
 #guard_msgs in
 #eval
-  let context : JavaScript.Effect.Context :=
+  let context : JavaScript.Context :=
     { theory := `Fixture, mainModule := `Point, namingOf := fixtureNamingOf
       parametersOf := fun _ ↦ [], channels := false }
   IO.print ("\n".intercalate

@@ -5,22 +5,21 @@ Authors: Filip Falcon
 -/
 module
 
-public import Translator.Target.JavaScript.Effect.Declaration.Basic
 public import Translator.Target.JavaScript.Lowering.Block
-public import Translator.Target.JavaScript.Runtime
+public import Translator.Target.JavaScript.Lowering.Type
 
 /-!
 # Term
 
-The module defines the expressions of TypeScript that the terms of the core take in a test of
-Effect: a variable by its name, or by the expression that reads it from the data of the test where
-the test draws it, the data by their name, the natural number of a rational literal as an integer of
-arbitrary size, a natural number as a number, a character and a string as a string, a list as an
-array, an element of a tuple by its index, a field by its name, a pair as a tuple or a record, the
-application of a function as a call, a function of one parameter as an arrow function, whose
-parameter takes a pair apart as an array or an object and annotates its type where the core gives
-one, a value bound to a name as a constant of a block that returns the body, a structure by the
-constructor of its module, or by the primitive constructor of its module where it is bundled and
+The module defines the expressions of TypeScript that the terms of the core take in the body of a
+function and in a test: a variable by its name, or by the expression that reads it from the data of
+the test where the test draws it, the data by their name, the natural number of a rational literal
+as an integer of arbitrary size, a natural number as a number, a character and a string as a string,
+a list as an array, an element of a tuple by its index, a field by its name, a pair as a tuple or a
+record, the application of a function as a call, a function of one parameter as an arrow function,
+whose parameter takes a pair apart as an array or an object and annotates its type where the core
+gives one, a value bound to a name as a constant of a block that returns the body, a structure by
+the constructor of its module, or by the primitive constructor of its module where it is bundled and
 the term is the body of a function of its module, a function of the theory by its name in its
 module, and a primitive by the rule of its runtime.
 
@@ -43,10 +42,9 @@ The body of a function lies in the module of its declaration. A bundled structur
 the primitive constructor of its module there, as its constructor builds it at the identity monad
 alone, while the primitive constructor builds it at the monad that its place expects, which
 TypeScript infers from the type of the place, and every other structure takes the constructor of
-the module of its declaration. A
-function of the theory is called in the module of its declaration, and a term at the monad of
-Effect calls a function in a monad at the monad of Effect, where the module writes it there, as the
-function at the same monad is the one that its definition applies.
+the module of its declaration. A function of the theory is called in the module of its declaration,
+and a term at the monad of the computations calls a function in a monad at that monad, where the
+module writes it there, as the function at the same monad is the one that its definition applies.
 
 The one value of the type of one value is the name {lit}`undefined`, so a function or a binding that
 binds the name refuses, as the name would capture the value.
@@ -54,7 +52,7 @@ binds the name refuses, as the name would capture the value.
 
 public section
 
-namespace Translator.Target.JavaScript.Effect
+namespace Translator.Target.JavaScript
 
 /-- What a lowering of a term knows beyond the term: the namespace of the theory, after which the
 modules of the package take their paths, the naming of every declaration, what the target knows of
@@ -78,7 +76,7 @@ structure TermContext where
   a module. -/
   bundles : List Lean.Name := []
   /-- The functions that the modules of the package declare, by their module and their name, among
-  which a term at the monad of Effect finds a function at the monad of Effect. -/
+  which a term at the monad of the computations finds a function at that monad. -/
   functions : List (Lean.Name × String) := []
   /-- The monad that the function whose body the term is is written at, where it is written at
   one, at which the body calls every function in a monad. -/
@@ -128,7 +126,8 @@ def lowerBody (context : TermContext) : Core.Term → Except Refusal JavaScript.
     if (boundOf binder.pattern).contains "undefined" then throw .undefinedBinder else do
     let typeContext : Context :=
       { theory := context.theory, mainModule := Lean.Name.anonymous,
-        namingOf := context.namingOf, parametersOf := context.parametersOf, channels := false }
+        namingOf := context.namingOf, parametersOf := context.parametersOf, channels := false,
+        runtime := context.runtime }
     let parameters ← match binder.pattern with
       | .unit => pure []
       | pattern => do
@@ -153,11 +152,12 @@ def lowerBody (context : TermContext) : Core.Term → Except Refusal JavaScript.
     let object := JavaScript.Expression.object (← lowerFields context fields)
     let naming := context.namingOf declaration
     match context.module with
-    -- A test builds a kind of system at the monad of Effect by its constructor there.
+    -- A test builds a kind of system at the monad of the computations by its constructor there.
     | none => return .expression (.call
         (.symbol (packageOf context.theory naming
           (if context.monad matches some (.computation ..) && context.bundles.contains declaration
-            then s!"{constructorNameOf naming}Effect" else constructorNameOf naming)))
+            then s!"{constructorNameOf naming}{context.runtime.computationWord}"
+            else constructorNameOf naming)))
         [object])
     -- A module builds a bundled structure by its primitive constructor.
     | some module => return .expression (.call
@@ -169,11 +169,11 @@ def lowerBody (context : TermContext) : Core.Term → Except Refusal JavaScript.
   | .global declaration _ arguments => do
     let arguments ← lowerTerms context arguments
     let naming := context.namingOf declaration
-    -- A term at the monad of Effect calls a function in a monad at the monad of Effect, where the
-    -- function is written there, and the function itself otherwise.
+    -- A term at the monad of the computations calls a function in a monad there, where the function
+    -- is written there, and the function itself otherwise.
     let name := if context.functions.contains
-        (naming.module, valueNameOf (functionNamingOf context.monad naming)) then
-        valueNameOf (functionNamingOf context.monad naming)
+        (naming.module, valueNameOf (functionNamingOf context.runtime context.monad naming)) then
+        valueNameOf (functionNamingOf context.runtime context.monad naming)
       else valueNameOf naming
     -- A value of the theory is the constant itself, which takes no arguments.
     match context.module with
@@ -193,7 +193,7 @@ def lowerBody (context : TermContext) : Core.Term → Except Refusal JavaScript.
       | .ok expression => return .expression expression
       | .error .missingArgument => throw (.templateArity primitive.word)
       | .error (.uncurriedArgument index) => throw (.uncurriedArgument primitive.word index)
-    | .unavailable _ => throw (.templateArity primitive.word)
+    | .unavailable reason => throw (.unimplementedPrimitive primitive.word reason)
 
 /-- Gives the expressions of TypeScript that terms take, in order. -/
 def lowerTerms (context : TermContext) :
@@ -217,4 +217,4 @@ def lowerTerm (context : TermContext) (term : Core.Term) :
     Except Refusal JavaScript.Expression :=
   return expressionOf (← lowerBody context term)
 
-end Translator.Target.JavaScript.Effect
+end Translator.Target.JavaScript

@@ -5,42 +5,42 @@ Authors: Filip Falcon
 -/
 module
 
-public import Translator.Target.JavaScript.Effect.Type
+public import Translator.Target.JavaScript.Lowering.Type
 
 import Translator.Target.JavaScript.Lowering.Polarity
 
 /-!
-# Shape
+# Signature
 
-The module defines the idioms of Effect that a declaration of the core takes beyond its types: a
-type parameter constrained to a type lambda of Effect, {lit}`HKT.TypeLambda`, where it is a functor
-or a type constructor, so that {lit}`HKT.Kind` applies it, with its default value; and the signature
-of a function: the channels {lit}`E` and {lit}`R` of the streams it takes, which it passes on to the
-streams it gives, as {lit}`Stream.map` of Effect does; the signature without its last parameter,
-which gives a function of a stream, where its last parameter is a stream, so that a stream pipes
-into the function; and the signature without its first parameter, as {lit}`Function.dual` of Effect
-gives it, where the function is an operation on a type, a function of two or more parameters whose
-first parameter has the type of its result or another type of the same declaration.
+The module defines the signature of a function in TypeScript and the type parameter that it and
+every other declaration takes: a type parameter constrained as the runtime constrains a functor or
+a type constructor where it is one, with its default value; the channels {lit}`E` and {lit}`R` of
+the streams and the computations that a function takes, which it passes on to those it gives, where
+the types of the runtime name them; the signature without its last parameter, which gives a function
+of a stream, where its last parameter is a stream, so that a stream pipes into the function; and the
+signature without its first parameter, where the function is an operation on a type, a function of
+two or more parameters whose first parameter has the type of its result or another type of the same
+declaration.
 
 ## Implementation Notes
 
 The signature without its first parameter takes the type parameters that the other parameters
-name, and the function it gives takes the rest, which the first parameter alone names, as Effect
-takes them, so that the type of a value that pipes into it gives them.
+name, and the function it gives takes the rest, which the first parameter alone names, so that the
+type of a value that pipes into it gives them.
 -/
 
 public section
 
-namespace Translator.Target.JavaScript.Effect
+namespace Translator.Target.JavaScript
 
 /-- Gives the type parameter of TypeScript that a type parameter of the core takes with a variance,
-constrained to a type lambda of Effect where it is a functor or a type constructor, and with its
+constrained as the runtime constrains one where it is a functor or a type constructor, and with its
 default value. -/
 def typeParameterOf (context : Context) (variance : JavaScript.Variance)
     (parameter : Core.TypeParameter Core.Argument) : JavaScript.TypeParameter :=
   .mk variance parameter.name
     (if parameter.kind == .type then none
-      else some (.reference (.symbol (.effect "HKT" "TypeLambda")) []))
+      else some context.runtime.types.typeConstructor)
     (parameter.default.map (lowerArgument context))
 
 /-- Gives the declaration or the constant of Lean that heads a type, where one heads it, so that
@@ -69,7 +69,7 @@ def headOf : Core.TypeTerm → Option String
 
 /-- The form that a function takes in TypeScript: one signature, a second signature without its
 last parameter where its last parameter is a stream, or a second signature without its first
-parameter where it is an operation on a type, as Effect writes a function that a pipe applies. -/
+parameter where it is an operation on a type, so that a pipe applies the function. -/
 inductive FunctionForm where
   /-- One signature. -/
   | plain
@@ -96,6 +96,12 @@ def formOf (parameters : List Core.NamedType) (result : Core.TypeTerm) : Functio
         (firstType == result || (headOf firstType).isSome && headOf firstType == headOf result)
     then .dual
     else .plain
+
+/-- Gives the form that a function of its parameters and its result takes in a runtime: that of its
+signature where a pipe applies the functions of the runtime, and one signature otherwise. -/
+def formIn (runtime : Runtime) (parameters : List Core.NamedType) (result : Core.TypeTerm) :
+    FunctionForm :=
+  if runtime.pipes then formOf parameters result else .plain
 
 /-- Gives a type of TypeScript with every reference to a type parameter of a name replaced, within
 the depth that the fuel allows. -/
@@ -150,18 +156,18 @@ structure Signature where
 
 /-- Gives the names of the channels that a parameter of a function takes at its position among the
 parameters that take channels: {lit}`E` and {lit}`R` for the first, {lit}`E2` and {lit}`R2` for the
-second, and so on, as Effect names them. -/
+second, and so on. -/
 def channelNamesOf (index : Nat) : String × String :=
   if index == 0 then ("E", "R") else (s!"E{index + 1}", s!"R{index + 1}")
 
 /-- Gives the signature in TypeScript of a function of the core by its type parameters, the monad
 that it is written at, and its signature. A stream carries the channels {lit}`E` and {lit}`R`, and
-the monad of Effect its failures and its requirements, which every parameter that names them takes
-apart, {lit}`E` and {lit}`R` for the first, {lit}`E2` and {lit}`R2` for the second, and so on, with
-the default {lit}`never` for a stream, and which the result takes the unions of, as every function
-of Effect passes the channels of what it takes on to what it gives, while a result whose channels
+the monad of the computations its failures and its requirements, which every parameter that names
+them takes apart, {lit}`E` and {lit}`R` for the first, {lit}`E2` and {lit}`R2` for the second, and
+so on, with the default {lit}`never` for a stream, and which the result takes the unions of, so that
+a function passes the channels of what it takes on to what it gives, while a result whose channels
 no parameter names takes them as type parameters of its own, {lit}`never` by default. A monad that
-is a type parameter is a type lambda, after every other type parameter. -/
+is a type parameter is constrained as a type constructor, after every other type parameter. -/
 def signatureOf (context : Context) (typeParameters : List String)
     (monad : Option Core.FunctionMonad) (signature : Core.TypeTerm) : Signature :=
   let (parameters, result) := parametersAndResultOf signature
@@ -197,7 +203,7 @@ def signatureOf (context : Context) (typeParameters : List String)
   let monadParameters := match monad with
     | some (.parameter name) =>
       [JavaScript.TypeParameter.mk .inferred name
-        (some (.reference (.symbol (.effect "HKT" "TypeLambda")) [])) none]
+        (some context.runtime.types.typeConstructor) none]
     | _ => []
   let channels := (lowered.filter fun (name, _, _) ↦ channelled.contains name).flatMap
     fun (name, type, _) ↦
@@ -205,8 +211,8 @@ def signatureOf (context : Context) (typeParameters : List String)
       let default := if isStream type then some (.keyword .never) else none
       [JavaScript.TypeParameter.mk .inferred failureName none default,
         .mk .inferred requirementsName none default]
-  -- A result in the monad of Effect whose channels no parameter names, such as the machine of a
-  -- function, takes them as type parameters of its own, `never` by default, as nothing that it
+  -- A result in the monad of the computations whose channels no parameter names, such as the machine
+  -- of a function, takes them as type parameters of its own, `never` by default, as nothing that it
   -- takes may fail or need services.
   let unnamed := if monad matches some (.computation ..) && channelled.isEmpty &&
       (namesParameter failure fuel resultType || namesParameter requirements fuel resultType) then
@@ -245,7 +251,7 @@ def functionStatementOf (context : Context) (documentation : JavaScript.Document
   let written := signatureOf context typeParameters monad signature
   let functionType := JavaScript.Statement.typeAlias (some documentation) true name []
     (.function written.typeParameters written.parameters written.result)
-  match formOf parameters result with
+  match formIn context.runtime parameters result with
   | .plain => functionType
   | .pipeable =>
     -- The function that waits for the stream takes the channels of the stream.
@@ -262,4 +268,4 @@ def functionStatementOf (context : Context) (documentation : JavaScript.Document
           (.function (written.typeParameters.filter (!outer.contains ·))
             written.parameters.head?.toList written.result)]
 
-end Translator.Target.JavaScript.Effect
+end Translator.Target.JavaScript

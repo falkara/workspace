@@ -7,9 +7,10 @@ module
 
 public import Translator.Target.JavaScript.Effect.Declaration
 
-import Translator.Target.JavaScript.Effect.Body
-import Translator.Target.JavaScript.Effect.Shape
-import Translator.Target.JavaScript.Effect.Term
+import Translator.Target.JavaScript.Lowering.Body
+import Translator.Target.JavaScript.Lowering.Declaration.Basic
+import Translator.Target.JavaScript.Lowering.Signature
+import Translator.Target.JavaScript.Lowering.Term
 import Translator.Target.JavaScript.Name
 
 /-!

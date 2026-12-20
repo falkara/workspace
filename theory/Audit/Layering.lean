@@ -106,18 +106,19 @@ def layers : List Layer := [
   ⟨"Known", [`Translator.Lean.Known], ["Export", "Rule"]⟩,
   ⟨"Reading", [`Translator.Lean], ["Core", "Known", "Support", "Rule"]⟩,
   ⟨"Lowering", [`Translator.Target.JavaScript.Lowering],
-    ["Core", "JavaScript", "Path", "Support"]⟩,
+    ["Core", "JavaScript", "Path", "Runtime", "Support"]⟩,
   ⟨"Effect", [`Translator.Target.JavaScript.Effect],
-    ["Core", "Export", "JavaScript", "Lowering", "Path", "Rule", "Runtime", "Support"]⟩,
+    ["Core", "Export", "JavaScript", "Lowering", "Rule", "Runtime", "Support"]⟩,
+  ⟨"Plain", [`Translator.Target.JavaScript.Plain], ["Lowering", "Support"]⟩,
   ⟨"Print", [`Translator.Lean.Print], ["Core", "Rule"]⟩,
   ⟨"Translate", [`Translator.Translate],
-    ["Core", "Effect", "JavaScript", "Reading", "Runtime"]⟩,
+    ["Core", "Effect", "JavaScript", "Reading"]⟩,
   ⟨"Write", [`Translator.Write], ["Support"]⟩,
   ⟨"Compiled", [`Translator.Compiled], ["Core", "Export", "Lowering"]⟩,
   ⟨"Link", [`Translator.Link],
-    ["Compiled", "Core", "Effect", "JavaScript", "Path", "Write"]⟩,
+    ["Compiled", "Core", "Effect", "JavaScript", "Path", "Plain", "Write"]⟩,
   ⟨"Package", [`Translator.Compile, `Translator.Package],
-    ["Compiled", "Core", "Link", "Reading", "Runtime", "Support", "Translate"]⟩,
+    ["Compiled", "Core", "Link", "Reading", "Support", "Translate"]⟩,
   ⟨"Store", [`Translator.Store],
     ["Compiled", "Export", "Package", "Translate"]⟩,
   ⟨"Conformance", [`Translator.Conformance],
@@ -128,16 +129,16 @@ def layers : List Layer := [
   ⟨"DesignPrimitive",
     [`Design.Wiring.Grammar, `Design.Palette.Primitive, `Design.Palette.Operation,
       `Design.Palette.Exportable],
-    ["Design", "Effect", "Export", "JavaScript", "Lowering", "Rule", "Runtime", "Support"]⟩,
+    ["Design", "Effect", "Export", "JavaScript", "Lowering", "Rule", "Support"]⟩,
   ⟨"DesignPalette", [`Design.Palette],
     ["Design", "DesignPrimitive", "JavaScript", "Package", "Translate"]⟩,
   ⟨"Elaborator", [`Design.Elaborate.Refusal], []⟩,
   ⟨"ElaboratorImage", [`Design.Elaborate.Image],
     ["Core", "DesignPalette", "DesignPrimitive", "Elaborator", "ImageLayout", "Reading",
-      "Runtime", "Translate"]⟩,
+      "Translate"]⟩,
   ⟨"ElaboratorCheck", [`Design.Elaborate],
     ["Checker", "DesignLink", "DesignPalette", "DesignPrimitive", "DesignProgram", "JavaScript",
-      "Link", "Package", "Reading", "Runtime", "Translate"]⟩,
+      "Link", "Package", "Reading", "Translate"]⟩,
   ⟨"ElaboratorProgram", [`Program.Elaborator],
     ["Checker", "DesignExports", "DesignLink", "DesignPalette", "DesignProgram", "DesignSchema",
       "Elaborator", "ElaboratorCheck", "ElaboratorImage", "Export", "JavaScript", "Package",
@@ -147,7 +148,7 @@ def layers : List Layer := [
       "Lowering"]⟩,
   ⟨"Semantics", [`Translator.Core.Semantics], ["Core", "Mathlib", "Simulation"]⟩,
   ⟨"Correctness", [`Correctness],
-    ["Effect", "JavaScript", "JavaScriptSemantics", "Lowering", "Mathlib", "Runtime",
+    ["JavaScript", "JavaScriptSemantics", "Lowering", "Mathlib", "Runtime",
       "Semantics"]⟩,
   ⟨"Audit", [`Audit], []⟩,
   ⟨"Fixture", [`Fixture], ["ExportCommand", "Rule"]⟩]
@@ -158,10 +159,9 @@ def wholeImports : List ((String × String) × String) := [
   (("Translation", "Presentation"), "The values of the translation take the equations of the whites \
     with their proofs, as a theorem imported without its proof is an axiom, which the command \
     `translation_value` refuses."),
-  (("Correctness", "Effect"), "The correctness proves a theorem of the lowering of a term, which \
-    unfolds its definition."),
-  (("Correctness", "Lowering"), "The correctness proves a theorem of the bindings, the blocks, and \
-    the names that every lowering takes, which unfolds their definitions."),
+  (("Correctness", "Lowering"), "The correctness proves theorems of the lowering of a term and of \
+    the declaration of a function, with the bindings, the blocks, the names, and the signatures \
+    they take, which unfold their definitions."),
   (("Correctness", "Runtime"), "The correctness proves the assumptions of the rules of a \
     runtime whose templates it reads, which unfolds the rules."),
   (("Correctness", "JavaScript"), "The correctness proves the assumptions of the rules whose \

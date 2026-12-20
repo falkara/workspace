@@ -6,12 +6,11 @@ Authors: Filip Falcon
 module
 
 public import Correctness.Target.JavaScript.Assumption
-public import Translator.Target.JavaScript.Effect.Term
+public import Translator.Target.JavaScript.Lowering.Term
 
-import all Translator.Target.JavaScript.Effect.Declaration.Basic
-import all Translator.Target.JavaScript.Effect.Term
 import all Translator.Target.JavaScript.Lowering.Block
 import all Translator.Target.JavaScript.Lowering.Naming
+import all Translator.Target.JavaScript.Lowering.Term
 
 /-!
 # Lowering
@@ -197,11 +196,13 @@ def Term.boundNamesFields : List (String × Term) → List String
 end
 
 /-- Gives every name that the expression of a declaration of the theory may read in the module of
-the declaration, by the naming of the declaration, at every monad that a function is written at. -/
+the declaration, by the naming of the declaration, at every monad that a function is written at and
+in every runtime. -/
 def _root_.Translator.Target.JavaScript.Naming.valueNames
     (naming : JavaScript.Naming) : List String :=
-  [JavaScript.valueNameOf naming, JavaScript.valueNameOf
-    (JavaScript.Effect.functionNamingOf (some (.computation "" "")) naming)]
+  JavaScript.valueNameOf naming :: [JavaScript.Runtime.effect, .plain].map fun runtime ↦
+    JavaScript.valueNameOf
+      (JavaScript.functionNamingOf runtime (some (.computation "" "")) naming)
 
 /-- Gives every name that the constructor of a structure of the theory, or the primitive constructor
 of a bundled structure, may read in the module of the structure, by the naming of the structure. -/
@@ -237,7 +238,8 @@ end Translator.Core
 namespace Translator.Correctness.Target.JavaScript.Effect
 
 open Core hiding Value
-open Translator.Target Translator.Target.JavaScript
+open Translator.Target
+open Translator.Target.JavaScript hiding Context
 
 /-- The decision whether two names of declarations are one that the meaning of a term takes. -/
 local instance (priority := high) decidableEqName : DecidableEq Lean.Name := nameDecEq
@@ -253,11 +255,12 @@ variable {interpretation : Interpretation} (host : Host)
 an environment to a value that represents the value of the declaration, by itself where the term
 names it without a call, and called with all its arguments at once otherwise, with none where it
 takes type parameters alone and is written as a function without parameters. -/
-def Global (lowering : Effect.TermContext) (environment : Environment) :
+def Global (lowering : JavaScript.TermContext) (environment : Environment) :
     Lean.Name × List (String × TypeTerm) × Option ℕ → Prop
   | (reference, instantiation, arity) => ∀ type value expression,
     interpretation.global? reference instantiation = some ⟨type, value⟩ →
-    Effect.lowerBody lowering (.global reference instantiation []) = .ok (.expression expression) →
+    JavaScript.lowerBody lowering (.global reference instantiation []) =
+      .ok (.expression expression) →
     ∃ function, Evaluates host environment expression function ∧
       match arity with
       | none => Represents host representation type function value
@@ -267,13 +270,14 @@ def Global (lowering : Effect.TermContext) (environment : Environment) :
 represents it holds every field as a property, and the constructor that the lowering calls on the
 object of its fields builds from it a value that represents the structure of the values of the
 fields. -/
-def Structure (lowering : Effect.TermContext) (environment : Environment) (reference : Lean.Name)
+def Structure (lowering : JavaScript.TermContext) (environment : Environment)
+    (reference : Lean.Name)
     (interpreted : StructureInterpretation interpretation.types reference) : Prop :=
   (∀ value x name type project, representation.structures reference value x →
     interpreted.fields.lookup? interpretation.types name = some ⟨type, project⟩ →
     ∃ field, host.Property value name field ∧
       Represents host representation type field (project (interpreted.project x))) ∧
-  ∀ constructor, Effect.lowerBody lowering (.construct reference none []) =
+  ∀ constructor, JavaScript.lowerBody lowering (.construct reference none []) =
       .ok (.expression (.call constructor [.object []])) →
     ∃ function, Evaluates host environment constructor function ∧
       ∀ values x, RepresentsFields host representation values interpreted.fields x → ∀ this,
@@ -284,9 +288,9 @@ def Structure (lowering : Effect.TermContext) (environment : Environment) (refer
 constructor that the lowering calls on the object of the fields of the structure, the primitive
 constructor of its root, gives, at every value of {lit}`this`, a value that holds every property of
 the object. -/
-def Bundle (lowering : Effect.TermContext) (environment : Environment) (reference : Lean.Name) :
+def Bundle (lowering : JavaScript.TermContext) (environment : Environment) (reference : Lean.Name) :
     Prop :=
-  ∀ constructor, Effect.lowerBody lowering (.construct reference none []) =
+  ∀ constructor, JavaScript.lowerBody lowering (.construct reference none []) =
       .ok (.expression (.call constructor [.object []])) →
     ∃ function, Evaluates host environment constructor function ∧
       ∀ values this, ∃ result, Calls host function this [.object values] result ∧
@@ -306,7 +310,7 @@ of the theory that holds every declaration that the term names, in an environmen
 environment that extends it by names among a list that holds every name that the term binds, the
 expression keeps the meaning of the term in every context whose variables the environment
 represents. -/
-def Sound (lowering : Effect.TermContext) (term : Term) (expression : JavaScript.Expression) :
+def Sound (lowering : JavaScript.TermContext) (term : Term) (expression : JavaScript.Expression) :
     Prop :=
   ∀ (primitives : List Primitive) (globals : List (Lean.Name × List (String × TypeTerm) × Option ℕ))
     (names : List String) (environment : Environment), term.primitives ⊆ primitives →
@@ -504,7 +508,7 @@ theorem bind?_of_extend? :
 
 section Hypotheses
 
-variable {lowering : Effect.TermContext} {primitives : List Primitive}
+variable {lowering : JavaScript.TermContext} {primitives : List Primitive}
   {globals : List (Lean.Name × List (String × TypeTerm) × Option ℕ)} {names : List String}
   {environment : Environment}
   {context : Context} {values : context.Denotation interpretation.types}
@@ -788,7 +792,7 @@ theorem evaluatesProperties_of_denoteRecord {environment : Environment} {context
   | _ :: _, _ :: _, .recordNil, _, _, denoted => by cases denoted
 
 /-- A context of lowering without readers is itself with its readers filtered. -/
-theorem filter_readers {lowering : Effect.TermContext} (readers : lowering.readers = [])
+theorem filter_readers {lowering : JavaScript.TermContext} (readers : lowering.readers = [])
     (keep : String × JavaScript.Expression → Bool) :
     { lowering with readers := lowering.readers.filter keep } = lowering := by
   cases lowering
@@ -797,36 +801,36 @@ theorem filter_readers {lowering : Effect.TermContext} (readers : lowering.reade
 
 /-- The lowering of a declaration of the theory applied to arguments calls the expression of the
 declaration with the expressions of the arguments, where it has arguments. -/
-theorem lowerBody_global {lowering : Effect.TermContext} {reference : Lean.Name}
+theorem lowerBody_global {lowering : JavaScript.TermContext} {reference : Lean.Name}
     {instantiation : List (String × TypeTerm)} {terms : List Term} {body : JavaScript.Body}
-    (lowered : Effect.lowerBody lowering (.global reference instantiation terms) = .ok body) :
+    (lowered : JavaScript.lowerBody lowering (.global reference instantiation terms) = .ok body) :
     ∃ expression expressions,
-      Effect.lowerBody lowering (.global reference instantiation []) =
+      JavaScript.lowerBody lowering (.global reference instantiation []) =
         .ok (.expression expression) ∧
-      Effect.lowerTerms lowering terms = .ok expressions ∧
+      JavaScript.lowerTerms lowering terms = .ok expressions ∧
       body = .expression
         (if expressions.isEmpty then expression else .call expression expressions) := by
-  cases loweredTerms : Effect.lowerTerms lowering terms with
-  | error _ => simp [Effect.lowerBody, loweredTerms, bind, Except.bind] at lowered
+  cases loweredTerms : JavaScript.lowerTerms lowering terms with
+  | error _ => simp [JavaScript.lowerBody, loweredTerms, bind, Except.bind] at lowered
   | ok expressions =>
-    simp only [Effect.lowerBody, loweredTerms, Effect.lowerTerms, bind, Except.bind, pure,
+    simp only [JavaScript.lowerBody, loweredTerms, JavaScript.lowerTerms, bind, Except.bind, pure,
       Except.pure] at lowered ⊢
     cases module : lowering.module <;> simp only [module] at lowered ⊢ <;> cases lowered <;>
       exact ⟨_, _, rfl, rfl, by simp⟩
 
 /-- The lowering of a structure gives the call of a constructor on the object of the expressions of
 its fields, the constructor that the lowering of the structure without fields calls. -/
-theorem lowerBody_construct {lowering : Effect.TermContext} {reference : Lean.Name}
+theorem lowerBody_construct {lowering : JavaScript.TermContext} {reference : Lean.Name}
     {carrier : Option TypeTerm} {fields : List (String × Term)} {body : JavaScript.Body}
-    (lowered : Effect.lowerBody lowering (.construct reference carrier fields) = .ok body) :
-    ∃ properties constructor, Effect.lowerFields lowering fields = .ok properties ∧
-      Effect.lowerBody lowering (.construct reference none []) =
+    (lowered : JavaScript.lowerBody lowering (.construct reference carrier fields) = .ok body) :
+    ∃ properties constructor, JavaScript.lowerFields lowering fields = .ok properties ∧
+      JavaScript.lowerBody lowering (.construct reference none []) =
         .ok (.expression (.call constructor [.object []])) ∧
       body = .expression (.call constructor [.object properties]) := by
-  cases loweredFields : Effect.lowerFields lowering fields with
-  | error _ => simp [Effect.lowerBody, loweredFields, bind, Except.bind] at lowered
+  cases loweredFields : JavaScript.lowerFields lowering fields with
+  | error _ => simp [JavaScript.lowerBody, loweredFields, bind, Except.bind] at lowered
   | ok properties =>
-    simp only [Effect.lowerBody, loweredFields, Effect.lowerFields, bind, Except.bind, pure,
+    simp only [JavaScript.lowerBody, loweredFields, JavaScript.lowerFields, bind, Except.bind, pure,
       Except.pure] at lowered ⊢
     cases module : lowering.module <;> simp only [module] at lowered ⊢ <;> cases lowered <;>
       exact ⟨properties, _, rfl, rfl, rfl⟩
@@ -1351,11 +1355,11 @@ theorem keeps_primitive {environment : Environment} {context : Context}
 gives an arrow function of the parameter that its pattern binds, or of none for the one value of the
 type of one value, whose body gives what the expression of the lowered body of the function
 evaluates to. -/
-theorem lowerBody_lambda {lowering : Effect.TermContext} (readers : lowering.readers = [])
+theorem lowerBody_lambda {lowering : JavaScript.TermContext} (readers : lowering.readers = [])
     {binder : Binder} {term : Term} {resultType : Option TypeTerm} {result : JavaScript.Body}
-    (lowered : Effect.lowerBody lowering (.lambda binder term resultType) = .ok result) :
+    (lowered : JavaScript.lowerBody lowering (.lambda binder term resultType) = .ok result) :
     "undefined" ∉ JavaScript.boundOf binder.pattern ∧
-    ∃ parameters inner arrowBody returnType, Effect.lowerBody lowering term = .ok inner ∧
+    ∃ parameters inner arrowBody returnType, JavaScript.lowerBody lowering term = .ok inner ∧
       result = .expression (.arrow [] parameters .inline returnType arrowBody) ∧
       (∀ environment value, Evaluates host environment (JavaScript.expressionOf inner) value →
         EvaluatesBody host environment arrowBody value) ∧
@@ -1363,12 +1367,12 @@ theorem lowerBody_lambda {lowering : Effect.TermContext} (readers : lowering.rea
         ∃ binding type, JavaScript.bindingOf binder.pattern = .ok binding ∧
           parameters = [.mk binding type]) := by
   obtain ⟨pattern, annotation⟩ := binder
-  simp only [Effect.lowerBody, filter_readers readers] at lowered
+  simp only [JavaScript.lowerBody, filter_readers readers] at lowered
   split at lowered
   · cases lowered
   rename_i free
   refine ⟨by simpa using free, ?_⟩
-  cases loweredTerm : Effect.lowerBody lowering term with
+  cases loweredTerm : JavaScript.lowerBody lowering term with
   | error _ =>
     cases pattern <;> simp only [loweredTerm, bind, Except.bind, pure, Except.pure] at lowered <;>
       (try split at lowered) <;> simp at lowered
@@ -1402,12 +1406,12 @@ mutual
 
 /-- The expression of the body that the lowering without readers gives a covered term keeps the
 meaning of the term. -/
-theorem sound_of_lowerBody {lowering : Effect.TermContext} (readers : lowering.readers = []) :
+theorem sound_of_lowerBody {lowering : JavaScript.TermContext} (readers : lowering.readers = []) :
     ∀ (term : Term) (body : JavaScript.Body), term.covered →
-      Effect.lowerBody lowering term = .ok body →
+      JavaScript.lowerBody lowering term = .ok body →
       Sound host representation lowering term (JavaScript.expressionOf body)
   | .bound name, _, _, lowered => by
-    simp only [Effect.lowerBody, readers, List.lookup, Option.getD, pure, Except.pure,
+    simp only [JavaScript.lowerBody, readers, List.lookup, Option.getD, pure, Except.pure,
       Except.ok.injEq] at lowered
     subst lowered
     intro _ _ _ environment _ _ _ _ _ _ context values represented unbound type meaning denoted
@@ -1430,13 +1434,13 @@ theorem sound_of_lowerBody {lowering : Effect.TermContext} (readers : lowering.r
         · cases denoted
       · cases denoted
   | .number _, _, _, lowered | .character _, _, _, lowered | .text _, _, _, lowered => by
-    simp only [Effect.lowerBody, pure, Except.pure, Except.ok.injEq] at lowered
+    simp only [JavaScript.lowerBody, pure, Except.pure, Except.ok.injEq] at lowered
     subst lowered
     intro _ _ _ environment _ _ _ _ _ _ context values _ _ type meaning denoted
     cases type <;> cases denoted
     exact ⟨_, .literal, rfl⟩
   | .unit, _, _, lowered => by
-    simp only [Effect.lowerBody, pure, Except.pure, Except.ok.injEq] at lowered
+    simp only [JavaScript.lowerBody, pure, Except.pure, Except.ok.injEq] at lowered
     subst lowered
     intro _ _ _ environment _ _ _ _ _ _ context values _ unbound type meaning denoted
     cases type <;> cases denoted
@@ -1444,10 +1448,10 @@ theorem sound_of_lowerBody {lowering : Effect.TermContext} (readers : lowering.r
     exact ⟨_, .undefined unbound, rfl⟩
   | .array elements, _, covered, lowered => by
     simp only [Term.covered] at covered
-    cases loweredElements : Effect.lowerTerms lowering elements with
-    | error _ => simp [Effect.lowerBody, loweredElements, bind, Except.bind] at lowered
+    cases loweredElements : JavaScript.lowerTerms lowering elements with
+    | error _ => simp [JavaScript.lowerBody, loweredElements, bind, Except.bind] at lowered
     | ok expressions =>
-      simp only [Effect.lowerBody, loweredElements, bind, Except.bind, pure, Except.pure,
+      simp only [JavaScript.lowerBody, loweredElements, bind, Except.bind, pure, Except.pure,
         Except.ok.injEq] at lowered
       subst lowered
       have sounds := forall₂_sound_of_lowerTerms readers elements expressions covered
@@ -1461,10 +1465,10 @@ theorem sound_of_lowerBody {lowering : Effect.TermContext} (readers : lowering.r
       exact ⟨_, .array evaluatedAll, evaluated, rfl, represents⟩
   | .element tuple index, _, covered, lowered => by
     simp only [Term.covered] at covered
-    cases loweredTuple : Effect.lowerBody lowering tuple with
-    | error _ => simp [Effect.lowerBody, loweredTuple, bind, Except.bind] at lowered
+    cases loweredTuple : JavaScript.lowerBody lowering tuple with
+    | error _ => simp [JavaScript.lowerBody, loweredTuple, bind, Except.bind] at lowered
     | ok tupleBody =>
-      simp only [Effect.lowerBody, loweredTuple, bind, Except.bind, pure, Except.pure,
+      simp only [JavaScript.lowerBody, loweredTuple, bind, Except.bind, pure, Except.pure,
         Except.ok.injEq] at lowered
       subst lowered
       have sound := sound_of_lowerBody readers tuple tupleBody covered loweredTuple
@@ -1494,10 +1498,10 @@ theorem sound_of_lowerBody {lowering : Effect.TermContext} (readers : lowering.r
       · cases denoted
   | .field whole name, _, covered, lowered => by
     simp only [Term.covered] at covered
-    cases loweredWhole : Effect.lowerBody lowering whole with
-    | error _ => simp [Effect.lowerBody, loweredWhole, bind, Except.bind] at lowered
+    cases loweredWhole : JavaScript.lowerBody lowering whole with
+    | error _ => simp [JavaScript.lowerBody, loweredWhole, bind, Except.bind] at lowered
     | ok wholeBody =>
-      simp only [Effect.lowerBody, loweredWhole, bind, Except.bind, pure, Except.pure,
+      simp only [JavaScript.lowerBody, loweredWhole, bind, Except.bind, pure, Except.pure,
         Except.ok.injEq] at lowered
       subst lowered
       have sound := sound_of_lowerBody readers whole wholeBody covered loweredWhole
@@ -1538,13 +1542,14 @@ theorem sound_of_lowerBody {lowering : Effect.TermContext} (readers : lowering.r
       · cases denoted
   | .pair (some (firstName, secondName)) first second, _, covered, lowered => by
     simp only [Term.covered, Bool.and_eq_true, bne_iff_ne, ne_eq] at covered
-    cases loweredFirst : Effect.lowerBody lowering first with
-    | error _ => simp [Effect.lowerBody, loweredFirst, bind, Except.bind] at lowered
+    cases loweredFirst : JavaScript.lowerBody lowering first with
+    | error _ => simp [JavaScript.lowerBody, loweredFirst, bind, Except.bind] at lowered
     | ok firstBody =>
-    cases loweredSecond : Effect.lowerBody lowering second with
-    | error _ => simp [Effect.lowerBody, loweredFirst, loweredSecond, bind, Except.bind] at lowered
+    cases loweredSecond : JavaScript.lowerBody lowering second with
+    | error _ =>
+      simp [JavaScript.lowerBody, loweredFirst, loweredSecond, bind, Except.bind] at lowered
     | ok secondBody =>
-      simp only [Effect.lowerBody, loweredFirst, loweredSecond, bind, Except.bind, pure,
+      simp only [JavaScript.lowerBody, loweredFirst, loweredSecond, bind, Except.bind, pure,
         Except.pure, Except.ok.injEq] at lowered
       subst lowered
       have firstSound := sound_of_lowerBody readers first firstBody covered.1.2 loweredFirst
@@ -1580,13 +1585,14 @@ theorem sound_of_lowerBody {lowering : Effect.TermContext} (readers : lowering.r
       · cases denoted
   | .pair none first second, _, covered, lowered => by
     simp only [Term.covered, Bool.and_eq_true] at covered
-    cases loweredFirst : Effect.lowerBody lowering first with
-    | error _ => simp [Effect.lowerBody, loweredFirst, bind, Except.bind] at lowered
+    cases loweredFirst : JavaScript.lowerBody lowering first with
+    | error _ => simp [JavaScript.lowerBody, loweredFirst, bind, Except.bind] at lowered
     | ok firstBody =>
-    cases loweredSecond : Effect.lowerBody lowering second with
-    | error _ => simp [Effect.lowerBody, loweredFirst, loweredSecond, bind, Except.bind] at lowered
+    cases loweredSecond : JavaScript.lowerBody lowering second with
+    | error _ =>
+      simp [JavaScript.lowerBody, loweredFirst, loweredSecond, bind, Except.bind] at lowered
     | ok secondBody =>
-      simp only [Effect.lowerBody, loweredFirst, loweredSecond, bind, Except.bind, pure,
+      simp only [JavaScript.lowerBody, loweredFirst, loweredSecond, bind, Except.bind, pure,
         Except.pure, Except.ok.injEq] at lowered
       subst lowered
       have firstSound := sound_of_lowerBody readers first firstBody covered.1 loweredFirst
@@ -1612,14 +1618,14 @@ theorem sound_of_lowerBody {lowering : Effect.TermContext} (readers : lowering.r
         secondValue, rfl, firstRepresents, secondRepresents⟩
   | .apply function argument, _, covered, lowered => by
     simp only [Term.covered, Bool.and_eq_true] at covered
-    cases loweredFunction : Effect.lowerBody lowering function with
-    | error _ => simp [Effect.lowerBody, loweredFunction, bind, Except.bind] at lowered
+    cases loweredFunction : JavaScript.lowerBody lowering function with
+    | error _ => simp [JavaScript.lowerBody, loweredFunction, bind, Except.bind] at lowered
     | ok functionBody =>
-    cases loweredArgument : Effect.lowerBody lowering argument with
+    cases loweredArgument : JavaScript.lowerBody lowering argument with
     | error _ =>
-      simp [Effect.lowerBody, loweredFunction, loweredArgument, bind, Except.bind] at lowered
+      simp [JavaScript.lowerBody, loweredFunction, loweredArgument, bind, Except.bind] at lowered
     | ok argumentBody =>
-      simp only [Effect.lowerBody, loweredFunction, loweredArgument, bind, Except.bind, pure,
+      simp only [JavaScript.lowerBody, loweredFunction, loweredArgument, bind, Except.bind, pure,
         Except.pure, Except.ok.injEq] at lowered
       subst lowered
       have functionSound := sound_of_lowerBody readers function functionBody covered.1
@@ -1647,14 +1653,14 @@ theorem sound_of_lowerBody {lowering : Effect.TermContext} (readers : lowering.r
           functionRepresents this argumentValue _ [] argumentRepresents
   | .applyMorphism arrow argument, _, covered, lowered => by
     simp only [Term.covered, Bool.and_eq_true] at covered
-    cases loweredArrow : Effect.lowerBody lowering arrow with
-    | error _ => simp [Effect.lowerBody, loweredArrow, bind, Except.bind] at lowered
+    cases loweredArrow : JavaScript.lowerBody lowering arrow with
+    | error _ => simp [JavaScript.lowerBody, loweredArrow, bind, Except.bind] at lowered
     | ok arrowBody =>
-    cases loweredArgument : Effect.lowerBody lowering argument with
+    cases loweredArgument : JavaScript.lowerBody lowering argument with
     | error _ =>
-      simp [Effect.lowerBody, loweredArrow, loweredArgument, bind, Except.bind] at lowered
+      simp [JavaScript.lowerBody, loweredArrow, loweredArgument, bind, Except.bind] at lowered
     | ok argumentBody =>
-      simp only [Effect.lowerBody, loweredArrow, loweredArgument, bind, Except.bind, pure,
+      simp only [JavaScript.lowerBody, loweredArrow, loweredArgument, bind, Except.bind, pure,
         Except.pure, Except.ok.injEq] at lowered
       subst lowered
       have arrowSound := sound_of_lowerBody readers arrow arrowBody covered.1 loweredArrow
@@ -1679,7 +1685,7 @@ theorem sound_of_lowerBody {lowering : Effect.TermContext} (readers : lowering.r
         arrowRepresents this argumentValue _ [] argumentRepresents
   | .morphism function, body, covered, lowered => by
     simp only [Term.covered] at covered
-    simp only [Effect.lowerBody] at lowered
+    simp only [JavaScript.lowerBody] at lowered
     have sound := sound_of_lowerBody readers function body covered lowered
     intro primitives globals names environment primitivesSub globalsSub namesSub assumed named
       structured context values represented unbound type meaning denoted
@@ -1744,14 +1750,14 @@ theorem sound_of_lowerBody {lowering : Effect.TermContext} (readers : lowering.r
     · cases denoted
   | .bind name value term, _, covered, lowered => by
     simp only [Term.covered, Bool.and_eq_true] at covered
-    simp only [Effect.lowerBody, filter_readers readers] at lowered
+    simp only [JavaScript.lowerBody, filter_readers readers] at lowered
     split at lowered
     · cases lowered
     rename_i free
-    cases loweredTerm : Effect.lowerBody lowering term with
+    cases loweredTerm : JavaScript.lowerBody lowering term with
     | error _ => simp [loweredTerm, bind, Except.bind] at lowered
     | ok rest =>
-    cases loweredValue : Effect.lowerBody lowering value with
+    cases loweredValue : JavaScript.lowerBody lowering value with
     | error _ => simp [loweredTerm, loweredValue, bind, Except.bind] at lowered
     | ok valueBody =>
       simp only [loweredTerm, loweredValue, bind, Except.bind, pure, Except.pure,
@@ -1901,18 +1907,18 @@ theorem sound_of_lowerBody {lowering : Effect.TermContext} (readers : lowering.r
         | cons => cases arguments <;> simp [Term.covered] at covered
       | _ => cases arguments <;> simp [Term.covered] at covered
     obtain ⟨expression, emptyLowered⟩ : ∃ expression,
-        Effect.lowerBody lowering (.global reference instantiation []) =
+        JavaScript.lowerBody lowering (.global reference instantiation []) =
           .ok (.expression expression) := by
-      simp only [Effect.lowerBody, Effect.lowerTerms, bind, Except.bind, pure, Except.pure,
+      simp only [JavaScript.lowerBody, JavaScript.lowerTerms, bind, Except.bind, pure, Except.pure,
         List.isEmpty_nil, ite_true]
       cases lowering.module <;> exact ⟨_, rfl⟩
-    have called : Effect.lowerBody lowering (.call (.global reference instantiation []) []) =
+    have called : JavaScript.lowerBody lowering (.call (.global reference instantiation []) []) =
         .ok (.expression (.call expression [])) := by
-      rw [show Effect.lowerBody lowering (.call (.global reference instantiation []) []) = (do
+      rw [show JavaScript.lowerBody lowering (.call (.global reference instantiation []) []) = (do
           return .expression (.call
             (JavaScript.expressionOf
-              (← Effect.lowerBody lowering (.global reference instantiation [])))
-            (← Effect.lowerTerms lowering []))) from rfl, emptyLowered]
+              (← JavaScript.lowerBody lowering (.global reference instantiation [])))
+            (← JavaScript.lowerTerms lowering []))) from rfl, emptyLowered]
       rfl
     rw [called] at lowered
     cases lowered
@@ -1941,10 +1947,10 @@ theorem sound_of_lowerBody {lowering : Effect.TermContext} (readers : lowering.r
       · cases functionDenoted
     · cases denoted
   | .primitive primitive terms, body, covered, lowered => by
-    cases loweredTerms : Effect.lowerTerms lowering terms with
-    | error _ => simp [Effect.lowerBody, loweredTerms, bind, Except.bind] at lowered
+    cases loweredTerms : JavaScript.lowerTerms lowering terms with
+    | error _ => simp [JavaScript.lowerBody, loweredTerms, bind, Except.bind] at lowered
     | ok expressions =>
-    simp only [Effect.lowerBody, loweredTerms, bind, Except.bind] at lowered
+    simp only [JavaScript.lowerBody, loweredTerms, bind, Except.bind] at lowered
     obtain ⟨expression, writes, rfl⟩ :
         ∃ expression, Writes lowering.runtime primitive expressions expression ∧
           body = .expression expression := by
@@ -1968,8 +1974,8 @@ theorem sound_of_lowerBody {lowering : Effect.TermContext} (readers : lowering.r
         rcases terms with _ | ⟨term, _ | ⟨_, _⟩⟩
         all_goals try cases term
         all_goals simp [Term.covered] at covered ⊢
-      simp only [Effect.lowerTerms, Effect.lowerBody, JavaScript.expressionOf, bind, Except.bind,
-        pure, Except.pure, Except.ok.injEq] at loweredTerms
+      simp only [JavaScript.lowerTerms, JavaScript.lowerBody, JavaScript.expressionOf, bind,
+        Except.bind, pure, Except.pure, Except.ok.injEq] at loweredTerms
       subst loweredTerms
       cases type <;> cases denoted
       exact assumed _ primitivesSub.1 environment n expression writes
@@ -1984,8 +1990,8 @@ theorem sound_of_lowerBody {lowering : Effect.TermContext} (readers : lowering.r
         cases denominator with
         | zero => simp [Term.covered] at covered
         | succ denominator => exact ⟨numerator, denominator, rfl⟩
-      simp only [Effect.lowerTerms, Effect.lowerBody, JavaScript.expressionOf, bind, Except.bind,
-        pure, Except.pure, Except.ok.injEq] at loweredTerms
+      simp only [JavaScript.lowerTerms, JavaScript.lowerBody, JavaScript.expressionOf, bind,
+        Except.bind, pure, Except.pure, Except.ok.injEq] at loweredTerms
       subst loweredTerms
       cases type <;> cases denoted
       exact assumed _ primitivesSub.1 environment n d expression writes
@@ -1995,8 +2001,8 @@ theorem sound_of_lowerBody {lowering : Effect.TermContext} (readers : lowering.r
         rcases terms with _ | ⟨term, _ | ⟨_, _⟩⟩
         all_goals try cases term
         all_goals simp [Term.covered] at covered ⊢
-      simp only [Effect.lowerTerms, Effect.lowerBody, JavaScript.expressionOf, bind, Except.bind,
-        pure, Except.pure, Except.ok.injEq] at loweredTerms
+      simp only [JavaScript.lowerTerms, JavaScript.lowerBody, JavaScript.expressionOf, bind,
+        Except.bind, pure, Except.pure, Except.ok.injEq] at loweredTerms
       subst loweredTerms
       cases type <;> cases denoted
       exact assumed _ primitivesSub.1 environment n expression writes
@@ -2014,50 +2020,52 @@ theorem sound_of_lowerBody {lowering : Effect.TermContext} (readers : lowering.r
 
 /-- The expressions that the lowering without readers gives covered terms keep their
 meanings. -/
-theorem forall₂_sound_of_lowerTerms {lowering : Effect.TermContext}
+theorem forall₂_sound_of_lowerTerms {lowering : JavaScript.TermContext}
     (readers : lowering.readers = []) :
     ∀ (terms : List Term) (expressions : List JavaScript.Expression), Term.coveredAll terms →
-      Effect.lowerTerms lowering terms = .ok expressions →
+      JavaScript.lowerTerms lowering terms = .ok expressions →
       List.Forall₂ (Sound host representation lowering) terms expressions
   | [], _, _, lowered => by
-    simp only [Effect.lowerTerms, pure, Except.pure, Except.ok.injEq] at lowered
+    simp only [JavaScript.lowerTerms, pure, Except.pure, Except.ok.injEq] at lowered
     subst lowered
     exact .nil
   | term :: rest, _, covered, lowered => by
     simp only [Term.coveredAll, Bool.and_eq_true] at covered
-    cases loweredTerm : Effect.lowerBody lowering term with
-    | error _ => simp [Effect.lowerTerms, loweredTerm, bind, Except.bind] at lowered
+    cases loweredTerm : JavaScript.lowerBody lowering term with
+    | error _ => simp [JavaScript.lowerTerms, loweredTerm, bind, Except.bind] at lowered
     | ok body =>
-    cases loweredRest : Effect.lowerTerms lowering rest with
-    | error _ => simp [Effect.lowerTerms, loweredTerm, loweredRest, bind, Except.bind] at lowered
+    cases loweredRest : JavaScript.lowerTerms lowering rest with
+    | error _ =>
+      simp [JavaScript.lowerTerms, loweredTerm, loweredRest, bind, Except.bind] at lowered
     | ok expressions =>
-      simp only [Effect.lowerTerms, loweredTerm, loweredRest, bind, Except.bind, pure, Except.pure,
-        Except.ok.injEq] at lowered
+      simp only [JavaScript.lowerTerms, loweredTerm, loweredRest, bind, Except.bind, pure,
+        Except.pure, Except.ok.injEq] at lowered
       subst lowered
       exact .cons (sound_of_lowerBody readers term body covered.1 loweredTerm)
         (forall₂_sound_of_lowerTerms readers rest expressions covered.2 loweredRest)
 
 /-- The properties that the lowering without readers gives the covered values of the fields of a
 structure keep their meanings, each by the name of its field. -/
-theorem forall₂_sound_of_lowerFields {lowering : Effect.TermContext}
+theorem forall₂_sound_of_lowerFields {lowering : JavaScript.TermContext}
     (readers : lowering.readers = []) :
     ∀ (fields : List (String × Term)) (properties : List JavaScript.Property),
-      Term.coveredFields fields → Effect.lowerFields lowering fields = .ok properties →
+      Term.coveredFields fields → JavaScript.lowerFields lowering fields = .ok properties →
       List.Forall₂ (fun field property ↦ ∃ expression, property = .mk none field.1 expression ∧
         Sound host representation lowering field.2 expression) fields properties
   | [], _, _, lowered => by
-    simp only [Effect.lowerFields, pure, Except.pure, Except.ok.injEq] at lowered
+    simp only [JavaScript.lowerFields, pure, Except.pure, Except.ok.injEq] at lowered
     subst lowered
     exact .nil
   | (name, term) :: rest, _, covered, lowered => by
     simp only [Term.coveredFields, Bool.and_eq_true] at covered
-    cases loweredTerm : Effect.lowerBody lowering term with
-    | error _ => simp [Effect.lowerFields, loweredTerm, bind, Except.bind] at lowered
+    cases loweredTerm : JavaScript.lowerBody lowering term with
+    | error _ => simp [JavaScript.lowerFields, loweredTerm, bind, Except.bind] at lowered
     | ok body =>
-    cases loweredRest : Effect.lowerFields lowering rest with
-    | error _ => simp [Effect.lowerFields, loweredTerm, loweredRest, bind, Except.bind] at lowered
+    cases loweredRest : JavaScript.lowerFields lowering rest with
+    | error _ =>
+      simp [JavaScript.lowerFields, loweredTerm, loweredRest, bind, Except.bind] at lowered
     | ok properties =>
-      simp only [Effect.lowerFields, loweredTerm, loweredRest, bind, Except.bind, pure,
+      simp only [JavaScript.lowerFields, loweredTerm, loweredRest, bind, Except.bind, pure,
         Except.pure, Except.ok.injEq] at lowered
       subst lowered
       exact .cons ⟨_, rfl, sound_of_lowerBody readers term body covered.1 loweredTerm⟩
@@ -2068,15 +2076,15 @@ end
 /-- The expression that the lowering gives a declaration of the theory is a name that the file
 imports, or, in the module of the declaration, a name among those that the expression of the
 declaration may read there. -/
-theorem reads_of_lowerBody_global {lowering : Effect.TermContext} {reference : Lean.Name}
+theorem reads_of_lowerBody_global {lowering : JavaScript.TermContext} {reference : Lean.Name}
     {instantiation : List (String × TypeTerm)} {expression : JavaScript.Expression}
-    (lowered : Effect.lowerBody lowering (.global reference instantiation []) =
+    (lowered : JavaScript.lowerBody lowering (.global reference instantiation []) =
       .ok (.expression expression)) :
     (∃ symbol, expression = .symbol symbol) ∨ ∃ name ∈ (lowering.namingOf reference).valueNames,
       lowering.module.any (fun written ↦
           @decide ((lowering.namingOf reference).module = written) (nameDecEq _ _)) ∧
         expression = .identifier name := by
-  simp only [Effect.lowerBody, Effect.lowerTerms, bind, Except.bind, pure, Except.pure,
+  simp only [JavaScript.lowerBody, JavaScript.lowerTerms, bind, Except.bind, pure, Except.pure,
     List.isEmpty_nil, ite_true] at lowered
   cases module : lowering.module <;>
     simp only [module, Except.ok.injEq, JavaScript.Body.expression.injEq] at lowered <;>
@@ -2091,25 +2099,27 @@ theorem reads_of_lowerBody_global {lowering : Effect.TermContext} {reference : L
       · -- The function at the monad that it is written at is the function itself or its form at
         -- the monad of the computations.
         cases lowering.monad with
-        | none => simp [JavaScript.Naming.valueNames, Effect.functionNamingOf]
+        | none => simp [JavaScript.Naming.valueNames, JavaScript.functionNamingOf]
         | some monad =>
-          cases monad <;> simp [JavaScript.Naming.valueNames, Effect.functionNamingOf]
+          cases monad <;> cases lowering.runtime <;>
+            simp [JavaScript.Naming.valueNames, JavaScript.functionNamingOf]
       · simp [JavaScript.Naming.valueNames]
     · exact .inl ⟨_, rfl⟩
 
 /-- The constructor that the lowering calls on the object of the fields of a structure is a name
 that the file imports, or, in the module of the structure, a name among those that the expression
 of the structure may read there. -/
-theorem reads_of_lowerBody_construct {lowering : Effect.TermContext} {reference : Lean.Name}
+theorem reads_of_lowerBody_construct {lowering : JavaScript.TermContext} {reference : Lean.Name}
     {constructor : JavaScript.Expression}
-    (lowered : Effect.lowerBody lowering (.construct reference none []) =
+    (lowered : JavaScript.lowerBody lowering (.construct reference none []) =
       .ok (.expression (.call constructor [.object []]))) :
     (∃ symbol, constructor = .symbol symbol) ∨
       ∃ name ∈ (lowering.namingOf reference).constructorNames,
         lowering.module.any (fun written ↦
             @decide ((lowering.namingOf reference).module = written) (nameDecEq _ _)) ∧
           constructor = .identifier name := by
-  simp only [Effect.lowerBody, Effect.lowerFields, bind, Except.bind, pure, Except.pure] at lowered
+  simp only [JavaScript.lowerBody, JavaScript.lowerFields, bind, Except.bind, pure,
+    Except.pure] at lowered
   cases module : lowering.module <;>
     simp only [module, Except.ok.injEq, JavaScript.Body.expression.injEq,
       JavaScript.Expression.call.injEq] at lowered <;>
@@ -2160,10 +2170,10 @@ every primitive that the term applies, the representation in the environment of 
 of the theory that the term names, at the number of arguments it gives it, of every structure of
 the theory, and of every bundled structure, and an environment that binds no name
 {lit}`undefined`. -/
-theorem computes_of_lowerBody {lowering : Effect.TermContext} (readers : lowering.readers = [])
+theorem computes_of_lowerBody {lowering : JavaScript.TermContext} (readers : lowering.readers = [])
     {term : Term} (covered : term.covered)
     (free : term.captureFree interpretation lowering.namingOf lowering.module)
-    {body : JavaScript.Body} (lowered : Effect.lowerBody lowering term = .ok body)
+    {body : JavaScript.Body} (lowered : JavaScript.lowerBody lowering term = .ok body)
     {environment : Environment}
     (assumed : ∀ primitive ∈ term.primitives,
       Assumption lowering.runtime host representation primitive)
@@ -2196,7 +2206,7 @@ theorem computes_of_lowerBody {lowering : Effect.TermContext} (readers : lowerin
   -- The constructor of a structure or of a bundled structure reads a name that the file imports or
   -- one of those names.
   have constructs : ∀ reference ∈ interpretation.structures.map (·.1) ++ interpretation.bundles,
-      ∀ constructor, Effect.lowerBody lowering (.construct reference none []) =
+      ∀ constructor, JavaScript.lowerBody lowering (.construct reference none []) =
         .ok (.expression (.call constructor [.object []])) →
       (∃ symbol, constructor = .symbol symbol) ∨
         ∃ name ∈ term.readNames interpretation lowering.namingOf lowering.module,
