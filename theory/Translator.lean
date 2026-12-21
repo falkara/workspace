@@ -130,3 +130,10 @@ public import Translator.Target.JavaScript.Runtime.Type
 public import Translator.Target.JavaScript.Semantics
 public import Translator.Target.JavaScript.Syntax
 public import Translator.Target.JavaScript.Template
+public import Translator.Target.Python.Lowering
+public import Translator.Target.Python.Name
+public import Translator.Target.Python.Print
+public import Translator.Target.Python.Refusal
+public import Translator.Target.Python.Rule
+public import Translator.Target.Python.Semantics
+public import Translator.Target.Python.Syntax

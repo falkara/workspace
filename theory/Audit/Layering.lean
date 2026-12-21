@@ -14,8 +14,9 @@ import ImportGraph.Imports.ImportGraph
 
 The module defines the layers of the package and what each may import: the table of the layers of
 the core, the theory, the catalog, the translation, the syntax of JavaScript and its
-semantics, the checker, the translator, the runtimes of JavaScript, the design and its palette, the
-export, the semantics, the correctness of the lowering, the audit, and the sample theory, each with
+semantics, the syntax of Python, its semantics, and its lowering, the checker, the translator, the
+runtimes of JavaScript, the design and its palette, the export, the semantics, the correctness of
+the lowering, the audit, and the sample theory, each with
 the layers whose modules a module of it may import, and the violations of a table in an
 environment, which the checks of {lit}`AuditTest/Layering` hold empty for the table of the
 package: every module of a library of the package lies in a layer, which its longest prefix
@@ -35,9 +36,10 @@ alone and no palette, the mathematics of the systems, of the colorimetry, and of
 reach neither each other nor the translation, no layer of the translator but the semantics of the
 core reaches the theory, which the translation, the semantics, and the sample theory alone import,
 the semantics reaches the core and the theory alone, the program of the checker reaches neither
-the reading of the theory nor another program, and the target JavaScript is a pyramid: what every
-runtime shares and the lowering reach neither Effect nor plain objects, each of which lies in one
-layer with its rules, and neither runtime reaches the other.
+the reading of the theory nor another program, neither of the targets JavaScript and Python reaches
+the other, and the target JavaScript is a pyramid: what every runtime shares and the lowering reach
+neither Effect nor plain objects, each of which lies in one layer with its rules, and neither
+runtime reaches the other.
 
 The violations read the graph of the imports of an environment that {name}`Lean.Environment.importGraph`
 of the package {lit}`importGraph` gives, the imports that Lean records of every module, rather than
@@ -113,6 +115,10 @@ def layers : List Layer := [
     ["Core", "Export", "JavaScript", "Lowering", "Rule", "Runtime"]⟩,
   ⟨"Plain", [`Translator.Target.JavaScript.Plain, `Translator.Target.JavaScript.Runtime.Plain],
     ["JavaScript", "Lowering", "Runtime"]⟩,
+  ⟨"Python", [`Translator.Target.Python], []⟩,
+  ⟨"PythonSemantics", [`Translator.Target.Python.Semantics], ["Python"]⟩,
+  ⟨"PythonLowering", [`Translator.Target.Python.Lowering, `Translator.Target.Python.Rule],
+    ["Core", "Python"]⟩,
   ⟨"Print", [`Translator.Source.Lean.Print], ["Core", "Rule"]⟩,
   ⟨"Translate", [`Translator.Driver.Translate],
     ["Core", "Effect", "JavaScript", "Lowering", "Reading"]⟩,
@@ -152,8 +158,8 @@ def layers : List Layer := [
       "Lowering"]⟩,
   ⟨"Semantics", [`Translator.Core.Semantics], ["Core", "Mathlib", "Simulation"]⟩,
   ⟨"Correctness", [`Correctness],
-    ["Effect", "JavaScript", "JavaScriptSemantics", "Lowering", "Mathlib", "Plain", "Runtime",
-      "Semantics"]⟩,
+    ["Effect", "JavaScript", "JavaScriptSemantics", "Lowering", "Mathlib", "Plain",
+      "PythonLowering", "PythonSemantics", "Runtime", "Semantics"]⟩,
   ⟨"Audit", [`Audit], []⟩,
   ⟨"Fixture", [`Fixture], ["ExportCommand", "Rule"]⟩]
 

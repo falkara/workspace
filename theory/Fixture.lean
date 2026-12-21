@@ -9,6 +9,7 @@ public import Fixture.Catalog.Successor
 public import Fixture.Catalog.Unsourced
 public import Fixture.Clock
 public import Fixture.Coordinate
+public import Fixture.Dial
 public import Fixture.Instances
 public import Fixture.Lamp
 public import Fixture.Organ
