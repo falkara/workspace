@@ -5,7 +5,9 @@ Authors: Filip Falcon
 -/
 module
 
-public import Translator.Target.JavaScript.Runtime.Effect
+public import Translator.Target.JavaScript.Runtime.Monad
+public import Translator.Target.JavaScript.Runtime.Operator
+public import Translator.Target.JavaScript.Runtime.Type
 
 /-!
 # Plain
@@ -13,8 +15,9 @@ public import Translator.Target.JavaScript.Runtime.Effect
 The module defines the rule by which the runtime of plain objects of the target JavaScript
 implements every primitive of the translator: a computation as a function of the environment that
 gives the object of its success or of its failure, its operations as functions of the operators
-and the literal objects of JavaScript, and the operators and the literals of JavaScript of the
-runtime Effect, while every other primitive is unavailable with the reason why.
+and the literal objects of JavaScript, and the rule of the operators and the literals of
+JavaScript, which every runtime takes, while every other primitive is unavailable with the reason
+why.
 
 ## Implementation Notes
 
@@ -31,12 +34,13 @@ A function of the theory that takes two parameters is a function that gives a fu
 binary map calls it at one value and then at the other, as a function of the plain runtime is
 never the function of both parameters at once that {lit}`Effect.zipWith` takes.
 
-The runtime implements the primitives whose rules in the runtime Effect the certificate proves
-from the model of JavaScript alone, the literals and the operators of the booleans, of the
-orderings, of the order of the natural numbers, and of the equality of characters, by the same
-rules. The rational numbers, the options, the results, the streams, the sequences, the resumptions,
-and the channels are modules of Effect, so the runtime does not implement them, and the rest of the
-primitives wait for a rule whose assumption the certificate proves.
+The runtime implements the primitives that the operators and the literals of JavaScript implement,
+the literals and the connectives of the booleans, the orderings, the order of the natural numbers,
+and the equality of characters, by {name}`Translator.Target.JavaScript.Operator.rule`, whose
+assumptions the certificate proves from the model of JavaScript alone. The rational numbers, the
+options, the results, the streams, the sequences, the resumptions, and the channels are modules of
+Effect, so the runtime does not implement them, and the rest of the primitives wait for a rule
+whose assumption the certificate proves.
 -/
 
 @[expose] public section
@@ -156,7 +160,7 @@ def rule (primitive : Core.Primitive) : Realization :=
   | .booleanTrue | .booleanFalse | .booleanAnd | .booleanNot | .naturalLessEqual
   | .characterEquals | .characterNotEquals | .booleanOr | .booleanCond | .booleanImplies
   | .booleanExclusiveOr | .booleanEquivalent | .booleanDifference | .orderingLess
-  | .orderingEqual | .orderingGreater | .orderingCases => Effect.rule primitive
+  | .orderingEqual | .orderingGreater | .orderingCases => Operator.rule primitive
   | .monadPure => monad.pure.realization
   | .monadMap => monad.map.realization
   | .monadBind => monad.bind.realization

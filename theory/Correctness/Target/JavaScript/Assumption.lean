@@ -839,65 +839,78 @@ def Assumption : Primitive → Prop
         Primitive.denote.{0} .computationFail _ interpretation.types.monad
           (item.Denotation interpretation.types) e)
 
-/-- The rule of the boolean that holds writes the literal {lit}`true`, so its assumption holds in
-the model. -/
-theorem assumption_booleanTrue : Assumption .effect host representation .booleanTrue := by
+/-- The rule of the operators of the boolean that holds writes the literal {lit}`true`, so its
+assumption holds in the model in every runtime that takes it. -/
+theorem assumption_booleanTrue
+    (operator : runtime.rule .booleanTrue = Operator.rule .booleanTrue) :
+    Assumption runtime host representation .booleanTrue := by
   intro environment expression ⟨template, trust, ruled, instantiated⟩
-  simp only [JavaScript.Runtime.rule, JavaScript.Effect.rule, Realization.implemented.injEq]
-    at ruled
+  rw [operator] at ruled
+  simp only [Operator.rule, Realization.implemented.injEq] at ruled
   obtain ⟨rfl, rfl⟩ := ruled
   cases instantiated
   exact ⟨_, .literal, rfl⟩
 
-/-- The rule of the boolean that does not hold writes the literal {lit}`false`, so its assumption
-holds in the model. -/
-theorem assumption_booleanFalse : Assumption .effect host representation .booleanFalse := by
+/-- The rule of the operators of the boolean that does not hold writes the literal {lit}`false`, so
+its assumption holds in the model in every runtime that takes it. -/
+theorem assumption_booleanFalse
+    (operator : runtime.rule .booleanFalse = Operator.rule .booleanFalse) :
+    Assumption runtime host representation .booleanFalse := by
   intro environment expression ⟨template, trust, ruled, instantiated⟩
-  simp only [JavaScript.Runtime.rule, JavaScript.Effect.rule, Realization.implemented.injEq]
-    at ruled
+  rw [operator] at ruled
+  simp only [Operator.rule, Realization.implemented.injEq] at ruled
   obtain ⟨rfl, rfl⟩ := ruled
   cases instantiated
   exact ⟨_, .literal, rfl⟩
 
-/-- The rule of the ordering less than writes the literal {lit}`-1`, so its assumption holds in the
-model. -/
-theorem assumption_orderingLess : Assumption .effect host representation .orderingLess := by
+/-- The rule of the operators of the ordering less than writes the literal {lit}`-1`, so its
+assumption holds in the model in every runtime that takes it. -/
+theorem assumption_orderingLess
+    (operator : runtime.rule .orderingLess = Operator.rule .orderingLess) :
+    Assumption runtime host representation .orderingLess := by
   intro environment expression ⟨template, trust, ruled, instantiated⟩
-  simp only [JavaScript.Runtime.rule, JavaScript.Effect.rule, Realization.implemented.injEq]
-    at ruled
+  rw [operator] at ruled
+  simp only [Operator.rule, Realization.implemented.injEq] at ruled
   obtain ⟨rfl, rfl⟩ := ruled
   cases instantiated
   exact ⟨_, .literal, rfl⟩
 
-/-- The rule of the ordering equal to writes the literal {lit}`0`, so its assumption holds in the
-model. -/
-theorem assumption_orderingEqual : Assumption .effect host representation .orderingEqual := by
+/-- The rule of the operators of the ordering equal to writes the literal {lit}`0`, so its
+assumption holds in the model in every runtime that takes it. -/
+theorem assumption_orderingEqual
+    (operator : runtime.rule .orderingEqual = Operator.rule .orderingEqual) :
+    Assumption runtime host representation .orderingEqual := by
   intro environment expression ⟨template, trust, ruled, instantiated⟩
-  simp only [JavaScript.Runtime.rule, JavaScript.Effect.rule, Realization.implemented.injEq]
-    at ruled
+  rw [operator] at ruled
+  simp only [Operator.rule, Realization.implemented.injEq] at ruled
   obtain ⟨rfl, rfl⟩ := ruled
   cases instantiated
   exact ⟨_, .literal, rfl⟩
 
-/-- The rule of the ordering greater than writes the literal {lit}`1`, so its assumption holds in
-the model. -/
-theorem assumption_orderingGreater : Assumption .effect host representation .orderingGreater := by
+/-- The rule of the operators of the ordering greater than writes the literal {lit}`1`, so its
+assumption holds in the model in every runtime that takes it. -/
+theorem assumption_orderingGreater
+    (operator : runtime.rule .orderingGreater = Operator.rule .orderingGreater) :
+    Assumption runtime host representation .orderingGreater := by
   intro environment expression ⟨template, trust, ruled, instantiated⟩
-  simp only [JavaScript.Runtime.rule, JavaScript.Effect.rule, Realization.implemented.injEq]
-    at ruled
+  rw [operator] at ruled
+  simp only [Operator.rule, Realization.implemented.injEq] at ruled
   obtain ⟨rfl, rfl⟩ := ruled
   cases instantiated
   exact ⟨_, .literal, rfl⟩
 
-/-- The rule of the choice of three values by an ordering writes {lit}`===` at the literals of the
-orderings and {lit}`? :`, so its assumption holds in the model. -/
-theorem assumption_orderingCases : Assumption .effect host representation .orderingCases := by
+/-- The rule of the operators of the choice of three values by an ordering writes {lit}`===` at the
+literals of the orderings and {lit}`? :`, so its assumption holds in the model in every runtime
+that takes it. -/
+theorem assumption_orderingCases
+    (operator : runtime.rule .orderingCases = Operator.rule .orderingCases) :
+    Assumption runtime host representation .orderingCases := by
   intro type environment ordering less equal greater o x y z expression
     ⟨orderingValue, orderingEvaluates, orderingRepresents⟩
     ⟨lessValue, lessEvaluates, lessRepresents⟩ ⟨equalValue, equalEvaluates, equalRepresents⟩
     ⟨greaterValue, greaterEvaluates, greaterRepresents⟩ ⟨template, trust, ruled, instantiated⟩
-  simp only [JavaScript.Runtime.rule, JavaScript.Effect.rule, Realization.implemented.injEq]
-    at ruled
+  rw [operator] at ruled
+  simp only [Operator.rule, Realization.implemented.injEq] at ruled
   obtain ⟨rfl, rfl⟩ := ruled
   cases instantiated
   obtain rfl : orderingValue = .ofLiteral (.ofOrdering o) := orderingRepresents
@@ -911,13 +924,15 @@ theorem assumption_orderingCases : Assumption .effect host representation .order
       (.conditionalFalse (.compare orderingEvaluates .literal rfl) greaterEvaluates),
       greaterRepresents⟩
 
-/-- The rule of the conjunction of two booleans writes {lit}`&&`, so its assumption holds in the
-model. -/
-theorem assumption_booleanAnd : Assumption .effect host representation .booleanAnd := by
+/-- The rule of the operators of the conjunction of two booleans writes {lit}`&&`, so its
+assumption holds in the model in every runtime that takes it. -/
+theorem assumption_booleanAnd
+    (operator : runtime.rule .booleanAnd = Operator.rule .booleanAnd) :
+    Assumption runtime host representation .booleanAnd := by
   intro environment left right x y expression ⟨leftValue, leftEvaluates, leftRepresents⟩
     ⟨rightValue, rightEvaluates, rightRepresents⟩ ⟨template, trust, ruled, instantiated⟩
-  simp only [JavaScript.Runtime.rule, JavaScript.Effect.rule, Realization.implemented.injEq]
-    at ruled
+  rw [operator] at ruled
+  simp only [Operator.rule, Realization.implemented.injEq] at ruled
   obtain ⟨rfl, rfl⟩ := ruled
   cases instantiated
   obtain rfl : leftValue = .boolean x := leftRepresents
@@ -925,13 +940,15 @@ theorem assumption_booleanAnd : Assumption .effect host representation .booleanA
   · exact ⟨_, .andFalse leftEvaluates, rfl⟩
   · exact ⟨_, .andTrue leftEvaluates rightEvaluates, rightRepresents⟩
 
-/-- The rule of the disjunction of two booleans writes {lit}`||`, so its assumption holds in the
-model. -/
-theorem assumption_booleanOr : Assumption .effect host representation .booleanOr := by
+/-- The rule of the operators of the disjunction of two booleans writes {lit}`||`, so its
+assumption holds in the model in every runtime that takes it. -/
+theorem assumption_booleanOr
+    (operator : runtime.rule .booleanOr = Operator.rule .booleanOr) :
+    Assumption runtime host representation .booleanOr := by
   intro environment left right x y expression ⟨leftValue, leftEvaluates, leftRepresents⟩
     ⟨rightValue, rightEvaluates, rightRepresents⟩ ⟨template, trust, ruled, instantiated⟩
-  simp only [JavaScript.Runtime.rule, JavaScript.Effect.rule, Realization.implemented.injEq]
-    at ruled
+  rw [operator] at ruled
+  simp only [Operator.rule, Realization.implemented.injEq] at ruled
   obtain ⟨rfl, rfl⟩ := ruled
   cases instantiated
   obtain rfl : leftValue = .boolean x := leftRepresents
@@ -939,15 +956,17 @@ theorem assumption_booleanOr : Assumption .effect host representation .booleanOr
   · exact ⟨_, .orFalse leftEvaluates rightEvaluates, rightRepresents⟩
   · exact ⟨_, .orTrue leftEvaluates, rfl⟩
 
-/-- The rule of the choice of two values by a boolean writes {lit}`? :`, so its assumption holds in
-the model. -/
-theorem assumption_booleanCond : Assumption .effect host representation .booleanCond := by
+/-- The rule of the operators of the choice of two values by a boolean writes {lit}`? :`, so its
+assumption holds in the model in every runtime that takes it. -/
+theorem assumption_booleanCond
+    (operator : runtime.rule .booleanCond = Operator.rule .booleanCond) :
+    Assumption runtime host representation .booleanCond := by
   intro type environment condition whenTrue whenFalse c x y expression
     ⟨conditionValue, conditionEvaluates, conditionRepresents⟩
     ⟨trueValue, trueEvaluates, trueRepresents⟩ ⟨falseValue, falseEvaluates, falseRepresents⟩
     ⟨template, trust, ruled, instantiated⟩
-  simp only [JavaScript.Runtime.rule, JavaScript.Effect.rule, Realization.implemented.injEq]
-    at ruled
+  rw [operator] at ruled
+  simp only [Operator.rule, Realization.implemented.injEq] at ruled
   obtain ⟨rfl, rfl⟩ := ruled
   cases instantiated
   obtain rfl : conditionValue = .boolean c := conditionRepresents
@@ -955,24 +974,29 @@ theorem assumption_booleanCond : Assumption .effect host representation .boolean
   · exact ⟨_, .conditionalFalse conditionEvaluates falseEvaluates, falseRepresents⟩
   · exact ⟨_, .conditionalTrue conditionEvaluates trueEvaluates, trueRepresents⟩
 
-/-- The rule of the negation of a boolean writes {lit}`!`, so its assumption holds in the model. -/
-theorem assumption_booleanNot : Assumption .effect host representation .booleanNot := by
+/-- The rule of the operators of the negation of a boolean writes {lit}`!`, so its assumption holds
+in the model in every runtime that takes it. -/
+theorem assumption_booleanNot
+    (operator : runtime.rule .booleanNot = Operator.rule .booleanNot) :
+    Assumption runtime host representation .booleanNot := by
   intro environment boolean x expression ⟨value, evaluates, represents⟩
     ⟨template, trust, ruled, instantiated⟩
-  simp only [JavaScript.Runtime.rule, JavaScript.Effect.rule, Realization.implemented.injEq]
-    at ruled
+  rw [operator] at ruled
+  simp only [Operator.rule, Realization.implemented.injEq] at ruled
   obtain ⟨rfl, rfl⟩ := ruled
   cases instantiated
   obtain rfl : value = .boolean x := represents
   exact ⟨_, .not evaluates, rfl⟩
 
-/-- The rule of the material implication of two booleans writes {lit}`!a || b`, so its assumption
-holds in the model. -/
-theorem assumption_booleanImplies : Assumption .effect host representation .booleanImplies := by
+/-- The rule of the operators of the material implication of two booleans writes {lit}`!a || b`, so
+its assumption holds in the model in every runtime that takes it. -/
+theorem assumption_booleanImplies
+    (operator : runtime.rule .booleanImplies = Operator.rule .booleanImplies) :
+    Assumption runtime host representation .booleanImplies := by
   intro environment left right x y expression ⟨leftValue, leftEvaluates, leftRepresents⟩
     ⟨rightValue, rightEvaluates, rightRepresents⟩ ⟨template, trust, ruled, instantiated⟩
-  simp only [JavaScript.Runtime.rule, JavaScript.Effect.rule, Realization.implemented.injEq]
-    at ruled
+  rw [operator] at ruled
+  simp only [Operator.rule, Realization.implemented.injEq] at ruled
   obtain ⟨rfl, rfl⟩ := ruled
   cases instantiated
   obtain rfl : leftValue = .boolean x := leftRepresents
@@ -983,14 +1007,15 @@ theorem assumption_booleanImplies : Assumption .effect host representation .bool
   · exact ⟨_, .orFalse (.not leftEvaluates) rightEvaluates,
       congrArg JavaScript.Value.boolean (by cases y <;> decide)⟩
 
-/-- The rule of the exclusive or of two booleans writes {lit}`!==`, so its assumption holds in the
-model. -/
-theorem assumption_booleanExclusiveOr :
-    Assumption .effect host representation .booleanExclusiveOr := by
+/-- The rule of the operators of the exclusive or of two booleans writes {lit}`!==`, so its
+assumption holds in the model in every runtime that takes it. -/
+theorem assumption_booleanExclusiveOr
+    (operator : runtime.rule .booleanExclusiveOr = Operator.rule .booleanExclusiveOr) :
+    Assumption runtime host representation .booleanExclusiveOr := by
   intro environment left right x y expression ⟨leftValue, leftEvaluates, leftRepresents⟩
     ⟨rightValue, rightEvaluates, rightRepresents⟩ ⟨template, trust, ruled, instantiated⟩
-  simp only [JavaScript.Runtime.rule, JavaScript.Effect.rule, Realization.implemented.injEq]
-    at ruled
+  rw [operator] at ruled
+  simp only [Operator.rule, Realization.implemented.injEq] at ruled
   obtain ⟨rfl, rfl⟩ := ruled
   cases instantiated
   obtain rfl : leftValue = .boolean x := leftRepresents
@@ -998,14 +1023,15 @@ theorem assumption_booleanExclusiveOr :
   exact ⟨_, .compare leftEvaluates rightEvaluates rfl,
     congrArg JavaScript.Value.boolean (by cases x <;> cases y <;> decide)⟩
 
-/-- The rule of the equivalence of two booleans writes {lit}`===`, so its assumption holds in the
-model. -/
-theorem assumption_booleanEquivalent :
-    Assumption .effect host representation .booleanEquivalent := by
+/-- The rule of the operators of the equivalence of two booleans writes {lit}`===`, so its
+assumption holds in the model in every runtime that takes it. -/
+theorem assumption_booleanEquivalent
+    (operator : runtime.rule .booleanEquivalent = Operator.rule .booleanEquivalent) :
+    Assumption runtime host representation .booleanEquivalent := by
   intro environment left right x y expression ⟨leftValue, leftEvaluates, leftRepresents⟩
     ⟨rightValue, rightEvaluates, rightRepresents⟩ ⟨template, trust, ruled, instantiated⟩
-  simp only [JavaScript.Runtime.rule, JavaScript.Effect.rule, Realization.implemented.injEq]
-    at ruled
+  rw [operator] at ruled
+  simp only [Operator.rule, Realization.implemented.injEq] at ruled
   obtain ⟨rfl, rfl⟩ := ruled
   cases instantiated
   obtain rfl : leftValue = .boolean x := leftRepresents
@@ -1013,14 +1039,15 @@ theorem assumption_booleanEquivalent :
   exact ⟨_, .compare leftEvaluates rightEvaluates rfl,
     congrArg JavaScript.Value.boolean (by cases x <;> cases y <;> decide)⟩
 
-/-- The rule of the difference of two booleans writes {lit}`a && !b`, so its assumption holds in
-the model. -/
-theorem assumption_booleanDifference :
-    Assumption .effect host representation .booleanDifference := by
+/-- The rule of the operators of the difference of two booleans writes {lit}`a && !b`, so its
+assumption holds in the model in every runtime that takes it. -/
+theorem assumption_booleanDifference
+    (operator : runtime.rule .booleanDifference = Operator.rule .booleanDifference) :
+    Assumption runtime host representation .booleanDifference := by
   intro environment left right x y expression ⟨leftValue, leftEvaluates, leftRepresents⟩
     ⟨rightValue, rightEvaluates, rightRepresents⟩ ⟨template, trust, ruled, instantiated⟩
-  simp only [JavaScript.Runtime.rule, JavaScript.Effect.rule, Realization.implemented.injEq]
-    at ruled
+  rw [operator] at ruled
+  simp only [Operator.rule, Realization.implemented.injEq] at ruled
   obtain ⟨rfl, rfl⟩ := ruled
   cases instantiated
   obtain rfl : leftValue = .boolean x := leftRepresents
@@ -1031,13 +1058,15 @@ theorem assumption_booleanDifference :
   · exact ⟨_, .andTrue leftEvaluates (.not rightEvaluates),
       congrArg JavaScript.Value.boolean (by cases y <;> decide)⟩
 
-/-- The rule of the order of two natural numbers writes {lit}`<=`, so its assumption holds in the
-model. -/
-theorem assumption_naturalLessEqual : Assumption .effect host representation .naturalLessEqual := by
+/-- The rule of the operators of the order of two natural numbers writes {lit}`<=`, so its
+assumption holds in the model in every runtime that takes it. -/
+theorem assumption_naturalLessEqual
+    (operator : runtime.rule .naturalLessEqual = Operator.rule .naturalLessEqual) :
+    Assumption runtime host representation .naturalLessEqual := by
   intro environment left right x y expression ⟨leftValue, leftEvaluates, leftRepresents⟩
     ⟨rightValue, rightEvaluates, rightRepresents⟩ ⟨template, trust, ruled, instantiated⟩
-  simp only [JavaScript.Runtime.rule, JavaScript.Effect.rule, Realization.implemented.injEq]
-    at ruled
+  rw [operator] at ruled
+  simp only [Operator.rule, Realization.implemented.injEq] at ruled
   obtain ⟨rfl, rfl⟩ := ruled
   cases instantiated
   obtain rfl : leftValue = .number (Int.ofNat x) := leftRepresents
@@ -1045,14 +1074,16 @@ theorem assumption_naturalLessEqual : Assumption .effect host representation .na
   exact ⟨_, .compare leftEvaluates rightEvaluates rfl,
     congrArg JavaScript.Value.boolean (decide_eq_decide.mpr Int.ofNat_le)⟩
 
-/-- The rule of the equality of two characters writes {lit}`===`, so its assumption holds in the
-model. -/
-theorem assumption_characterEquals : Assumption .effect host representation .characterEquals := by
+/-- The rule of the operators of the equality of two characters writes {lit}`===`, so its
+assumption holds in the model in every runtime that takes it. -/
+theorem assumption_characterEquals
+    (operator : runtime.rule .characterEquals = Operator.rule .characterEquals) :
+    Assumption runtime host representation .characterEquals := by
   intro environment left right (x : Char) (y : Char) expression
     ⟨leftValue, leftEvaluates, leftRepresents⟩ ⟨rightValue, rightEvaluates, rightRepresents⟩
     ⟨template, trust, ruled, instantiated⟩
-  simp only [JavaScript.Runtime.rule, JavaScript.Effect.rule, Realization.implemented.injEq]
-    at ruled
+  rw [operator] at ruled
+  simp only [Operator.rule, Realization.implemented.injEq] at ruled
   obtain ⟨rfl, rfl⟩ := ruled
   cases instantiated
   obtain rfl : leftValue = .string (String.singleton x) := leftRepresents
@@ -1062,15 +1093,16 @@ theorem assumption_characterEquals : Assumption .effect host representation .cha
     .boolean (x == y)
   simp [String.singleton_inj]
 
-/-- The rule of the inequality of two characters writes {lit}`!==`, so its assumption holds in the
-model. -/
-theorem assumption_characterNotEquals :
-    Assumption .effect host representation .characterNotEquals := by
+/-- The rule of the operators of the inequality of two characters writes {lit}`!==`, so its
+assumption holds in the model in every runtime that takes it. -/
+theorem assumption_characterNotEquals
+    (operator : runtime.rule .characterNotEquals = Operator.rule .characterNotEquals) :
+    Assumption runtime host representation .characterNotEquals := by
   intro environment left right (x : Char) (y : Char) expression
     ⟨leftValue, leftEvaluates, leftRepresents⟩ ⟨rightValue, rightEvaluates, rightRepresents⟩
     ⟨template, trust, ruled, instantiated⟩
-  simp only [JavaScript.Runtime.rule, JavaScript.Effect.rule, Realization.implemented.injEq]
-    at ruled
+  rw [operator] at ruled
+  simp only [Operator.rule, Realization.implemented.injEq] at ruled
   obtain ⟨rfl, rfl⟩ := ruled
   cases instantiated
   obtain rfl : leftValue = .string (String.singleton x) := leftRepresents
@@ -1122,5 +1154,35 @@ theorem assumption_of_unavailable {primitive : Primitive} {reason : String}
       simp [JavaScript.Runtime.rule, JavaScript.Effect.rule, Plain.rule,
         Implementation.realization] at unavailable
   all_goals simp [Assumption, writes]
+
+/-- The assumption of a primitive holds in a runtime whose rule of the primitive is the rule of the
+operators, as the model proves the rule of every primitive that an operator or a literal implements
+and the rule of the operators writes no expression of any other. -/
+theorem assumption_of_operator {primitive : Primitive}
+    (operator : runtime.rule primitive = Operator.rule primitive) :
+    Assumption runtime host representation primitive := by
+  cases primitive
+  case booleanTrue => exact assumption_booleanTrue runtime host representation operator
+  case booleanFalse => exact assumption_booleanFalse runtime host representation operator
+  case booleanAnd => exact assumption_booleanAnd runtime host representation operator
+  case booleanOr => exact assumption_booleanOr runtime host representation operator
+  case booleanCond => exact assumption_booleanCond runtime host representation operator
+  case booleanNot => exact assumption_booleanNot runtime host representation operator
+  case booleanImplies => exact assumption_booleanImplies runtime host representation operator
+  case booleanExclusiveOr =>
+    exact assumption_booleanExclusiveOr runtime host representation operator
+  case booleanEquivalent =>
+    exact assumption_booleanEquivalent runtime host representation operator
+  case booleanDifference =>
+    exact assumption_booleanDifference runtime host representation operator
+  case naturalLessEqual => exact assumption_naturalLessEqual runtime host representation operator
+  case characterEquals => exact assumption_characterEquals runtime host representation operator
+  case characterNotEquals =>
+    exact assumption_characterNotEquals runtime host representation operator
+  case orderingLess => exact assumption_orderingLess runtime host representation operator
+  case orderingEqual => exact assumption_orderingEqual runtime host representation operator
+  case orderingGreater => exact assumption_orderingGreater runtime host representation operator
+  case orderingCases => exact assumption_orderingCases runtime host representation operator
+  all_goals exact assumption_of_unavailable runtime host representation operator
 
 end Translator.Correctness.Target.JavaScript

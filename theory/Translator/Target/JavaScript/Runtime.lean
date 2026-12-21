@@ -5,6 +5,7 @@ Authors: Filip Falcon
 -/
 module
 
+public import Translator.Target.JavaScript.Runtime.Effect
 public import Translator.Target.JavaScript.Runtime.Plain
 
 /-!

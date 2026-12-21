@@ -8,6 +8,8 @@ module
 public import Translator.Target.JavaScript.Runtime.Monad
 public import Translator.Target.JavaScript.Runtime.Type
 
+import Translator.Target.JavaScript.Runtime.Operator
+
 /-!
 # Effect
 
@@ -84,10 +86,12 @@ A boolean is {lit}`true` or {lit}`false`, structurally, a natural number a numbe
 string of one code point, a string a string, and a list an array, as Effect takes an array for a
 list. The functions of the lists are those of the module {lit}`Array`, which take the array first,
 and of the strings the characters of the string by {lit}`Array.fromIterable`, which iterates the
-code points, and the string of the characters by {lit}`Array.join`. The order of the natural
-numbers, the conjunction and the negation of the booleans, and the equality of the characters are
-the operators of TypeScript, as an Effect user writes them, and so is the capital of a character,
-which {lit}`toUpperCase` gives a letter from {lit}`a` to {lit}`z` alone, as Lean gives every other
+code points, and the string of the characters by {lit}`Array.join`. The literals of the booleans
+and of the orderings, the connectives of the booleans, the order of the natural numbers, and the
+equality of the characters take the rule of the operators and the literals of JavaScript,
+{name}`Translator.Target.JavaScript.Operator.rule`, which every runtime takes. The capital of a
+character is an operator of TypeScript as well, as an Effect user writes it, which
+{lit}`toUpperCase` gives a letter from {lit}`a` to {lit}`z` alone, as Lean gives every other
 character as it is, where {lit}`toUpperCase` would give the capital of {lit}`ß`, {lit}`SS`, and of
 many other letters.
 
@@ -160,7 +164,12 @@ def types : TypeRealization where
   lambdaParameter := .indexed .this (.literal (.string "Target"))
 
 /-- Gives the rule by which Effect implements a primitive. -/
-def rule : Core.Primitive → Realization
+def rule (primitive : Core.Primitive) : Realization :=
+  match primitive with
+  | .booleanTrue | .booleanFalse | .booleanAnd | .booleanNot | .naturalLessEqual
+  | .characterEquals | .characterNotEquals | .booleanOr | .booleanCond | .booleanImplies
+  | .booleanExclusiveOr | .booleanEquivalent | .booleanDifference | .orderingLess
+  | .orderingEqual | .orderingGreater | .orderingCases => Operator.rule primitive
   | .rationalLiteral =>
     .implemented (.call (.symbol (.effect "Rational" "fromBigInt")) [.argument 0])
       (.assumption "`Rational.fromBigInt(n)` is the rational number `n`")
@@ -395,8 +404,6 @@ def rule : Core.Primitive → Realization
     .implemented (.call (.symbol (.effect "Stream" "fromChannel")) [.argument 0])
       (.assumption "`Stream.fromChannel(c)` gives the outputs of the channel `c`, in order, and \
         ends where `c` ends, without its result")
-  | .booleanTrue => .implemented (.literal (.boolean true)) .structural
-  | .booleanFalse => .implemented (.literal (.boolean false)) .structural
   | .stringCharacters =>
     .implemented (.call (.symbol (.effect "Array" "fromIterable")) [.argument 0])
       (.assumption "`Array.fromIterable(s)` gives the characters of a well-formed string `s`, one \
@@ -407,32 +414,6 @@ def rule : Core.Primitive → Realization
   | .arrayLength =>
     .implemented (.call (.symbol (.effect "Array" "length")) [.argument 0])
       (.assumption "`Array.length(xs)` is the number of the elements of `xs`")
-  | .naturalLessEqual =>
-    .implemented (.binary .lessEqual (.argument 0) (.argument 1))
-      (.assumption "`a <= b` holds where `a` is at most `b`")
-  | .booleanAnd =>
-    .implemented (.binary .and (.argument 0) (.argument 1))
-      (.assumption "`a && b` holds where both hold")
-  | .booleanNot =>
-    .implemented (.not (.argument 0)) (.assumption "`!a` holds where `a` does not")
-  | .booleanImplies =>
-    .implemented (.binary .or (.not (.argument 0)) (.argument 1))
-      (.assumption "`!a || b` holds where `a` implies `b`")
-  | .booleanExclusiveOr =>
-    .implemented (.binary .strictNotEquals (.argument 0) (.argument 1))
-      (.assumption "`a !== b` holds where exactly one of the booleans `a` and `b` holds")
-  | .booleanEquivalent =>
-    .implemented (.binary .strictEquals (.argument 0) (.argument 1))
-      (.assumption "`a === b` holds where the booleans `a` and `b` both hold or neither does")
-  | .booleanDifference =>
-    .implemented (.binary .and (.argument 0) (.not (.argument 1)))
-      (.assumption "`a && !b` holds where `a` holds and `b` does not")
-  | .booleanOr =>
-    .implemented (.binary .or (.argument 0) (.argument 1))
-      (.assumption "`a || b` holds where either holds")
-  | .booleanCond =>
-    .implemented (.conditional (.argument 0) (.argument 1) (.argument 2))
-      (.assumption "`c ? a : b` is `a` where `c` holds and `b` where it does not")
   | .rationalLessThan =>
     .implemented (.call (.symbol (.effect "Rational" "isLessThan")) [.argument 0, .argument 1])
       (.assumption "`Rational.isLessThan(x, y)` holds where `x` is less than `y`")
@@ -474,12 +455,6 @@ def rule : Core.Primitive → Realization
         (.method (.argument 0) "toUpperCase" []) (.argument 0))
       (.assumption "`'a' <= c && c <= 'z' ? c.toUpperCase() : c` is the capital of a letter `c` \
         from `a` to `z`, and `c` otherwise")
-  | .characterEquals =>
-    .implemented (.binary .strictEquals (.argument 0) (.argument 1))
-      (.assumption "`a === b` holds where the characters `a` and `b` are one")
-  | .characterNotEquals =>
-    .implemented (.binary .strictNotEquals (.argument 0) (.argument 1))
-      (.assumption "`a !== b` holds where the characters `a` and `b` differ")
   | .integerLiteral =>
     .implemented (.argument 0) (.assumption "`nn` is the integer `n`")
   | .integerOfNatural =>
@@ -631,20 +606,10 @@ def rule : Core.Primitive → Realization
       (.assumption "`n === 0 ? x : Iterable.reduce(Iterable.replicate(f, n), x, (value, step) => \
         step(value))` is `f` applied to `x` `n` times, as `Iterable.replicate` repeats `f` \
         `n` times from 1")
-  | .orderingLess => .implemented (.literal (.ofOrdering .lt)) .structural
-  | .orderingEqual => .implemented (.literal (.ofOrdering .eq)) .structural
-  | .orderingGreater => .implemented (.literal (.ofOrdering .gt)) .structural
   | .rationalCompare =>
     .implemented (.call (.symbol (.effect "Rational" "Order")) [.argument 0, .argument 1])
       (.assumption "`Rational.Order(x, y)` is `-1` where `x` is less than `y`, `0` where they are \
         equal, and `1` where `x` is greater than `y`")
-  | .orderingCases =>
-    .implemented
-      (.conditional (.binary .strictEquals (.argument 0) (.literal (.ofOrdering .lt))) (.argument 1)
-        (.conditional (.binary .strictEquals (.argument 0) (.literal (.ofOrdering .eq)))
-          (.argument 2) (.argument 3)))
-      (.assumption "`o === -1 ? a : o === 0 ? b : c` is `a` where the ordering `o` is less than, \
-        `b` where it is equal to, and `c` where it is greater than")
 where
   /-- The type of the rational numbers of Effect. -/
   rationalType : JavaScript.TypeExpression :=

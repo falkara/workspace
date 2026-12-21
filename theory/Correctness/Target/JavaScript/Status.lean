@@ -11,6 +11,7 @@ public import Correctness.Target.JavaScript.Runtime.Plain
 
 import Correctness.Target.JavaScript.Runtime.Effect.Data
 import Correctness.Target.JavaScript.Runtime.Effect.Stream
+import all Translator.Target.JavaScript.Runtime.Effect
 
 /-!
 # Status
@@ -136,19 +137,9 @@ theorem assumption_of_statusOfEffect_proved {primitive : Primitive}
     (proved : Status.ofEffect primitive = .proved) :
     Assumption .effect host representation primitive := by
   cases primitive <;> simp only [Status.ofEffect, reduceCtorEq] at proved
-  exacts [assumption_sequenceDestruct .effect host representation,
-    assumption_booleanOr host representation, assumption_booleanCond host representation,
-    assumption_booleanTrue host representation, assumption_booleanFalse host representation,
-    assumption_naturalLessEqual host representation, assumption_booleanAnd host representation,
-    assumption_booleanNot host representation, assumption_booleanImplies host representation,
-    assumption_booleanExclusiveOr host representation,
-    assumption_booleanEquivalent host representation,
-    assumption_booleanDifference host representation,
-    assumption_characterEquals host representation,
-    assumption_characterNotEquals host representation,
-    assumption_orderingLess host representation, assumption_orderingEqual host representation,
-    assumption_orderingGreater host representation,
-    assumption_orderingCases host representation]
+  all_goals first
+    | exact assumption_sequenceDestruct .effect host representation
+    | exact assumption_of_operator .effect host representation rfl
 
 /-- The certificate proves the assumption of every primitive whose status in a runtime says so. -/
 theorem assumption_of_status_proved (runtime : JavaScript.Runtime) {primitive : Primitive}
@@ -159,8 +150,7 @@ theorem assumption_of_status_proved (runtime : JavaScript.Runtime) {primitive : 
   · cases primitive <;> simp only [Primitive.status, Status.ofPlain, reduceCtorEq] at proved
     all_goals first
       | exact assumption_of_unavailable .plain host representation rfl
-      | exact (assumption_iff_of_rule_eq .plain host representation (other := .effect) rfl).mpr
-          (assumption_of_statusOfEffect_proved host representation rfl)
+      | exact assumption_of_operator .plain host representation rfl
 
 /-- The certificate proves the assumption of every primitive whose status in a runtime is
 conditional under the hypothesis of the runtime. -/
