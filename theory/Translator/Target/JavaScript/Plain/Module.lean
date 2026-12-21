@@ -15,9 +15,8 @@ import Translator.Target.JavaScript.Runtime.Plain
 
 The module defines the writing of a module of the core in the runtime of plain objects: every
 declaration that every runtime does not write alike, a bundled structure by its constructors, which
-give the object of its fields. A type lambda and a curried functor give no declaration, as they are
-types alone. A structure of data, a refinement, a class of functors, an instance, and a value are
-refused.
+give the object of its fields, and the constructor of a kind of system in a monad. A structure of
+data, a refinement, and a value are refused.
 
 ## Implementation Notes
 
@@ -27,14 +26,16 @@ and its constructors no annotation.
 The constructor of a bundled structure takes no instance of the class of functors, which the
 constructor of Effect takes for the inference of TypeScript alone.
 
-The runtime takes the documentation of the theory alone, as the theory states the documentation of
-every derived function in the words of Effect, so a function at the monad of the computations takes
-that of its function, and a constructor takes that of its structure.
+The runtime takes the documentation of the theory for a function at the monad of the computations,
+as the documentation that the translator derives for it speaks of Effect, and a constructor of a
+bundled structure takes that of its structure.
 -/
 
 public section
 
-namespace Translator.Target.JavaScript.Plain
+namespace Translator.Target.JavaScript
+
+namespace Plain
 
 /-- Gives the constant of the constructor of a bundled structure by its name, given the
 documentation of the structure: the function of the fields that gives an expression. -/
@@ -63,16 +64,16 @@ def lowerDeclaration (context : Context) (module : Core.Module Core.TypeTerm Cor
       | _ => none).getD { text := "", addresses := [] }
     return [constructorOf documentation
       s!"{constructorNameOf naming}{context.runtime.computationWord}" built]
-  | .lambda .. | .curried .. | .function .. | .structure .. | .alias .. => return []
-  | .data name .. | .refinement name .. | .functorClass name .. | .instance name ..
-  | .value name .. => throw (.noPlainDeclaration name)
+  | .function .. | .structure .. | .alias .. | .lambda .. | .curried .. | .functorClass ..
+  | .instance .. => return []
+  | .data name .. | .refinement name .. | .value name .. => throw (.noPlainDeclaration name)
 
-/-- The writing of a module in the runtime of plain objects, whose declarations take the
-documentation of the theory. -/
-def writing : Writing where
+end Plain
+
+/-- The writing of a module in the runtime of plain objects. -/
+def Writing.plain : Writing where
   runtime := .plain
-  functionDocumentationOf _ documentation _ := pure documentation
-  constructorDocumentationOf _ documentation := pure documentation
-  lowerDeclaration := lowerDeclaration
+  computationDocumentationOf _ _ documentation := pure documentation
+  lowerDeclaration context _ := Plain.lowerDeclaration context
 
-end Translator.Target.JavaScript.Plain
+end Translator.Target.JavaScript

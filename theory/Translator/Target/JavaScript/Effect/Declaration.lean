@@ -5,31 +5,31 @@ Authors: Filip Falcon
 -/
 module
 
-public import Translator.Refusal
-public import Translator.Target.JavaScript.Lowering.Type
+public import Translator.Target.JavaScript.Lowering.Module
 
 import Translator.Target.JavaScript.Effect.Declaration.Basic
 import Translator.Target.JavaScript.Effect.Declaration.Bundled
-import Translator.Target.JavaScript.Effect.Declaration.CurriedFunctor
 import Translator.Target.JavaScript.Effect.Declaration.DataStructure
-import Translator.Target.JavaScript.Effect.Declaration.FunctorClass
 import Translator.Target.JavaScript.Effect.Declaration.Refinement
-import Translator.Target.JavaScript.Effect.Declaration.TypeLambda
 import Translator.Target.JavaScript.Effect.Declaration.Value
 import Translator.Target.JavaScript.Lowering.Declaration.Alias
+import Translator.Target.JavaScript.Lowering.Declaration.CurriedFunctor
 import Translator.Target.JavaScript.Lowering.Declaration.Function
+import Translator.Target.JavaScript.Lowering.Declaration.FunctorClass
 import Translator.Target.JavaScript.Lowering.Declaration.Structure
+import Translator.Target.JavaScript.Lowering.Declaration.TypeLambda
 
 /-!
 # Declaration
 
 The module defines the declarations of TypeScript that a declaration of the core takes in Effect,
 by the kind of the declaration, each kind in a module of its own, as the reading of the theory reads
-each kind in a module of its own: a structure, a type alias, and a function, which every runtime
-writes alike, under {lit}`Translator/Target/JavaScript/Lowering/Declaration`, and a structure of
-data, a refinement, a bundled structure, a type lambda, a curried functor, a class of functors, and
-a value under {lit}`Translator/Target/JavaScript/Effect/Declaration`. Every declaration and every
-field takes its documentation comment.
+each kind in a module of its own: a structure, a type alias, a function, a type lambda, a curried
+functor, and a class of functors, which every runtime writes alike, under
+{lit}`Translator/Target/JavaScript/Lowering/Declaration`, and a structure of data, a refinement, a
+bundled structure, and a value, which Effect alone writes, under
+{lit}`Translator/Target/JavaScript/Effect/Declaration`. Every declaration and every field takes its
+documentation comment.
 
 ## Implementation Notes
 
@@ -38,24 +38,12 @@ that Effect derives, such as a constructor or a function at the monad of Effect,
 given, and the palette, which leaves every documentation out, gives none.
 
 An instance takes no declaration here, as the module of the package writes it with its
-implementation, {lit}`Translator/Target/JavaScript/Effect/Module`.
+implementation, {lit}`Translator/Target/JavaScript/Lowering/Declaration/Instance`.
 -/
 
 public section
 
 namespace Translator.Target.JavaScript.Effect
-
-/-- What gives the documentation that Effect writes of the function of a role that it derives from a
-declaration, given the word of the constructor for the role of a constructor, or refuses where the
-function has none. -/
-abbrev DerivedComments :=
-  (declaration : Lean.Name) → (role : Lean.Export.Derived) → (constructor : String) →
-    Except Refusal Core.Documentation
-
-/-- Gives no text for every function, for a reader of the declarations that leaves their
-documentation out, such as the palette of the editor. -/
-def DerivedComments.empty : DerivedComments :=
-  fun _ _ _ ↦ pure { text := "", addresses := [] }
 
 /-- Gives the documentation that a function takes at the monad that it is written at, given its
 documentation in the theory: that of the role of a function at the monad of the computations, which

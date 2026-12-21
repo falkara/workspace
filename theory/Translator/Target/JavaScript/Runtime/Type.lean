@@ -56,6 +56,8 @@ structure TypeRealization where
   computationResumption (element result failure requirements : TypeExpression) : TypeExpression
   /-- The constraint of a type parameter that is a functor or a type constructor. -/
   typeConstructor : TypeExpression
+  /-- The type class that a class of functors extends at its functor. -/
+  typeClass (functor : TypeExpression) : TypeExpression
   /-- The type constructor of the options. -/
   optionConstructor : TypeExpression
   /-- The type that a type constructor gives at an argument. -/

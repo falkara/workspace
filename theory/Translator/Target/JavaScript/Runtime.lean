@@ -14,8 +14,8 @@ public import Translator.Target.JavaScript.Runtime.Type
 The module defines what a runtime of the target JavaScript gives, a library that the expressions of
 a program call beside the operators and the literals of JavaScript: the realization of the monad of
 the computations and of the types, the word that names a function at that monad, whether a pipe
-applies its functions, whether it gives a type to every type of the core, and the rule by which it
-implements every primitive of the translator.
+applies its functions, whether it gives a type to every type of the core, the identity and the
+composite of morphisms, and the rule by which it implements every primitive of the translator.
 
 ## Implementation Notes
 
@@ -53,6 +53,12 @@ structure Runtime where
   /-- Whether the runtime gives a type to every type of the core, so that its modules may keep their
   types, while the modules of any other runtime are JavaScript alone. -/
   typed : Bool
+  /-- The expression of the identity morphism at a type, which the law of a class of functors
+  applies. -/
+  identity : TypeExpression → Expression
+  /-- The expression of the composite of two morphisms, which applies the first and then the
+  second, as the law of a class of functors applies it. -/
+  compose : Expression → Expression → Expression
   /-- The rule by which the runtime implements every primitive that is no operation of the monad of
   the computations. -/
   primitives : Core.Primitive → Realization

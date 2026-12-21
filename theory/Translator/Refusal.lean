@@ -440,7 +440,7 @@ def Refusal.render : Refusal → Lean.MessageData
   | .unimplementedPrimitive primitive reason => m!"The runtime does not implement the primitive \
       `{primitive}`, as {reason}."
   | .noPlainDeclaration name => m!"`{name}` has no declaration in the runtime of plain objects, \
-      which writes structures, types, and functions alone."
+      which writes no structure of data, refinement, or value."
   | .unnamedBinder expression => m!"`{expression}` has no expression in TypeScript, as it binds a \
       name that Lean makes up in place of the theory."
   | .unboundPattern expression => m!"`{expression}` has no expression in TypeScript, as it takes \

@@ -33,6 +33,10 @@ A function of the theory that takes two parameters is a function that gives a fu
 binary map calls it at one value and then at the other, as a function of the plain runtime is
 never the function of both parameters at once that {lit}`Effect.zipWith` takes.
 
+The identity morphism is the arrow function that gives its argument, and the composite of two
+morphisms a closed arrow function that the composite calls at both, so neither morphism lies under a
+name that the composite binds.
+
 The runtime implements the primitives that the operators and the literals of JavaScript implement,
 the literals and the connectives of the booleans, the orderings, the order of the natural numbers,
 and the equality of characters, by {name}`Translator.Target.JavaScript.Operator.rule`, whose
@@ -149,6 +153,7 @@ def types : TypeRealization where
   resumption _ _ := .keyword .unknown
   computationResumption _ _ _ _ := .keyword .unknown
   typeConstructor := .keyword .unknown
+  typeClass _ := .keyword .unknown
   optionConstructor := .keyword .unknown
   object _ _ := .keyword .unknown
   lambdaParameter := .keyword .unknown
@@ -204,6 +209,13 @@ def Runtime.plain : Runtime where
   computationWord := "Computation"
   pipes := false
   typed := false
+  identity _ := .parenthesized
+    (.arrow [] [Plain.parameterOf "value"] .inline none (.expression (.identifier "value")))
+  compose first second := .call
+    (.parenthesized (.arrow [] [Plain.parameterOf "first", Plain.parameterOf "second"] .inline
+      none (.expression (.arrow [] [Plain.parameterOf "value"] .inline none (.expression
+        (.call (.identifier "second") [.call (.identifier "first") [.identifier "value"]]))))))
+    [first, second]
   primitives := Plain.rule
 
 end Translator.Target.JavaScript

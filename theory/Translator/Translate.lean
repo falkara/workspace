@@ -7,7 +7,7 @@ module
 
 public import Translator.Core.Specification
 public import Translator.Lean.Reify.Declaration -- shake: keep
-public import Translator.Target.JavaScript.Effect.Declaration
+public import Translator.Target.JavaScript.Lowering.Module
 
 import Translator.Core.Rename
 import Translator.Lean.Body
@@ -15,6 +15,7 @@ import Translator.Lean.Reify.Declaration.Bundled
 import Translator.Lean.Reify.Declaration.Function
 import Translator.Lean.Reify.Vector
 import Translator.Lean.ToCore.Declaration
+import Translator.Target.JavaScript.Effect.Declaration
 import Translator.Target.JavaScript.Effect.Schema
 import Translator.Target.JavaScript.Print
 import Translator.Target.JavaScript.Runtime.Effect
@@ -95,7 +96,7 @@ def targetModuleOf (core : Core.Module Core.TypeTerm Core.Argument) :
 /-- Gives the documentation that the target Effect writes of every function that it derives from a
 declaration, which every lowering into Effect takes beside the core, as the core holds the
 documentation of the theory alone. -/
-def derivedCommentsOf : Lean.MetaM JavaScript.Effect.DerivedComments := do
+def derivedCommentsOf : Lean.MetaM JavaScript.DerivedComments := do
   let environment ← Lean.getEnv
   return fun declaration role constructor ↦
     Lean.Source.derivedCommentOf environment declaration role constructor

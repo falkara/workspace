@@ -3,6 +3,7 @@ module
 meta import Design.Emit.Exports
 meta import Translator.Lean.Export.Item
 meta import Translator.Package
+meta import Translator.Target.JavaScript.Plain.Module
 import Translation.Comments.Effect
 import Translation.Descriptions
 import Translation.Instances
@@ -19,8 +20,9 @@ import all Mathlib.CategoryTheory.Functor.Basic
 # Module
 
 The module defines the checks of a module in the runtime of plain objects: the Mealy machines of the
-theory with the operations that apply no stream, whose file imports nothing, and the refusals of a
-function of a stream and of an instance of a functor.
+theory with the operations that apply no stream, whose file imports nothing, the refusal of a
+function of a stream, and the functors of the theory with their class, its axioms, and their
+instances.
 
 ## Implementation Notes
 
@@ -55,7 +57,7 @@ private meta def plainFileOf (module : Lean.Name) (operations : List Lean.Name) 
   let chosen := placed functors needs ++
     placed machines (``Falkara.Simulation.MealyMachine :: operations)
   Lean.withEnv (Design.withExports environment offered chosen)
-    (fileOf `Falkara.Simulation `Falkara.Simulation module (writingOf := .plain))
+    (fileOf `Falkara.Simulation `Falkara.Simulation module (writing := .plain))
 
 /--
 info: // Written by the translator from `Falkara.Simulation.Coalgebra.MealyMachine`, so every change by hand is lost when the translator runs.
@@ -109,7 +111,43 @@ return (input) => ((f, computation) => (environment) => ((result) => result._tag
 #eval show Lean.MetaM Unit from do
   IO.print (← plainFileOf machines [``Falkara.Simulation.MealyMachine.behavior])
 
-/-- error: `CategoryTheory.Limits.Types.binaryProductFunctor` has no declaration in the runtime of plain objects, which writes structures, types, and functions alone. -/
+/--
+info: // Written by the translator from the module `Functor` of the design `Simulation`, so every change by hand is lost when the translator runs.
+/** Gives the instance of a functor of binary products, which maps the next state of a product. */
+export const categoryTheoryLimitsTypesBinaryProductFunctor = () => make({ map: (f) => (value) => ({ output: value.output, next: f(value.next) }) });
+
+/** Gives the instance of an exponent functor, which maps the result of a function. */
+export const exponentFunctor = () => make({ map: (f) => (value) => (exponent) => f(value(exponent)) });
+
+/** Creates a `Functor` through its data constructor. */
+export const make = (fields) => fields;
+
+/** Gives the predicates that tell whether an instance preserves identity morphisms and composition, comparing the values of its endofunctor by the given equivalence. */
+export const axioms = (
+instance,
+equivalence,
+) => ({
+/** A functor preserves identity morphisms. */
+map_id: (value) => equivalence((instance.map(((value) => value)))(value), (((value) => value))(value)),
+/** A functor preserves composition. */
+map_comp: (f, g, value) => equivalence((instance.map(((first, second) => (value) => second(first(value)))(f, g)))(value), (((first, second) => (value) => second(first(value)))(instance.map(f), instance.map(g)))(value)),
+});
+
+/** Gives the instance of `Id`. */
+export const id = () => make({ map: (f) => (value) => f(value) });
+
+/** Gives the instance of `Comp`. */
+export const comp = (firstEndofunctor, secondEndofunctor) => make({ map: (f) => (value) => secondEndofunctor.map(firstEndofunctor.map(f))(value) });
+
+/** A system that gives from every state its next step, in the shape that its endofunctor sets. */
+export const categoryTheoryEndofunctorCoalgebra = (fields) => categoryTheoryEndofunctorCoalgebraOf(fields);
+
+/** A system that gives from every state its next step, in the shape that its endofunctor sets. */
+export const categoryTheoryEndofunctorCoalgebraOf = (fields) => fields;
+
+/** Gives the instance of an effect functor, which maps the value that an effect succeeds with. */
+export const effectFunctor = () => make({ map: (f) => (value) => ((f, computation) => (environment) => ((result) => result._tag === 'Success' ? ({ _tag: 'Success', value: f(result.value) }) : result)(computation(environment)))(f, value) });
+-/
 #guard_msgs in
 #eval show Lean.MetaM Unit from do
   IO.print (← plainFileOf functors [])

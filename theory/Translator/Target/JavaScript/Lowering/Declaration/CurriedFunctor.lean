@@ -13,10 +13,11 @@ import Translator.Target.JavaScript.Lowering.Polarity
 /-!
 # Curried Functor
 
-The module defines the declarations of TypeScript that a curried functor of the core takes in
-Effect: an interface that extends the type lambda of Effect, with its object at the object of the
-lambda as its type and a type parameter for the type it maps, after an interface of the structure
-that its object gives where its declaration names the fields of the structure.
+The module defines the declarations of TypeScript that a curried functor of the core takes: an
+interface that extends the type constructor of the runtime, such as the type lambda of Effect, with
+its object at the object of the lambda as its type and a type parameter for the type it maps, after
+an interface of the structure that its object gives where its declaration names the fields of the
+structure.
 
 ## Implementation Notes
 
@@ -27,7 +28,7 @@ the theory names the structure, with a type parameter for every field, as TypeSc
 
 public section
 
-namespace Translator.Target.JavaScript.Effect
+namespace Translator.Target.JavaScript
 
 /-- Gives the declarations of TypeScript that a curried functor takes, given its naming, its
 documentation, its type parameters, the type parameter of the type it maps, its object, and the
@@ -41,7 +42,7 @@ def lowerCurriedFunctor (context : Context) (naming : Naming) (documentation : C
     (some (documentationOf documentation)) true (typeNameOf naming)
     (typeParametersOf context [object] typeParameters ++
       [.mk (varianceOf context.parametersOf parameter [object]) parameter none none])
-    (some (.reference (.symbol (.effect "HKT" "TypeLambda")) []))
+    (some context.runtime.types.typeConstructor)
     [.property none "type" type]
   match record with
   | none => [lambda (lowerType context object)]
@@ -53,4 +54,4 @@ def lowerCurriedFunctor (context : Context) (naming : Naming) (documentation : C
             (.reference (.identifier parameterName) [])),
       lambda (.reference (.identifier record.name) (record.arguments.map (lowerType context)))]
 
-end Translator.Target.JavaScript.Effect
+end Translator.Target.JavaScript

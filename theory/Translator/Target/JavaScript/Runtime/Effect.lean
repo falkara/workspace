@@ -157,6 +157,7 @@ def types : TypeRealization where
       [.reference (.symbol (.effect "Array" "NonEmptyReadonlyArray")) [element], failure, result,
         .keyword .unknown, .keyword .unknown, .keyword .unknown, requirements]
   typeConstructor := .reference (.symbol (.effect "HKT" "TypeLambda")) []
+  typeClass functor := .reference (.symbol (.effect "HKT" "TypeClass")) [functor]
   optionConstructor := .reference (.symbol (.effect "Option" "OptionTypeLambda")) []
   object constructor argument := .reference (.symbol (.effect "HKT" "Kind"))
     [constructor, .keyword .never, .keyword .never, .keyword .never, argument]
@@ -691,6 +692,8 @@ namespace Translator.Target.JavaScript
   computationWord := "Effect"
   pipes := true
   typed := true
+  identity type := .instantiation (.symbol (.effect "Function" "identity")) [type]
+  compose first second := .call (.symbol (.effect "Function" "flow")) [first, second]
   primitives := Effect.rule
 
 end Translator.Target.JavaScript

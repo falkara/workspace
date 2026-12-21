@@ -62,11 +62,8 @@ public import Translator.Store
 public import Translator.Target.JavaScript.Effect.Declaration
 public import Translator.Target.JavaScript.Effect.Declaration.Basic
 public import Translator.Target.JavaScript.Effect.Declaration.Bundled
-public import Translator.Target.JavaScript.Effect.Declaration.CurriedFunctor
 public import Translator.Target.JavaScript.Effect.Declaration.DataStructure
-public import Translator.Target.JavaScript.Effect.Declaration.FunctorClass
 public import Translator.Target.JavaScript.Effect.Declaration.Refinement
-public import Translator.Target.JavaScript.Effect.Declaration.TypeLambda
 public import Translator.Target.JavaScript.Effect.Declaration.Value
 public import Translator.Target.JavaScript.Effect.Harness
 public import Translator.Target.JavaScript.Effect.Module
@@ -80,8 +77,12 @@ public import Translator.Target.JavaScript.Lowering.Block
 public import Translator.Target.JavaScript.Lowering.Body
 public import Translator.Target.JavaScript.Lowering.Declaration.Alias
 public import Translator.Target.JavaScript.Lowering.Declaration.Basic
+public import Translator.Target.JavaScript.Lowering.Declaration.CurriedFunctor
 public import Translator.Target.JavaScript.Lowering.Declaration.Function
+public import Translator.Target.JavaScript.Lowering.Declaration.FunctorClass
+public import Translator.Target.JavaScript.Lowering.Declaration.Instance
 public import Translator.Target.JavaScript.Lowering.Declaration.Structure
+public import Translator.Target.JavaScript.Lowering.Declaration.TypeLambda
 public import Translator.Target.JavaScript.Lowering.Module
 public import Translator.Target.JavaScript.Lowering.Naming
 public import Translator.Target.JavaScript.Lowering.Parameter

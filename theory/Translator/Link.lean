@@ -6,20 +6,18 @@ Authors: Filip Falcon
 module
 
 public import Translator.Compiled
-public import Translator.Target.JavaScript.Effect.Declaration
-public import Translator.Target.JavaScript.Lowering.Module
+public import Translator.Target.JavaScript.Effect.Module
 public import Translator.Target.JavaScript.Runtime.Effect
 
 import Translator.Core.Link
 import Translator.Core.References
 import Translator.Core.Rename
 import Translator.Path
-import Translator.Target.JavaScript.Effect.Module
+import Translator.Target.JavaScript.Effect.Declaration
 import Translator.Target.JavaScript.Effect.Test
 import Translator.Target.JavaScript.Effect.Vector
 import Translator.Target.JavaScript.Erasure
 import Translator.Target.JavaScript.Imports
-import Translator.Target.JavaScript.Plain.Module
 import Translator.Target.JavaScript.Print
 import Translator.Write
 
@@ -72,17 +70,6 @@ structure Linking where
   homes : Std.HashMap Lean.Name Lean.Name :=
     .ofList (choices.map fun choice ↦ (choice.declaration, choice.module))
 
-/-- The writing of a module that the link chooses, given the documentation of the functions that
-Effect derives, which the compiled theory holds. -/
-abbrev WritingOf := JavaScript.Effect.DerivedComments → JavaScript.Writing
-
-/-- The writing of a module in the runtime of Effect. -/
-def WritingOf.effect : WritingOf := JavaScript.Effect.writing
-
-/-- The writing of a module in the runtime of plain objects, which takes no documentation of the
-functions that Effect derives. -/
-def WritingOf.plain : WritingOf := fun _ ↦ JavaScript.Plain.writing
-
 namespace Linking
 
 /-- Gives the compiled declarations that a module of the package exports, which are no theorems
@@ -112,7 +99,7 @@ def parametersOf (linking : Linking) (declaration : Lean.Name) :
   ((linking.held[declaration]?).map (·.parameters)).getD []
 
 /-- Gives the documentation of the functions that Effect derives from the declarations. -/
-def comments (linking : Linking) : JavaScript.Effect.DerivedComments :=
+def comments (linking : Linking) : JavaScript.DerivedComments :=
   fun name role constructor ↦ do
     let some declared := linking.held[name]? | throw (.unknownChoice name)
     let typeName := declared.exportedName.getD name.getString!
@@ -189,13 +176,12 @@ the runtime cannot write. A runtime that gives no type to some type of the core,
 plain objects, gives JavaScript alone. -/
 def fileOf (linking : Linking) (core : Core.Module Core.TypeTerm Core.Argument)
     (functions : List (Lean.Name × String)) (bundles : List Lean.Name := [])
-    (erased : Bool := false) (writingOf : WritingOf := .effect) :
+    (erased : Bool := false) (writing : JavaScript.Writing := .effect) :
     Except Refusal String := do
-  let writing := writingOf linking.comments
   let context : JavaScript.Context :=
     { theory := linking.theory, mainModule := core.module, namingOf := linking.namingOf,
       parametersOf := linking.parametersOf, channels := false, runtime := writing.runtime }
-  let statements ← JavaScript.lowerModule writing context core functions bundles
+  let statements ← JavaScript.lowerModule writing context linking.comments core functions bundles
   let erased := erased || !writing.runtime.typed
   let module : JavaScript.Module := {
     header := linking.headerOf core.module

@@ -54,7 +54,7 @@ private meta def fixtureContextOf (takesModuleName : Bool) : Context :=
         .function `Chime.next (documentation "Gives the next state of a chime.") [] [] none
           (.function [] [.mk "state" .rational] .rational) none]
     functorClass := some `Functor }
-  match JavaScript.lowerModule (writing .empty) context module with
+  match JavaScript.lowerModule .effect context .empty module with
   | .ok statements => IO.print statements.length
   | .error _ => IO.print "refused"
 
@@ -70,7 +70,7 @@ private meta def fixtureContextOf (takesModuleName : Bool) : Context :=
           (.function [] [.mk "state" .rational] .rational)
           (some { parameters := [], term := .bound "state" })]
     functorClass := none }
-  match JavaScript.lowerModule (writing .empty) context module with
+  match JavaScript.lowerModule .effect context .empty module with
   | .ok statements => IO.print (JavaScript.Statement.printBlock statements)
   | .error _ => IO.print "refused"
 
@@ -103,7 +103,7 @@ count: Rational.Rational,
           (.function [] [.mk "chime" chime, .mk "count" .rational] chime)
           (some { parameters := ["chime", "count"], term := .bound "chime" })]
     functorClass := none }
-  match JavaScript.lowerModule (writing .empty) context module with
+  match JavaScript.lowerModule .effect context .empty module with
   | .ok statements => IO.print (JavaScript.Statement.printBlock statements)
   | .error _ => IO.print "refused"
 
@@ -127,7 +127,7 @@ refused
       pure { text := "The next state of a chime as an effect.", addresses := [] }
     else throw .arguments
   let firstLineOf := fun (comments : DerivedComments) ↦
-    match JavaScript.lowerModule (writing comments) context module with
+    match JavaScript.lowerModule .effect context comments module with
     | .ok statements => ((JavaScript.Statement.printBlock statements).splitOn "\n").headD ""
     | .error _ => "refused"
   IO.println s!"{firstLineOf given}\n{firstLineOf fun _ _ _ ↦ throw .arguments}"
