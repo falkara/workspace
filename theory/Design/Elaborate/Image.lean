@@ -17,6 +17,7 @@ import Translator.Core.Json
 import Translator.Core.References
 import Translator.Lean.Body
 import Translator.Lean.Reify.Instantiation
+import Translator.Target.JavaScript.Runtime.Effect
 import Translator.Translate
 
 /-!

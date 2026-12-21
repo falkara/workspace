@@ -5,9 +5,8 @@ Authors: Filip Falcon
 -/
 module
 
-public import Translator.Target.JavaScript.Runtime.Monad
+public import Translator.Target.JavaScript.Runtime
 public import Translator.Target.JavaScript.Runtime.Operator
-public import Translator.Target.JavaScript.Runtime.Type
 
 /-!
 # Plain
@@ -193,3 +192,18 @@ def rule (primitive : Core.Primitive) : Realization :=
       assumption the certificate proves"
 
 end Translator.Target.JavaScript.Plain
+
+namespace Translator.Target.JavaScript
+
+/-- The runtime of plain objects, which needs no library, whose functions take every argument in one
+call and whose modules are JavaScript alone, as it has no type for a rational number and the other
+data that Effect holds. -/
+def Runtime.plain : Runtime where
+  monad := Plain.monad
+  types := Plain.types
+  computationWord := "Computation"
+  pipes := false
+  typed := false
+  primitives := Plain.rule
+
+end Translator.Target.JavaScript

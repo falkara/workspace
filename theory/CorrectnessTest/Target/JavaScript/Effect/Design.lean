@@ -92,8 +92,8 @@ open Translator Translator.Lean Translator.Target
 
 /-- A term written in no module of the theory binds no name that a declaration reads there. -/
 public theorem captureFree_none (interpretation : Core.Interpretation)
-    (namingOf : Lean.Name → JavaScript.Naming) (term : Core.Term) :
-    term.captureFree interpretation namingOf none = true := by
+    (namingOf : Lean.Name → JavaScript.Naming) (runtime : JavaScript.Runtime) (term : Core.Term) :
+    term.captureFree interpretation namingOf runtime none = true := by
   simp [Core.Term.captureFree, Core.Term.readNames]
 
 meta section
@@ -151,7 +151,8 @@ def certifyBinding (interpretation : Lean.Expr) (term : Core.Term) (context : Co
     (type : Core.SemanticType) (meaning : Lean.Expr) :
     Lean.Elab.TermElabM (Except String String) := do
   unless term.covered do return .error "the term lies outside the covered fragment"
-  if term.primitives.any (·.status .effect == .unstated) then
+  if term.primitives.any
+      (Correctness.Target.JavaScript.Certificate.effect.status · == .unstated) then
     return .error "the term applies a primitive whose assumption the certificate does not state"
   let typesOf := Lean.mkApp (Lean.mkConst ``Core.Interpretation.types) interpretation
   let values := Lean.mkApp2 (Lean.mkConst ``Core.Context.Denotation) typesOf (Lean.toExpr context)
@@ -176,12 +177,13 @@ def certifyBinding (interpretation : Lean.Expr) (term : Core.Term) (context : Co
           (representation : Correctness.Target.JavaScript.Representation interpretation)
           (lowering : JavaScript.TermContext) (body : JavaScript.Body)
           (environment : JavaScript.Environment)
-          (values : Core.Context.Denotation interpretation.types context),
+          (values : Core.Context.Denotation interpretation.types context)
+          (certificate : Correctness.Target.JavaScript.Certificate lowering.runtime),
         lowering.readers = [] → lowering.module = none →
         JavaScript.lowerBody lowering term = .ok body →
-        Correctness.Target.JavaScript.Hypothesis host representation lowering.runtime →
-        (∀ primitive ∈ term.primitives, primitive.status lowering.runtime ≠ .proved →
-          primitive.status lowering.runtime ≠ .conditional →
+        certificate.Hypothesis host representation →
+        (∀ primitive ∈ term.primitives, certificate.status primitive ≠ .proved →
+          certificate.status primitive ≠ .conditional →
           Correctness.Target.JavaScript.Assumption lowering.runtime host representation primitive) →
         (∀ global ∈ term.globals, Correctness.Target.JavaScript.Effect.Global host representation
           lowering environment global) →
@@ -195,17 +197,15 @@ def certifyBinding (interpretation : Lean.Expr) (term : Core.Term) (context : Co
         environment.lookup "undefined" = none →
         Correctness.Target.JavaScript.Computes host representation environment
           (JavaScript.expressionOf body) type (meaning values))
-      let proof ← `(fun host representation lowering body environment values readers inModule
-          lowered hypothesis assumed named structured bundled represented unbound ↦
+      let proof ← `(fun host representation lowering body environment values certificate readers
+          inModule lowered hypothesis assumed named structured bundled represented unbound ↦
         Correctness.Target.JavaScript.Effect.computes_of_lowerBody host representation readers rfl
-          (by rw [inModule]; exact captureFree_none _ _ _) lowered
+          (by rw [inModule]; exact captureFree_none _ _ _ _) lowered
           (fun primitive member ↦
-            if isProved : primitive.status lowering.runtime = .proved then
-              Correctness.Target.JavaScript.assumption_of_status_proved host representation
-                lowering.runtime isProved
-            else if isConditional : primitive.status lowering.runtime = .conditional then
-              Correctness.Target.JavaScript.assumption_of_status_conditional host representation
-                lowering.runtime hypothesis isConditional
+            if isProved : certificate.status primitive = .proved then
+              certificate.proved host representation isProved
+            else if isConditional : certificate.status primitive = .conditional then
+              certificate.conditional host representation hypothesis isConditional
             else assumed primitive member isProved isConditional)
           named structured bundled represented unbound denoted)
       let statementExpression ← Lean.Elab.Term.elabType statement
@@ -227,9 +227,9 @@ def certifyBinding (interpretation : Lean.Expr) (term : Core.Term) (context : Co
     unless reduced.isAppOfArity ``Option.some 2 do
       return .error "the term means no value at its type"
     return .error "the kernel refuses the certificate"
-  let assumed := (term.primitives.eraseDups.filter (·.status .effect == .assumed)).map (·.word)
-  let modeled := (term.primitives.eraseDups.filter (·.status .effect == .conditional)).map
-    (·.word)
+  let statusOf := Correctness.Target.JavaScript.Certificate.effect.status
+  let assumed := (term.primitives.eraseDups.filter (statusOf · == .assumed)).map (·.word)
+  let modeled := (term.primitives.eraseDups.filter (statusOf · == .conditional)).map (·.word)
   let named := (term.globals.map fun (reference, _, arity) ↦ (reference, arity)).eraseDups.map
     fun
       | (reference, none) => s!"{reference}/0"

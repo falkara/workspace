@@ -8,6 +8,7 @@ module
 public import Correctness.Specification
 public import Correctness.Target.JavaScript.Assumption
 public import Correctness.Target.JavaScript.Runtime.Channel
+public import Translator.Target.JavaScript.Runtime.Effect
 
 import all Translator.Target.JavaScript.Runtime.Effect
 import all Translator.Target.JavaScript.Runtime
@@ -356,7 +357,7 @@ theorem assumption_monadPure (hypothesis : Hypothesis host representation) :
     Assumption .effect host representation .monadPure := by
   intro item environment value x expression ⟨held, evaluated, represents⟩
     ⟨template, trust, ruled, instantiated⟩
-  simp only [JavaScript.Runtime.rule, Translator.Target.JavaScript.Effect.rule] at ruled
+  simp only [JavaScript.Runtime.rule] at ruled
   obtain ⟨rfl, rfl⟩ := ruled
   cases instantiated
   obtain ⟨effect, calls, found⟩ := hypothesis.succeed held
@@ -372,7 +373,7 @@ theorem assumption_computationFail (hypothesis : Hypothesis host representation)
     Assumption .effect host representation .computationFail := by
   intro errorType failing failure item environment error e expression
     ⟨held, evaluated, represents⟩ ⟨template, trust, ruled, instantiated⟩
-  simp only [JavaScript.Runtime.rule, Translator.Target.JavaScript.Effect.rule] at ruled
+  simp only [JavaScript.Runtime.rule] at ruled
   obtain ⟨rfl, rfl⟩ := ruled
   cases instantiated
   obtain ⟨effect, calls, found⟩ := hypothesis.fail held
@@ -391,7 +392,7 @@ theorem assumption_monadMap (hypothesis : Hypothesis host representation) :
   intro domain codomain environment function computation f c expression
     ⟨first, firstEvaluates, firstRepresents⟩ ⟨second, secondEvaluates, secondRepresents⟩
     ⟨template, trust, ruled, instantiated⟩
-  simp only [JavaScript.Runtime.rule, Translator.Target.JavaScript.Effect.rule] at ruled
+  simp only [JavaScript.Runtime.rule] at ruled
   obtain ⟨rfl, rfl⟩ := ruled
   cases instantiated
   obtain ⟨effect, calls, found⟩ := hypothesis.map second first
@@ -413,7 +414,7 @@ theorem assumption_monadBind (hypothesis : Hypothesis host representation) :
   intro domain codomain environment computation function c f expression
     ⟨first, firstEvaluates, firstRepresents⟩ ⟨second, secondEvaluates, secondRepresents⟩
     ⟨template, trust, ruled, instantiated⟩
-  simp only [JavaScript.Runtime.rule, Translator.Target.JavaScript.Effect.rule] at ruled
+  simp only [JavaScript.Runtime.rule] at ruled
   obtain ⟨rfl, rfl⟩ := ruled
   cases instantiated
   obtain ⟨effect, calls, found⟩ := hypothesis.flatMap first second
@@ -440,7 +441,7 @@ theorem assumption_monadMap₂ (hypothesis : Hypothesis host representation) :
   intro firstType secondType codomain environment function left right f x y expression
     ⟨first, firstEvaluates, firstRepresents⟩ ⟨second, secondEvaluates, secondRepresents⟩
     ⟨third, thirdEvaluates, thirdRepresents⟩ ⟨template, trust, ruled, instantiated⟩
-  simp only [JavaScript.Runtime.rule, Translator.Target.JavaScript.Effect.rule] at ruled
+  simp only [JavaScript.Runtime.rule] at ruled
   obtain ⟨rfl, rfl⟩ := ruled
   obtain ⟨callee, all, calleeOf, allOf, rfl⟩ := instantiate_call instantiated
   cases calleeOf
@@ -483,8 +484,8 @@ theorem assumption_streamUnfold (hypothesis : Hypothesis host representation) :
   intro stateType output environment step state f s expression
     ⟨first, firstEvaluates, firstRepresents⟩ ⟨second, secondEvaluates, secondRepresents⟩
     ⟨template, trust, ruled, instantiated⟩
-  simp only [JavaScript.Runtime.rule, Translator.Target.JavaScript.Effect.rule,
-    Realization.implemented.injEq] at ruled
+  simp only [JavaScript.Runtime.rule, JavaScript.Runtime.effect,
+    Translator.Target.JavaScript.Effect.rule, Realization.implemented.injEq] at ruled
   obtain ⟨rfl, rfl⟩ := ruled
   cases instantiated
   obtain ⟨composite, composes, composed, _⟩ :=
@@ -512,8 +513,8 @@ theorem assumption_sequenceUnfold (hypothesis : Hypothesis host representation) 
   intro stateType output environment step state f s expression
     ⟨first, firstEvaluates, firstRepresents⟩ ⟨second, secondEvaluates, secondRepresents⟩
     ⟨template, trust, ruled, instantiated⟩
-  simp only [JavaScript.Runtime.rule, Translator.Target.JavaScript.Effect.rule,
-    Realization.implemented.injEq] at ruled
+  simp only [JavaScript.Runtime.rule, JavaScript.Runtime.effect,
+    Translator.Target.JavaScript.Effect.rule, Realization.implemented.injEq] at ruled
   obtain ⟨rfl, rfl⟩ := ruled
   cases instantiated
   obtain ⟨composite, composes, composed⟩ :=
@@ -548,8 +549,8 @@ theorem assumption_streamMapAccum (hypothesis : Hypothesis host representation) 
   intro stateType input output environment step state inputs f s xs expression
     ⟨first, firstEvaluates, firstRepresents⟩ ⟨second, secondEvaluates, secondRepresents⟩
     ⟨third, thirdEvaluates, _, thirdRepresents⟩ ⟨template, trust, ruled, instantiated⟩
-  simp only [JavaScript.Runtime.rule, Translator.Target.JavaScript.Effect.rule,
-    Realization.implemented.injEq] at ruled
+  simp only [JavaScript.Runtime.rule, JavaScript.Runtime.effect,
+    Translator.Target.JavaScript.Effect.rule, Realization.implemented.injEq] at ruled
   obtain ⟨rfl, rfl⟩ := ruled
   obtain ⟨callee, all, calleeOf, allOf, rfl⟩ := instantiate_call instantiated
   cases calleeOf
@@ -602,8 +603,8 @@ theorem assumption_streamScan (hypothesis : Hypothesis host representation) :
   intro stateType input environment step state inputs f s xs expression
     ⟨first, firstEvaluates, firstRepresents⟩ ⟨second, secondEvaluates, secondRepresents⟩
     ⟨third, thirdEvaluates, _, thirdRepresents⟩ ⟨template, trust, ruled, instantiated⟩
-  simp only [JavaScript.Runtime.rule, Translator.Target.JavaScript.Effect.rule,
-    Realization.implemented.injEq] at ruled
+  simp only [JavaScript.Runtime.rule, JavaScript.Runtime.effect,
+    Translator.Target.JavaScript.Effect.rule, Realization.implemented.injEq] at ruled
   obtain ⟨rfl, rfl⟩ := ruled
   obtain ⟨callee, all, calleeOf, allOf, rfl⟩ := instantiate_call instantiated
   cases calleeOf

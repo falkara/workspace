@@ -1,6 +1,6 @@
 module
 
-meta import Translator.Target.JavaScript.Runtime
+meta import Translator.Target.JavaScript.Runtime.Plain
 meta import Translator.Lean.Rule
 meta import Translator.Target.JavaScript.Runtime.Audit
 meta import Translator.Target.JavaScript.Print

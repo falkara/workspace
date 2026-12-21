@@ -14,6 +14,7 @@ import Lean.DocString
 import Translator.Target.JavaScript.Effect.Declaration
 import Translator.Target.JavaScript.Lowering.Polarity
 import Translator.Target.JavaScript.Print
+import Translator.Target.JavaScript.Runtime.Effect
 
 /-!
 # Primitive
@@ -239,7 +240,8 @@ def primitivesOf (theory packageNamespace : Lean.Name) (namingOf : Lean.Name →
     (module : Core.Module Core.TypeTerm Core.Argument) :
     Except Primitive.Refusal (List Primitive) :=
   let context : JavaScript.Context :=
-    { theory, mainModule := module.module, namingOf, parametersOf, channels := false }
+    { theory, mainModule := module.module, namingOf, parametersOf, channels := false,
+      runtime := .effect }
   -- A type takes in the palette the name that its declaration takes in Effect.
   let nameOf := fun (declaration : Lean.Name) ↦ JavaScript.typeNameOf (namingOf declaration)
   let bundles := module.declarations.filterMap fun

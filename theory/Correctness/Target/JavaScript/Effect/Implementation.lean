@@ -347,7 +347,7 @@ theorem represents_of_implementationOf {context : JavaScript.Context} {bundles :
     (implemented : JavaScript.implementationOf context bundles functions reference documentation
       typeParameters monad signature body = .ok statement)
     (covered : body.lambda.covered)
-    (free : body.lambda.captureFree interpretation context.namingOf
+    (free : body.lambda.captureFree interpretation context.namingOf context.runtime
       (some context.mainModule))
     {environment : Environment}
     (assumed : ∀ primitive ∈ body.lambda.primitives,

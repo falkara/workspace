@@ -17,6 +17,7 @@ import Translator.Lean.Reify.Vector
 import Translator.Lean.ToCore.Declaration
 import Translator.Target.JavaScript.Effect.Schema
 import Translator.Target.JavaScript.Print
+import Translator.Target.JavaScript.Runtime.Effect
 
 /-!
 # Translate
@@ -199,7 +200,7 @@ def declarationOf (packageNamespace name : Lean.Name) : Lean.MetaM String := do
   match declarations.flatMapM (JavaScript.Effect.lowerDeclaration
     { theory := packageNamespace, mainModule := (← Lean.getEnv).mainModule,
       namingOf := ← namingOf packageNamespace, parametersOf := ← effectParametersOf
-      channels := false }
+      channels := false, runtime := .effect }
     (← derivedCommentsOf) (← functorClassOf)) with
   | .ok statements => return JavaScript.Statement.printBlock statements
   | .error refusal => Lean.throwError refusal.render
@@ -215,7 +216,7 @@ def typeOf (packageNamespace : Lean.Name) (type : Lean.Expr) : Lean.MetaM String
     return (JavaScript.lowerType
       { theory := packageNamespace, mainModule := (← Lean.getEnv).mainModule,
         namingOf := ← namingOf packageNamespace, parametersOf := ← effectParametersOf
-        channels := false }
+        channels := false, runtime := .effect }
       (core.rename (← targetNamesOf))).print
   | .error refusal => Lean.throwError refusal.render
 
@@ -230,7 +231,8 @@ def schemaOf (packageNamespace : Lean.Name) (type : Lean.Expr) : Lean.MetaM Stri
     -- A schema names a declaration without arguments, so no type parameter is asked for.
     let some schema := JavaScript.Effect.lowerSchema
         { theory := packageNamespace, mainModule := (← Lean.getEnv).mainModule,
-          namingOf := ← namingOf packageNamespace, parametersOf := fun _ ↦ [], channels := false }
+          namingOf := ← namingOf packageNamespace, parametersOf := fun _ ↦ [], channels := false
+          runtime := .effect }
         dataType
       | Lean.throwError (Refusal.render (.notData type))
     return schema.print

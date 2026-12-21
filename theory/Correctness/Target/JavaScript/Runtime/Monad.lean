@@ -111,16 +111,11 @@ theorem monad_correct_iff (runtime : JavaScript.Runtime) :
       Assumption runtime host representation .monadBind ∧
       Assumption runtime host representation .monadMap₂ ∧
       Assumption runtime host representation .computationFail := by
-  have pureRuled : runtime.rule .monadPure = runtime.monad.pure.realization := by
-    cases runtime <;> rfl
-  have mapRuled : runtime.rule .monadMap = runtime.monad.map.realization := by
-    cases runtime <;> rfl
-  have bindRuled : runtime.rule .monadBind = runtime.monad.bind.realization := by
-    cases runtime <;> rfl
-  have map₂Ruled : runtime.rule .monadMap₂ = runtime.monad.map₂.realization := by
-    cases runtime <;> rfl
-  have failRuled : runtime.rule .computationFail = runtime.monad.fail.realization := by
-    cases runtime <;> rfl
+  have pureRuled : runtime.rule .monadPure = runtime.monad.pure.realization := rfl
+  have mapRuled : runtime.rule .monadMap = runtime.monad.map.realization := rfl
+  have bindRuled : runtime.rule .monadBind = runtime.monad.bind.realization := rfl
+  have map₂Ruled : runtime.rule .monadMap₂ = runtime.monad.map₂.realization := rfl
+  have failRuled : runtime.rule .computationFail = runtime.monad.fail.realization := rfl
   simp only [Assumption, writes_iff pureRuled, writes_iff mapRuled, writes_iff bindRuled,
     writes_iff map₂Ruled, writes_iff failRuled]
   exact ⟨fun correct ↦ ⟨correct.pure, correct.map, correct.bind, correct.map₂, correct.fail⟩,

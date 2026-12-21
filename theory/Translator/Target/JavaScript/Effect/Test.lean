@@ -14,6 +14,7 @@ public import Translator.Target.JavaScript.Lowering.Parameter
 import Translator.Target.JavaScript.Imports
 import Translator.Target.JavaScript.Lowering.Declaration.Basic
 import Translator.Target.JavaScript.Lowering.Term
+import Translator.Target.JavaScript.Runtime.Effect
 
 /-!
 # Test
@@ -147,7 +148,8 @@ def lowerSpecification (theory : Lean.Name) (namingOf : Lean.Name → Naming)
     | .system .. => none
   let context : TermContext := {
     theory, namingOf, parametersOf, readers, functions
-    monad := if specification.computation then some (.computation "E" "R") else none }
+    monad := if specification.computation then some (.computation "E" "R") else none
+    runtime := .effect }
   let arbitraries := specification.variables.map fun
     | .value name draw => (name, schemaOf theory namingOf draw)
     | .stream name element headed =>

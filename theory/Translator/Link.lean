@@ -7,6 +7,7 @@ module
 
 public import Translator.Compiled
 public import Translator.Target.JavaScript.Effect.Declaration
+public import Translator.Target.JavaScript.Runtime.Effect
 
 import Translator.Core.Link
 import Translator.Core.References
@@ -19,6 +20,7 @@ import Translator.Target.JavaScript.Erasure
 import Translator.Target.JavaScript.Imports
 import Translator.Target.JavaScript.Plain.Module
 import Translator.Target.JavaScript.Print
+import Translator.Target.JavaScript.Runtime.Plain
 import Translator.Write
 
 /-!
@@ -69,6 +71,31 @@ structure Linking where
   /-- The modules that export the declarations, by the names of the declarations. -/
   homes : Std.HashMap Lean.Name Lean.Name :=
     .ofList (choices.map fun choice ↦ (choice.declaration, choice.module))
+
+/-- A runtime that the link writes a file of a module in, with the lowering of a module in it, given
+the context of the lowering, the documentation of the functions that Effect derives, the module of
+the core, the functions that the modules of the package declare, and the bundled structures of the
+package. -/
+structure Writing where
+  /-- The runtime. -/
+  runtime : JavaScript.Runtime
+  /-- The lowering of a module of the core in the runtime. -/
+  lowerModule : JavaScript.Context → JavaScript.Effect.DerivedComments →
+    Core.Module Core.TypeTerm Core.Argument → List (Lean.Name × String) → List Lean.Name →
+    Except Refusal (List JavaScript.Statement)
+
+/-- The writing of a module in the runtime of Effect. -/
+def Writing.effect : Writing where
+  runtime := .effect
+  lowerModule context comments module functions bundles :=
+    JavaScript.Effect.lowerModule context comments module functions bundles
+
+/-- The writing of a module in the runtime of plain objects, which takes no documentation of the
+functions that Effect derives. -/
+def Writing.plain : Writing where
+  runtime := .plain
+  lowerModule context _ module functions bundles :=
+    JavaScript.Plain.lowerModule context module functions bundles
 
 namespace Linking
 
@@ -172,19 +199,17 @@ def headerOf (linking : Linking) (module : Lean.Name) : String :=
 {name}`coreOf` gives it, or its JavaScript, the file without its types, where it is to be erased,
 given the functions that the modules of the package declare, by their modules and their names, and
 the bundled structures of the package, or refuses with the reason of the first declaration that
-the runtime cannot write. The runtime of plain objects gives JavaScript alone, as it has no type
-for a rational number and the other data that Effect holds. -/
+the runtime cannot write. A runtime that gives no type to some type of the core, such as that of
+plain objects, gives JavaScript alone. -/
 def fileOf (linking : Linking) (core : Core.Module Core.TypeTerm Core.Argument)
     (functions : List (Lean.Name × String)) (bundles : List Lean.Name := [])
-    (erased : Bool := false) (runtime : JavaScript.Runtime := .effect) :
+    (erased : Bool := false) (writing : Writing := .effect) :
     Except Refusal String := do
   let context : JavaScript.Context :=
     { theory := linking.theory, mainModule := core.module, namingOf := linking.namingOf,
-      parametersOf := linking.parametersOf, channels := false, runtime }
-  let statements ← match runtime with
-    | .effect => JavaScript.Effect.lowerModule context linking.comments core functions bundles
-    | .plain => JavaScript.Plain.lowerModule context core functions bundles
-  let erased := erased || runtime == .plain
+      parametersOf := linking.parametersOf, channels := false, runtime := writing.runtime }
+  let statements ← writing.lowerModule context linking.comments core functions bundles
+  let erased := erased || !writing.runtime.typed
   let module : JavaScript.Module := {
     header := linking.headerOf core.module
     imports := JavaScript.importsOf (statements.flatMap JavaScript.Statement.symbols)
@@ -355,7 +380,7 @@ def Linking.exportedOf (linking : Linking) (module : Lean.Name) :
   let core := linking.coreOf module
   let context : JavaScript.Context :=
     { theory := linking.theory, mainModule := module, namingOf := linking.namingOf,
-      parametersOf := linking.parametersOf, channels := false }
+      parametersOf := linking.parametersOf, channels := false, runtime := .effect }
   (linking.declarationsOf module).mapM fun declared ↦ do
     let naming := linking.namingOf declared.declaration
     let own := (core.declarations.filter (·.declaration == declared.declaration)).map

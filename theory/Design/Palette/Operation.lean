@@ -13,6 +13,7 @@ import Lean.Meta.FunInfo
 import Lean.Meta.Tactic.Delta
 import Translator.Target.JavaScript.Name
 import Translator.Target.JavaScript.Print
+import Translator.Target.JavaScript.Runtime.Effect
 
 /-!
 # Operation

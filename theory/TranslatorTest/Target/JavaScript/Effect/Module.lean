@@ -2,6 +2,7 @@ module
 
 meta import Translator.Target.JavaScript.Effect.Module
 meta import Translator.Target.JavaScript.Print
+meta import Translator.Target.JavaScript.Runtime.Effect
 
 /-!
 # Module
@@ -36,7 +37,7 @@ private meta def fixtureNamingOf (takesModuleName : Bool) : Lean.Name → Naming
 structure {lit}`Chime` takes the name of its module. -/
 private meta def fixtureContextOf (takesModuleName : Bool) : Context :=
   { theory := `Fixture, mainModule := `Fixture.Chime, namingOf := fixtureNamingOf takesModuleName
-    parametersOf := fun _ ↦ [], channels := false }
+    parametersOf := fun _ ↦ [], channels := false, runtime := .effect }
 
 /-- info: 0 -/
 #guard_msgs in

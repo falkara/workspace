@@ -42,8 +42,8 @@ theorem assumption_optionMap (hypothesis : Hypothesis host representation) :
   intro domain codomain environment function option f o expression
     ⟨first, firstEvaluates, firstRepresents⟩ ⟨second, secondEvaluates, inner, holds, related⟩
     ⟨template, trust, ruled, instantiated⟩
-  simp only [JavaScript.Runtime.rule, Translator.Target.JavaScript.Effect.rule,
-    Realization.implemented.injEq] at ruled
+  simp only [JavaScript.Runtime.rule, JavaScript.Runtime.effect,
+    Translator.Target.JavaScript.Effect.rule, Realization.implemented.injEq] at ruled
   obtain ⟨rfl, rfl⟩ := ruled
   cases instantiated
   cases related with
@@ -65,8 +65,8 @@ theorem assumption_sumMap (hypothesis : Hypothesis host representation) :
   intro left domain codomain environment function sum f s expression
     ⟨first, firstEvaluates, firstRepresents⟩ ⟨second, secondEvaluates, inner, holds, related⟩
     ⟨template, trust, ruled, instantiated⟩
-  simp only [JavaScript.Runtime.rule, Translator.Target.JavaScript.Effect.rule,
-    Realization.implemented.injEq] at ruled
+  simp only [JavaScript.Runtime.rule, JavaScript.Runtime.effect,
+    Translator.Target.JavaScript.Effect.rule, Realization.implemented.injEq] at ruled
   obtain ⟨rfl, rfl⟩ := ruled
   cases instantiated
   cases related with
@@ -86,8 +86,8 @@ theorem assumption_sumGetRight (hypothesis : Hypothesis host representation) :
     Assumption .effect host representation .sumGetRight := by
   intro left right environment sum s expression ⟨value, evaluated, inner, holds, related⟩
     ⟨template, trust, ruled, instantiated⟩
-  simp only [JavaScript.Runtime.rule, Translator.Target.JavaScript.Effect.rule,
-    Realization.implemented.injEq] at ruled
+  simp only [JavaScript.Runtime.rule, JavaScript.Runtime.effect,
+    Translator.Target.JavaScript.Effect.rule, Realization.implemented.injEq] at ruled
   obtain ⟨rfl, rfl⟩ := ruled
   cases instantiated
   obtain ⟨option, calls, held⟩ := hypothesis.getSuccess holds

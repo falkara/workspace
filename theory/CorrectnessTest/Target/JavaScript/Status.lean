@@ -21,13 +21,14 @@ the table is written anew.
 
 public section
 
-open Translator Translator.Target
+open Translator Translator.Target Translator.Correctness.Target.JavaScript
 
-/-- Gives the cell of the table of a primitive in a runtime. -/
-meta def cellOf (runtime : JavaScript.Runtime) (primitive : Core.Primitive) : String :=
+/-- Gives the cell of the table of a primitive in a runtime, given its certificate. -/
+meta def cellOf {runtime : JavaScript.Runtime} (certificate : Certificate runtime)
+    (primitive : Core.Primitive) : String :=
   match runtime.rule primitive with
   | .unavailable _ => "unavailable"
-  | .implemented .. => match primitive.status runtime with
+  | .implemented .. => match certificate.status primitive with
     | .proved => "proved"
     | .conditional => "proved given the runtime model"
     | .assumed => "assumed"
@@ -144,4 +145,5 @@ info: | Primitive | Effect | Plain objects |
 #guard_msgs in
 #eval IO.print ("| Primitive | Effect | Plain objects |\n| --- | --- | --- |\n" ++
   String.join (Core.Primitive.all.map fun primitive ↦
-    s!"| `{primitive.word}` | {cellOf .effect primitive} | {cellOf .plain primitive} |\n"))
+    s!"| `{primitive.word}` | {cellOf Certificate.effect primitive} | \
+      {cellOf Certificate.plain primitive} |\n"))

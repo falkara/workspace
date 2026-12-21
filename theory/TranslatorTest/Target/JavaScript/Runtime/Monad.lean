@@ -1,7 +1,8 @@
 module
 
 meta import Translator.Target.JavaScript.Print
-meta import Translator.Target.JavaScript.Runtime
+meta import Translator.Target.JavaScript.Runtime.Effect
+meta import Translator.Target.JavaScript.Runtime.Plain
 
 /-!
 # Monad

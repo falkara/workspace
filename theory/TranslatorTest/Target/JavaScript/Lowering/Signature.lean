@@ -2,6 +2,7 @@ module
 
 meta import Translator.Target.JavaScript.Lowering.Signature
 meta import Translator.Target.JavaScript.Print
+meta import Translator.Target.JavaScript.Runtime.Effect
 
 /-!
 # Signature
@@ -39,7 +40,7 @@ private meta def fixtureNamingOf : Lean.Name → Naming
 #eval
   (typeParameterOf
     { theory := .anonymous, mainModule := `Kind, namingOf := fixtureNamingOf
-      parametersOf := fun _ ↦ [], channels := false }
+      parametersOf := fun _ ↦ [], channels := false, runtime := .effect }
     .inferred
     { name := "Monad", kind := .functor
       default := some (.typeConstructor (.identity `Functor.id)) }).print
@@ -67,7 +68,7 @@ export type IsPositive = (value: Rational.Rational) => boolean;
       parametersOf := fun
         | `Coordinate => [{ default := none, polarities := [true] }]
         | _ => []
-      channels := false }
+      channels := false, runtime := .effect }
   let system : Core.TypeTerm :=
     .declared `System []
   let coordinate : Core.TypeTerm :=
@@ -105,7 +106,7 @@ export interface Relabel {
         | `Machine | `Effect =>
           [{ default := none, polarities := [true] }, { default := none, polarities := [true] }]
         | _ => []
-      channels := false }
+      channels := false, runtime := .effect }
   let machine := fun (monad : Core.TypeConstructor) ↦ Core.TypeTerm.declared `Machine
     [.type (.parameter "Input"), .typeConstructor monad]
   let effect : Core.TypeConstructor := .declared `Effect

@@ -92,13 +92,14 @@ that the theory gives a counterpart in TypeScript, named without the namespace o
 the body of every function and instance, or the file of its JavaScript in the runtime of plain
 objects, or fails with the reason of the first declaration or body without one. -/
 def fileOf (theory packageNamespace module : Lean.Name)
-    (runtime : JavaScript.Runtime := .effect) : Lean.MetaM String := do
+    (writing : Writing := .effect) : Lean.MetaM String := do
   let linking ← linkingOf theory packageNamespace [module]
   linkedOrFail do
     let refusals := linking.refusalsOf [module]
     unless refusals.isEmpty do throw refusals
     let core := linking.coreOf module
-    (linking.fileOf core (linking.functionsOf core runtime) (runtime := runtime)).mapError ([·])
+    (linking.fileOf core (linking.functionsOf core writing.runtime) (writing := writing)).mapError
+      ([·])
 
 /-- Tells whether a declaration of the core is a functor on types or takes a type parameter that is
 one, which the core states as a kind rather than as a declaration that it names. -/

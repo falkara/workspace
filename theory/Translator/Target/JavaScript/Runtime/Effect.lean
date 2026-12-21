@@ -5,8 +5,7 @@ Authors: Filip Falcon
 -/
 module
 
-public import Translator.Target.JavaScript.Runtime.Monad
-public import Translator.Target.JavaScript.Runtime.Type
+public import Translator.Target.JavaScript.Runtime
 
 import Translator.Target.JavaScript.Runtime.Operator
 
@@ -682,3 +681,16 @@ where
                 (.expression (.element (.identifier "pair") (.literal (.number 1))))]])))
 
 end Translator.Target.JavaScript.Effect
+
+namespace Translator.Target.JavaScript
+
+/-- The runtime of Effect, whose functions a pipe applies and whose modules keep their types. -/
+@[expose] def Runtime.effect : Runtime where
+  monad := Effect.monad
+  types := Effect.types
+  computationWord := "Effect"
+  pipes := true
+  typed := true
+  primitives := Effect.rule
+
+end Translator.Target.JavaScript

@@ -82,7 +82,7 @@ structure TermContext where
   one, at which the body calls every function in a monad. -/
   monad : Option Core.FunctionMonad := none
   /-- The runtime whose rules write the primitives. -/
-  runtime : JavaScript.Runtime := .effect
+  runtime : JavaScript.Runtime
 
 mutual
 

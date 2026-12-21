@@ -9,6 +9,7 @@ public import Translator.Target.JavaScript.Lowering.Type
 
 import Translator.Lean.Export
 import Translator.Target.JavaScript.Lowering.Declaration.Basic
+import Translator.Target.JavaScript.Runtime.Effect
 
 /-!
 # Declaration

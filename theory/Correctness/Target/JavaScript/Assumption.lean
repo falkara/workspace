@@ -7,9 +7,9 @@ module
 
 public import Translator.Core.Semantics.Term
 public import Translator.Target.JavaScript.Runtime
+public import Translator.Target.JavaScript.Runtime.Operator
 public import Translator.Target.JavaScript.Semantics
 
-import all Translator.Target.JavaScript.Runtime.Effect
 import all Translator.Target.JavaScript.Runtime
 import all Translator.Target.JavaScript.Template
 
@@ -65,9 +65,9 @@ is lies in the representation alone, which lifts what represents the values of a
 
 The failure of a computation takes the instance of {name}`MonadExceptOf` that the interpretation
 gives where its computations fail, so its assumption speaks of the interpretations whose
-computations fail, and holds of the others, whose terms that fail mean nothing. No runtime
-implements the first element and the rest of a sequence by a rule, so its rule writes no
-expression and its assumption, which the module states, holds of every expression.
+computations fail, and holds of the others, whose terms that fail mean nothing. A runtime that
+does not implement a primitive, such as the first element and the rest of a sequence, which neither
+runtime implements, writes no expression for it, so its assumption holds of every expression.
 -/
 
 @[expose] public section
@@ -1117,20 +1117,6 @@ theorem assumption_characterNotEquals
     rw [beq_eq_false_iff_ne.mpr differ, bne_iff_ne.mpr same]
     rfl
 
-/-- No runtime implements the first element and the rest of a sequence by a rule, so its rule
-writes no expression. -/
-theorem not_writes_sequenceDestruct {arguments : List JavaScript.Expression}
-    {expression : JavaScript.Expression} :
-    ¬Writes runtime .sequenceDestruct arguments expression := by
-  intro ⟨template, trust, ruled, _⟩
-  cases runtime <;>
-    simp only [JavaScript.Runtime.rule, JavaScript.Effect.rule, Plain.rule, reduceCtorEq] at ruled
-
-/-- The rule of the first element and the rest of a sequence writes no expression, so its
-assumption holds in the model. -/
-theorem assumption_sequenceDestruct : Assumption runtime host representation .sequenceDestruct :=
-  fun _ _ _ _ _ _ writes ↦ absurd writes (not_writes_sequenceDestruct runtime)
-
 /-- The assumption of a primitive holds in a runtime where it holds in another runtime whose rule of
 the primitive is the same. -/
 theorem assumption_iff_of_rule_eq {other : JavaScript.Runtime} {primitive : Primitive}
@@ -1150,9 +1136,7 @@ theorem assumption_of_unavailable {primitive : Primitive} {reason : String}
     fun _ _ ⟨_, _, ruled, _⟩ ↦ by rw [unavailable] at ruled; cases ruled
   cases primitive
   case computationFail =>
-    cases runtime <;>
-      simp [JavaScript.Runtime.rule, JavaScript.Effect.rule, Plain.rule,
-        Implementation.realization] at unavailable
+    simp [JavaScript.Runtime.rule, Implementation.realization] at unavailable
   all_goals simp [Assumption, writes]
 
 /-- The assumption of a primitive holds in a runtime whose rule of the primitive is the rule of the

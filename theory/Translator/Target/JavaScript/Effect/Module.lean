@@ -54,7 +54,7 @@ def instanceImplementationOf (context : Context) (functorClass : Option Lean.Nam
   let action ← match ← lowerBody
       { theory := context.theory, namingOf := context.namingOf
         parametersOf := context.parametersOf, readers := []
-        module := some context.mainModule } body.term with
+        module := some context.mainModule, runtime := context.runtime } body.term with
     | .expression (.object properties) => pure (.expression (.parenthesized (.object properties)))
     | action => pure action
   -- A morphism that the action never applies takes its name after `_`, as Oxlint takes such a name
