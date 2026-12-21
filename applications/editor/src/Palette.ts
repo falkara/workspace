@@ -191,9 +191,10 @@ export const Declaration = Schema.Struct({
 /** A declaration of the theory that a library may export, as the palette offers it. */
 export type Declaration = typeof Declaration.Type;
 
-/** A schema of the categories that the operations belong to, which the palette groups them by: the arithmetic of the rational numbers, the operations of their field, their linear order, their decided relations, the Boolean algebra of the booleans, and the choice of a value by a boolean. */
+/** A schema of the categories that the operations belong to, which the palette groups them by: the arithmetic of the rational numbers, the operations of their field, the affine geometry of their line, their linear order, their decided relations, the Boolean algebra of the booleans, and the choice of a value by a boolean. */
 export const OperationCategory = Schema.Literals([
   'field',
+  'affine',
   'order',
   'relation',
   'booleanAlgebra',
@@ -228,7 +229,7 @@ export { primitives } from '#src/Palette.theory';
 export { plumbing } from '#src/Palette.theory';
 
 /**
- * The operations upon signals: of the field of the rational numbers, the addition, the subtraction, the multiplication and the division, and of their order, the minimum, the maximum and the comparison, which gives whether the first is less than, equal to, or greater than the second as an ordering, each the function of Mathlib at the rational numbers, the division 0 where the divisor is 0, as Mathlib states it; the power to an integer exponent, the operand `exponent`, 0 where the base is 0 and the exponent negative; the root of a degree, rounded down to a number of decimal places, and the logarithm to an integer base, rounded down to an integer; the modulo of two integers; the relations of two rational numbers, equal to, not equal to, less than, less than or equal to, greater than, and greater than or equal to, each a boolean; of the Boolean algebra of the booleans, the conjunction, the disjunction and the negation, and the material implication, the exclusive or and the equivalence, the Heyting implication, the symmetric difference and the bi-implication of Mathlib; and If, which gives the first of two rational numbers where a boolean holds and the second where it does not, and Cases, which gives the first of three where an ordering is less than, the second where it is equal to, and the third where it is greater than. A box of an operation takes its operands at its input ports, `first` and `second` for two, and gives the value at `output`, and the checker compiles it into the machine of the function that applies the operation to them, `theory/Design/Wiring.lean`; its text in Lean is the operation at the operands, and its text in Effect the function that the target Effect writes for it, which a run computes it by.
+ * The operations upon signals: of the field of the rational numbers, the addition, the subtraction, the multiplication and the division, and of their order, the minimum, the maximum and the comparison, which gives whether the first is less than, equal to, or greater than the second as an ordering, each the function of Mathlib at the rational numbers, the division 0 where the divisor is 0, as Mathlib states it; the power to an integer exponent, the operand `exponent`, 0 where the base is 0 and the exponent negative; the root of a degree, rounded down to a number of decimal places, and the logarithm to an integer base, rounded down to an integer; the modulo of two integers; the absolute value; of the affine geometry of the line of the rational numbers, the line map, the point at a ratio of the way between two, their midpoint, the reflection of a point in a center and the homothety, which scales the distance of a point from a center, each the function of Mathlib, which the target Effect writes by the arithmetic that a theorem states it by; the relations of two rational numbers, equal to, not equal to, less than, less than or equal to, greater than, and greater than or equal to, each a boolean; of the Boolean algebra of the booleans, the conjunction, the disjunction and the negation, and the material implication, the exclusive or and the equivalence, the Heyting implication, the symmetric difference and the bi-implication of Mathlib; and If, which gives the first of two rational numbers where a boolean holds and the second where it does not, and Cases, which gives the first of three where an ordering is less than, the second where it is equal to, and the third where it is greater than. A box of an operation takes its operands at its input ports, `first` and `second` for two, and gives the value at `output`, and the checker compiles it into the machine of the function that applies the operation to them, `theory/Design/Wiring.lean`; its text in Lean is the operation at the operands, and its text in Effect the function that the target Effect writes for it, which a run computes it by.
  */
 export { operations } from '#src/Palette.theory';
 
@@ -385,6 +386,7 @@ export type Category = typeof Category.Type;
 export const categories: ReadonlyArray<{ readonly category: Category; readonly title: string }> = [
   { category: 'interface', title: 'Interface' },
   { category: 'field', title: 'Arithmetic' },
+  { category: 'affine', title: 'Affine' },
   { category: 'order', title: 'Order' },
   { category: 'relation', title: 'Relation' },
   { category: 'booleanAlgebra', title: 'Logic' },

@@ -171,6 +171,7 @@ describe('offered', () => {
     expect(Palette.offered.map((primitive) => primitive.name)).toStrictEqual([
       'Wiring.input',
       'Wiring.output',
+      'Operation.abs',
       'Operation.add',
       'Operation.divide',
       'Operation.logarithm',
@@ -179,6 +180,10 @@ describe('offered', () => {
       'Operation.power',
       'Operation.root',
       'Operation.subtract',
+      'Operation.homothety',
+      'Operation.lineMap',
+      'Operation.midpoint',
+      'Operation.pointReflection',
       'Operation.compare',
       'Operation.maximum',
       'Operation.minimum',
@@ -211,6 +216,9 @@ describe('offered', () => {
     expect(
       Option.map(Palette.find('Operation.add'), (primitive) => Palette.categoryOf(primitive)),
     ).toStrictEqual(Option.some('field'));
+    expect(
+      Option.map(Palette.find('Operation.midpoint'), (primitive) => Palette.categoryOf(primitive)),
+    ).toStrictEqual(Option.some('affine'));
     expect(
       Option.map(Palette.find('Operation.equalTo'), (primitive) => Palette.categoryOf(primitive)),
     ).toStrictEqual(Option.some('relation'));

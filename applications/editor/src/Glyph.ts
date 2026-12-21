@@ -43,10 +43,11 @@ export const kinds = {
   theorem: ['M3 8.5l3 3 7-7'],
 } as const;
 
-/** The glyph of every category, which a primitive with no glyph of its own takes: of the interface, a box with a wire into it and a wire out of it; of the operations, each in the circle of an operation, the dot of a value of the field, the angle of the order, the tilde of a relation, the wedge of the Boolean algebra and the fork of the conditional; a square of three boxes in one for a derived form; a square that holds its state, the arrow that maps a value to another, two squares joined, values that flow on, two wires that join into one for the product, and two wires that cross. */
+/** The glyph of every category, which a primitive with no glyph of its own takes: of the interface, a box with a wire into it and a wire out of it; of the operations, each in the circle of an operation, the dot of a value of the field, the line between two points of the affine geometry, the angle of the order, the tilde of a relation, the wedge of the Boolean algebra and the fork of the conditional; a square of three boxes in one for a derived form; a square that holds its state, the arrow that maps a value to another, two squares joined, values that flow on, two wires that join into one for the product, and two wires that cross. */
 const categories: Record<Palette.Category, ReadonlyArray<string>> = {
   interface: ['M4.5 3.5h7v9h-7z', 'M1.5 8h3', 'M11.5 8h3'],
   field: ['M8 3.5a4.5 4.5 0 1 0 0 9a4.5 4.5 0 1 0 0-9', 'M8 8h.01'],
+  affine: ['M8 3.5a4.5 4.5 0 1 0 0 9a4.5 4.5 0 1 0 0-9', 'M6.25 9.75l3.5-3.5'],
   order: ['M8 3.5a4.5 4.5 0 1 0 0 9a4.5 4.5 0 1 0 0-9', 'M9.5 6l-3 2 3 2'],
   relation: [
     'M8 3.5a4.5 4.5 0 1 0 0 9a4.5 4.5 0 1 0 0-9',
@@ -123,6 +124,35 @@ const primitives: Record<string, ReadonlyArray<string>> = {
     'M9.75 6.25l-3.5 3.5',
     'M6.5 6.5h.01',
     'M9.5 9.5h.01',
+  ],
+  // The absolute value: a dot between the two bars in a circle, as the absolute value is written, `|x|`.
+  'Operation.abs': ['M8 3.5a4.5 4.5 0 1 0 0 9a4.5 4.5 0 1 0 0-9', 'M6 6v4', 'M8 8h.01', 'M10 6v4'],
+  // The line map: a rising line in a circle with a dot off its middle, the point at a ratio of the way.
+  'Operation.lineMap': [
+    'M8 3.5a4.5 4.5 0 1 0 0 9a4.5 4.5 0 1 0 0-9',
+    'M5.75 10.25l4.5-4.5',
+    'M6.75 7h.01',
+  ],
+  // The midpoint: three dots on a rising line in a circle, the middle one as far from either end.
+  'Operation.midpoint': [
+    'M8 3.5a4.5 4.5 0 1 0 0 9a4.5 4.5 0 1 0 0-9',
+    'M6 10h.01',
+    'M8 8h.01',
+    'M10 6h.01',
+  ],
+  // The point reflection: a dot on each side of a bar in a circle, as far from it.
+  'Operation.pointReflection': [
+    'M8 3.5a4.5 4.5 0 1 0 0 9a4.5 4.5 0 1 0 0-9',
+    'M8 5.75v4.5',
+    'M5.75 8h.01',
+    'M10.25 8h.01',
+  ],
+  // The homothety: a dot for the center in a circle with a near bar and a far bar, the one the other scaled from the center.
+  'Operation.homothety': [
+    'M8 3.5a4.5 4.5 0 1 0 0 9a4.5 4.5 0 1 0 0-9',
+    'M5.75 8h.01',
+    'M7.9 7.4v1.2',
+    'M10.1 6.4v3.2',
   ],
   // The minimum: the meet in a circle, as Mathlib writes the minimum of an order, `⊓`.
   'Operation.minimum': ['M8 3.5a4.5 4.5 0 1 0 0 9a4.5 4.5 0 1 0 0-9', 'M6 10V6.25h4V10'],

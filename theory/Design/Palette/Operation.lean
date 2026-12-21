@@ -11,6 +11,7 @@ public import Translator.Source.Lean.Rule
 
 import Lean.Meta.FunInfo
 import Lean.Meta.Tactic.Delta
+import Translator.Source.Lean.Rule.Equation
 import Translator.Target.JavaScript.Name
 import Translator.Target.JavaScript.Print
 import Translator.Target.JavaScript.Runtime.Effect
@@ -94,6 +95,8 @@ inductive Category where
   /-- The arithmetic of the rational numbers, {lit}`Catalog.Arithmetic`, the operations of their
   field. -/
   | field
+  /-- The affine geometry of the line of the rational numbers, {lit}`Catalog.Affine`. -/
+  | affine
   /-- The linear order of the rational numbers, {lit}`Catalog.Order`. -/
   | order
   /-- The decided relations of two rational numbers, {lit}`Catalog.Relation`. -/
@@ -107,6 +110,7 @@ inductive Category where
 /-- Gives the word that names a category in the palette of the editor. -/
 def Category.word : Category → String
   | .field => "field"
+  | .affine => "affine"
   | .order => "order"
   | .relation => "relation"
   | .booleanAlgebra => "booleanAlgebra"
@@ -158,6 +162,7 @@ def Operand.of? (type : Lean.Expr) : Option Operand :=
 {lit}`Catalog.Logic`, or none for another namespace. -/
 def Category.ofNamespace? : Lean.Name → Option Category
   | `Catalog.Arithmetic => some .field
+  | `Catalog.Affine => some .affine
   | `Catalog.Order => some .order
   | `Catalog.Relation => some .relation
   | `Catalog.Logic => some .booleanAlgebra
@@ -223,10 +228,11 @@ def termOf (operation : Operation) (rational boolean : Lean.Expr) :
       (← Lean.instantiateMVars (← operation.body locals.toList))
 
 /-- Gives the expression that the target Effect writes for a term of the body of an operation, given
-the rules of the translator and the operands: an operand by the name of its port, and any other term
-by the rule of the function that it applies at the expressions of its explicit arguments, a decided
-proposition as the proposition, as the translator reads it. Fails where the rules give a function no
-primitive of the target, or the terms lie deeper than the fuel allows. -/
+the rules of the translator and the operands: an operand by the name of its port, a literal as an
+integer, a term whose function a rule gives an equation as the right side of the equation, and any
+other term by the rule of the function that it applies at the expressions of its explicit arguments,
+a decided proposition as the proposition, as the translator reads it. Fails where the rules give a
+function no primitive of the target, or the terms lie deeper than the fuel allows. -/
 def expressionOf (operation : Operation) (rules : List Translator.Source.Lean.Rule)
     (locals : List Lean.Expr) : Nat → Lean.Expr → Lean.MetaM JavaScript.Expression
   | 0, _ => Lean.throwError m!"The terms of `{operation.name}` lie too deep."
@@ -236,6 +242,10 @@ def expressionOf (operation : Operation) (rules : List Translator.Source.Lean.Ru
         ((operation.ports[index]?.map fun (name, _) ↦ JavaScript.unreservedOf name).getD "")
     if term.isAppOfArity ``Decidable.decide 2 then
       return ← operation.expressionOf rules locals fuel (term.getArg! 0)
+    if let .lit (.natVal value) := term then
+      return .literal (.bigInt value)
+    if let some stated ← Source.Lean.Rule.statedOf? rules term then
+      return ← operation.expressionOf rules locals fuel stated
     let some function := term.getAppFn.constName?
       | Lean.throwError m!"`{operation.name}` applies no constant."
     let arguments := term.getAppArgs

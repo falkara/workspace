@@ -56,6 +56,7 @@ public import Translator.Source.Lean.Reify.Variance
 public import Translator.Source.Lean.Reify.Vector
 public import Translator.Source.Lean.Rule
 public import Translator.Source.Lean.Rule.Command
+public import Translator.Source.Lean.Rule.Equation
 public import Translator.Source.Lean.Source
 public import Translator.Source.Lean.ToCore.Declaration
 public import Translator.Source.Lean.ToCore.Term

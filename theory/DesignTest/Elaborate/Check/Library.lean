@@ -9,6 +9,11 @@ import Translation.Rules
 import all Fixture.Coordinate
 -- The boxes, which the palette names and a program brings into its environment, whole, as this
 -- check runs the library in its own environment and the operation of every box reads its comment.
+import all Catalog.Affine.Homothety
+import all Catalog.Affine.LineMap
+import all Catalog.Affine.Midpoint
+import all Catalog.Affine.PointReflection
+import all Catalog.Arithmetic.Abs
 import all Catalog.Arithmetic.Add
 import all Catalog.Arithmetic.Divide
 import all Catalog.Arithmetic.Logarithm

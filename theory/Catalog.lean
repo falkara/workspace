@@ -1,5 +1,10 @@
 module -- shake: keep-all -- deprecated_module: ignore
 
+public import Catalog.Affine.Homothety
+public import Catalog.Affine.LineMap
+public import Catalog.Affine.Midpoint
+public import Catalog.Affine.PointReflection
+public import Catalog.Arithmetic.Abs
 public import Catalog.Arithmetic.Add
 public import Catalog.Arithmetic.Divide
 public import Catalog.Arithmetic.Logarithm

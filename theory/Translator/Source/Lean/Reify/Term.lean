@@ -14,6 +14,7 @@ import Lean.Meta.Match.MatcherApp.Basic
 import Translator.Source.Lean.Reify.Instantiation
 import Translator.Source.Lean.Reify.Kind
 import Translator.Source.Lean.Reify.Type
+import Translator.Source.Lean.Rule.Equation
 
 /-!
 # Term
@@ -63,6 +64,11 @@ otherwise, as the matcher of a nested pattern takes a component apart again.
 A constant of which a rule of the translator tells is read with no lookup in the environment beyond
 its arguments, as the rule alone gives its meaning.
 
+An application whose function a rule gives an equation is read as the right side of the equation at
+its arguments, before any other reading, as the coercion that applies an affine map to a point
+would else be read as that of a morphism. An argument that the right side names twice is read
+twice.
+
 A declaration of the theory that a term names takes the module that declares it, which a test
 imports, so a declaration of no imported module has no term.
 -/
@@ -86,6 +92,7 @@ def shapeOf (rules : List Translator.Source.Lean.Rule) : Nat → Lean.Expr → L
   | fuel + 1, expression => do
     if let .fvar binder := expression then
       if let some value ← binder.getValue? then return ← shapeOf rules fuel value
+    if let some stated ← Rule.statedOf? rules expression then return ← shapeOf rules fuel stated
     if let .const name _ := expression.getAppFn then
       match expression.getAppArgs.toList with
       | [_, _, _, _, .app _ morphism, argument] =>
@@ -248,6 +255,8 @@ def reifyTerm (rules : List Translator.Source.Lean.Rule) :
             reifyTerm rules fuel domain argument)
           expression
       let .const name _ := expression.getAppFn | return .other expression
+      if let some stated ← Rule.statedOf? rules expression then
+        return ← reifyTerm rules fuel expected stated
       let destructured ← do
         let some matcher ← Lean.Meta.matchMatcherApp? expression | pure none
         let (#[pair], #[alternative],

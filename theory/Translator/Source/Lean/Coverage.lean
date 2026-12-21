@@ -62,7 +62,9 @@ def readExpressionsOf (environment : Lean.Environment) : List Lean.Expr :=
         | .instanceEquation equation => [equation.equation]
         | .instanceSample sample => [sample.sample]
         | .valueEquation equation => [equation.equation]
-        | .rule _ => [])
+        | .rule rule => match rule.action with
+          | .equation statement => [statement]
+          | _ => [])
   let read := environment.constants.map₁.toArray.toList.flatMap fun (name, information) ↦
     if (List.range name.getNumParts).any fun up ↦
         roots.contains (Nat.repeat Lean.Name.getPrefix up name) then
@@ -105,7 +107,7 @@ def coverageOf (rules : List Translator.Source.Lean.Rule) (expressions : List Le
       (Rule.constantsOf rules (.combinator combinator)).head? != some rule.constant
     | .type _ | .structural _ =>
       !expressions.any fun expression ↦ (expression.find? (·.isConstOf rule.constant)).isSome
-    | .primitive _ | .erase _ =>
+    | .primitive _ | .erase _ | .equation _ =>
       !expressions.any fun expression ↦ (expression.find? fun expression ↦
         expression.getAppFn.isConstOf rule.constant && expression.getAppNumArgs == rule.arity &&
           match rule.domain, expression.getAppArgs[0]?.map Lean.Expr.getAppFn with
@@ -122,7 +124,8 @@ def coverageOf (rules : List Translator.Source.Lean.Rule) (expressions : List Le
       | .structural part => s!"structural {part.word}"
       | .primitive primitive => s!"primitive {primitive.word}"
       | .combinator combinator => s!"combinator {combinator.word}"
-      | .erase kept => s!"erase {kept}"}") ++
+      | .erase kept => s!"erase {kept}"
+      | .equation statement => s!"equation {statement}"}") ++
     ((Core.Former.all.filter fun former ↦
       (Rule.constantsOf rules (.type former)).isEmpty).map
         fun former ↦ Refusal.ruleless "former" former.word) ++

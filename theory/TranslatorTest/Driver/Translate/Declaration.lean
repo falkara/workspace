@@ -191,7 +191,7 @@ export const tenth: Rational.Rational = Rational.makeUnsafe(1n, 10n);
 #eval show Lean.MetaM Unit from do
   IO.print (← Translator.Driver.declarationOf `Geometry ``Geometry.tenth)
 
-/-- error: `Geometry.missingCoordinate` has no value in TypeScript, as `Option Rat` has none. -/
+/-- error: `Geometry.missingCoordinate` has no value in TypeScript, as `Option ℚ` has none. -/
 #guard_msgs in
 #eval show Lean.MetaM Unit from do
   IO.print (← Translator.Driver.declarationOf `Geometry ``Geometry.missingCoordinate)

@@ -6,6 +6,7 @@ Authors: Filip Falcon
 module
 
 public import Translation.Rules.Combinator
+public import Translation.Rules.Equation
 public import Translation.Rules.Primitive
 public import Translation.Rules.Structural
 public import Translation.Rules.Type
@@ -18,8 +19,9 @@ builds on, each in a module of its own by the action that it takes, as the vocab
 splits them: the formers of the types of the core in {lit}`Translation/Rules/Type`, the structural
 parts of the categories, the functors, and the terms of a theorem in
 {lit}`Translation/Rules/Structural`, the primitives of a target in
-{lit}`Translation/Rules/Primitive`, and the combinators of the wiring of machines in
-{lit}`Translation/Rules/Combinator`.
+{lit}`Translation/Rules/Primitive`, the combinators of the wiring of machines in
+{lit}`Translation/Rules/Combinator`, and the functions that a theorem states by the primitives in
+{lit}`Translation/Rules/Equation`.
 
 ## Implementation Notes
 

@@ -139,12 +139,12 @@ def genericFunction {X Y : Type} (morphism : X → Y) (value : X) : Y :=
 #guard_msgs in
 #eval Translator.Driver.schemaOf .anonymous (Lean.mkConst ``UnmarkedStructure)
 
-/-- error: `Rat × Rat` is no type of data. -/
+/-- error: `ℚ × ℚ` is no type of data. -/
 #guard_msgs in
 #eval show Lean.Elab.TermElabM String from do
   Translator.Driver.schemaOf .anonymous (← Lean.Elab.Term.elabType (← `(Rat × Rat)))
 
-/-- error: `Rat → Rat` is no type of data, as the type is a function. -/
+/-- error: `ℚ → ℚ` is no type of data, as the type is a function. -/
 #guard_msgs in
 #eval show Lean.MetaM String from do
   Translator.Driver.schemaOf .anonymous (← Lean.getConstInfo ``unnamedFunction).type

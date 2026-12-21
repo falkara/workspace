@@ -5,7 +5,9 @@ Authors: Filip Falcon
 -/
 module
 
+public import Mathlib.Algebra.CharP.Invertible
 public import Mathlib.Data.Rat.Floor
+public import Mathlib.LinearAlgebra.AffineSpace.Midpoint
 
 import Translator.Source.Lean.Export.Command
 
@@ -13,8 +15,9 @@ import Translator.Source.Lean.Export.Command
 # Arithmetic
 
 The module defines a function for every operation on the booleans, the natural numbers, the
-integers, and the rational numbers that the target Python writes, and functions that nest the
-operations, whose text takes parentheses in Python.
+integers, and the rational numbers that the target Python writes, for every function of Mathlib that
+the translator reads by an equation, and functions that nest the operations, whose text takes
+parentheses in Python.
 
 ## Implementation Notes
 
@@ -280,6 +283,41 @@ def rationalMaximum (first second : Rat) : Rat :=
 
 export_api rationalMaximum
   r"Gives the greatest of two rational numbers."
+
+/-- Gives the absolute value of a rational number. -/
+def absoluteValue (value : Rat) : Rat :=
+  |value|
+
+export_api absoluteValue
+  r"Gives the absolute value of a rational number."
+
+/-- Gives the point at a ratio of the way from a rational number to another. -/
+def lineMap (first second ratio : Rat) : Rat :=
+  (AffineMap.lineMap first second : Rat →ᵃ[Rat] Rat) ratio
+
+export_api lineMap
+  r"Gives the point at a ratio of the way from a rational number to another."
+
+/-- Gives the midpoint of two rational numbers. -/
+def midpoint (first second : Rat) : Rat :=
+  _root_.midpoint Rat first second
+
+export_api midpoint
+  r"Gives the midpoint of two rational numbers."
+
+/-- Gives the reflection of a rational number in a center. -/
+def pointReflection (center point : Rat) : Rat :=
+  Equiv.pointReflection center point
+
+export_api pointReflection
+  r"Gives the reflection of a rational number in a center."
+
+/-- Gives the image of a rational number by the homothety of a center and a ratio. -/
+def homothety (center ratio point : Rat) : Rat :=
+  (AffineMap.homothety center ratio : Rat →ᵃ[Rat] Rat) point
+
+export_api homothety
+  r"Gives the image of a rational number by the homothety of a center and a ratio."
 
 /-- Gives the greatest integer that is at most a rational number. -/
 def rationalFloor (value : Rat) : Int :=
