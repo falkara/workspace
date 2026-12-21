@@ -6,7 +6,7 @@ Authors: Filip Falcon
 module
 
 public import Lean.Meta.Basic
-public import Translator.Compiled
+public import Translator.Driver.Compiled
 public import Translator.Refusal
 
 import Lean.DocString
@@ -14,7 +14,7 @@ import Translator.Source.Lean.Body
 import Translator.Source.Lean.Reify.Theorem
 import Translator.Source.Lean.ToCore.Theorem
 import Translator.Target.JavaScript.Runtime.Effect
-import Translator.Translate
+import Translator.Driver.Translate
 
 /-!
 # Compile
@@ -22,7 +22,7 @@ import Translator.Translate
 The module defines the compilation of the theory: the compiled declaration of every declaration
 that the theory offers, with its core, the body of every function and instance, the specification of
 every theorem, the laws of every instance, and the vectors of every function, as
-{lit}`Translator.Link` links a library from them.
+{lit}`Translator.Driver.Link` links a library from them.
 
 ## Implementation Notes
 
@@ -36,7 +36,7 @@ the declarations that the caller asks for alone, as its reading takes the time.
 
 public section
 
-namespace Translator
+namespace Translator.Driver
 
 open Translator.Source.Lean Translator.Target
 
@@ -209,4 +209,4 @@ def compiledOf (implements : Lean.Name → Bool := fun _ ↦ true)
     names := Source.Lean.Export.nameTableOf environment .effect
     functorClass := ← functorClassOf }
 
-end Translator
+end Translator.Driver

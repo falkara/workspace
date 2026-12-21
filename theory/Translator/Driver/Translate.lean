@@ -27,8 +27,8 @@ The module defines the session and the phases of the translator: the run of a co
 translator in an environment, the context of a translation into the core, the naming and the type
 parameters of a declaration in Effect, and the translation of a declaration, a type, a schema, a
 module, and a vector of the theory, which reads it into trees, translates the trees into the core,
-and lowers the core into Effect, as {lit}`Translator.Package` composes them into the files of a
-package and {lit}`Translator.Conformance` into the conformance suite.
+and lowers the core into Effect, as {lit}`Translator.Driver.Package` composes them into the files of
+a package and {lit}`Translator.Driver.Conformance` into the conformance suite.
 
 ## Implementation Notes
 
@@ -38,7 +38,7 @@ reaches it, and a program reads the files, calls the functions, and writes what 
 
 public section
 
-namespace Translator
+namespace Translator.Driver
 
 open Translator.Source.Lean Translator.Target
 
@@ -271,4 +271,4 @@ def vectorTermOf (declaration : Lean.Name) :
   | .ok term => return (term, expected)
   | .error refusal => Lean.throwError refusal.render
 
-end Translator
+end Translator.Driver

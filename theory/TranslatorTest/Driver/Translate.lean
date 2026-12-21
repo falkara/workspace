@@ -1,7 +1,7 @@
 module
 
 meta import Translator.Source.Lean.Source
-meta import Translator.Package
+meta import Translator.Driver.Package
 import Design.Emit.Exports.Command
 import Falkara.Linter.Bibliography -- shake: keep
 import Translation.Comments.Effect
@@ -51,7 +51,7 @@ values and every condition from its definition, by the rules of the strings, the
 the lists, and filters its refinement by the condition of the module itself.
 -/
 
-export_library "../../libraries/cli/Cli.library.json"
+export_library "../../../libraries/cli/Cli.library.json"
 
 /--
 info: // Written by the translator from `Fixture.Point`, so every change by hand is lost when the translator runs.
@@ -84,7 +84,7 @@ coordinate: Coordinate.Coordinate,
 -/
 #guard_msgs in
 #eval show Lean.MetaM Unit from do
-  IO.print (← Translator.fileOf `Fixture `Geometry `Fixture.Point)
+  IO.print (← Translator.Driver.fileOf `Fixture `Geometry `Fixture.Point)
 
 /--
 info: // Written by the translator from `Fixture.Coordinate`, so every change by hand is lost when the translator runs.
@@ -119,7 +119,7 @@ offset: Rational.Rational,
 -/
 #guard_msgs in
 #eval show Lean.MetaM Unit from do
-  IO.print (← Translator.fileOf `Fixture `Geometry `Fixture.Coordinate)
+  IO.print (← Translator.Driver.fileOf `Fixture `Geometry `Fixture.Coordinate)
 
 /--
 info: // Written by the translator from `Fixture.Walker`, so every change by hand is lost when the translator runs.
@@ -166,7 +166,7 @@ export const course = (fields: Course) => fields;
 -/
 #guard_msgs in
 #eval show Lean.MetaM Unit from do
-  IO.print (← Translator.fileOf `Fixture `Geometry `Fixture.Walker)
+  IO.print (← Translator.Driver.fileOf `Fixture `Geometry `Fixture.Walker)
 
 /--
 info: // Written by the translator from `Fixture.Clock`, so every change by hand is lost when the translator runs.
@@ -298,7 +298,7 @@ export const gearTrain = <Driver extends HKT.TypeLambda, Follower extends HKT.Ty
 -/
 #guard_msgs in
 #eval show Lean.MetaM Unit from do
-  IO.print (← Translator.fileOf `Fixture `Geometry `Fixture.Clock)
+  IO.print (← Translator.Driver.fileOf `Fixture `Geometry `Fixture.Clock)
 
 /--
 info: // Written by the translator from `Fixture.Bell`, so every change by hand is lost when the translator runs.
@@ -350,7 +350,7 @@ return Stream.zip(heard, peal(bell, state));
 -/
 #guard_msgs in
 #eval show Lean.MetaM Unit from do
-  IO.print (← Translator.fileOf `Fixture `Geometry `Fixture.Bell)
+  IO.print (← Translator.Driver.fileOf `Fixture `Geometry `Fixture.Bell)
 
 /--
 info: // Written by the translator from `Fixture.Carillon`, so every change by hand is lost when the translator runs.
@@ -435,7 +435,7 @@ state: V,
 -/
 #guard_msgs in
 #eval show Lean.MetaM Unit from do
-  IO.print (← Translator.fileOf `Fixture `Geometry `Fixture.Carillon)
+  IO.print (← Translator.Driver.fileOf `Fixture `Geometry `Fixture.Carillon)
 
 /--
 info: // Written by the translator from `Falkara.Cli.Filename`, so every change by hand is lost when the translator runs.
@@ -550,4 +550,4 @@ export const makeUnsafe = Brand.nominal<Filename>();
 #guard_msgs in
 #eval show Lean.MetaM Unit from do
   Translator.Source.Lean.Source.recordAddresses
-  IO.print (← Translator.fileOf `Falkara.Cli `Falkara.Cli `Falkara.Cli.Filename)
+  IO.print (← Translator.Driver.fileOf `Falkara.Cli `Falkara.Cli `Falkara.Cli.Filename)

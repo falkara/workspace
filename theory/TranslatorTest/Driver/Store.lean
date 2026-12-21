@@ -1,6 +1,6 @@
 module
 
-meta import Translator.Store
+meta import Translator.Driver.Store
 
 /-!
 # Store
@@ -18,7 +18,7 @@ refuses.
 
 public section
 
-open Translator
+open Translator Translator.Driver
 
 /-- info: (true, true, true, true) -/
 #guard_msgs in

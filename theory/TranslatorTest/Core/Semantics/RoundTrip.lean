@@ -14,7 +14,7 @@ meta import Translator.Source.Lean.Reify.Declaration
 meta import Translator.Source.Lean.Reify.Declaration.CurriedFunctor
 meta import Translator.Source.Lean.Reify.Declaration.Function
 meta import Translator.Source.Lean.Source
-meta import Translator.Translate
+meta import Translator.Driver.Translate
 meta import Translator.Source.Lean.Print
 import Design.Emit.Exports.Command
 import Translation.Comments.Effect
@@ -111,7 +111,7 @@ export_library "../../../../libraries/presentation/Presentation.library.json"
 export_library "../../../../libraries/simulation/Simulation.library.json"
 export_library "../../../../libraries/cli/Cli.library.json"
 
-open Translator Translator.Source.Lean Translator.Target
+open Translator Translator.Driver Translator.Source.Lean Translator.Target
 
 meta section
 

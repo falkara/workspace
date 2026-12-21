@@ -2,7 +2,7 @@ module
 
 public import Fixture.Coordinate
 
-meta import Translator.Translate
+meta import Translator.Driver.Translate
 import Translator.Source.Lean.Export.Command
 import Translator.Source.Lean.Rule.Command
 import Translation.Rules
@@ -149,7 +149,7 @@ export const isPoint = Schema.is(Point);
 -/
 #guard_msgs in
 #eval show Lean.MetaM Unit from do
-  IO.print (← Translator.declarationOf `Geometry ``Geometry.Point)
+  IO.print (← Translator.Driver.declarationOf `Geometry ``Geometry.Point)
 
 /--
 info: /** The function that the checks write, a function of a structure. */
@@ -157,7 +157,7 @@ export type PointSum = (point: Point) => Rational.Rational;
 -/
 #guard_msgs in
 #eval show Lean.MetaM Unit from do
-  IO.print (← Translator.declarationOf `Geometry ``Geometry.Point.sum)
+  IO.print (← Translator.Driver.declarationOf `Geometry ``Geometry.Point.sum)
 
 /--
 info: /** The function that the checks write. */
@@ -165,7 +165,7 @@ export type PointOf = (coordinate: Rational.Rational) => Option.Option<Point>;
 -/
 #guard_msgs in
 #eval show Lean.MetaM Unit from do
-  IO.print (← Translator.declarationOf `Geometry ``Geometry.pointOf)
+  IO.print (← Translator.Driver.declarationOf `Geometry ``Geometry.pointOf)
 
 /--
 info: /** The rational value that the checks write. */
@@ -173,7 +173,7 @@ export const origin: Rational.Rational = Rational.fromBigInt(0n);
 -/
 #guard_msgs in
 #eval show Lean.MetaM Unit from do
-  IO.print (← Translator.declarationOf `Geometry ``Geometry.origin)
+  IO.print (← Translator.Driver.declarationOf `Geometry ``Geometry.origin)
 
 /--
 info: /** The value of a structure that the checks write. */
@@ -181,7 +181,7 @@ export const corner: Point = pointUnsafe({ x: Rational.makeUnsafe(1n, 2n), y: Ra
 -/
 #guard_msgs in
 #eval show Lean.MetaM Unit from do
-  IO.print (← Translator.declarationOf `Geometry ``Geometry.corner)
+  IO.print (← Translator.Driver.declarationOf `Geometry ``Geometry.corner)
 
 /--
 info: /** The value that the checks write from its equation. */
@@ -189,22 +189,22 @@ export const tenth: Rational.Rational = Rational.makeUnsafe(1n, 10n);
 -/
 #guard_msgs in
 #eval show Lean.MetaM Unit from do
-  IO.print (← Translator.declarationOf `Geometry ``Geometry.tenth)
+  IO.print (← Translator.Driver.declarationOf `Geometry ``Geometry.tenth)
 
 /-- error: `Geometry.missingCoordinate` has no value in TypeScript, as `Option Rat` has none. -/
 #guard_msgs in
 #eval show Lean.MetaM Unit from do
-  IO.print (← Translator.declarationOf `Geometry ``Geometry.missingCoordinate)
+  IO.print (← Translator.Driver.declarationOf `Geometry ``Geometry.missingCoordinate)
 
 /-- error: `Geometry.unitCoordinate` has no value in TypeScript, as `Geometry.Coordinate` lies in another module, whose constructor the file never imports. -/
 #guard_msgs in
 #eval show Lean.MetaM Unit from do
-  IO.print (← Translator.declarationOf `Geometry ``Geometry.unitCoordinate)
+  IO.print (← Translator.Driver.declarationOf `Geometry ``Geometry.unitCoordinate)
 
 /-- error: `Geometry.unmarkedFunction` has no declaration in TypeScript, as the theory never gives it a counterpart in TypeScript. -/
 #guard_msgs in
 #eval show Lean.MetaM Unit from do
-  IO.print (← Translator.declarationOf `Geometry ``Geometry.unmarkedFunction)
+  IO.print (← Translator.Driver.declarationOf `Geometry ``Geometry.unmarkedFunction)
 
 /--
 info: /** A clock that ticks from every state to its next state. */
@@ -230,7 +230,7 @@ export type V<T> = T extends Clock<infer _V> ? _V : never;
 -/
 #guard_msgs in
 #eval show Lean.MetaM Unit from do
-  IO.print (← Translator.declarationOf `Geometry ``Geometry.Clock)
+  IO.print (← Translator.Driver.declarationOf `Geometry ``Geometry.Clock)
 
 /--
 info: /** A clock that chimes and ticks from every state to its next state. */
@@ -259,7 +259,7 @@ export type ChimingClockV<T> = T extends ChimingClock<infer _B, infer _V> ? _V :
 -/
 #guard_msgs in
 #eval show Lean.MetaM Unit from do
-  IO.print (← Translator.declarationOf `Geometry ``Geometry.ChimingClock)
+  IO.print (← Translator.Driver.declarationOf `Geometry ``Geometry.ChimingClock)
 
 /--
 info: const ClockworkTypeId = '~@geometry/Clockwork';
@@ -292,7 +292,7 @@ export type ClockworkV<T> = T extends Clockwork<infer _F, infer _V> ? _V : never
 -/
 #guard_msgs in
 #eval show Lean.MetaM Unit from do
-  IO.print (← Translator.declarationOf `Geometry ``Geometry.Clockwork)
+  IO.print (← Translator.Driver.declarationOf `Geometry ``Geometry.Clockwork)
 
 /--
 info: /** The functor of the chimes, which gives a chime and the next state. */
@@ -302,7 +302,7 @@ readonly type: readonly [B, this['Target']];
 -/
 #guard_msgs in
 #eval show Lean.MetaM Unit from do
-  IO.print (← Translator.declarationOf `Geometry ``Geometry.ChimeFunctor)
+  IO.print (← Translator.Driver.declarationOf `Geometry ``Geometry.ChimeFunctor)
 
 /--
 info: /** The curried functor of the chimes, which maps every type of chimes to the functor of the chimes. */
@@ -312,7 +312,7 @@ readonly type: readonly [X, this['Target']];
 -/
 #guard_msgs in
 #eval show Lean.MetaM Unit from do
-  IO.print (← Translator.declarationOf `Geometry ``Geometry.chimesFunctor)
+  IO.print (← Translator.Driver.declarationOf `Geometry ``Geometry.chimesFunctor)
 
 /--
 info: /** The curried functor of the dials, which maps every type of settings to the functor that turns a setting into the next state. */
@@ -322,7 +322,7 @@ readonly type: (setting: Setting) => this['Target'];
 -/
 #guard_msgs in
 #eval show Lean.MetaM Unit from do
-  IO.print (← Translator.declarationOf `Geometry ``Geometry.dialsFunctor)
+  IO.print (← Translator.Driver.declarationOf `Geometry ``Geometry.dialsFunctor)
 
 /--
 info: /** A gear, a functor that a clockwork moves its states by. */
@@ -347,7 +347,7 @@ map_comp: <X, Y, Z>(f: (x: X) => Y, g: (y: Y) => Z, value: HKT.Kind<Motion, neve
 -/
 #guard_msgs in
 #eval show Lean.MetaM Unit from do
-  IO.print (← Translator.declarationOf `Geometry ``Geometry.Gear)
+  IO.print (← Translator.Driver.declarationOf `Geometry ``Geometry.Gear)
 
 /--
 info: /** A gear train, which moves every state by one gear and then by another. */
@@ -357,7 +357,7 @@ readonly type: HKT.Kind<Follower, never, never, never, HKT.Kind<Driver, never, n
 -/
 #guard_msgs in
 #eval show Lean.MetaM Unit from do
-  IO.print (← Translator.declarationOf `Geometry ``Geometry.GearTrain)
+  IO.print (← Translator.Driver.declarationOf `Geometry ``Geometry.GearTrain)
 
 /--
 info: const LanternTypeId = '~@geometry/Lantern';
@@ -387,4 +387,4 @@ export type LanternShade<T> = T extends Lantern<infer _Shade> ? _Shade : never;
 -/
 #guard_msgs in
 #eval show Lean.MetaM Unit from do
-  IO.print (← Translator.declarationOf `Geometry ``Geometry.Lantern)
+  IO.print (← Translator.Driver.declarationOf `Geometry ``Geometry.Lantern)

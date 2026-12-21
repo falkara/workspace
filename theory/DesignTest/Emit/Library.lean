@@ -28,7 +28,7 @@ private meta def designOf (declarations : String) : String :=
     \"modules\":[{\"path\":\"Module\",\"declarations\":[" ++ declarations ++ "]}]}}"
 
 /-- The compiled theory of no declaration. -/
-private meta def noTheory : Translator.Compiled :=
+private meta def noTheory : Translator.Driver.Compiled :=
   { declarations := [], modules := [], names := [], functorClass := none }
 
 /-- info: [some false, some true, some true, some false] -/

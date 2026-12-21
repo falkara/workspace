@@ -11,7 +11,7 @@ public import Design.Palette.Operation
 import Design.Emit.Program
 import Design.Wiring.Grammar
 import Translator.Source.Lean.Body
-import Translator.Translate
+import Translator.Driver.Translate
 
 /-!
 # Library
@@ -40,7 +40,7 @@ public section
 
 namespace Design.Elaborate.Library
 
-open Design Translator Translator.Source.Lean
+open Design Translator Translator.Driver Translator.Source.Lean
 
 /-- The name of the primitive of a constant box, which a library shares with a diagram of
 signals. -/

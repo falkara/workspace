@@ -18,7 +18,7 @@ import Translator.Core.References
 import Translator.Source.Lean.Body
 import Translator.Source.Lean.Reify.Instantiation
 import Translator.Target.JavaScript.Runtime.Effect
-import Translator.Translate
+import Translator.Driver.Translate
 
 /-!
 # Image
@@ -44,7 +44,7 @@ public section
 
 namespace Design.Elaborate
 
-open Design Design.Check Translator Translator.Source.Lean Translator.Target
+open Design Design.Check Translator Translator.Driver Translator.Source.Lean Translator.Target
 
 /-- Gives the environment with the definitions of the image of the checker, every field of the
 grammar of the wiring of machines at the identity monad and the namespace of the boxes, and the

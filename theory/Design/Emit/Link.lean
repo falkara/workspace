@@ -5,7 +5,7 @@ Authors: Filip Falcon
 -/
 module
 
-public import Translator.Link
+public import Translator.Driver.Link
 
 import Design.Emit.Exports
 
@@ -13,7 +13,7 @@ import Design.Emit.Exports
 # Link
 
 The module defines the library that the design of a library chooses from a compiled theory, which
-{lit}`Translator.Link` links into the files of its package.
+{lit}`Translator.Driver.Link` links into the files of its package.
 
 ## Implementation Notes
 
@@ -29,8 +29,8 @@ namespace Design
 /-- Gives the library that a design chooses from a compiled theory, given the name of the library
 and the text of its design, or refuses with the reason where the text is no design, the compiled
 theory lacks a declaration of it, or the design describes a declaration itself. -/
-def linkingOf (compiled : Translator.Compiled) (name text : String) :
-    Except String Translator.Linking := do
+def linkingOf (compiled : Translator.Driver.Compiled) (name text : String) :
+    Except String Translator.Driver.Linking := do
   if let .error refusal := Design.read name text then throw refusal.render
   if let some (_, declared) := (statedDeclarationsOf name text).find?
       (·.2.documentation.isSome) then

@@ -54,7 +54,7 @@ initialize heldImage : IO.Ref (Option Design.Check.Image) ← IO.mkRef none
 
 /-- The compiled theory that the program holds between its commands and between the calls of its
 main. -/
-initialize heldTheory : IO.Ref (Option Translator.Compiled) ← IO.mkRef none
+initialize heldTheory : IO.Ref (Option Translator.Driver.Compiled) ← IO.mkRef none
 
 /-- Runs a command on a library, {lit}`check` or {lit}`program`, against the compiled theory held,
 and gives the code that the program exits with where it ends there. -/
@@ -87,7 +87,7 @@ def runCommands : List String → IO UInt32
       IO.eprintln s!"The compiled theory `{path}` cannot be read: {error}"
       return 2
     | .ok text =>
-      match Translator.Compiled.read text with
+      match Translator.Driver.Compiled.read text with
       | .error reason =>
         IO.eprintln s!"The file `{path}` holds no compiled theory: {reason}"
         return 2

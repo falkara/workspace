@@ -8,7 +8,7 @@ meta import Lean.Elab.Tactic
 meta import Translator.Core.Rename
 meta import Translator.Source.Lean.Body
 meta import Translator.Source.Lean.Reify.Declaration
-meta import Translator.Translate
+meta import Translator.Driver.Translate
 import Design.Emit.Exports.Command
 import Correctness.Target.JavaScript.Effect.Implementation
 import Correctness.Target.JavaScript.Status
@@ -106,7 +106,7 @@ export_library "../../../../../libraries/presentation/Presentation.library.json"
 export_library "../../../../../libraries/simulation/Simulation.library.json"
 export_library "../../../../../libraries/cli/Cli.library.json"
 
-open Translator Translator.Source.Lean Translator.Target
+open Translator Translator.Driver Translator.Source.Lean Translator.Target
 
 public meta section
 
@@ -348,7 +348,7 @@ def declarationCertificateOf (package name : Lean.Name) (body : Core.Body) (atId
   let body := body.rename names
   let bundles ← bundlesOf package names
   let environment ← Lean.getEnv
-  let namingOf ← Translator.namingOf package
+  let namingOf ← Translator.Driver.namingOf package
   let declared := (environment.header.moduleNames.toList.filter package.isPrefixOf).flatMap
     fun module ↦ (Source.moduleOf environment module).declarations
   let used := ((← Lean.getConstInfo name).value?.map (·.getUsedConstants.toList)).getD []

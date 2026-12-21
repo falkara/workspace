@@ -1,7 +1,7 @@
 module
 
 meta import Lean.Meta.Basic
-meta import Translator.Write
+meta import Translator.Driver.Write
 
 /-!
 # Write
@@ -28,7 +28,7 @@ info: [some "the translator", some "the palette program", some "the elaborator",
   "// Written by the palette program from `Falkara.Simulation.Coalgebra.MealyMachine`.",
   "<!-- Written by the elaborator from the design `Twice`. -->",
   "// Written by hand from `Falkara.Simulation`.",
-  "export const written = 'Written by the translator from';"].map Translator.writerOf?
+  "export const written = 'Written by the translator from';"].map Translator.Driver.writerOf?
 
 /--
 info: ["`src/Stale.ts` is written by the translator, as its first line is its header, and the run writes it no longer, so the translator writes nothing until the file is deleted.",
@@ -36,7 +36,7 @@ info: ["`src/Stale.ts` is written by the translator, as its first line is its he
 -/
 #guard_msgs in
 #eval show Lean.MetaM (List String) from
-  (Translator.writingRefusalsOf "the translator" [
+  (Translator.Driver.writingRefusalsOf "the translator" [
       (.mk "src/Kept.ts", "// Written by the translator from `Kept`."),
       (.mk "src/Stale.ts", "// Written by the translator from `Stale`."),
       (.mk "src/Color.ts", "export const color = 'pink';"),

@@ -6,11 +6,11 @@ Authors: Filip Falcon
 module
 
 public import Lean.Meta.Basic
-public import Translator.Link
+public import Translator.Driver.Link
 
-import Translator.Compile
+import Translator.Driver.Compile
 import Translator.Core.References
-import Translator.Translate
+import Translator.Driver.Translate
 
 /-!
 # Package
@@ -45,17 +45,17 @@ from it.
 
 ## Implementation Notes
 
-The module reads the theory by {lit}`Translator.Compile` and the choice of the design from the
-environment, and {module}`Translator.Link` writes every file from the two alone.
+The module reads the theory by {lit}`Translator.Driver.Compile` and the choice of the design from
+the environment, and {module}`Translator.Driver.Link` writes every file from the two alone.
 
 The translation writes a file for every module of the theory rather than for every module of the
 package, as Effect keeps a module for every data type.
 
 A module of the theory is the module of the package, and a module of the package by hand at its
 path fails the program rather than takes the declarations of the theory beside it, as
-{lit}`Translator.Write` guards it. The header and the file {lit}`.gitattributes` mark every file
-that the program writes as generated, and the header names the translator and the module of the
-theory that the file comes from, or the module of the design where another module declares the
+{lit}`Translator.Driver.Write` guards it. The header and the file {lit}`.gitattributes` mark every
+file that the program writes as generated, and the header names the translator and the module of
+the theory that the file comes from, or the module of the design where another module declares the
 declarations of the file, such as the functors of Mathlib.
 
 The imports of a file follow from the names that its declarations name alone, so a file imports
@@ -64,7 +64,7 @@ exactly what it names.
 
 public section
 
-namespace Translator
+namespace Translator.Driver
 
 open Translator.Source.Lean Translator.Target
 
@@ -103,7 +103,8 @@ def fileOf (theory packageNamespace module : Lean.Name)
 
 /-- Tells whether a declaration of the core is a functor on types or takes a type parameter that is
 one, which the core states as a kind rather than as a declaration that it names. -/
-def Core.Declaration.isOfFunctors : Core.Declaration Core.TypeTerm Core.Argument → Bool
+def _root_.Translator.Core.Declaration.isOfFunctors :
+    Core.Declaration Core.TypeTerm Core.Argument → Bool
   | .lambda .. | .curried .. => true
   | .structure _ _ typeParameters _ | .bundled _ _ _ typeParameters _ _
   | .alias _ _ typeParameters _ | .instance _ typeParameters _
@@ -139,4 +140,4 @@ def testFileOf (theory module packageNamespace : Lean.Name) (theorems : List Lea
       (linking.testOf? declared []).mapError ([·])
   return linking.testFileOf module tests
 
-end Translator
+end Translator.Driver

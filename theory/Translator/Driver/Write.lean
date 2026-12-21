@@ -29,7 +29,7 @@ so a check reaches them, and the writing alone reads and writes files.
 
 public section
 
-namespace Translator
+namespace Translator.Driver
 
 /-- Gives the program of the theory that wrote the text of a file, {lit}`the translator`,
 {lit}`the palette program`, or {lit}`the elaborator`, whose header is the first line of the
@@ -69,4 +69,4 @@ def writeOwnFiles (program : String) (held : List System.FilePath)
     if let some parent := path.parent then IO.FS.createDirAll parent
     IO.FS.writeFile path text
 
-end Translator
+end Translator.Driver

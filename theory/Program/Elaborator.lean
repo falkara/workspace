@@ -16,10 +16,10 @@ import Design.Format.Schema
 import Design.Palette
 import LeanExport.Basic
 import Translator.Source.Lean.Export.Item
-import Translator.Package
-import Translator.Store
-import Translator.Translate
-import Translator.Write
+import Translator.Driver.Package
+import Translator.Driver.Store
+import Translator.Driver.Translate
+import Translator.Driver.Write
 import Translator.Target.JavaScript.Print
 
 /-!
@@ -76,9 +76,9 @@ check imports the modules of the theory with their environment extensions and ru
 initializers, which the parser of the texts of the parameters takes the notations of the imported
 modules from, and the program takes the interpreter of Lean for the elaboration of the
 texts. A library that holds no value imports nothing: it links from the compiled theory that
-{module}`Translator.Store` keeps, by {module}`Design.Emit.Library`. The primitives take the labels
-of their structures from every module of the theory, and the rules of the translator lie in a module
-of their own, which the theory never imports.
+{module}`Translator.Driver.Store` keeps, by {module}`Design.Emit.Library`. The primitives take the
+labels of their structures from every module of the theory, and the rules of the translator lie in a
+module of their own, which the theory never imports.
 -/
 
 /-- Writes the files of a library into its directory: those of its package under the header of the
@@ -91,12 +91,12 @@ def writeLibrary (directory : System.FilePath) (files : Design.LibraryFiles) : I
   let source := directory / "src"
   let held ← if ← source.pathExists then do pure (← source.walkDir).toList else pure []
   let (programs, texts) := files.package.partition (·.1.endsWith ".ts")
-  Translator.writeOwnFiles "the elaborator" held
+  Translator.Driver.writeOwnFiles "the elaborator" held
     (programs.map fun (path, text) ↦ (directory / path, text))
   texts.forM fun (path, text) ↦ IO.FS.writeFile (directory / path) text
   -- The files of a library that is refused stay as they are, as it has none to take their place.
   unless files.sources.isEmpty do
-    Translator.writeOwnFiles "the translator" held
+    Translator.Driver.writeOwnFiles "the translator" held
       (files.sources.map fun (path, text) ↦ (directory / path, text))
 
 /-- Gives the name of the library whose design lies at a path and the environment that the palette
@@ -137,7 +137,7 @@ public def main (arguments : List String) : IO Unit := do
       return (module, ← IO.FS.readFile (Lean.modToFilePath "." module "lean"))
     -- The image is the export of Lean of its constants and of every constant that they name.
     let (imageEnvironment, roots) ←
-      Translator.runIn environment (Design.Elaborate.imageOf theory modules)
+      Translator.Driver.runIn environment (Design.Elaborate.imageOf theory modules)
     IO.FS.withFile imageFile .write fun handle ↦
       IO.withStdout (.ofHandle handle) (LeanExport.dumpEnv imageEnvironment roots)
     let paletteFile := System.FilePath.mk paletteFile
@@ -148,15 +148,16 @@ public def main (arguments : List String) : IO Unit := do
       else pure []
     -- The palette keeps the writer that its header names, so the schemas beside it are no files of
     -- its run.
-    Translator.writeOwnFiles "the palette program" held
-      [(paletteFile, ← Translator.runIn environment (Design.Palette.paletteOf theory theory modules
-        (Design.Check.Image.identityOf (← IO.FS.readBinFile imageFile))))]
+    Translator.Driver.writeOwnFiles "the palette program" held
+      [(paletteFile, ← Translator.Driver.runIn environment
+        (Design.Palette.paletteOf theory theory modules
+          (Design.Check.Image.identityOf (← IO.FS.readBinFile imageFile))))]
     return
   if let ["schemas", directory] := arguments then
     let directory := System.FilePath.mk directory
     let held ← if ← directory.pathExists then do pure ((← directory.readDir).toList.map (·.path))
       else pure []
-    Translator.writeOwnFiles "the elaborator" held
+    Translator.Driver.writeOwnFiles "the elaborator" held
       ([(Design.Format.Schema.design, ``Design.Format.Schema.design),
           (Design.Format.Schema.diagnostics, ``Design.Format.Schema.diagnostics),
           (Design.Format.Schema.value, ``Design.Format.Schema.value)].map
@@ -191,7 +192,7 @@ public def main (arguments : List String) : IO Unit := do
       -- A design that states no declaration reads nothing of the theory.
       let compiled ← if (Design.statedDeclarationsOf name text).isEmpty then
           pure .empty
-        else Translator.compiledTheory
+        else Translator.Driver.compiledTheory
       writeLibrary directory (← Design.libraryOf compiled name text)
       return
     Lean.initSearchPath (← Lean.findSysroot)
@@ -223,14 +224,15 @@ public def main (arguments : List String) : IO Unit := do
     let sources := Design.sourcesOf modules exports
     let environment := Design.withExports environment offered exports
     -- The check and the files of the source link the library from one compilation of its theory.
-    let linking ← Translator.runIn environment (Translator.linkingOf theory theory sources)
-    let files ← (some <$> Translator.runIn environment do
+    let linking ←
+      Translator.Driver.runIn environment (Translator.Driver.linkingOf theory theory sources)
+    let files ← (some <$> Translator.Driver.runIn environment do
         let package ← Design.Elaborate.libraryFilesOf
           (if sources.isEmpty then none else some (linking, sources)) name text
         -- The exports of a design that states none are those of the commands of its theory, which
         -- the program `translator` writes.
         let translated ← if exports.isEmpty then pure [] else
-          Translator.linkedOrFail (Design.linkedSourcesOf linking sources package)
+          Translator.Driver.linkedOrFail (Design.linkedSourcesOf linking sources package)
         return { package, sources := translated }).tryCatch fun error ↦ do
       refused (toString error)
       pure none
@@ -246,7 +248,7 @@ public def main (arguments : List String) : IO Unit := do
   let (libraryName, environment) ← libraryEnvironmentOf library
   let sources ← (← Translator.Source.Lean.Source.modulesOf libraryName).mapM fun module ↦ do
     return (module, ← IO.FS.readFile (Lean.modToFilePath "." module "lean"))
-  let files ← Translator.runIn environment (Design.Elaborate.checkedFilesOf
+  let files ← Translator.Driver.runIn environment (Design.Elaborate.checkedFilesOf
     (Lean.Name.mkStr `Falkara libraryName)
     (Design.Emit.Program.packageNameOf libraryName)
     sources
@@ -260,7 +262,7 @@ public def main (arguments : List String) : IO Unit := do
       pure (((← directory.readDir).toList.filter (·.fileName.startsWith s!"{name}.{kind}.")).map
         (·.path))
     else pure []
-  Translator.writeOwnFiles "the elaborator" held
+  Translator.Driver.writeOwnFiles "the elaborator" held
     (programs.map fun (fileName, text) ↦ (directory / fileName, text))
   IO.FS.createDirAll directory
   diagnostics.forM fun (fileName, text) ↦ IO.FS.writeFile (directory / fileName) text

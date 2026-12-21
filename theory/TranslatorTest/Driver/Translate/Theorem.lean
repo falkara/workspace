@@ -1,7 +1,7 @@
 module
 
-meta import Translator.Compile
-meta import Translator.Package
+meta import Translator.Driver.Compile
+meta import Translator.Driver.Package
 import Translation.Rules
 
 import all Fixture.Bell
@@ -28,7 +28,7 @@ Lean infers it as a product, and a {lit}`have` takes a statement of its own. A t
 a check of every theorem that the translator refuses, with the reason.
 -/
 
-open Translator
+open Translator Translator.Driver
 
 /--
 info: // Written by the translator from `Fixture.Point`, so every change by hand is lost when the translator runs.

@@ -24,11 +24,11 @@ no directory for.
 
 public section
 
-namespace Translator
+namespace Translator.Target.JavaScript
 
 /-- Gives the path of a module of the theory of a package, the words of its name after the namespace
 of the theory, joined by slashes. -/
 def pathOf (theory module : Lean.Name) : String :=
   (module.replacePrefix theory .anonymous).toString.replace "." "/"
 
-end Translator
+end Translator.Target.JavaScript

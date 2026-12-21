@@ -30,7 +30,7 @@ is built from the same declarations, so no form of it is stated for a reader of 
 
 public section
 
-namespace Translator
+namespace Translator.Driver
 
 open Translator.Target
 
@@ -111,4 +111,4 @@ def Compiled.render (compiled : Compiled) : String :=
 def Compiled.read (text : String) : Except String Compiled := do
   Lean.fromJson? (← Lean.Json.parse text)
 
-end Translator
+end Translator.Driver

@@ -18,7 +18,7 @@ import Lean.Elab.SyntheticMVars
 import Lean.Meta.Reduce
 import Translator.Source.Lean.Body
 import Translator.Source.Lean.Evaluate
-import Translator.Translate
+import Translator.Driver.Translate
 
 /-!
 # Elaborate
@@ -68,7 +68,7 @@ public section
 
 namespace Design.Elaborate
 
-open Design Translator Translator.Source.Lean
+open Design Translator Translator.Driver Translator.Source.Lean
 
 /-- An argument of the term of a box: the box whose wire enters it, or a term of its own. -/
 inductive Argument where

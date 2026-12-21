@@ -6,28 +6,28 @@ Authors: Filip Falcon
 module
 
 import Design.Emit.Exports
-import Translator.Conformance
+import Translator.Driver.Conformance
 import Translator.Source.Lean.Export.Item
 import Translator.Source.Lean.Coverage
-import Translator.Package
-import Translator.Store
-import Translator.Translate
-import Translator.Write
+import Translator.Driver.Package
+import Translator.Driver.Store
+import Translator.Driver.Translate
+import Translator.Driver.Write
 
 /-!
 # Translator
 
 The module defines the program {lit}`translator`, which writes the declarations of the theory of a
 package that the design of its library exports into files of TypeScript, a file for every module of
-the theory, as {module}`Translator.Package` gives them. The program takes the design of the library,
-such as {lit}`libraries/cli/Cli.library.json` for the theory in {lit}`Falkara/Cli` and the vectors
-in {lit}`Translation/Vectors/Cli`, and the directory of the source of the package, and writes every
-file that the theory takes into the directory, such as {lit}`Filename.ts` for
-{lit}`Falkara/Cli/Filename.lean`, with the entry point {lit}`Entrypoint.ts`
-and the files of tests. The program writes no path that holds a file by hand, which a file whose
-first line is no header of a program of the theory is, and fails there, and it fails as well for
-every file of the directory that the translator wrote and that the run writes no longer, such as
-the file of a module deleted from the theory, and writes nothing, until a person deletes the file.
+the theory, as {module}`Translator.Driver.Package` gives them. The program takes the design of the
+library, such as {lit}`libraries/cli/Cli.library.json` for the theory in {lit}`Falkara/Cli` and the
+vectors in {lit}`Translation/Vectors/Cli`, and the directory of the source of the package, and
+writes every file that the theory takes into the directory, such as {lit}`Filename.ts` for
+{lit}`Falkara/Cli/Filename.lean`, with the entry point {lit}`Entrypoint.ts` and the files of tests.
+The program writes no path that holds a file by hand, which a file whose first line is no header of
+a program of the theory is, and fails there, and it fails as well for every file of the directory
+that the translator wrote and that the run writes no longer, such as the file of a module deleted
+from the theory, and writes nothing, until a person deletes the file.
 
 Given the word {lit}`rules` and the designs of the libraries, such as
 {lit}`libraries/simulation/Simulation.library.json`, the program writes nothing and fails with a
@@ -61,12 +61,12 @@ no elaborator of Lean.
 
 ## Implementation Notes
 
-The program reads the files, calls the functions of {module}`Translator.Package`,
-{module}`Translator.Conformance`, and {module}`Translator.Source.Lean.Coverage`, which compute
-every file and every refusal, and writes what they give. Every mode imports the modules of the
-theory with their environment extensions and runs their initializers, the writing of the files for
-the information of the matchers that the body of a function takes its patterns apart by, and every
-mode for the instances of the monads that a function in a monad is written at.
+The program reads the files, calls the functions of {module}`Translator.Driver.Package`,
+{module}`Translator.Driver.Conformance`, and {module}`Translator.Source.Lean.Coverage`, which
+compute every file and every refusal, and writes what they give. Every mode imports the modules of
+the theory with their environment extensions and runs their initializers, the writing of the files
+for the information of the matchers that the body of a function takes its patterns apart by, and
+every mode for the instances of the monads that a function in a monad is written at.
 
 The rules of the translator lie in a module of their own, {lit}`Translation.Rules`, which no module
 of the theory imports, so the program imports it beside the theory.
@@ -114,12 +114,12 @@ public def main (arguments : List String) : IO Unit := do
     let refusals :=
       Translator.Source.Lean.coverageOf (Translator.Source.Lean.Rule.rulesOf environment)
         (Translator.Source.Lean.readExpressionsOf environment) ++
-        (← Translator.runIn environment Translator.auditOf)
+        (← Translator.Driver.runIn environment Translator.Driver.auditOf)
     unless refusals.isEmpty do
       throw (IO.userError ("\n\n".intercalate (← refusals.mapM (·.render.toString))))
     return
   if let ["compile", file] := arguments then
-    IO.FS.writeFile file (← Translator.compileTheory).render
+    IO.FS.writeFile file (← Translator.Driver.compileTheory).render
     return
   if let "conformance" :: directory :: libraries := arguments then
     Lean.initSearchPath (← Lean.findSysroot)
@@ -132,16 +132,17 @@ public def main (arguments : List String) : IO Unit := do
           `Translation.Names.Effect, `Translation.Rules, `Translation.Vectors, `Catalog].map ({ module := · })).toArray {}
       (loadExts := true)
     let environment ← withLibraries environment libraries
-    let some mathlib := Translator.mathlibOf? (← IO.FS.readFile "lake-manifest.json")
+    let some mathlib := Translator.Driver.mathlibOf? (← IO.FS.readFile "lake-manifest.json")
       | throw (IO.userError (← (Translator.Refusal.render .noMathlib).toString))
     let directory := System.FilePath.mk directory
     -- The suite lies at the top of its directory, beside the files of its package.
     let held ← if ← directory.pathExists then do pure ((← directory.readDir).toList.map (·.path))
       else pure []
-    Translator.writeOwnFiles "the translator" held
-      [(directory / "Translation.test.ts", ← Translator.runIn environment Translator.vectorFileOf),
+    Translator.Driver.writeOwnFiles "the translator" held
+      [(directory / "Translation.test.ts",
+          ← Translator.Driver.runIn environment Translator.Driver.vectorFileOf),
         (directory / "ASSUMPTIONS.md",
-          ← Translator.runIn environment (Translator.registerFileOf mathlib))]
+          ← Translator.Driver.runIn environment (Translator.Driver.registerFileOf mathlib))]
     return
   -- The JavaScript of a package, the files of its modules erased, which the task that runs the
   -- program writes after the type check and the lint of the TypeScript.
@@ -169,7 +170,7 @@ public def main (arguments : List String) : IO Unit := do
   let text ← if ← entrypoint.pathExists then do pure (some (← IO.FS.readFile entrypoint))
     else pure none
   let theory := Design.theoryOf directoryOfTheory
-  let files ← Translator.runIn environment do
-    let linking ← Translator.linkingOf theory theory modules
-    Translator.linkedOrFail (linking.filesOf modules directory held text erased)
-  Translator.writeOwnFiles "the translator" held files
+  let files ← Translator.Driver.runIn environment do
+    let linking ← Translator.Driver.linkingOf theory theory modules
+    Translator.Driver.linkedOrFail (linking.filesOf modules directory held text erased)
+  Translator.Driver.writeOwnFiles "the translator" held files

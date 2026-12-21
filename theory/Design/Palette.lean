@@ -11,8 +11,8 @@ public import Lean.Meta.Basic
 
 import Design.Palette.Module
 import Design.Palette.Operation
-import Translator.Package
-import Translator.Translate
+import Translator.Driver.Package
+import Translator.Driver.Translate
 import Translator.Target.JavaScript.Print
 
 /-!
@@ -35,7 +35,7 @@ public section
 
 namespace Design.Palette
 
-open Translator Translator.Source.Lean
+open Translator Translator.Driver Translator.Source.Lean
 
 /-- Gives the primitives of the palette that a module of the theory of a package takes, given the
 namespaces of the theory and of the package and the text of the file of the module, whose lines give

@@ -1,6 +1,6 @@
 module
 
-meta import Translator.Path
+meta import Translator.Target.JavaScript.Path
 
 /-!
 # Path
@@ -18,5 +18,7 @@ refuses.
 
 /-- info: ["Colorimetry/Tristimulus", "Functor"] -/
 #guard_msgs in
-#eval [Translator.pathOf `Falkara.Presentation `Falkara.Presentation.Colorimetry.Tristimulus,
-  Translator.pathOf `Falkara.Simulation `Falkara.Simulation.Functor]
+#eval [
+  Translator.Target.JavaScript.pathOf `Falkara.Presentation
+    `Falkara.Presentation.Colorimetry.Tristimulus,
+  Translator.Target.JavaScript.pathOf `Falkara.Simulation `Falkara.Simulation.Functor]

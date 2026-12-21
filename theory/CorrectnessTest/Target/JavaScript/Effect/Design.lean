@@ -88,7 +88,7 @@ Mathlib refuses.
 
 export_library "../../../../../libraries/simulation/Simulation.library.json"
 
-open Translator Translator.Source.Lean Translator.Target
+open Translator Translator.Driver Translator.Source.Lean Translator.Target
 
 /-- A term written in no module of the theory binds no name that a declaration reads there. -/
 public theorem captureFree_none (interpretation : Core.Interpretation)

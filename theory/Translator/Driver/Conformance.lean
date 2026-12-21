@@ -11,7 +11,7 @@ public import Translator.Refusal
 
 import Translator.Core.Rename
 import Translator.Target.JavaScript.Runtime.Audit
-import Translator.Translate
+import Translator.Driver.Translate
 import Translator.Target.JavaScript.Effect.Register
 import Translator.Target.JavaScript.Effect.Vector
 import Translator.Target.JavaScript.Print
@@ -36,7 +36,7 @@ so a check reaches it.
 
 public section
 
-namespace Translator
+namespace Translator.Driver
 
 open Translator.Source.Lean Translator.Target
 
@@ -114,4 +114,4 @@ def registerFileOf (mathlib : String × String) : Lean.MetaM String := do
       (Translator.Source.Lean.Rule.vectorsOf environment primitive).map (·.declaration))
     model ((← exportedFunctionsOf).filter (!stated.contains ·)) Lean.versionString mathlib
 
-end Translator
+end Translator.Driver

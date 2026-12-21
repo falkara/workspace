@@ -2,8 +2,8 @@ module
 
 meta import Translator.Target.JavaScript.Runtime.Effect
 meta import Translator.Source.Lean.Body
-meta import Translator.Package
-meta import Translator.Translate
+meta import Translator.Driver.Package
+meta import Translator.Driver.Translate
 meta import Translator.Target.JavaScript.Effect.Module
 meta import Translator.Target.JavaScript.Print
 import Translation.Rules
@@ -98,7 +98,7 @@ export type MusicBoxV<T> = T extends MusicBox<infer _Key, infer _Tone, infer _V>
 #eval show Lean.MetaM Unit from do
   -- The organ is no module that a file writes, as it plays its tones by the first element of a
   -- stream, so the check lowers the function that transposes it alone.
-  let core ← Translator.coreModuleOf `Fixture.Organ
+  let core ← Translator.Driver.coreModuleOf `Fixture.Organ
   let context : Translator.Source.Lean.ToCore.TermContext := {
     rules := ← Translator.Source.Lean.rulesOf, streams := []
     unavailable :=
@@ -112,9 +112,10 @@ export type MusicBoxV<T> = T extends MusicBox<infer _Key, infer _Tone, infer _V>
   match Translator.Target.JavaScript.lowerModule .effect
       {
         theory := `Fixture, mainModule := core.module
-        namingOf := ← Translator.namingOf `Geometry
-        parametersOf := ← Translator.effectParametersOf, channels := false, runtime := .effect }
-      (← Translator.derivedCommentsOf)
+        namingOf := ← Translator.Driver.namingOf `Geometry
+        parametersOf := ← Translator.Driver.effectParametersOf, channels := false
+        runtime := .effect }
+      (← Translator.Driver.derivedCommentsOf)
       { core with declarations := declarations.map fun
           | .function name documentation typeParameters bundled monad signature _ =>
             .function name documentation typeParameters bundled monad signature (some body)
@@ -155,4 +156,4 @@ offset: Rational.Rational,
 -/
 #guard_msgs in
 #eval show Lean.MetaM Unit from do
-  IO.print (← Translator.fileOf `Fixture `Geometry `Fixture.Coordinate)
+  IO.print (← Translator.Driver.fileOf `Fixture `Geometry `Fixture.Coordinate)

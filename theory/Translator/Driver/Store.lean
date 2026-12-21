@@ -5,11 +5,11 @@ Authors: Filip Falcon
 -/
 module
 
-public import Translator.Compiled
+public import Translator.Driver.Compiled
 
-import Translator.Compile
+import Translator.Driver.Compile
 import Translator.Source.Lean.Export.Item
-import Translator.Translate
+import Translator.Driver.Translate
 
 /-!
 # Store
@@ -33,7 +33,7 @@ it at one time.
 
 public section
 
-namespace Translator
+namespace Translator.Driver
 
 /-- The root modules of the theory that a program compiles: the theory, the records of its
 translation, and the catalog. -/
@@ -95,4 +95,4 @@ def compiledTheory : IO Compiled := do
   key.forM (store file · compiled)
   return compiled
 
-end Translator
+end Translator.Driver

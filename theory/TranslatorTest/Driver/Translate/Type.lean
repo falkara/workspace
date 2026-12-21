@@ -1,8 +1,8 @@
 module
 
 meta import Translator.Source.Lean.Reify.Variance
-meta import Translator.Compile
-meta import Translator.Translate
+meta import Translator.Driver.Compile
+meta import Translator.Driver.Translate
 meta import Lean.Elab.Term
 import Batteries.Linter.Basic
 import Batteries.Linter.Misc
@@ -49,22 +49,22 @@ structure UnmarkedStructure where
 
 /-- info: "Rational.Rational" -/
 #guard_msgs in
-#eval Translator.typeOf .anonymous (Lean.mkConst ``Rat)
+#eval Translator.Driver.typeOf .anonymous (Lean.mkConst ``Rat)
 
 /-- info: "ReadonlyArray<Rational.Rational>" -/
 #guard_msgs in
 #eval show Lean.Elab.TermElabM String from do
-  Translator.typeOf .anonymous (← Lean.Elab.Term.elabType (← `(List Rat)))
+  Translator.Driver.typeOf .anonymous (← Lean.Elab.Term.elabType (← `(List Rat)))
 
 -- The checks import no Mathlib, so they name the stream and the sequence of Mathlib alone.
 /-- info: "Stream.Stream<Rational.Rational>" -/
 #guard_msgs in
-#eval Translator.typeOf .anonymous
+#eval Translator.Driver.typeOf .anonymous
   (Lean.mkApp (Lean.mkConst `Stream' [.zero]) (Lean.mkConst ``Rat))
 
 /-- info: "Stream.Stream<Rational.Rational>" -/
 #guard_msgs in
-#eval Translator.typeOf .anonymous
+#eval Translator.Driver.typeOf .anonymous
   (Lean.mkApp (Lean.mkConst `Stream'.Seq [.zero]) (Lean.mkConst ``Rat))
 
 /-- The function whose type the checks write with a named parameter. -/
@@ -83,71 +83,71 @@ def genericFunction {X Y : Type} (morphism : X → Y) (value : X) : Y :=
 /-- info: "(wavelength: Rational.Rational) => Option.Option<ReadonlyArray<MarkedStructure>>" -/
 #guard_msgs in
 #eval show Lean.MetaM String from do
-  Translator.typeOf .anonymous (← Lean.getConstInfo ``namedFunction).type
+  Translator.Driver.typeOf .anonymous (← Lean.getConstInfo ``namedFunction).type
 
 /-- error: `UnmarkedStructure` has no declaration in TypeScript, as the theory never gives it a counterpart in TypeScript. -/
 #guard_msgs in
-#eval Translator.typeOf .anonymous (Lean.mkConst ``UnmarkedStructure)
+#eval Translator.Driver.typeOf .anonymous (Lean.mkConst ``UnmarkedStructure)
 
 /-- error: `Float` has no declaration in TypeScript, as the theory never gives it a counterpart in TypeScript. -/
 #guard_msgs in
-#eval Translator.typeOf .anonymous (Lean.mkConst ``Float)
+#eval Translator.Driver.typeOf .anonymous (Lean.mkConst ``Float)
 
 /-- info: "bigint" -/
 #guard_msgs in
-#eval Translator.typeOf .anonymous (Lean.mkConst ``Int)
+#eval Translator.Driver.typeOf .anonymous (Lean.mkConst ``Int)
 
 /-- info: "readonly [Rational.Rational, ReadonlyArray<Rational.Rational>]" -/
 #guard_msgs in
 #eval show Lean.Elab.TermElabM String from do
-  Translator.typeOf .anonymous (← Lean.Elab.Term.elabType (← `(Rat × List Rat)))
+  Translator.Driver.typeOf .anonymous (← Lean.Elab.Term.elabType (← `(Rat × List Rat)))
 
 /-- error: `P x` has no type in TypeScript. -/
 #guard_msgs in
 #eval show Lean.MetaM String from do
   Lean.Meta.withLocalDeclD `P
       (Lean.mkForall `value .default (Lean.mkConst ``Rat) (Lean.mkSort Lean.Level.one)) fun family ↦ Lean.Meta.withLocalDeclD `x (Lean.mkConst ``Rat) fun value ↦
-      Translator.typeOf .anonymous (Lean.mkApp family value)
+      Translator.Driver.typeOf .anonymous (Lean.mkApp family value)
 
 /-- info: "Result.Result<Rational.Rational, string>" -/
 #guard_msgs in
 #eval show Lean.Elab.TermElabM String from do
-  Translator.typeOf .anonymous (← Lean.Elab.Term.elabType (← `(String ⊕ Rat)))
+  Translator.Driver.typeOf .anonymous (← Lean.Elab.Term.elabType (← `(String ⊕ Rat)))
 
 /-- info: "(a: Rational.Rational) => Rational.Rational" -/
 #guard_msgs in
 #eval show Lean.MetaM String from do
-  Translator.typeOf .anonymous (← Lean.getConstInfo ``unnamedFunction).type
+  Translator.Driver.typeOf .anonymous (← Lean.getConstInfo ``unnamedFunction).type
 
 /-- info: "<X, Y>(morphism: (a: X) => Y, value: X) => Y" -/
 #guard_msgs in
 #eval show Lean.MetaM String from do
-  Translator.typeOf .anonymous (← Lean.getConstInfo ``genericFunction).type
+  Translator.Driver.typeOf .anonymous (← Lean.getConstInfo ``genericFunction).type
 
 /-- info: "Schema.Option(Schema.Array(MarkedStructure))" -/
 #guard_msgs in
 #eval show Lean.Elab.TermElabM String from do
-  Translator.schemaOf .anonymous
+  Translator.Driver.schemaOf .anonymous
     (← Lean.Elab.Term.elabType (← `(Option (Array MarkedStructure))))
 
 /-- info: "Schema.Array(Schema.Rational)" -/
 #guard_msgs in
 #eval show Lean.Elab.TermElabM String from do
-  Translator.schemaOf .anonymous (← Lean.Elab.Term.elabType (← `(List Rat)))
+  Translator.Driver.schemaOf .anonymous (← Lean.Elab.Term.elabType (← `(List Rat)))
 
 /-- error: `UnmarkedStructure` has no declaration in TypeScript, as the theory never gives it a counterpart in TypeScript. -/
 #guard_msgs in
-#eval Translator.schemaOf .anonymous (Lean.mkConst ``UnmarkedStructure)
+#eval Translator.Driver.schemaOf .anonymous (Lean.mkConst ``UnmarkedStructure)
 
 /-- error: `Rat × Rat` is no type of data. -/
 #guard_msgs in
 #eval show Lean.Elab.TermElabM String from do
-  Translator.schemaOf .anonymous (← Lean.Elab.Term.elabType (← `(Rat × Rat)))
+  Translator.Driver.schemaOf .anonymous (← Lean.Elab.Term.elabType (← `(Rat × Rat)))
 
 /-- error: `Rat → Rat` is no type of data, as the type is a function. -/
 #guard_msgs in
 #eval show Lean.MetaM String from do
-  Translator.schemaOf .anonymous (← Lean.getConstInfo ``unnamedFunction).type
+  Translator.Driver.schemaOf .anonymous (← Lean.getConstInfo ``unnamedFunction).type
 
 /-- The structure with type parameters that the checks write, a first value and the function that
 gives a second value from it. -/
@@ -169,11 +169,11 @@ export_api Pair
 /-- info: "Pair<Rational.Rational, ReadonlyArray<Rational.Rational>>" -/
 #guard_msgs in
 #eval show Lean.Elab.TermElabM String from do
-  Translator.typeOf .anonymous (← Lean.Elab.Term.elabType (← `(Pair Rat (List Rat))))
+  Translator.Driver.typeOf .anonymous (← Lean.Elab.Term.elabType (← `(Pair Rat (List Rat))))
 
 /-- error: `Pair` is no type of data, as it is neither a structure whose every field is of a type of data nor a refinement. -/
 #guard_msgs in
-#eval Translator.schemaOf .anonymous (Lean.mkConst ``Pair)
+#eval Translator.Driver.schemaOf .anonymous (Lean.mkConst ``Pair)
 
 /-- info: [[true, false], [true]] -/
 #guard_msgs in
@@ -184,16 +184,17 @@ export_api Pair
 /-- info: [["schema", "constructor"], ["constructor"], []] -/
 #guard_msgs in
 #eval show Lean.MetaM (List (List String)) from do
-  return [(Translator.derivedOf (← Translator.Source.Lean.kindOf ``MarkedStructure)).map (·.word),
-    (Translator.derivedOf (← Translator.Source.Lean.kindOf ``Pair)).map (·.word),
-    (Translator.derivedOf (← Translator.Source.Lean.kindOf ``namedFunction)).map (·.word)]
+  return [
+    (Translator.Driver.derivedOf (← Translator.Source.Lean.kindOf ``MarkedStructure)).map (·.word),
+    (Translator.Driver.derivedOf (← Translator.Source.Lean.kindOf ``Pair)).map (·.word),
+    (Translator.Driver.derivedOf (← Translator.Source.Lean.kindOf ``namedFunction)).map (·.word)]
 
 /-- info: [] -/
 #guard_msgs in
 #eval show Lean.MetaM (List String) from do
-  (← Translator.surplusOf ``MarkedStructure).mapM (·.render.toString)
+  (← Translator.Driver.surplusOf ``MarkedStructure).mapM (·.render.toString)
 
 /-- info: ["`Pair` takes no comment under `schema` in its command `export_api`, as the translator derives no schema from the declaration."] -/
 #guard_msgs in
 #eval show Lean.MetaM (List String) from do
-  (← Translator.surplusOf ``Pair).mapM (·.render.toString)
+  (← Translator.Driver.surplusOf ``Pair).mapM (·.render.toString)

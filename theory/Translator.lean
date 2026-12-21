@@ -1,8 +1,5 @@
 module -- shake: keep-all -- deprecated_module: ignore
 
-public import Translator.Compile
-public import Translator.Compiled
-public import Translator.Conformance
 public import Translator.Core.Carrier
 public import Translator.Core.Declaration
 public import Translator.Core.Json
@@ -16,9 +13,14 @@ public import Translator.Core.Specification
 public import Translator.Core.Term
 public import Translator.Core.Type
 public import Translator.Core.Vocabulary
-public import Translator.Link
-public import Translator.Package
-public import Translator.Path
+public import Translator.Driver.Compile
+public import Translator.Driver.Compiled
+public import Translator.Driver.Conformance
+public import Translator.Driver.Link
+public import Translator.Driver.Package
+public import Translator.Driver.Store
+public import Translator.Driver.Translate
+public import Translator.Driver.Write
 public import Translator.Refusal
 public import Translator.Source.Lean.Body
 public import Translator.Source.Lean.Coverage
@@ -58,7 +60,6 @@ public import Translator.Source.Lean.ToCore.Theorem
 public import Translator.Source.Lean.ToCore.Type
 public import Translator.Source.Lean.Tree
 public import Translator.Source.Lean.Tree.Term
-public import Translator.Store
 public import Translator.Target.JavaScript.Effect.Declaration
 public import Translator.Target.JavaScript.Effect.Declaration.Basic
 public import Translator.Target.JavaScript.Effect.Declaration.Bundled
@@ -91,6 +92,7 @@ public import Translator.Target.JavaScript.Lowering.Signature
 public import Translator.Target.JavaScript.Lowering.Term
 public import Translator.Target.JavaScript.Lowering.Type
 public import Translator.Target.JavaScript.Name
+public import Translator.Target.JavaScript.Path
 public import Translator.Target.JavaScript.Plain.Module
 public import Translator.Target.JavaScript.Print
 public import Translator.Target.JavaScript.Runtime
@@ -105,5 +107,3 @@ public import Translator.Target.JavaScript.Runtime.Type
 public import Translator.Target.JavaScript.Semantics
 public import Translator.Target.JavaScript.Syntax
 public import Translator.Target.JavaScript.Template
-public import Translator.Translate
-public import Translator.Write

@@ -5,21 +5,21 @@ Authors: Filip Falcon
 -/
 module
 
-public import Translator.Compiled
+public import Translator.Driver.Compiled
 public import Translator.Target.JavaScript.Effect.Module
 public import Translator.Target.JavaScript.Runtime.Effect
 
 import Translator.Core.Link
 import Translator.Core.References
 import Translator.Core.Rename
-import Translator.Path
+import Translator.Target.JavaScript.Path
 import Translator.Target.JavaScript.Effect.Declaration
 import Translator.Target.JavaScript.Effect.Test
 import Translator.Target.JavaScript.Effect.Vector
 import Translator.Target.JavaScript.Erasure
 import Translator.Target.JavaScript.Imports
 import Translator.Target.JavaScript.Print
-import Translator.Write
+import Translator.Driver.Write
 
 /-!
 # Link
@@ -40,7 +40,7 @@ the translator writes, and the entry point is missing or opens with the header o
 
 public section
 
-namespace Translator
+namespace Translator.Driver
 
 open Translator.Target
 
@@ -151,7 +151,7 @@ holds it, and else the module of the design that places the declarations of the 
 the module {lit}`Functor` of the design {lit}`Simulation`. -/
 def originOf (linking : Linking) (module : Lean.Name) : String :=
   if linking.compiled.modules.contains module then s!"`{module}`"
-  else s!"the module `{pathOf linking.theory module}` of the design \
+  else s!"the module `{JavaScript.pathOf linking.theory module}` of the design \
     `{linking.theory.getString!}`"
 
 /-- Gives the functions that a module of the core declares with a body, each by its module and the
@@ -217,8 +217,9 @@ def testFileOf (linking : Linking) (module : Lean.Name) (tests : List JavaScript
     String :=
   let ranked := linking.choices.map (·.module) ++ linking.compiled.modules
   JavaScript.Module.print (JavaScript.Effect.testModuleOf (linking.headerOf module)
-    (pathOf linking.theory module)
-    (fun path ↦ (ranked.findIdx? (pathOf linking.theory · == path)).getD ranked.length) tests)
+    (JavaScript.pathOf linking.theory module)
+    (fun path ↦ (ranked.findIdx? (JavaScript.pathOf linking.theory · == path)).getD
+      ranked.length) tests)
 
 end Linking
 
@@ -237,7 +238,7 @@ def Linking.filesOf (linking : Linking) (modules : List Lean.Name)
   let refusals := linking.refusalsOf modules (tests := !erased)
   unless refusals.isEmpty do throw refusals
   let theory := linking.theory
-  let pathOf := fun (module : Lean.Name) ↦ directory / Translator.pathOf theory module
+  let pathOf := fun (module : Lean.Name) ↦ directory / JavaScript.pathOf theory module
   let cores := (modules.filter fun module ↦ !(linking.declarationsOf module).isEmpty).map
     fun module ↦ (module, linking.coreOf module)
   -- A term at the monad of Effect calls a function of any module at the monad of Effect, where the
@@ -252,7 +253,7 @@ def Linking.filesOf (linking : Linking) (modules : List Lean.Name)
   -- The package takes its entry point from the translator where it keeps no module of its own,
   -- every module of the theory as a namespace after the last word of its path.
   let entrypointPath := directory / "Entrypoint.ts"
-  let written : List String := cores.map fun (module, _) ↦ Translator.pathOf theory module
+  let written : List String := cores.map fun (module, _) ↦ JavaScript.pathOf theory module
   let ownModules := held.all fun file ↦
     file == entrypointPath || file.toString.endsWith ".test.ts" || file.extension != some "ts" ||
       written.any fun path ↦ (directory / path).addExtension "ts" == file
@@ -337,7 +338,8 @@ def oneLineOf (text : String) : String :=
   " ".intercalate words.reverse
 
 /-- Gives a declaration of the core without its body, which gives its signature alone. -/
-def Core.Declaration.withoutBody {τ κ : Type} : Core.Declaration τ κ → Core.Declaration τ κ
+def _root_.Translator.Core.Declaration.withoutBody {τ κ : Type} :
+    Core.Declaration τ κ → Core.Declaration τ κ
   | .function name documentation typeParameters bundledParameters monad signature _ =>
     .function name documentation typeParameters bundledParameters monad signature none
   | .instance name typeParameters _ => .instance name typeParameters none
@@ -399,4 +401,4 @@ def Linking.exportedOf (linking : Linking) (module : Lean.Name) :
         names := (names ++ instances).eraseDups
         signature := oneLineOf signature }] }
 
-end Translator
+end Translator.Driver
