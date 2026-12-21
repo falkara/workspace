@@ -21,9 +21,11 @@ The module defines the checks of the layers at the package: the environment of t
 every library of the package holds no violation of the table of {lit}`Audit/Layering`, the
 violations of a table that sets the module of the bell of the sample theory in a layer of
 its own name the two imports between that layer and the rest of the sample theory, the clock that
-the bell imports and the bell that the organ imports, and no other, and the root modules of the
-table are the libraries that {lit}`lakefile.toml` declares without globs, the one place that names
-the libraries of the package, as Lake reads it.
+the bell imports and the bell that the organ imports, and no other, the layers of the target
+JavaScript form a pyramid, as what every runtime shares and the lowering reach neither Effect nor
+plain objects, and neither runtime reaches the other, and the root modules of the table are the
+libraries that {lit}`lakefile.toml` declares without globs, the one place that names the libraries
+of the package, as Lake reads it.
 
 ## Implementation Notes
 
@@ -49,6 +51,13 @@ info: ["`Fixture.Bell` (Bell) imports `Fixture.Clock` (Fixture), which the layer
 #eval show Lean.CoreM (List String) from do
   let table := Audit.layers ++ [⟨"Bell", [`Fixture.Bell], ["ExportCommand"]⟩]
   return Audit.violationsOf (← Lean.getEnv) table
+
+/-- info: [false, false, false, false, false, false] -/
+#guard_msgs in
+#eval show Lean.CoreM (List Bool) from
+  return [("Runtime", "Effect"), ("Runtime", "Plain"), ("Lowering", "Effect"),
+    ("Lowering", "Plain"), ("Effect", "Plain"), ("Plain", "Effect")].map fun (layer, runtime) ↦
+      (Audit.reachedOf layer).contains runtime
 
 /-- info: ([], []) -/
 #guard_msgs in

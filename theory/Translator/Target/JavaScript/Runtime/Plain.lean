@@ -5,7 +5,8 @@ Authors: Filip Falcon
 -/
 module
 
-public import Translator.Target.JavaScript.Runtime.Effect
+public import Translator.Target.JavaScript.Runtime
+public import Translator.Target.JavaScript.Runtime.Operator
 
 /-!
 # Plain
@@ -13,8 +14,9 @@ public import Translator.Target.JavaScript.Runtime.Effect
 The module defines the rule by which the runtime of plain objects of the target JavaScript
 implements every primitive of the translator: a computation as a function of the environment that
 gives the object of its success or of its failure, its operations as functions of the operators
-and the literal objects of JavaScript, and the operators and the literals of JavaScript of the
-runtime Effect, while every other primitive is unavailable with the reason why.
+and the literal objects of JavaScript, and the rule of the operators and the literals of
+JavaScript, which every runtime takes, while every other primitive is unavailable with the reason
+why.
 
 ## Implementation Notes
 
@@ -31,12 +33,17 @@ A function of the theory that takes two parameters is a function that gives a fu
 binary map calls it at one value and then at the other, as a function of the plain runtime is
 never the function of both parameters at once that {lit}`Effect.zipWith` takes.
 
-The runtime implements the primitives whose rules in the runtime Effect the certificate proves
-from the model of JavaScript alone, the literals and the operators of the booleans, of the
-orderings, of the order of the natural numbers, and of the equality of characters, by the same
-rules. The rational numbers, the options, the results, the streams, the sequences, the resumptions,
-and the channels are modules of Effect, so the runtime does not implement them, and the rest of the
-primitives wait for a rule whose assumption the certificate proves.
+The identity morphism is the arrow function that gives its argument, and the composite of two
+morphisms a closed arrow function that the composite calls at both, so neither morphism lies under a
+name that the composite binds.
+
+The runtime implements the primitives that the operators and the literals of JavaScript implement,
+the literals and the connectives of the booleans, the orderings, the order of the natural numbers,
+and the equality of characters, by {name}`Translator.Target.JavaScript.Operator.rule`, whose
+assumptions the certificate proves from the model of JavaScript alone. The rational numbers, the
+options, the results, the streams, the sequences, the resumptions, and the channels are modules of
+Effect, so the runtime does not implement them, and the rest of the primitives wait for a rule
+whose assumption the certificate proves.
 -/
 
 @[expose] public section
@@ -146,6 +153,7 @@ def types : TypeRealization where
   resumption _ _ := .keyword .unknown
   computationResumption _ _ _ _ := .keyword .unknown
   typeConstructor := .keyword .unknown
+  typeClass _ := .keyword .unknown
   optionConstructor := .keyword .unknown
   object _ _ := .keyword .unknown
   lambdaParameter := .keyword .unknown
@@ -156,7 +164,7 @@ def rule (primitive : Core.Primitive) : Realization :=
   | .booleanTrue | .booleanFalse | .booleanAnd | .booleanNot | .naturalLessEqual
   | .characterEquals | .characterNotEquals | .booleanOr | .booleanCond | .booleanImplies
   | .booleanExclusiveOr | .booleanEquivalent | .booleanDifference | .orderingLess
-  | .orderingEqual | .orderingGreater | .orderingCases => Effect.rule primitive
+  | .orderingEqual | .orderingGreater | .orderingCases => Operator.rule primitive
   | .monadPure => monad.pure.realization
   | .monadMap => monad.map.realization
   | .monadBind => monad.bind.realization
@@ -189,3 +197,25 @@ def rule (primitive : Core.Primitive) : Realization :=
       assumption the certificate proves"
 
 end Translator.Target.JavaScript.Plain
+
+namespace Translator.Target.JavaScript
+
+/-- The runtime of plain objects, which needs no library, whose functions take every argument in one
+call and whose modules are JavaScript alone, as it has no type for a rational number and the other
+data that Effect holds. -/
+def Runtime.plain : Runtime where
+  monad := Plain.monad
+  types := Plain.types
+  computationWord := "Computation"
+  pipes := false
+  typed := false
+  identity _ := .parenthesized
+    (.arrow [] [Plain.parameterOf "value"] .inline none (.expression (.identifier "value")))
+  compose first second := .call
+    (.parenthesized (.arrow [] [Plain.parameterOf "first", Plain.parameterOf "second"] .inline
+      none (.expression (.arrow [] [Plain.parameterOf "value"] .inline none (.expression
+        (.call (.identifier "second") [.call (.identifier "first") [.identifier "value"]]))))))
+    [first, second]
+  primitives := Plain.rule
+
+end Translator.Target.JavaScript

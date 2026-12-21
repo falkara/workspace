@@ -24,7 +24,7 @@ open Translator.CorrectnessTest.Target.JavaScript.Runtime.Effect (host represent
 
 /-- The realization of the runtime Effect is correct at the host. -/
 theorem correct : Runtime.effect.monad.Correct host representation :=
-  monad_correct host representation .effect hypothesis
+  monad_correct host representation Certificate.effect hypothesis (by decide)
 
 /-- The realization that writes the value of a computation by the template of the failure is not
 correct at the host. -/

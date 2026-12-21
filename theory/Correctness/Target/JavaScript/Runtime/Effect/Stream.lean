@@ -56,8 +56,8 @@ theorem assumption_streamMap (hypothesis : Hypothesis host representation) :
   intro domain codomain environment function stream f s expression
     ⟨first, firstEvaluates, firstRepresents⟩ ⟨second, secondEvaluates, _, secondRepresents⟩
     ⟨template, trust, ruled, instantiated⟩
-  simp only [JavaScript.Runtime.rule, Translator.Target.JavaScript.Effect.rule,
-    Realization.implemented.injEq] at ruled
+  simp only [JavaScript.Runtime.rule, JavaScript.Runtime.effect,
+    Translator.Target.JavaScript.Effect.rule, Realization.implemented.injEq] at ruled
   obtain ⟨rfl, rfl⟩ := ruled
   cases instantiated
   obtain ⟨source, sourceOf, reads⟩ :=
@@ -76,8 +76,8 @@ theorem assumption_sequenceMap (hypothesis : Hypothesis host representation) :
   intro domain codomain environment function stream f s expression
     ⟨first, firstEvaluates, firstRepresents⟩ ⟨second, secondEvaluates, _, secondRepresents⟩
     ⟨template, trust, ruled, instantiated⟩
-  simp only [JavaScript.Runtime.rule, Translator.Target.JavaScript.Effect.rule,
-    Realization.implemented.injEq] at ruled
+  simp only [JavaScript.Runtime.rule, JavaScript.Runtime.effect,
+    Translator.Target.JavaScript.Effect.rule, Realization.implemented.injEq] at ruled
   obtain ⟨rfl, rfl⟩ := ruled
   cases instantiated
   obtain ⟨source, sourceOf, reads⟩ :=
@@ -97,8 +97,8 @@ theorem assumption_monadicStreamMap (hypothesis : Hypothesis host representation
   intro domain codomain environment function stream f s expression
     ⟨first, firstEvaluates, firstRepresents⟩ ⟨second, secondEvaluates, secondRepresents⟩
     ⟨template, trust, ruled, instantiated⟩
-  simp only [JavaScript.Runtime.rule, Translator.Target.JavaScript.Effect.rule,
-    Realization.implemented.injEq] at ruled
+  simp only [JavaScript.Runtime.rule, JavaScript.Runtime.effect,
+    Translator.Target.JavaScript.Effect.rule, Realization.implemented.injEq] at ruled
   obtain ⟨rfl, rfl⟩ := ruled
   cases instantiated
   obtain ⟨source, sourceOf, reads⟩ :=
@@ -123,8 +123,8 @@ theorem assumption_monadicStreamUnfold (hypothesis : Hypothesis host representat
   intro stateType output environment step state f s expression
     ⟨first, firstEvaluates, firstRepresents⟩ ⟨second, secondEvaluates, secondRepresents⟩
     ⟨template, trust, ruled, instantiated⟩
-  simp only [JavaScript.Runtime.rule, Translator.Target.JavaScript.Effect.rule,
-    Realization.implemented.injEq] at ruled
+  simp only [JavaScript.Runtime.rule, JavaScript.Runtime.effect,
+    Translator.Target.JavaScript.Effect.rule, Realization.implemented.injEq] at ruled
   obtain ⟨rfl, rfl⟩ := ruled
   cases instantiated
   obtain ⟨identity, held, unfolds, found⟩ := hypothesis.unfold second first
@@ -152,8 +152,8 @@ theorem assumption_monadicStreamUnfoldOption (hypothesis : Hypothesis host repre
   intro stateType output environment step state f s expression
     ⟨first, firstEvaluates, firstRepresents⟩ ⟨second, secondEvaluates, secondRepresents⟩
     ⟨template, trust, ruled, instantiated⟩
-  simp only [JavaScript.Runtime.rule, Translator.Target.JavaScript.Effect.rule,
-    Realization.implemented.injEq] at ruled
+  simp only [JavaScript.Runtime.rule, JavaScript.Runtime.effect,
+    Translator.Target.JavaScript.Effect.rule, Realization.implemented.injEq] at ruled
   obtain ⟨rfl, rfl⟩ := ruled
   cases instantiated
   obtain ⟨function, makes, maps⟩ :=
@@ -193,8 +193,8 @@ theorem assumption_monadicStreamMapAccum (hypothesis : Hypothesis host represent
   intro stateType input output environment step state inputs f s xs expression
     ⟨first, firstEvaluates, firstRepresents⟩ ⟨second, secondEvaluates, secondRepresents⟩
     ⟨third, thirdEvaluates, _, thirdRepresents⟩ ⟨template, trust, ruled, instantiated⟩
-  simp only [JavaScript.Runtime.rule, Translator.Target.JavaScript.Effect.rule,
-    Realization.implemented.injEq] at ruled
+  simp only [JavaScript.Runtime.rule, JavaScript.Runtime.effect,
+    Translator.Target.JavaScript.Effect.rule, Realization.implemented.injEq] at ruled
   obtain ⟨rfl, rfl⟩ := ruled
   obtain ⟨callee, all, calleeOf, allOf, rfl⟩ := instantiate_call instantiated
   cases calleeOf
@@ -257,8 +257,8 @@ theorem assumption_monadicStreamScan (hypothesis : Hypothesis host representatio
   intro stateType input environment step state inputs f s xs expression
     ⟨first, firstEvaluates, firstRepresents⟩ ⟨second, secondEvaluates, secondRepresents⟩
     ⟨third, thirdEvaluates, _, thirdRepresents⟩ ⟨template, trust, ruled, instantiated⟩
-  simp only [JavaScript.Runtime.rule, Translator.Target.JavaScript.Effect.rule,
-    Realization.implemented.injEq] at ruled
+  simp only [JavaScript.Runtime.rule, JavaScript.Runtime.effect,
+    Translator.Target.JavaScript.Effect.rule, Realization.implemented.injEq] at ruled
   obtain ⟨rfl, rfl⟩ := ruled
   obtain ⟨callee, all, calleeOf, allOf, rfl⟩ := instantiate_call instantiated
   cases calleeOf
@@ -323,8 +323,8 @@ theorem assumption_resumptionUnfold (hypothesis : Hypothesis host representation
   intro stateType output result environment step state f s expression
     ⟨first, firstEvaluates, firstRepresents⟩ ⟨second, secondEvaluates, secondRepresents⟩
     ⟨template, trust, ruled, instantiated⟩
-  simp only [JavaScript.Runtime.rule, Translator.Target.JavaScript.Effect.rule,
-    Realization.implemented.injEq] at ruled
+  simp only [JavaScript.Runtime.rule, JavaScript.Runtime.effect,
+    Translator.Target.JavaScript.Effect.rule, Realization.implemented.injEq] at ruled
   obtain ⟨rfl, rfl⟩ := ruled
   cases instantiated
   obtain ⟨composite, composes, composed⟩ := hypothesis.flow₃ first _
@@ -351,8 +351,8 @@ theorem assumption_monadicResumptionUnfold (hypothesis : Hypothesis host represe
   intro stateType output result environment step state f s expression
     ⟨first, firstEvaluates, firstRepresents⟩ ⟨second, secondEvaluates, secondRepresents⟩
     ⟨template, trust, ruled, instantiated⟩
-  simp only [JavaScript.Runtime.rule, Translator.Target.JavaScript.Effect.rule,
-    Realization.implemented.injEq] at ruled
+  simp only [JavaScript.Runtime.rule, JavaScript.Runtime.effect,
+    Translator.Target.JavaScript.Effect.rule, Realization.implemented.injEq] at ruled
   obtain ⟨rfl, rfl⟩ := ruled
   cases instantiated
   obtain ⟨function, makes, maps⟩ := hypothesis.mapBy _

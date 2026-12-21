@@ -3,6 +3,7 @@ module
 meta import Lean.Meta.Basic
 meta import Translator.Target.JavaScript.Effect.Declaration
 meta import Translator.Target.JavaScript.Print
+meta import Translator.Target.JavaScript.Runtime.Effect
 
 /-!
 # Declaration
@@ -83,7 +84,7 @@ readonly type: Option.Option<this['Target']>;
 #eval
   let context : Context :=
     { theory := `Fixture, mainModule := `Fixture.Coordinate, namingOf := fixtureNamingOf
-      parametersOf := fun _ ↦ [], channels := false }
+      parametersOf := fun _ ↦ [], channels := false, runtime := .effect }
   let coordinate : Lean.Name := `Coordinate
   let documentation := fun (text : String) ↦ ({ text, addresses := [] } : Core.Documentation)
   -- The documentation of the functions that Effect derives comes beside the core.
@@ -110,7 +111,7 @@ error: `Signal` has no schema in TypeScript, as it holds a type that is no type 
 #eval show Lean.MetaM Unit from do
   let context : Context :=
     { theory := `Fixture, mainModule := `Fixture.Coordinate, namingOf := fixtureNamingOf
-      parametersOf := fun _ ↦ [], channels := false }
+      parametersOf := fun _ ↦ [], channels := false, runtime := .effect }
   let documentation : Core.Documentation := { text := "A signal.", addresses := [] }
   if let .error refusal := lowerDeclaration context .empty none
       (.data `Signal documentation

@@ -1,6 +1,8 @@
 module
 
 meta import Translator.Target.JavaScript.Lowering.Naming
+meta import Translator.Target.JavaScript.Runtime.Effect
+meta import Translator.Target.JavaScript.Runtime.Plain
 
 /-!
 # Naming

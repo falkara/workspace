@@ -2,6 +2,8 @@ module
 
 meta import Translator.Target.JavaScript.Lowering.Type
 meta import Translator.Target.JavaScript.Print
+meta import Translator.Target.JavaScript.Runtime.Effect
+meta import Translator.Target.JavaScript.Runtime.Plain
 
 /-!
 # Type
@@ -46,7 +48,7 @@ Stream.Stream<Stream.Stream<Output>, E, R>
 #eval
   let context : JavaScript.Context :=
     { theory := .anonymous, mainModule := `Functor, namingOf := fixtureNamingOf
-      parametersOf := fun _ ↦ [], channels := false }
+      parametersOf := fun _ ↦ [], channels := false, runtime := .effect }
   IO.print ("\n".intercalate
     ([lowerType context .rational, lowerType context .string, lowerType context .boolean,
         lowerType context .unit,
@@ -66,7 +68,7 @@ HKT.Kind<Monad, never, never, never, this['Target']>
 #eval
   let context : JavaScript.Context :=
     { theory := .anonymous, mainModule := `Functor, namingOf := fixtureNamingOf
-      parametersOf := fun _ ↦ [], channels := false }
+      parametersOf := fun _ ↦ [], channels := false, runtime := .effect }
   IO.print ("\n".intercalate
     ([lowerType context (.product .rational .string),
         lowerType context
@@ -90,7 +92,7 @@ Coalgebra.Coalgebra<Functor.Id, State>
 #eval
   let context : JavaScript.Context :=
     { theory := .anonymous, mainModule := `Functor, namingOf := fixtureNamingOf
-      parametersOf := fun _ ↦ [], channels := false }
+      parametersOf := fun _ ↦ [], channels := false, runtime := .effect }
   IO.print ("\n".intercalate
     ([lowerType context
           (.declared `Functor.comp

@@ -15,6 +15,7 @@ import Translator.Translate
 import Translator.Target.JavaScript.Effect.Register
 import Translator.Target.JavaScript.Effect.Vector
 import Translator.Target.JavaScript.Print
+import Translator.Target.JavaScript.Runtime.Effect
 
 /-!
 # Conformance

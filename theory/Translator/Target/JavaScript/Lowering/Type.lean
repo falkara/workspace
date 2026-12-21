@@ -59,7 +59,7 @@ structure Context where
   /-- Whether a stream carries the channels {lit}`E` and {lit}`R`. -/
   channels : Bool
   /-- The runtime whose types the lowering writes. -/
-  runtime : Runtime := .effect
+  runtime : Runtime
 
 /-- Gives the name of TypeScript that a declaration takes in a file of a module of the theory: its
 words in Pascal case, as a symbol of its module where the module is another, which the file

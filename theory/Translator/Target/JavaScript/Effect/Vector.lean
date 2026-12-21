@@ -12,6 +12,7 @@ import Translator.Target.JavaScript.Effect.Declaration.Basic
 import Translator.Target.JavaScript.Effect.Harness
 import Translator.Target.JavaScript.Imports
 import Translator.Target.JavaScript.Lowering.Declaration.Basic
+import Translator.Target.JavaScript.Runtime.Effect
 
 /-!
 # Vector
@@ -142,7 +143,7 @@ def lowerVector (vector : Core.Vector) : Except Refusal JavaScript.Statement :=
   vectorTestOf
     { theory := .anonymous
       namingOf := JavaScript.namingOf .anonymous (fun _ ↦ .anonymous) fun _ ↦ none
-      parametersOf := fun _ ↦ [], readers := [] }
+      parametersOf := fun _ ↦ [], readers := [], runtime := .effect }
     vector.primitive.word
     { text := s!"Checks that {statement}.", addresses := [] } vector.term vector.expected
 
@@ -159,7 +160,8 @@ def lowerFunctionVector (theory : Lean.Name) (namingOf : Lean.Name → Naming)
     (vector : Core.FunctionVector) : Except Refusal JavaScript.Statement :=
   vectorTestOf
     { theory, namingOf, parametersOf, readers := [], functions, bundles
-      monad := if vector.computation then some (.computation "E" "R") else none }
+      monad := if vector.computation then some (.computation "E" "R") else none
+      runtime := .effect }
     vector.name vector.documentation vector.term vector.expected
 
 /-- Gives the file of the tests of the vectors, with its header and a {lit}`describe` of

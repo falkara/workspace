@@ -3,6 +3,7 @@ module
 meta import Lean.Meta.Basic
 meta import Translator.Target.JavaScript.Lowering.Body
 meta import Translator.Target.JavaScript.Print
+meta import Translator.Target.JavaScript.Runtime.Effect
 
 /-!
 # Body
@@ -30,6 +31,7 @@ meta def bodyContext : JavaScript.Context := {
   theory := `Fixture
   mainModule := `Fixture.Chime
   channels := false
+  runtime := .effect
   parametersOf := fun _ ↦ []
   namingOf := fun
     | `Chime.echo => { module := `Fixture.Chime, words := ["Echo"] }

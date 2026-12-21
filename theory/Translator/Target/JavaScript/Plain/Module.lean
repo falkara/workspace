@@ -5,22 +5,18 @@ Authors: Filip Falcon
 -/
 module
 
-public import Translator.Refusal
-public import Translator.Target.JavaScript.Lowering.Type
+public import Translator.Target.JavaScript.Lowering.Module
 
-import Translator.Target.JavaScript.Lowering.Body
-import Translator.Target.JavaScript.Lowering.Declaration.Alias
 import Translator.Target.JavaScript.Lowering.Declaration.Basic
-import Translator.Target.JavaScript.Lowering.Declaration.Structure
+import Translator.Target.JavaScript.Runtime.Plain
 
 /-!
 # Module
 
-The module defines the declarations of a module of the core in the runtime of plain objects, every
-declaration in the order of the module: a structure by its constructor, a bundled structure by its
-constructors, which give the object of its fields, and a function by its implementation. A type
-lambda and a curried functor give no declaration, as they are types alone. A structure of data, a
-refinement, a class of functors, an instance, and a value are refused.
+The module defines the writing of a module of the core in the runtime of plain objects: every
+declaration that every runtime does not write alike, a bundled structure by its constructors, which
+give the object of its fields, and the constructor of a kind of system in a monad. A structure of
+data, a refinement, and a value are refused.
 
 ## Implementation Notes
 
@@ -30,13 +26,16 @@ and its constructors no annotation.
 The constructor of a bundled structure takes no instance of the class of functors, which the
 constructor of Effect takes for the inference of TypeScript alone.
 
-The runtime takes the documentation of the theory alone, as the theory states the documentation of
-every derived function in the words of Effect, so a constructor takes that of its structure.
+The runtime takes the documentation of the theory for a function at the monad of the computations,
+as the documentation that the translator derives for it speaks of Effect, and a constructor of a
+bundled structure takes that of its structure.
 -/
 
 public section
 
-namespace Translator.Target.JavaScript.Plain
+namespace Translator.Target.JavaScript
+
+namespace Plain
 
 /-- Gives the constant of the constructor of a bundled structure by its name, given the
 documentation of the structure: the function of the fields that gives an expression. -/
@@ -45,44 +44,36 @@ def constructorOf (documentation : Core.Documentation) (name : String)
   .constant (some (documentationOf documentation)) true name none
     (.arrow [] [.mk (.identifier "fields") none] .inline none (.expression value))
 
-/-- Gives the declarations of a module of the core, every declaration in the order of the module,
-given the functions that the modules of the package declare, by their modules and their names, and
-the bundled structures of the other modules of the theory, or refuses with the reason of the first
-declaration of a kind that the runtime does not write or whose body it cannot write. -/
-def lowerModule (context : Context) (module : Core.Module Core.TypeTerm Core.Argument)
-    (functions : List (Lean.Name × String) := []) (bundles : List Lean.Name := []) :
+/-- Gives the declarations of a declaration of the core of a module that every runtime does not
+write alike, given the module, or refuses where the runtime writes none of its kind. -/
+def lowerDeclaration (context : Context) (module : Core.Module Core.TypeTerm Core.Argument)
+    (declaration : Core.Declaration Core.TypeTerm Core.Argument) :
     Except Refusal (List JavaScript.Statement) := do
-  let bundles := bundles ++ module.declarations.filterMap fun
-    | .bundled reference .. => some reference
-    | _ => none
-  module.declarations.flatMapM fun declaration ↦ do
-    let naming := context.namingOf declaration.declaration
-    -- Every constructor of a bundled structure gives the structure of the primitive constructor.
-    let built := JavaScript.Expression.call (.identifier (primitiveNameOf naming))
-      [.identifier "fields"]
-    match declaration with
-    | .function reference documentation typeParameters bundledParameters monad signature
-        (some body) =>
-      return [← implementationOf context bundles functions reference documentation
-        (typeParameters ++ bundledParameters) monad signature body]
-    -- A function without a body is no declaration of a module, as a function of the theory takes
-    -- its body from the theory or a refusal.
-    | .function .. | .lambda .. | .curried .. => return []
-    | .structure _ documentation typeParameters fields =>
-      return lowerStructure context naming documentation documentation typeParameters fields
-    | .alias _ documentation typeParameters type =>
-      return lowerAlias context naming documentation typeParameters type
-    | .bundled _ documentation .. =>
-      return [constructorOf documentation (constructorNameOf naming) built,
-        constructorOf documentation (primitiveNameOf naming) (.identifier "fields")]
-    | .computationConstructor reference .. =>
-      let documentation := (module.declarations.findSome? fun
-        | .bundled name documentation .. =>
-          if name == reference then some documentation else none
-        | _ => none).getD { text := "", addresses := [] }
-      return [constructorOf documentation
-        s!"{constructorNameOf naming}{context.runtime.computationWord}" built]
-    | .data name .. | .refinement name .. | .functorClass name .. | .instance name ..
-    | .value name .. => throw (.noPlainDeclaration name)
+  let naming := context.namingOf declaration.declaration
+  -- Every constructor of a bundled structure gives the structure of the primitive constructor.
+  let built := JavaScript.Expression.call (.identifier (primitiveNameOf naming))
+    [.identifier "fields"]
+  match declaration with
+  | .bundled _ documentation .. =>
+    return [constructorOf documentation (constructorNameOf naming) built,
+      constructorOf documentation (primitiveNameOf naming) (.identifier "fields")]
+  | .computationConstructor reference .. =>
+    let documentation := (module.declarations.findSome? fun
+      | .bundled name documentation .. =>
+        if name == reference then some documentation else none
+      | _ => none).getD { text := "", addresses := [] }
+    return [constructorOf documentation
+      s!"{constructorNameOf naming}{context.runtime.computationWord}" built]
+  | .function .. | .structure .. | .alias .. | .lambda .. | .curried .. | .functorClass ..
+  | .instance .. => return []
+  | .data name .. | .refinement name .. | .value name .. => throw (.noPlainDeclaration name)
 
-end Translator.Target.JavaScript.Plain
+end Plain
+
+/-- The writing of a module in the runtime of plain objects. -/
+def Writing.plain : Writing where
+  runtime := .plain
+  computationDocumentationOf _ _ documentation := pure documentation
+  lowerDeclaration context _ := Plain.lowerDeclaration context
+
+end Translator.Target.JavaScript

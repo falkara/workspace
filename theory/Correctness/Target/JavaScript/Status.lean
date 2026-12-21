@@ -11,30 +11,36 @@ public import Correctness.Target.JavaScript.Runtime.Plain
 
 import Correctness.Target.JavaScript.Runtime.Effect.Data
 import Correctness.Target.JavaScript.Runtime.Effect.Stream
+import all Translator.Target.JavaScript.Runtime.Effect
 
 /-!
 # Status
 
-The module defines what the certificate holds of the assumption of every primitive in every
-runtime: that it proves the assumption in the model of JavaScript, that it proves it given the
-hypothesis of the runtime, that it assumes it, or that it does not state it yet, by one function for
-every runtime that names every primitive, and the hypothesis of every runtime. The module
-proves the assumption of every primitive whose assumption the certificate proves, the assumption of
-every primitive whose assumption the certificate proves given the hypothesis of its runtime under
-the hypothesis, that the realization of the monad of the computations by every runtime is correct
-under the hypothesis, and that the assumption of every primitive whose assumption it does not state
-is the proposition that is false.
+The module defines what the certificate holds of the assumption of every primitive in a runtime:
+that it proves the assumption in the model of JavaScript, that it proves it given the hypothesis of
+the runtime, that it assumes it, or that it does not state it yet, and the certificate of a runtime,
+which gives that status of every primitive, the hypothesis of the runtime, and the theorems that
+tie the status to the assumptions: the assumption of every primitive whose assumption the
+certificate proves, the assumption of every primitive whose assumption the certificate proves given
+the hypothesis under the hypothesis, and that the assumption of every primitive whose assumption it
+does not state is the proposition that is false. The module gives the certificates of the runtime
+Effect and of the runtime of plain objects, and proves that the realization of the monad of the
+computations by a runtime is correct under the hypothesis of its certificate.
 
 ## Implementation Notes
 
-Each function takes every primitive by a case of its own, with no case for the rest, so a primitive
-that the vocabulary adds is no case of it until its status is given, which the elaboration of the
-function refuses. The theorems tie the status to the assumptions: a primitive whose assumption the
-certificate proves takes its theorem, a primitive whose assumption the certificate proves given
-the hypothesis of the runtime takes its theorem under the hypothesis, and a primitive whose
-assumption the certificate does not state takes the proposition that is false, so no status names
-a primitive that it does not hold of. A primitive whose assumption the certificate assumes takes a
-proposition that the module states and the theorem that applies the certificate rests on.
+A certificate is a record rather than a function of one of a list of runtimes, so every runtime
+takes a certificate of its own, and every theorem of the lowering holds of every runtime.
+
+The status of each runtime takes every primitive by a case of its own, with no case for the rest,
+so a primitive that the vocabulary adds is no case of it until its status is given, which the
+elaboration of the function refuses. The theorems tie the status to the assumptions: a primitive
+whose assumption the certificate proves takes its theorem, a primitive whose assumption the
+certificate proves given the hypothesis of the runtime takes its theorem under the hypothesis, and
+a primitive whose assumption the certificate does not state takes the proposition that is false, so
+no status names a primitive that it does not hold of. A primitive whose assumption the certificate
+assumes takes a proposition that the module states and the theorem that applies the certificate
+rests on.
 
 The certificate proves the assumption of a primitive that a runtime does not implement, as its rule
 writes no expression, so such a primitive is proved, and the rule tells it apart.
@@ -114,21 +120,34 @@ def Status.ofPlain : Primitive → Status
   | .naturalSubtract | .naturalMultiply | .integerSize | .integerNthRoot | .integerToNatural
   | .naturalIterate => .proved
 
-/-- Gives what the certificate holds of the assumption of the rule of a primitive in a runtime. -/
-def _root_.Translator.Core.Primitive.status (primitive : Primitive) :
-    JavaScript.Runtime → Status
-  | .effect => Status.ofEffect primitive
-  | .plain => Status.ofPlain primitive
+/-- The certificate of a runtime: what it holds of the assumption of the rule of every primitive,
+the hypothesis on a host and a representation under which it proves the assumptions whose status
+is conditional, and the theorems that tie the status to the assumptions. -/
+structure Certificate (runtime : JavaScript.Runtime) where
+  /-- What the certificate holds of the assumption of the rule of a primitive. -/
+  status : Primitive → Status
+  /-- The hypothesis on a host and a representation under which the certificate proves the
+  assumptions of the primitives whose status is conditional. -/
+  Hypothesis : {interpretation : Interpretation} → JavaScript.Host →
+    Representation interpretation → Type 1
+  /-- The certificate proves the assumption of every primitive whose status says so. -/
+  proved {interpretation : Interpretation} (host : JavaScript.Host)
+    (representation : Representation interpretation) {primitive : Primitive} :
+    status primitive = .proved → Assumption runtime host representation primitive
+  /-- The certificate proves the assumption of every primitive whose status is conditional under
+  the hypothesis. -/
+  conditional {interpretation : Interpretation} (host : JavaScript.Host)
+    (representation : Representation interpretation) :
+    Hypothesis host representation → ∀ {primitive : Primitive},
+      status primitive = .conditional → Assumption runtime host representation primitive
+  /-- The assumption of every primitive whose assumption the certificate does not state is the
+  proposition that is false. -/
+  unstated {interpretation : Interpretation} (host : JavaScript.Host)
+    (representation : Representation interpretation) {primitive : Primitive} :
+    status primitive = .unstated → ¬Assumption runtime host representation primitive
 
 variable {interpretation : Interpretation} (host : JavaScript.Host)
   (representation : Representation interpretation)
-
-/-- The hypothesis of a runtime under which the certificate proves the assumptions of the
-primitives whose status is conditional: that the host runs the model of the fiber of Effect, and
-the hypothesis on the representation for plain objects. -/
-def Hypothesis : JavaScript.Runtime → Type 1
-  | .effect => Runtime.Effect.Hypothesis host representation
-  | .plain => Runtime.Plain.Hypothesis host representation
 
 /-- The certificate proves the assumption of every primitive whose status in the runtime Effect
 says so. -/
@@ -136,83 +155,101 @@ theorem assumption_of_statusOfEffect_proved {primitive : Primitive}
     (proved : Status.ofEffect primitive = .proved) :
     Assumption .effect host representation primitive := by
   cases primitive <;> simp only [Status.ofEffect, reduceCtorEq] at proved
-  exacts [assumption_sequenceDestruct .effect host representation,
-    assumption_booleanOr host representation, assumption_booleanCond host representation,
-    assumption_booleanTrue host representation, assumption_booleanFalse host representation,
-    assumption_naturalLessEqual host representation, assumption_booleanAnd host representation,
-    assumption_booleanNot host representation, assumption_booleanImplies host representation,
-    assumption_booleanExclusiveOr host representation,
-    assumption_booleanEquivalent host representation,
-    assumption_booleanDifference host representation,
-    assumption_characterEquals host representation,
-    assumption_characterNotEquals host representation,
-    assumption_orderingLess host representation, assumption_orderingEqual host representation,
-    assumption_orderingGreater host representation,
-    assumption_orderingCases host representation]
+  all_goals first
+    | exact assumption_of_unavailable .effect host representation rfl
+    | exact assumption_of_operator .effect host representation rfl
 
-/-- The certificate proves the assumption of every primitive whose status in a runtime says so. -/
-theorem assumption_of_status_proved (runtime : JavaScript.Runtime) {primitive : Primitive}
-    (proved : primitive.status runtime = .proved) :
-    Assumption runtime host representation primitive := by
-  cases runtime
-  · exact assumption_of_statusOfEffect_proved host representation proved
-  · cases primitive <;> simp only [Primitive.status, Status.ofPlain, reduceCtorEq] at proved
-    all_goals first
-      | exact assumption_of_unavailable .plain host representation rfl
-      | exact (assumption_iff_of_rule_eq .plain host representation (other := .effect) rfl).mpr
-          (assumption_of_statusOfEffect_proved host representation rfl)
+/-- The certificate proves the assumption of every primitive whose status in the runtime of plain
+objects says so. -/
+theorem assumption_of_statusOfPlain_proved {primitive : Primitive}
+    (proved : Status.ofPlain primitive = .proved) :
+    Assumption .plain host representation primitive := by
+  cases primitive <;> simp only [Status.ofPlain, reduceCtorEq] at proved
+  all_goals first
+    | exact assumption_of_unavailable .plain host representation rfl
+    | exact assumption_of_operator .plain host representation rfl
 
-/-- The certificate proves the assumption of every primitive whose status in a runtime is
-conditional under the hypothesis of the runtime. -/
-theorem assumption_of_status_conditional (runtime : JavaScript.Runtime)
-    (hypothesis : Hypothesis host representation runtime) {primitive : Primitive}
-    (conditional : primitive.status runtime = .conditional) :
-    Assumption runtime host representation primitive := by
-  cases runtime
-  · cases primitive <;> simp only [Primitive.status, Status.ofEffect, reduceCtorEq] at conditional
-    exacts [Runtime.Effect.assumption_streamMap hypothesis,
-      Runtime.Effect.assumption_sequenceMap hypothesis,
-      Runtime.Effect.assumption_optionMap hypothesis,
-      Runtime.Effect.assumption_streamUnfold hypothesis,
-      Runtime.Effect.assumption_sequenceUnfold hypothesis,
-      Runtime.Effect.assumption_sumGetRight hypothesis,
-      Runtime.Effect.assumption_streamMapAccum hypothesis,
-      Runtime.Effect.assumption_streamScan hypothesis,
-      Runtime.Effect.assumption_monadPure hypothesis,
-      Runtime.Effect.assumption_monadMap hypothesis,
-      Runtime.Effect.assumption_monadBind hypothesis,
-      Runtime.Effect.assumption_computationFail hypothesis,
-      Runtime.Effect.assumption_monadicStreamUnfold hypothesis,
-      Runtime.Effect.assumption_monadicStreamUnfoldOption hypothesis,
-      Runtime.Effect.assumption_monadicStreamMapAccum hypothesis,
-      Runtime.Effect.assumption_monadicStreamScan hypothesis,
-      Runtime.Effect.assumption_monadicStreamMap hypothesis,
-      Runtime.Effect.assumption_sumMap hypothesis,
-      Runtime.Effect.assumption_resumptionUnfold hypothesis,
-      Runtime.Effect.assumption_monadicResumptionUnfold hypothesis,
-      Runtime.Effect.assumption_monadMap₂ hypothesis]
-  · cases primitive <;> simp only [Primitive.status, Status.ofPlain, reduceCtorEq] at conditional
-    exacts [Runtime.Plain.assumption_monadPure hypothesis,
-      Runtime.Plain.assumption_monadMap hypothesis,
-      Runtime.Plain.assumption_monadBind hypothesis,
-      Runtime.Plain.assumption_computationFail hypothesis,
-      Runtime.Plain.assumption_monadMap₂ hypothesis]
+/-- The certificate proves the assumption of every primitive whose status in the runtime Effect is
+conditional under the hypothesis that the host runs the model of the fiber of Effect. -/
+theorem assumption_of_statusOfEffect_conditional
+    (hypothesis : Runtime.Effect.Hypothesis host representation) {primitive : Primitive}
+    (conditional : Status.ofEffect primitive = .conditional) :
+    Assumption .effect host representation primitive := by
+  cases primitive <;> simp only [Status.ofEffect, reduceCtorEq] at conditional
+  exacts [Runtime.Effect.assumption_streamMap hypothesis,
+    Runtime.Effect.assumption_sequenceMap hypothesis,
+    Runtime.Effect.assumption_optionMap hypothesis,
+    Runtime.Effect.assumption_streamUnfold hypothesis,
+    Runtime.Effect.assumption_sequenceUnfold hypothesis,
+    Runtime.Effect.assumption_sumGetRight hypothesis,
+    Runtime.Effect.assumption_streamMapAccum hypothesis,
+    Runtime.Effect.assumption_streamScan hypothesis,
+    Runtime.Effect.assumption_monadPure hypothesis,
+    Runtime.Effect.assumption_monadMap hypothesis,
+    Runtime.Effect.assumption_monadBind hypothesis,
+    Runtime.Effect.assumption_computationFail hypothesis,
+    Runtime.Effect.assumption_monadicStreamUnfold hypothesis,
+    Runtime.Effect.assumption_monadicStreamUnfoldOption hypothesis,
+    Runtime.Effect.assumption_monadicStreamMapAccum hypothesis,
+    Runtime.Effect.assumption_monadicStreamScan hypothesis,
+    Runtime.Effect.assumption_monadicStreamMap hypothesis,
+    Runtime.Effect.assumption_sumMap hypothesis,
+    Runtime.Effect.assumption_resumptionUnfold hypothesis,
+    Runtime.Effect.assumption_monadicResumptionUnfold hypothesis,
+    Runtime.Effect.assumption_monadMap₂ hypothesis]
 
-/-- The realization of the monad of the computations by every runtime is correct under the
-hypothesis of the runtime. -/
-theorem monad_correct (runtime : JavaScript.Runtime)
-    (hypothesis : Hypothesis host representation runtime) :
+/-- The certificate proves the assumption of every primitive whose status in the runtime of plain
+objects is conditional under the hypothesis on the representation. -/
+theorem assumption_of_statusOfPlain_conditional
+    (hypothesis : Runtime.Plain.Hypothesis host representation) {primitive : Primitive}
+    (conditional : Status.ofPlain primitive = .conditional) :
+    Assumption .plain host representation primitive := by
+  cases primitive <;> simp only [Status.ofPlain, reduceCtorEq] at conditional
+  exacts [Runtime.Plain.assumption_monadPure hypothesis,
+    Runtime.Plain.assumption_monadMap hypothesis,
+    Runtime.Plain.assumption_monadBind hypothesis,
+    Runtime.Plain.assumption_computationFail hypothesis,
+    Runtime.Plain.assumption_monadMap₂ hypothesis]
+
+/-- The certificate of the runtime Effect, whose hypothesis is that the host runs the model of the
+fiber of Effect. -/
+def Certificate.effect : Certificate .effect where
+  status := Status.ofEffect
+  Hypothesis := Runtime.Effect.Hypothesis
+  proved := assumption_of_statusOfEffect_proved
+  conditional host representation hypothesis :=
+    assumption_of_statusOfEffect_conditional host representation hypothesis
+  unstated _ _ := @fun primitive unstated ↦ by cases primitive <;> cases unstated
+
+/-- The certificate of the runtime of plain objects, whose hypothesis is on the representation
+alone. -/
+def Certificate.plain : Certificate .plain where
+  status := Status.ofPlain
+  Hypothesis := Runtime.Plain.Hypothesis
+  proved := assumption_of_statusOfPlain_proved
+  conditional host representation hypothesis :=
+    assumption_of_statusOfPlain_conditional host representation hypothesis
+  unstated _ _ := @fun primitive unstated ↦ by cases primitive <;> cases unstated
+
+/-- The operations of the monad of the computations: the value, the map, the bind, the binary map,
+and the failure. -/
+def monadOperations : List Primitive :=
+  [.monadPure, .monadMap, .monadBind, .monadMap₂, .computationFail]
+
+/-- The realization of the monad of the computations by a runtime is correct under the hypothesis
+of its certificate, where the certificate proves the assumption of every operation of the monad,
+given the hypothesis or not. -/
+theorem monad_correct {runtime : JavaScript.Runtime} (certificate : Certificate runtime)
+    (hypothesis : certificate.Hypothesis host representation)
+    (operations : ∀ primitive ∈ monadOperations,
+      certificate.status primitive = .proved ∨ certificate.status primitive = .conditional) :
     runtime.monad.Correct host representation := by
-  refine (monad_correct_iff runtime).mpr ⟨?_, ?_, ?_, ?_, ?_⟩ <;>
-    exact assumption_of_status_conditional host representation runtime hypothesis
-      (by cases runtime <;> rfl)
-
-/-- The assumption of every primitive whose assumption the certificate does not state in a runtime
-is the proposition that is false. -/
-theorem not_assumption_of_status_unstated (runtime : JavaScript.Runtime)
-    {primitive : Primitive} (unstated : primitive.status runtime = .unstated) :
-    ¬Assumption runtime host representation primitive := by
-  cases runtime <;> cases primitive <;>
-    simp only [Primitive.status, Status.ofEffect, Status.ofPlain, reduceCtorEq] at unstated
+  have holds : ∀ primitive ∈ monadOperations, Assumption runtime host representation primitive :=
+    fun primitive member ↦ (operations primitive member).elim
+      (certificate.proved host representation)
+      (certificate.conditional host representation hypothesis)
+  exact (monad_correct_iff runtime).mpr ⟨holds _ (by simp [monadOperations]),
+    holds _ (by simp [monadOperations]), holds _ (by simp [monadOperations]),
+    holds _ (by simp [monadOperations]), holds _ (by simp [monadOperations])⟩
 
 end Translator.Correctness.Target.JavaScript

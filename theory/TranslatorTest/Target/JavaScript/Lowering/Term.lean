@@ -3,6 +3,7 @@ module
 meta import Lean.Meta.Basic
 meta import Translator.Target.JavaScript.Lowering.Term
 meta import Translator.Target.JavaScript.Print
+meta import Translator.Target.JavaScript.Runtime.Effect
 
 /-!
 # Term
@@ -45,7 +46,8 @@ meta def termContext : TermContext := {
   theory := `Fixture
   namingOf := fixtureNamingOf
   parametersOf := fun _ ↦ []
-  readers := [("value", .call (.symbol (.effect "Stream" "fromIterable")) [.identifier "value"])] }
+  readers := [("value", .call (.symbol (.effect "Stream" "fromIterable")) [.identifier "value"])]
+  runtime := .effect }
 
 /--
 info: Stream.map(Stream.fromIterable(value), (value) => value.tone)

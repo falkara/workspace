@@ -2,6 +2,7 @@ module
 
 meta import Translator.Target.JavaScript.Effect.Schema
 meta import Translator.Target.JavaScript.Print
+meta import Translator.Target.JavaScript.Runtime.Effect
 
 /-!
 # Schema
@@ -39,7 +40,7 @@ none
 #eval
   let context : JavaScript.Context :=
     { theory := `Fixture, mainModule := `Point, namingOf := fixtureNamingOf
-      parametersOf := fun _ ↦ [], channels := false }
+      parametersOf := fun _ ↦ [], channels := false, runtime := .effect }
   IO.print ("\n".intercalate
     ([lowerSchema context .rational, lowerSchema context .string, lowerSchema context .boolean,
         lowerSchema context

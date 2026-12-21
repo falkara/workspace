@@ -5,64 +5,72 @@ Authors: Filip Falcon
 -/
 module
 
-public import Translator.Target.JavaScript.Runtime.Plain
+public import Translator.Target.JavaScript.Runtime.Monad
+public import Translator.Target.JavaScript.Runtime.Type
 
 /-!
 # Runtime
 
-The module defines the runtimes of the target JavaScript, the libraries that the expressions of a
-program call beside the operators and the literals of JavaScript, the realization of the monad of
-the computations and of the types by each runtime, the word that names a function at that monad,
-whether a pipe applies its functions, and the rule by which it implements every primitive of the
-translator.
+The module defines what a runtime of the target JavaScript gives, a library that the expressions of
+a program call beside the operators and the literals of JavaScript: the realization of the monad of
+the computations and of the types, the word that names a function at that monad, whether a pipe
+applies its functions, whether it gives a type to every type of the core, the identity and the
+composite of morphisms, and the rule by which it implements every primitive of the translator.
 
 ## Implementation Notes
 
 The target is one, JavaScript, as every runtime writes the same syntax and runs in the same model,
 so a runtime chooses the rules of the primitives alone, and every lowering, assumption, and status
 takes the runtime as a parameter.
+
+A runtime is a record rather than one of a list, so the lowering names no runtime, and every runtime
+is a value that its own module defines, such as {lit}`Runtime.effect`, beside the rules that it
+gives.
+
+The operations of the monad of the computations take the rule that the realization of the monad
+gives, whatever the rule of the runtime gives them, so the two never disagree.
 -/
 
 @[expose] public section
 
 namespace Translator.Target.JavaScript
 
-/-- A runtime of the target JavaScript. -/
-inductive Runtime where
-  /-- The runtime of Effect. -/
-  | effect
-  /-- The runtime of plain objects, which needs no library. -/
-  | plain
-  deriving Repr, DecidableEq
+/-- A runtime of the target JavaScript: what it gives the lowering of a program. -/
+structure Runtime where
+  /-- The realization of the monad of the computations, which every runtime has, as every runtime
+  writes computations. -/
+  monad : MonadRealization
+  /-- The realization of the types. -/
+  types : TypeRealization
+  /-- The word that names a function and a constructor at the monad of the computations, after the
+  words of the function, as Effect names the functions of its effects, such as
+  {lit}`behaviorEffect`. -/
+  computationWord : String
+  /-- Whether a pipe applies the functions of the runtime, as {lit}`pipe` of Effect does, so that a
+  function takes a second signature without one of its parameters, while a function of any other
+  runtime takes every argument in one call. -/
+  pipes : Bool
+  /-- Whether the runtime gives a type to every type of the core, so that its modules may keep their
+  types, while the modules of any other runtime are JavaScript alone. -/
+  typed : Bool
+  /-- The expression of the identity morphism at a type, which the law of a class of functors
+  applies. -/
+  identity : TypeExpression → Expression
+  /-- The expression of the composite of two morphisms, which applies the first and then the
+  second, as the law of a class of functors applies it. -/
+  compose : Expression → Expression → Expression
+  /-- The rule by which the runtime implements every primitive that is no operation of the monad of
+  the computations. -/
+  primitives : Core.Primitive → Realization
 
-/-- Gives the realization of the monad of the computations by a runtime, which every runtime has, as
-every runtime writes computations. -/
-def Runtime.monad : Runtime → MonadRealization
-  | .effect => Effect.monad
-  | .plain => Plain.monad
-
-/-- Gives the realization of the types by a runtime. -/
-def Runtime.types : Runtime → TypeRealization
-  | .effect => Effect.types
-  | .plain => Plain.types
-
-/-- Gives the word that names a function and a constructor at the monad of the computations in a
-runtime, after the words of the function, as Effect names the functions of its effects, such as
-{lit}`behaviorEffect`. -/
-def Runtime.computationWord : Runtime → String
-  | .effect => "Effect"
-  | .plain => "Computation"
-
-/-- Tells whether a pipe applies the functions of a runtime, as {lit}`pipe` of Effect does, so that a
-function takes a second signature without one of its parameters, while a function of any other
-runtime takes every argument in one call. -/
-def Runtime.pipes : Runtime → Bool
-  | .effect => true
-  | .plain => false
-
-/-- Gives the rule by which a runtime implements a primitive. -/
-def Runtime.rule : Runtime → Core.Primitive → JavaScript.Realization
-  | .effect => Effect.rule
-  | .plain => Plain.rule
+/-- Gives the rule by which a runtime implements a primitive: that of the realization of its monad
+for an operation of the monad of the computations, and that of its primitives otherwise. -/
+def Runtime.rule (runtime : Runtime) : Core.Primitive → Realization
+  | .monadPure => runtime.monad.pure.realization
+  | .monadMap => runtime.monad.map.realization
+  | .monadBind => runtime.monad.bind.realization
+  | .monadMap₂ => runtime.monad.map₂.realization
+  | .computationFail => runtime.monad.fail.realization
+  | primitive => runtime.primitives primitive
 
 end Translator.Target.JavaScript

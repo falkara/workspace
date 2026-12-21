@@ -34,8 +34,10 @@ from the table: the checker in {lit}`Design/Check` reaches the format and the wi
 alone and no palette, the mathematics of the systems, of the colorimetry, and of the command line
 reach neither each other nor the translation, no layer of the translator but the semantics of the
 core reaches the theory, which the translation, the semantics, and the sample theory alone import,
-the semantics reaches the core and the theory alone, and the program of the checker reaches neither
-the reading of the theory nor another program.
+the semantics reaches the core and the theory alone, the program of the checker reaches neither
+the reading of the theory nor another program, and the target JavaScript is a pyramid: what every
+runtime shares and the lowering reach neither Effect nor plain objects, each of which lies in one
+layer with its rules, and neither runtime reaches the other.
 
 The violations read the graph of the imports of an environment that {name}`Lean.Environment.importGraph`
 of the package {lit}`importGraph` gives, the imports that Lean records of every module, rather than
@@ -107,18 +109,19 @@ def layers : List Layer := [
   ⟨"Reading", [`Translator.Lean], ["Core", "Known", "Support", "Rule"]⟩,
   ⟨"Lowering", [`Translator.Target.JavaScript.Lowering],
     ["Core", "JavaScript", "Path", "Runtime", "Support"]⟩,
-  ⟨"Effect", [`Translator.Target.JavaScript.Effect],
+  ⟨"Effect", [`Translator.Target.JavaScript.Effect, `Translator.Target.JavaScript.Runtime.Effect],
     ["Core", "Export", "JavaScript", "Lowering", "Rule", "Runtime", "Support"]⟩,
-  ⟨"Plain", [`Translator.Target.JavaScript.Plain], ["Lowering", "Support"]⟩,
+  ⟨"Plain", [`Translator.Target.JavaScript.Plain, `Translator.Target.JavaScript.Runtime.Plain],
+    ["Lowering", "Runtime"]⟩,
   ⟨"Print", [`Translator.Lean.Print], ["Core", "Rule"]⟩,
   ⟨"Translate", [`Translator.Translate],
-    ["Core", "Effect", "JavaScript", "Reading"]⟩,
+    ["Core", "Effect", "JavaScript", "Lowering", "Reading"]⟩,
   ⟨"Write", [`Translator.Write], ["Support"]⟩,
   ⟨"Compiled", [`Translator.Compiled], ["Core", "Export", "Lowering"]⟩,
   ⟨"Link", [`Translator.Link],
-    ["Compiled", "Core", "Effect", "JavaScript", "Path", "Plain", "Write"]⟩,
+    ["Compiled", "Core", "Effect", "JavaScript", "Path", "Write"]⟩,
   ⟨"Package", [`Translator.Compile, `Translator.Package],
-    ["Compiled", "Core", "Link", "Reading", "Support", "Translate"]⟩,
+    ["Compiled", "Core", "Effect", "Link", "Reading", "Support", "Translate"]⟩,
   ⟨"Store", [`Translator.Store],
     ["Compiled", "Export", "Package", "Translate"]⟩,
   ⟨"Conformance", [`Translator.Conformance],
@@ -134,7 +137,7 @@ def layers : List Layer := [
     ["Design", "DesignPrimitive", "JavaScript", "Package", "Translate"]⟩,
   ⟨"Elaborator", [`Design.Elaborate.Refusal], []⟩,
   ⟨"ElaboratorImage", [`Design.Elaborate.Image],
-    ["Core", "DesignPalette", "DesignPrimitive", "Elaborator", "ImageLayout", "Reading",
+    ["Core", "DesignPalette", "DesignPrimitive", "Effect", "Elaborator", "ImageLayout", "Reading",
       "Translate"]⟩,
   ⟨"ElaboratorCheck", [`Design.Elaborate],
     ["Checker", "DesignLink", "DesignPalette", "DesignPrimitive", "DesignProgram", "JavaScript",
@@ -148,7 +151,7 @@ def layers : List Layer := [
       "Lowering"]⟩,
   ⟨"Semantics", [`Translator.Core.Semantics], ["Core", "Mathlib", "Simulation"]⟩,
   ⟨"Correctness", [`Correctness],
-    ["JavaScript", "JavaScriptSemantics", "Lowering", "Mathlib", "Runtime",
+    ["Effect", "JavaScript", "JavaScriptSemantics", "Lowering", "Mathlib", "Plain", "Runtime",
       "Semantics"]⟩,
   ⟨"Audit", [`Audit], []⟩,
   ⟨"Fixture", [`Fixture], ["ExportCommand", "Rule"]⟩]
@@ -162,8 +165,12 @@ def wholeImports : List ((String × String) × String) := [
   (("Correctness", "Lowering"), "The correctness proves theorems of the lowering of a term and of \
     the declaration of a function, with the bindings, the blocks, the names, and the signatures \
     they take, which unfold their definitions."),
-  (("Correctness", "Runtime"), "The correctness proves the assumptions of the rules of a \
-    runtime whose templates it reads, which unfolds the rules."),
+  (("Correctness", "Runtime"), "The correctness proves the assumptions of the rules that every \
+    runtime shares, whose templates it reads, which unfolds the rules."),
+  (("Correctness", "Effect"), "The correctness proves the assumptions of the rules of the runtime \
+    Effect, whose templates it reads, which unfolds the rules."),
+  (("Correctness", "Plain"), "The correctness proves the assumptions of the rules of the runtime \
+    of plain objects, whose templates it reads, which unfolds the rules."),
   (("Correctness", "JavaScript"), "The correctness proves the assumptions of the rules whose \
     templates are operators or literals, which unfolds the instantiation of a template.")]
 
@@ -176,6 +183,14 @@ def roots : List Name :=
 /-- The library of the programs, which has no root module, as each program declares a
 {lit}`main`, which one environment holds once. -/
 def programs : Name := `Program
+
+/-- Gives the names of the layers that a layer of a table reaches along the imports that the table
+lists, the layer itself left out, the table of the package unless another is given. -/
+def reachedOf (name : String) (table : List Layer := layers) : List String :=
+  let importsOf := fun (layer : String) ↦ ((table.find? (·.name == layer)).map (·.imports)).getD []
+  -- A path through every layer at most once is no longer than the table.
+  let step := fun (reached : List String) ↦ (reached ++ reached.flatMap importsOf).eraseDups
+  (Nat.repeat step table.length (importsOf name)).erase name
 
 /-- Gives the layer of a module of a library of the package, the layer of its longest prefix in
 a table, or none where it is a root module or no prefix of the table names it. -/

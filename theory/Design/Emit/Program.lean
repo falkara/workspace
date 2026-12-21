@@ -16,6 +16,7 @@ import Translator.Target.JavaScript.Effect.Declaration.Basic
 import Translator.Target.JavaScript.Lowering.Term
 import Translator.Target.JavaScript.Imports
 import Translator.Target.JavaScript.Name
+import Translator.Target.JavaScript.Runtime.Effect
 
 /-!
 # Program
@@ -83,7 +84,7 @@ where the rule of a primitive names an argument that an application does not giv
 def bindingExpressionOf (theory : Lean.Name) (namingOf : Lean.Name → Naming)
     (parametersOf : Lean.Name → List DeclaredParameter) (binding : Core.Binding) :
     Except Refusal JavaScript.Expression :=
-  lowerTerm { theory, namingOf, parametersOf, readers := [] } binding.term
+  lowerTerm { theory, namingOf, parametersOf, readers := [], runtime := .effect } binding.term
 
 /-- Gives the program of a design, given the namespace of the theory, the naming and the type
 parameters of every declaration, the name of its package, such as {lit}`@falkara/simulation`, and
@@ -155,7 +156,8 @@ def libraryTestModulesOf (theory : Lean.Name) (namingOf : Lean.Name → Naming)
       (properties.find? (·.box == box.id)).map fun property ↦ (box.id, property.name)
     let statements ← described.mapM fun (box, name) ↦ do
       let tests ← (properties.filter (·.box == box)).mapM fun property ↦ do
-        let holds ← lowerTerm { theory, namingOf, parametersOf, readers := [] } property.holds
+        let holds ← lowerTerm { theory, namingOf, parametersOf, readers := [], runtime := .effect }
+          property.holds
         return JavaScript.Statement.expression none
           (.call (.identifier "it")
             [.literal (.string property.statement),

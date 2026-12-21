@@ -196,13 +196,12 @@ def Term.boundNamesFields : List (String × Term) → List String
 end
 
 /-- Gives every name that the expression of a declaration of the theory may read in the module of
-the declaration, by the naming of the declaration, at every monad that a function is written at and
-in every runtime. -/
+the declaration, by the naming of the declaration, at every monad that a function is written at in
+a runtime. -/
 def _root_.Translator.Target.JavaScript.Naming.valueNames
-    (naming : JavaScript.Naming) : List String :=
-  JavaScript.valueNameOf naming :: [JavaScript.Runtime.effect, .plain].map fun runtime ↦
-    JavaScript.valueNameOf
-      (JavaScript.functionNamingOf runtime (some (.computation "" "")) naming)
+    (naming : JavaScript.Naming) (runtime : JavaScript.Runtime) : List String :=
+  [JavaScript.valueNameOf naming, JavaScript.valueNameOf
+    (JavaScript.functionNamingOf runtime (some (.computation "" "")) naming)]
 
 /-- Gives every name that the constructor of a structure of the theory, or the primitive constructor
 of a bundled structure, may read in the module of the structure, by the naming of the structure. -/
@@ -212,26 +211,27 @@ def _root_.Translator.Target.JavaScript.Naming.constructorNames
 
 /-- Gives every name that the expression of a declaration of the theory that a term names, or the
 constructor of a structure or of a bundled structure of an interpretation, may read in the module
-that the term is written in, where it is written in one, given the naming of every declaration, as
-a declaration of another module is a name that the file imports. -/
+that the term is written in, where it is written in one, given the naming of every declaration and
+the runtime, as a declaration of another module is a name that the file imports. -/
 def Term.readNames (interpretation : Interpretation)
-    (namingOf : Lean.Name → JavaScript.Naming) (module : Option Lean.Name) (term : Term) :
-    List String :=
+    (namingOf : Lean.Name → JavaScript.Naming) (runtime : JavaScript.Runtime)
+    (module : Option Lean.Name) (term : Term) : List String :=
   let inModule := fun declaration : Lean.Name ↦ module.any fun written ↦
     @decide ((namingOf declaration).module = written) (nameDecEq _ _)
   ((term.globals.map (·.1)).filter inModule).flatMap (fun declaration ↦
-      (namingOf declaration).valueNames) ++
+      (namingOf declaration).valueNames runtime) ++
     ((interpretation.structures.map (·.1) ++ interpretation.bundles).filter inModule).flatMap
       fun declaration ↦ (namingOf declaration).constructorNames
 
 /-- Tells whether no name that a term binds is a name that the expression of a declaration of the
 theory that the term names, or the constructor of a structure or of a bundled structure of an
 interpretation, may read in the module that the term is written in, given the naming of every
-declaration, so that no binding of the term captures one. -/
+declaration and the runtime, so that no binding of the term captures one. -/
 def Term.captureFree (interpretation : Interpretation)
-    (namingOf : Lean.Name → JavaScript.Naming) (module : Option Lean.Name) (term : Term) :
-    Bool :=
-  term.boundNames.all fun name ↦ !(term.readNames interpretation namingOf module).contains name
+    (namingOf : Lean.Name → JavaScript.Naming) (runtime : JavaScript.Runtime)
+    (module : Option Lean.Name) (term : Term) : Bool :=
+  term.boundNames.all fun name ↦
+    !(term.readNames interpretation namingOf runtime module).contains name
 
 end Translator.Core
 
@@ -1334,7 +1334,10 @@ theorem keeps_primitive {environment : Environment} {context : Context}
     cases denoted
     exact assumed environment _ _ _ _ _ _ _ (first _ _ firstDenoted) (second _ _ secondDenoted)
       (third _ _ thirdDenoted) writes
-  case sequenceDestruct => exact absurd writes (not_writes_sequenceDestruct runtime)
+  -- The meaning of a term gives the first element and the rest of a sequence no value, so no term
+  -- that means a value applies it.
+  case sequenceDestruct =>
+    rcases keeps with _ | ⟨_, _ | ⟨_, _⟩⟩ <;> cases denoted
   case computationFail =>
     rcases keeps with _ | ⟨first, _ | ⟨_, _⟩⟩ <;> try cases denoted
     cases type <;> try cases denoted
@@ -2080,10 +2083,11 @@ theorem reads_of_lowerBody_global {lowering : JavaScript.TermContext} {reference
     {instantiation : List (String × TypeTerm)} {expression : JavaScript.Expression}
     (lowered : JavaScript.lowerBody lowering (.global reference instantiation []) =
       .ok (.expression expression)) :
-    (∃ symbol, expression = .symbol symbol) ∨ ∃ name ∈ (lowering.namingOf reference).valueNames,
-      lowering.module.any (fun written ↦
-          @decide ((lowering.namingOf reference).module = written) (nameDecEq _ _)) ∧
-        expression = .identifier name := by
+    (∃ symbol, expression = .symbol symbol) ∨
+      ∃ name ∈ (lowering.namingOf reference).valueNames lowering.runtime,
+        lowering.module.any (fun written ↦
+            @decide ((lowering.namingOf reference).module = written) (nameDecEq _ _)) ∧
+          expression = .identifier name := by
   simp only [JavaScript.lowerBody, JavaScript.lowerTerms, bind, Except.bind, pure, Except.pure,
     List.isEmpty_nil, ite_true] at lowered
   cases module : lowering.module <;>
@@ -2101,8 +2105,7 @@ theorem reads_of_lowerBody_global {lowering : JavaScript.TermContext} {reference
         cases lowering.monad with
         | none => simp [JavaScript.Naming.valueNames, JavaScript.functionNamingOf]
         | some monad =>
-          cases monad <;> cases lowering.runtime <;>
-            simp [JavaScript.Naming.valueNames, JavaScript.functionNamingOf]
+          cases monad <;> simp [JavaScript.Naming.valueNames, JavaScript.functionNamingOf]
       · simp [JavaScript.Naming.valueNames]
     · exact .inl ⟨_, rfl⟩
 
@@ -2152,9 +2155,9 @@ theorem evaluates_append {scope environment : Environment} {expression : JavaScr
 module among those that it names, or the constructor of a structure or of a bundled structure of the
 interpretation, may read in the module. -/
 theorem absent_of_captureFree {namingOf : Lean.Name → JavaScript.Naming}
-    {module : Option Lean.Name} {term : Term}
-    (free : term.captureFree interpretation namingOf module) {name : String}
-    (read : name ∈ term.readNames interpretation namingOf module) {scope : Environment}
+    {runtime : JavaScript.Runtime} {module : Option Lean.Name} {term : Term}
+    (free : term.captureFree interpretation namingOf runtime module) {name : String}
+    (read : name ∈ term.readNames interpretation namingOf runtime module) {scope : Environment}
     (inside : ∀ entry ∈ scope, entry.1 ∈ term.boundNames) : ∀ entry ∈ scope, entry.1 ≠ name := by
   intro entry member same
   simp only [Term.captureFree, List.all_eq_true] at free
@@ -2172,7 +2175,7 @@ the theory, and of every bundled structure, and an environment that binds no nam
 {lit}`undefined`. -/
 theorem computes_of_lowerBody {lowering : JavaScript.TermContext} (readers : lowering.readers = [])
     {term : Term} (covered : term.covered)
-    (free : term.captureFree interpretation lowering.namingOf lowering.module)
+    (free : term.captureFree interpretation lowering.namingOf lowering.runtime lowering.module)
     {body : JavaScript.Body} (lowered : JavaScript.lowerBody lowering term = .ok body)
     {environment : Environment}
     (assumed : ∀ primitive ∈ term.primitives,
@@ -2194,7 +2197,7 @@ theorem computes_of_lowerBody {lowering : JavaScript.TermContext} (readers : low
   -- represented in every environment that extends the environment by such names.
   have reads : ∀ scope : Environment, (∀ entry ∈ scope, entry.1 ∈ term.boundNames) →
       ∀ expression, ((∃ symbol, expression = .symbol symbol) ∨
-        ∃ name ∈ term.readNames interpretation lowering.namingOf lowering.module,
+        ∃ name ∈ term.readNames interpretation lowering.namingOf lowering.runtime lowering.module,
           expression = .identifier name) →
       ∀ value, Evaluates host environment expression value →
         Evaluates host (scope ++ environment) expression value := by
@@ -2209,7 +2212,7 @@ theorem computes_of_lowerBody {lowering : JavaScript.TermContext} (readers : low
       ∀ constructor, JavaScript.lowerBody lowering (.construct reference none []) =
         .ok (.expression (.call constructor [.object []])) →
       (∃ symbol, constructor = .symbol symbol) ∨
-        ∃ name ∈ term.readNames interpretation lowering.namingOf lowering.module,
+        ∃ name ∈ term.readNames interpretation lowering.namingOf lowering.runtime lowering.module,
           constructor = .identifier name :=
     fun reference declared _ emptyLowered ↦
       (reads_of_lowerBody_construct emptyLowered).imp id fun ⟨name, read, inModule, same⟩ ↦

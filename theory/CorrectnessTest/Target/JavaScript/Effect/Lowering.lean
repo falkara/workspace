@@ -150,7 +150,8 @@ def certify (quantified : Array Lean.Expr) (interpretation : Lean.Expr) (body : 
     (meaning : Lean.Expr) (module : Lean.Name) (naming : Lean.Expr)
     (declaration : Option Lean.Name := none) :
     Lean.Elab.TermElabM (Except String String) := do
-  if body.lambda.primitives.any (·.status .effect == .unstated) then
+  if body.lambda.primitives.any
+      (Correctness.Target.JavaScript.Certificate.effect.status · == .unstated) then
     return .error "the body applies a primitive whose assumption the certificate does not state"
   let written := JavaScript.parametersAndResultOf signature
   let form := JavaScript.formOf written.1 written.2
@@ -176,8 +177,8 @@ def certify (quantified : Array Lean.Expr) (interpretation : Lean.Expr) (body : 
     (Lean.mkConst ``JavaScript.Naming)
   -- The freedom of capture of the term at the naming of a variable.
   let captureFreeAt := fun (namingVariable : Lean.Expr) ↦
-    Lean.mkApp4 (Lean.mkConst ``Core.Term.captureFree) interpretation namingVariable
-      (Lean.toExpr (some module)) term
+    Lean.mkApp5 (Lean.mkConst ``Core.Term.captureFree) interpretation namingVariable
+      (Lean.mkConst ``JavaScript.Runtime.effect) (Lean.toExpr (some module)) term
   let freeAt := fun (namingVariable : Lean.Expr) ↦
     Lean.mkApp3 (Lean.mkConst ``Eq [1]) (Lean.mkConst ``Bool) (captureFreeAt namingVariable)
       (Lean.mkConst ``Bool.true)
@@ -240,9 +241,10 @@ def certify (quantified : Array Lean.Expr) (interpretation : Lean.Expr) (body : 
         context.mainModule = written →
         context.namingOf = naming →
         ∀ (environment : JavaScript.Environment),
-        Correctness.Target.JavaScript.Hypothesis host representation .effect →
-        (∀ primitive ∈ term.primitives, primitive.status .effect ≠ .proved →
-          primitive.status .effect ≠ .conditional →
+        Correctness.Target.JavaScript.Certificate.effect.Hypothesis host representation →
+        (∀ primitive ∈ term.primitives,
+          Correctness.Target.JavaScript.Certificate.effect.status primitive ≠ .proved →
+          Correctness.Target.JavaScript.Certificate.effect.status primitive ≠ .conditional →
           Correctness.Target.JavaScript.Assumption .effect host representation primitive) →
         (∀ global ∈ term.globals, Correctness.Target.JavaScript.Effect.Global host representation
           { theory := context.theory, namingOf := context.namingOf,
@@ -265,14 +267,16 @@ def certify (quantified : Array Lean.Expr) (interpretation : Lean.Expr) (body : 
         environment.lookup "undefined" = none → $conclusion)
       let certificate ← `(Correctness.Target.JavaScript.Effect.represents_of_implementationOf host
             representation (types := types) (result := result) implemented covered
-            (by rw [writtenIn, namedIn]; exact free)
+            (by rw [writtenIn, namedIn, ranIn]; exact free)
             (fun primitive member ↦ ranIn ▸
-              if isProved : primitive.status .effect = .proved then
-                Correctness.Target.JavaScript.assumption_of_status_proved host representation
-                  .effect isProved
-              else if isConditional : primitive.status .effect = .conditional then
-                Correctness.Target.JavaScript.assumption_of_status_conditional host representation
-                  .effect hypothesis isConditional
+              if isProved :
+                  Correctness.Target.JavaScript.Certificate.effect.status primitive = .proved then
+                Correctness.Target.JavaScript.Certificate.effect.proved host representation isProved
+              else if isConditional :
+                  Correctness.Target.JavaScript.Certificate.effect.status primitive = .conditional
+              then
+                Correctness.Target.JavaScript.Certificate.effect.conditional host representation
+                  hypothesis isConditional
               else assumed primitive member isProved isConditional)
             named structured bundled unbound $dual $streams rfl denoted)
       let proof ← `(fun host representation _ _ _ _ _ _ _ _ ranIn formed implemented writtenIn
@@ -292,10 +296,10 @@ def certify (quantified : Array Lean.Expr) (interpretation : Lean.Expr) (body : 
       let options := Lean.maxHeartbeats.set (← Lean.getOptions) 0
       return (← Lean.getEnv).addDeclCore (Lean.Core.getMaxHeartbeats options).toUSize
         (Lean.maxRecDepth.get options).toUSize declaration none matches .ok _
-  let assumed := (body.lambda.primitives.eraseDups.filter
-    (·.status .effect == .assumed)).map (·.word)
+  let statusOf := Correctness.Target.JavaScript.Certificate.effect.status
+  let assumed := (body.lambda.primitives.eraseDups.filter (statusOf · == .assumed)).map (·.word)
   let modeled := (if form == .dual then ["Function.dual"] else []) ++
-    (body.lambda.primitives.eraseDups.filter (·.status .effect == .conditional)).map (·.word)
+    (body.lambda.primitives.eraseDups.filter (statusOf · == .conditional)).map (·.word)
   -- A declaration by its number of arguments, `0` where the term names it without a call, and
   -- `()` where it calls it with none.
   let calls := body.lambda.globals.map fun (reference, _, arity) ↦ (reference, arity)
@@ -580,16 +584,16 @@ example (host : JavaScript.Host)
   -- type of one value, which the lowering writes for `Term.unit` and the fragment covers.
   let lowering : JavaScript.TermContext :=
     { theory := `Called, namingOf := calledNamingOf, parametersOf := fun _ ↦ [],
-      readers := [] }
+      readers := [], runtime := .effect }
   [JavaScript.lowerBody lowering (.lambda ⟨.name "undefined", none⟩ (.bound "undefined"))
       matches .error .undefinedBinder,
     JavaScript.lowerBody lowering (.bind "undefined" (.number 1) .unit)
       matches .error .undefinedBinder,
     -- A term that binds the name that a declaration of its module takes there captures it, and
     -- the same term written in another module captures nothing.
-    Core.Term.captureFree calledInterpretation calledNamingOf (some `Called)
+    Core.Term.captureFree calledInterpretation calledNamingOf .effect (some `Called)
       (.lambda ⟨.name "called", none⟩ (.global calledReference [] [])),
-    Core.Term.captureFree calledInterpretation calledNamingOf (some `Other)
+    Core.Term.captureFree calledInterpretation calledNamingOf .effect (some `Other)
       (.lambda ⟨.name "called", none⟩ (.global calledReference [] [])),
     Core.Term.covered .unit && JavaScript.lowerBody lowering .unit matches
       .ok (.expression (.identifier "undefined"))]
