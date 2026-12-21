@@ -97,7 +97,7 @@ export default defineConfig(
         },
         'theory:audit': {
           command:
-            'lake exe translator rules ../libraries/presentation/Presentation.library.json ../libraries/simulation/Simulation.library.json ../libraries/cli/Cli.library.json',
+            'lake exe translator rules ../libraries/presentation/Presentation.library.json ../libraries/simulation/Simulation.library.json ../libraries/cli/Cli.library.json ../libraries/proportion/Proportion.library.json',
           cwd: 'theory',
           dependsOn: ['theory:build'],
           // Nothing written, as the command checks alone.
@@ -107,6 +107,7 @@ export default defineConfig(
           // The modules of the published libraries written by the program `elaborator` beside their packages in `theory:designs` instead.
           command: [
             'lake exe translator ../libraries/cli/Cli.library.json ../libraries/cli/src',
+            'lake exe translator python ../libraries/proportion/Proportion.library.json ../libraries/proportion/python',
             'lake exe translator conformance ../libraries/conformance ../libraries/presentation/Presentation.library.json ../libraries/simulation/Simulation.library.json ../libraries/cli/Cli.library.json',
           ],
           cwd: 'theory',
@@ -115,10 +116,11 @@ export default defineConfig(
           cache: false,
         },
         'theory:python': {
-          // The Python of the sample theory at samples of its arguments, which checks every rule of the target Python, run by the Python of the environment without writing its compiled files.
+          // The Python of the sample theory at samples of its arguments, which checks every rule of the target Python, and the Python that `generate` writes at its vectors, each run by the Python of the environment without writing its compiled files.
           command: [
             'lake exe translator python conformance .lake/python',
             'python3 -B -m unittest discover -s .lake/python',
+            'python3 -B -m unittest discover -s ../libraries/proportion/python',
           ],
           cwd: 'theory',
           dependsOn: ['theory:build'],

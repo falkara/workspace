@@ -17,6 +17,9 @@ applications/editor/src/*.theory.ts linguist-generated=true
 libraries/simulation/src/** linguist-generated=true
 libraries/presentation/src/Colorimetry/** linguist-generated=true
 
+# The translator writes the Python of the proportions with its tests.
+libraries/proportion/python/** linguist-generated=true
+
 # The program `elaborator` writes, beside every sample design and diagram of signals
 # of the editor, the program of each that Lean accepts, its test, and the
 # diagnostics of each that it checks.

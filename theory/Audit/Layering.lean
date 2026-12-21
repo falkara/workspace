@@ -31,8 +31,8 @@ states the imports of the package and nothing beside them.
 The table states what a layer may import rather than what it may not, so a module imports nothing
 of the package that the table does not list, and what a layer reaches along its imports follows
 from the table: the checker in {lit}`Design/Check` reaches the format and the wiring of the design
-alone and no palette, the mathematics of the systems, of the colorimetry, and of the
-command line reach neither each other nor the translation, no layer of the translator but the
+alone and no palette, the mathematics of the systems, of the colorimetry, of the proportions, and of
+the command line reach neither each other nor the translation, no layer of the translator but the
 semantics of the core reaches the theory, which the translation, the semantics, and the sample
 theory alone import, the semantics reaches the core and the theory alone, the program of the checker
 reaches neither the reading of the theory nor another program, neither of the targets JavaScript and
@@ -85,11 +85,12 @@ def layers : List Layer := [
   ⟨"Simulation", [`Falkara.Simulation], ["Linter", "Mathlib"]⟩,
   ⟨"Presentation", [`Falkara.Presentation], ["Linter", "Mathlib"]⟩,
   ⟨"Cli", [`Falkara.Cli], []⟩,
+  ⟨"Proportion", [`Falkara.Proportion], []⟩,
   ⟨"Examples", [`Examples], ["Linter"]⟩,
   ⟨"Catalog", [`Catalog], ["Mathlib"]⟩,
   ⟨"Rule", [`Translator.Source.Lean.Rule], ["Core"]⟩,
   ⟨"Translation", [`Translation],
-    ["Cli", "ExportCommand", "Mathlib", "Presentation", "Simulation", "Rule"]⟩,
+    ["Cli", "ExportCommand", "Mathlib", "Presentation", "Proportion", "Simulation", "Rule"]⟩,
   ⟨"Export", [`Translator.Source.Lean.Export], []⟩,
   ⟨"ExportCommand", [`Translator.Source.Lean.Export.Command], ["Export"]⟩,
   ⟨"JavaScript", [`Translator.Target.JavaScript], []⟩,

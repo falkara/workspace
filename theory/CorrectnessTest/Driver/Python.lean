@@ -1,8 +1,12 @@
 module
 
 meta import CorrectnessTest.Target.Python.Lowering
+meta import CorrectnessTest.Target.Python.Proportion
 public meta import Translator.Driver.Python
 public meta import Translator.Target.Python.Module
+import Design.Emit.Exports.Command
+import all Falkara.Proportion.Scaling
+import all Falkara.Proportion.Tolerance
 import Fixture.Dial
 import Translation.Rules
 
@@ -11,8 +15,8 @@ import Translation.Rules
 
 The module defines the check that the core that the checks of the correctness of the lowering to
 Python state is the core that the driver reads from the definitions of the theory and lowers, with
-its names in snake case, for the sample module {module}`Fixture.Dial`, so the theorems hold of the
-functions that the translator writes.
+its names in snake case, for the sample module {module}`Fixture.Dial` and for the modules of the
+library of the proportions, so the theorems hold of the functions that the translator writes.
 
 ## Implementation Notes
 
@@ -45,3 +49,9 @@ def isRead (stated : Core.Module Core.TypeTerm Core.Argument) : Lean.MetaM Bool 
 /-- info: true -/
 #guard_msgs in
 #eval isRead dialModule
+
+export_library "../../../libraries/proportion/Proportion.library.json"
+
+/-- info: [true, true] -/
+#guard_msgs in
+#eval [scalingModule, toleranceModule].mapM isRead

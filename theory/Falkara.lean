@@ -19,6 +19,8 @@ public import Falkara.Presentation.Colorimetry.Wavelength
 public import Falkara.Presentation.Layout
 public import Falkara.Presentation.Length
 public import Falkara.Presentation.Viewport
+public import Falkara.Proportion.Scaling
+public import Falkara.Proportion.Tolerance
 public import Falkara.Simulation.Coalgebra.DeterministicAutomaton
 public import Falkara.Simulation.Coalgebra.MealyMachine
 public import Falkara.Simulation.Coalgebra.ResumptionCoalgebra

@@ -86,6 +86,11 @@ path = "../libraries/presentation/Presentation.library.json"
 text = true
 
 [[input_file]]
+name = "proportionLibrary"
+path = "../libraries/proportion/Proportion.library.json"
+text = true
+
+[[input_file]]
 name = "simulationLibrary"
 path = "../libraries/simulation/Simulation.library.json"
 text = true
@@ -102,7 +107,7 @@ text = true
 [[lean_lib]]
 name = "CorrectnessTest"
 globs = ["CorrectnessTest.+"]
-needs = ["designs", "cliLibrary", "presentationLibrary", "simulationLibrary"]
+needs = ["designs", "cliLibrary", "presentationLibrary", "proportionLibrary", "simulationLibrary"]
 # The checks read the design files of the editor that they check, which the editor reads as well, so no constant of Lean copies them.
 leanOptions = { weak.linter.style.includeStr = false }
 
