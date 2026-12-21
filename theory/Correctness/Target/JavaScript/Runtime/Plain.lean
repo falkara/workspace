@@ -7,7 +7,7 @@ module
 
 public import Correctness.Specification
 public import Correctness.Target.JavaScript.Assumption
-public import Translator.Target.JavaScript.Runtime.Plain
+public import Translator.Target.JavaScript.Runtime.Plain.Computation
 
 import all Translator.Target.JavaScript.Runtime.Plain
 import all Translator.Target.JavaScript.Runtime
@@ -17,10 +17,12 @@ import all Translator.Target.JavaScript.Template
 # Plain
 
 The module defines the hypothesis under which the runtime of plain objects implements the
-operations of a monad, and proves their assumptions under it: the computations of the
-interpretation run in the monad that reads an environment and may fail by a morphism of monads, and
-a value represents a computation where, called with a value that represents an environment, it
-gives the object of the outcome of the run of the computation in the environment.
+operations of a monad, and the facts of the model of JavaScript that their proofs share: the
+computations of the interpretation run in the monad that reads an environment and may fail by a
+morphism of monads, and a value represents a computation where, called with a value that represents
+an environment, it gives the object of the outcome of the run of the computation in the
+environment. Every operation of the monad proves its assumption in a module of its name beside this
+one, such as {lit}`Correctness/Target/JavaScript/Runtime/Plain/Map`.
 
 ## Implementation Notes
 
@@ -148,176 +150,5 @@ theorem evaluates_onSuccessOf {Error α β : Type} {error : Value → Error → 
     exact ⟨_, evaluates_callArrow evaluated rfl (.expression (.conditionalFalse
       (.compare (.member (.identifier named) tagged) .literal rfl) (.identifier named))),
       properties, rfl, tagged, failure⟩
-
-/-- The rule of the value of a computation writes the function of the environment that gives the
-object of the success of the value, so its assumption holds under the hypothesis. -/
-theorem assumption_monadPure (hypothesis : Hypothesis host representation) :
-    Assumption .plain host representation .monadPure := by
-  intro item environment value x expression ⟨held, evaluated, represents⟩
-    ⟨template, trust, ruled, instantiated⟩
-  simp only [JavaScript.Runtime.rule] at ruled
-  obtain ⟨rfl, rfl⟩ := ruled
-  cases instantiated
-  refine ⟨_, evaluates_callArrow (.cons evaluated .nil) rfl (.expression .arrow), ?_⟩
-  change representation.monadic _ _ (letI := interpretation.monadInstance; pure x)
-  rw [hypothesis.monadic_iff, hypothesis.run_pure]
-  intro this argument r rest _
-  obtain ⟨outcome, evaluates, isOutcome⟩ := outcome_successOf (error := hypothesis.error)
-    (Evaluates.identifier rfl : Evaluates host (("environment", argument) :: ("value", held) ::
-      environment) (.identifier "value") held) represents
-  exact ⟨outcome, .closure rfl (.expression evaluates), isOutcome⟩
-
-/-- The rule of the failure of a computation writes the function of the environment that gives the
-object of the failure with the error, so its assumption holds under the hypothesis. -/
-theorem assumption_computationFail (hypothesis : Hypothesis host representation) :
-    Assumption .plain host representation .computationFail := by
-  intro errorType failing failure item environment error e expression
-    ⟨held, evaluated, represents⟩ ⟨template, trust, ruled, instantiated⟩
-  simp only [JavaScript.Runtime.rule] at ruled
-  obtain ⟨rfl, rfl⟩ := ruled
-  cases instantiated
-  refine ⟨_, evaluates_callArrow (.cons evaluated .nil) rfl (.expression .arrow), ?_⟩
-  obtain ⟨raised, thrown, raisedRepresents⟩ :=
-    hypothesis.run_throw (α := item.Denotation interpretation.types) failure represents
-  change representation.monadic _ _ (letI := failing; throw e)
-  rw [hypothesis.monadic_iff, thrown]
-  intro this argument r rest _
-  exact ⟨_, .closure rfl (.expression (.parenthesized (.object
-    (.cons .literal (.cons (.identifier rfl) .nil))))), _, rfl, rfl, held, rfl, raisedRepresents⟩
-
-/-- The rule of the bind of a computation and a function writes the function of the environment
-that runs the computation and then the computation that the function gives at its value, so its
-assumption holds under the hypothesis. -/
-theorem assumption_monadBind (hypothesis : Hypothesis host representation) :
-    Assumption .plain host representation .monadBind := by
-  intro domain codomain environment computation function c f expression
-    ⟨first, firstEvaluates, firstRepresents⟩ ⟨second, secondEvaluates, secondRepresents⟩
-    ⟨template, trust, ruled, instantiated⟩
-  simp only [JavaScript.Runtime.rule] at ruled
-  obtain ⟨rfl, rfl⟩ := ruled
-  cases instantiated
-  refine ⟨_, evaluates_callArrow (.cons firstEvaluates (.cons secondEvaluates .nil)) rfl
-    (.expression .arrow), ?_⟩
-  change representation.monadic _ _ (letI := interpretation.monadInstance; c >>= f)
-  rw [hypothesis.monadic_iff, hypothesis.run_bind (α := domain.Denotation interpretation.types)
-    (β := codomain.Denotation interpretation.types) c f]
-  have firstRuns := (hypothesis.monadic_iff (α := domain.Denotation interpretation.types) _ _
-    c).mp firstRepresents
-  intro this argument r rest environmentRepresents
-  obtain ⟨outcome, calls, gives⟩ := firstRuns .undefined argument r [] environmentRepresents
-  obtain ⟨last, evaluates, isOutcome⟩ := evaluates_onSuccessOf (result := Represents host
-      representation codomain) (k := fun a ↦ hypothesis.run (f a) r)
-      (environment := ("environment", argument) :: ("f", second) :: ("computation", first) ::
-        environment) (computation := "computation") (name := "result")
-      (body := .call (.call (.identifier "f") [.member (.identifier "result") "value"])
-        [.identifier "environment"]) rfl rfl calls gives
-    fun a held _ heldProperty heldRepresents ↦ by
-      obtain ⟨next, nextCalls, nextRepresents⟩ :=
-        secondRepresents .undefined held a [] heldRepresents
-      obtain ⟨final, finalCalls, finalGives⟩ :=
-        (hypothesis.monadic_iff (α := codomain.Denotation interpretation.types) _ _ (f a)).mp
-          nextRepresents .undefined argument r [] environmentRepresents
-      exact ⟨final, .call (by simp) (by simp)
-        (.call (by simp) (by simp) (.identifier rfl)
-          (.cons (.member (.identifier rfl) heldProperty) .nil) nextCalls)
-        (.cons (.identifier rfl) .nil) finalCalls, finalGives⟩
-  exact ⟨last, .closure rfl (.expression evaluates), isOutcome⟩
-
-/-- The rule of the map of a computation by a function writes the function of the environment that
-runs the computation and gives the object of the success of the value of the function at its
-value, so its assumption holds under the hypothesis. -/
-theorem assumption_monadMap (hypothesis : Hypothesis host representation) :
-    Assumption .plain host representation .monadMap := by
-  intro domain codomain environment function computation f c expression
-    ⟨first, firstEvaluates, firstRepresents⟩ ⟨second, secondEvaluates, secondRepresents⟩
-    ⟨template, trust, ruled, instantiated⟩
-  simp only [JavaScript.Runtime.rule] at ruled
-  obtain ⟨rfl, rfl⟩ := ruled
-  cases instantiated
-  refine ⟨_, evaluates_callArrow (.cons firstEvaluates (.cons secondEvaluates .nil)) rfl
-    (.expression .arrow), ?_⟩
-  change representation.monadic _ _ (letI := interpretation.monadInstance; f <$> c)
-  rw [hypothesis.monadic_iff, hypothesis.run_map (α := domain.Denotation interpretation.types)
-    (β := codomain.Denotation interpretation.types) f c]
-  have secondRuns := (hypothesis.monadic_iff (α := domain.Denotation interpretation.types) _ _
-    c).mp secondRepresents
-  intro this argument r rest environmentRepresents
-  obtain ⟨outcome, calls, gives⟩ := secondRuns .undefined argument r [] environmentRepresents
-  obtain ⟨last, evaluates, isOutcome⟩ := evaluates_onSuccessOf (result := Represents host
-      representation codomain) (k := fun a ↦ .ok (f a))
-      (environment := ("environment", argument) :: ("computation", second) :: ("f", first) ::
-        environment) (computation := "computation") (name := "result")
-      (body := Plain.successOf (.call (.identifier "f") [.member (.identifier "result") "value"]))
-      rfl rfl calls gives
-    fun a held _ heldProperty heldRepresents ↦ by
-      obtain ⟨mapped, mappedCalls, mappedRepresents⟩ :=
-        firstRepresents .undefined held a [] heldRepresents
-      exact outcome_successOf (.call (by simp) (by simp) (.identifier rfl)
-        (.cons (.member (.identifier rfl) heldProperty) .nil) mappedCalls) mappedRepresents
-  refine ⟨last, .closure rfl (.expression evaluates), ?_⟩
-  have mapped : (f <$> hypothesis.run c) r = (hypothesis.run c r).bind fun a ↦ .ok (f a) := by
-    change Except.map f (hypothesis.run c r) = _
-    cases hypothesis.run c r <;> rfl
-  rw [mapped]
-  exact isOutcome
-
-/-- The rule of the binary map of two computations by a function writes the function of the
-environment that runs the first computation and then the second, and gives the object of the
-success of the value of the function at their values, so its assumption holds under the
-hypothesis. -/
-theorem assumption_monadMap₂ (hypothesis : Hypothesis host representation) :
-    Assumption .plain host representation .monadMap₂ := by
-  intro firstType secondType codomain environment function left right f x y expression
-    ⟨first, firstEvaluates, firstRepresents⟩ ⟨second, secondEvaluates, secondRepresents⟩
-    ⟨third, thirdEvaluates, thirdRepresents⟩ ⟨template, trust, ruled, instantiated⟩
-  simp only [JavaScript.Runtime.rule] at ruled
-  obtain ⟨rfl, rfl⟩ := ruled
-  cases instantiated
-  refine ⟨_, evaluates_callArrow
-    (.cons firstEvaluates (.cons secondEvaluates (.cons thirdEvaluates .nil))) rfl
-    (.expression .arrow), ?_⟩
-  change representation.monadic _ _
-    (letI := interpretation.monadInstance; Applicative.map₂ f x y)
-  rw [hypothesis.monadic_iff, hypothesis.run_map₂ (α := firstType.Denotation interpretation.types)
-    (β := secondType.Denotation interpretation.types)
-    (γ := codomain.Denotation interpretation.types) f x y]
-  have secondRuns := (hypothesis.monadic_iff (α := firstType.Denotation interpretation.types) _ _
-    x).mp secondRepresents
-  have thirdRuns := (hypothesis.monadic_iff (α := secondType.Denotation interpretation.types) _ _
-    y).mp thirdRepresents
-  intro this argument r rest environmentRepresents
-  obtain ⟨leftOutcome, leftCalls, leftGives⟩ :=
-    secondRuns .undefined argument r [] environmentRepresents
-  obtain ⟨last, evaluates, isOutcome⟩ := evaluates_onSuccessOf (result := Represents host
-      representation codomain)
-      (k := fun a ↦ (hypothesis.run y r).bind fun b ↦ .ok (f a b))
-      (environment := ("environment", argument) :: ("second", third) :: ("first", second) ::
-        ("f", first) :: environment) (computation := "first") (name := "left")
-      (body := Plain.onSuccessOf "second" "right" (Plain.successOf (.call
-        (.call (.identifier "f") [.member (.identifier "left") "value"])
-        [.member (.identifier "right") "value"])))
-      rfl rfl leftCalls leftGives
-    fun a leftHeld _ leftProperty leftRepresents ↦ by
-      obtain ⟨rightOutcome, rightCalls, rightGives⟩ :=
-        thirdRuns .undefined argument r [] environmentRepresents
-      obtain ⟨applied, appliedCalls, appliedRepresents⟩ :=
-        firstRepresents .undefined leftHeld a [] leftRepresents
-      exact evaluates_onSuccessOf (result := Represents host representation codomain)
-        (k := fun b ↦ .ok (f a b)) rfl rfl rightCalls rightGives
-        fun b rightHeld _ rightProperty rightRepresents ↦ by
-          obtain ⟨mapped, mappedCalls, mappedRepresents⟩ :=
-            appliedRepresents .undefined rightHeld b [] rightRepresents
-          exact outcome_successOf (.call (by simp) (by simp)
-            (.call (by simp) (by simp) (.identifier rfl)
-              (.cons (.member (.identifier rfl) leftProperty) .nil) appliedCalls)
-            (.cons (.member (.identifier rfl) rightProperty) .nil) mappedCalls) mappedRepresents
-  refine ⟨last, .closure rfl (.expression evaluates), ?_⟩
-  have mapped : Applicative.map₂ f (hypothesis.run x) (hypothesis.run y) r =
-      (hypothesis.run x r).bind fun a ↦ (hypothesis.run y r).bind fun b ↦ .ok (f a b) := by
-    change Except.bind (Except.map f (hypothesis.run x r))
-      (fun g ↦ Except.map g (hypothesis.run y r)) = _
-    cases hypothesis.run x r <;> cases hypothesis.run y r <;> rfl
-  rw [mapped]
-  exact isOutcome
 
 end Translator.Correctness.Target.JavaScript.Runtime.Plain

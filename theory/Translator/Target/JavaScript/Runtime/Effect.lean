@@ -7,6 +7,11 @@ module
 
 public import Translator.Target.JavaScript.Runtime
 
+import Translator.Target.JavaScript.Runtime.Effect.Bind
+import Translator.Target.JavaScript.Runtime.Effect.Fail
+import Translator.Target.JavaScript.Runtime.Effect.Map
+import Translator.Target.JavaScript.Runtime.Effect.Map2
+import Translator.Target.JavaScript.Runtime.Effect.Pure
 import Translator.Target.JavaScript.Runtime.Operator
 
 /-!
@@ -58,11 +63,9 @@ by {lit}`Option.getOrElse` with {lit}`Function.constant`, as Effect has no const
 map of two options is {lit}`Option.zipWith`, which takes the two options first and a function of
 both values at once, which the template merges from the function of the theory.
 
-The operations of a monad are those of {lit}`Effect`, {lit}`Effect.succeed`, {lit}`Effect.map`, and
-{lit}`Effect.flatMap`, the binary map of two computations is {lit}`Effect.zipWith`, which takes the
-two computations first and a function of both values at once, as {lit}`Option.zipWith` does, and
-the failure of a computation is {lit}`Effect.fail`, each an assumption that its vectors check where
-the computation gives its value and where it fails.
+The operations of a monad are those of {lit}`Effect`, each in a module of its own beside this one,
+such as {lit}`Translator/Target/JavaScript/Runtime/Effect/Map`, which the realization of the monad
+gathers.
 
 A stream in a monad is a stream of Effect whose elements come one effect after another, so its
 unfolds, its accumulating map, and its scan are those of Effect whose steps are effects,
@@ -113,25 +116,11 @@ open Translator.Target.JavaScript
 /-- The realization of the monad of the computations by Effect, whose computations are the effects
 of the module {lit}`Effect`. -/
 def monad : MonadRealization where
-  pure := {
-    template := .call (.symbol (.effect "Effect" "succeed")) [.argument 0]
-    trust := .assumption "`Effect.succeed(x)` gives `x` and never fails" }
-  map := {
-    template := .call (.symbol (.effect "Effect" "map")) [.argument 1, .argument 0]
-    trust := .assumption "`Effect.map(e, f)` gives `f` of the value that `e` gives, and fails where \
-      `e` fails" }
-  bind := {
-    template := .call (.symbol (.effect "Effect" "flatMap")) [.argument 0, .argument 1]
-    trust := .assumption "`Effect.flatMap(e, f)` runs `e` and then `f` of the value that `e` \
-      gives, and fails with the first failure" }
-  map₂ := {
-    template :=
-      .call (.symbol (.effect "Effect" "zipWith")) [.argument 1, .argument 2, .uncurried 0]
-    trust := .assumption "`Effect.zipWith(a, b, f)` runs `a` and then `b`, gives `f` of their \
-      values, and fails with the first failure" }
-  fail := {
-    template := .call (.symbol (.effect "Effect" "fail")) [.argument 0]
-    trust := .assumption "`Effect.fail(x)` fails with `x`" }
+  pure := Monad.pure
+  map := Monad.map
+  bind := Monad.bind
+  map₂ := Monad.map₂
+  fail := Monad.fail
 
 /-- The realization of the types by Effect, the types of its modules: a sum is a result, which
 succeeds with a value of the right summand, the one that a computation goes on with, and fails with

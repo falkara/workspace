@@ -4,6 +4,7 @@ public import Correctness.Target.JavaScript.Status
 public import CorrectnessTest.Target.JavaScript.Runtime.Effect
 
 import all Translator.Target.JavaScript.Runtime.Effect
+import all Translator.Target.JavaScript.Runtime.Effect.Fail
 import all Translator.Target.JavaScript.Template
 
 /-!

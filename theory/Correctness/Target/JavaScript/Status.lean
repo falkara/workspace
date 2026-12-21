@@ -8,9 +8,20 @@ module
 public import Correctness.Target.JavaScript.Runtime.Effect
 public import Correctness.Target.JavaScript.Runtime.Monad
 public import Correctness.Target.JavaScript.Runtime.Plain
+public import Translator.Target.JavaScript.Runtime.Plain
 
+import Correctness.Target.JavaScript.Runtime.Effect.Bind
 import Correctness.Target.JavaScript.Runtime.Effect.Data
+import Correctness.Target.JavaScript.Runtime.Effect.Fail
+import Correctness.Target.JavaScript.Runtime.Effect.Map
+import Correctness.Target.JavaScript.Runtime.Effect.Map2
+import Correctness.Target.JavaScript.Runtime.Effect.Pure
 import Correctness.Target.JavaScript.Runtime.Effect.Stream
+import Correctness.Target.JavaScript.Runtime.Plain.Bind
+import Correctness.Target.JavaScript.Runtime.Plain.Fail
+import Correctness.Target.JavaScript.Runtime.Plain.Map
+import Correctness.Target.JavaScript.Runtime.Plain.Map2
+import Correctness.Target.JavaScript.Runtime.Plain.Pure
 import all Translator.Target.JavaScript.Runtime.Effect
 
 /-!
