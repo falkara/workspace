@@ -4,6 +4,7 @@ public import Correctness.Target.JavaScript.Status
 public import CorrectnessTest.Target.JavaScript.Runtime.Effect
 
 import all Translator.Target.JavaScript.Runtime.Effect
+import all Translator.Target.JavaScript.Runtime.Effect.Fail
 import all Translator.Target.JavaScript.Template
 
 /-!
@@ -37,6 +38,7 @@ theorem not_correct :
   cases evaluates with
   | call _ _ calleeOf argumentsOf calls =>
     cases calleeOf
+    cases argumentsOf
     cases calls with
     | host _ calls =>
       obtain ⟨held⟩ : Effect.Gives (.number 1) _ effect := calls

@@ -88,6 +88,55 @@ structure _root_.Translator.Target.JavaScript.MonadRealization.Correct
     Computes host representation environment expression (.monadic item)
       (letI := failing;
         (MonadExcept.throw e : interpretation.types.monad (item.Denotation interpretation.types)))
+  /-- The template of the map to a constant value computes {name}`Functor.mapConst`. -/
+  mapConst : ∀ item discarded environment value computation x c expression,
+    Computes host representation environment value item x →
+    Computes host representation environment computation (.monadic discarded) c →
+    monad.mapConst.template.instantiate [value, computation] = .ok expression →
+    Computes host representation environment expression (.monadic item)
+      (letI := interpretation.monadInstance;
+        (Functor.mapConst (β := discarded.Denotation interpretation.types) x c :
+          interpretation.types.monad (item.Denotation interpretation.types)))
+  /-- The template of the sequential application computes {name}`Seq.seq`. -/
+  seq : ∀ domain codomain environment function thunk f t expression,
+    Computes host representation environment function (.monadic (.function domain codomain)) f →
+    Computes host representation environment thunk (.function .unit (.monadic domain)) t →
+    monad.seq.template.instantiate [function, thunk] = .ok expression →
+    Computes host representation environment expression (.monadic codomain)
+      (letI := interpretation.monadInstance;
+        (Seq.seq (α := domain.Denotation interpretation.types) f t :
+          interpretation.types.monad (codomain.Denotation interpretation.types)))
+  /-- The template of the two computations that give the value of the first computes
+  {name}`SeqLeft.seqLeft`. -/
+  seqLeft : ∀ item discarded environment first thunk x t expression,
+    Computes host representation environment first (.monadic item) x →
+    Computes host representation environment thunk (.function .unit (.monadic discarded)) t →
+    monad.seqLeft.template.instantiate [first, thunk] = .ok expression →
+    Computes host representation environment expression (.monadic item)
+      (letI := interpretation.monadInstance;
+        (SeqLeft.seqLeft (β := discarded.Denotation interpretation.types) x t :
+          interpretation.types.monad (item.Denotation interpretation.types)))
+  /-- The template of the two computations that give the value of the second computes
+  {name}`SeqRight.seqRight`. -/
+  seqRight : ∀ item discarded environment first thunk x t expression,
+    Computes host representation environment first (.monadic discarded) x →
+    Computes host representation environment thunk (.function .unit (.monadic item)) t →
+    monad.seqRight.template.instantiate [first, thunk] = .ok expression →
+    Computes host representation environment expression (.monadic item)
+      (letI := interpretation.monadInstance;
+        (SeqRight.seqRight (α := discarded.Denotation interpretation.types) x t :
+          interpretation.types.monad (item.Denotation interpretation.types)))
+  /-- The template of the handling of a failure computes {name}`MonadExcept.tryCatch`, where the
+  computations of the interpretation fail. -/
+  tryCatch : ∀ errorType failing, interpretation.failure = some ⟨errorType, failing⟩ →
+    ∀ item environment computation handler c h expression,
+    Computes host representation environment computation (.monadic item) c →
+    Computes host representation environment handler (.function errorType (.monadic item)) h →
+    monad.tryCatch.template.instantiate [computation, handler] = .ok expression →
+    Computes host representation environment expression (.monadic item)
+      (letI := failing;
+        (MonadExcept.tryCatch c h :
+          interpretation.types.monad (item.Denotation interpretation.types)))
 
 variable {host representation}
 
@@ -108,15 +157,29 @@ theorem monad_correct_iff (runtime : JavaScript.Runtime) :
       Assumption runtime host representation .monadMap ∧
       Assumption runtime host representation .monadBind ∧
       Assumption runtime host representation .monadMap₂ ∧
-      Assumption runtime host representation .computationFail := by
+      Assumption runtime host representation .computationFail ∧
+      Assumption runtime host representation .monadMapConst ∧
+      Assumption runtime host representation .monadSeq ∧
+      Assumption runtime host representation .monadSeqLeft ∧
+      Assumption runtime host representation .monadSeqRight ∧
+      Assumption runtime host representation .computationTryCatch := by
   have pureRuled : runtime.rule .monadPure = runtime.monad.pure.realization := rfl
   have mapRuled : runtime.rule .monadMap = runtime.monad.map.realization := rfl
   have bindRuled : runtime.rule .monadBind = runtime.monad.bind.realization := rfl
   have map₂Ruled : runtime.rule .monadMap₂ = runtime.monad.map₂.realization := rfl
   have failRuled : runtime.rule .computationFail = runtime.monad.fail.realization := rfl
+  have mapConstRuled : runtime.rule .monadMapConst = runtime.monad.mapConst.realization := rfl
+  have seqRuled : runtime.rule .monadSeq = runtime.monad.seq.realization := rfl
+  have seqLeftRuled : runtime.rule .monadSeqLeft = runtime.monad.seqLeft.realization := rfl
+  have seqRightRuled : runtime.rule .monadSeqRight = runtime.monad.seqRight.realization := rfl
+  have tryCatchRuled : runtime.rule .computationTryCatch = runtime.monad.tryCatch.realization :=
+    rfl
   simp only [Assumption, writes_iff pureRuled, writes_iff mapRuled, writes_iff bindRuled,
-    writes_iff map₂Ruled, writes_iff failRuled]
-  exact ⟨fun correct ↦ ⟨correct.pure, correct.map, correct.bind, correct.map₂, correct.fail⟩,
-    fun ⟨pure, map, bind, map₂, fail⟩ ↦ ⟨pure, map, bind, map₂, fail⟩⟩
+    writes_iff map₂Ruled, writes_iff failRuled, writes_iff mapConstRuled, writes_iff seqRuled,
+    writes_iff seqLeftRuled, writes_iff seqRightRuled, writes_iff tryCatchRuled]
+  exact ⟨fun correct ↦ ⟨correct.pure, correct.map, correct.bind, correct.map₂, correct.fail,
+      correct.mapConst, correct.seq, correct.seqLeft, correct.seqRight, correct.tryCatch⟩,
+    fun ⟨pure, map, bind, map₂, fail, mapConst, seq, seqLeft, seqRight, tryCatch⟩ ↦
+      ⟨pure, map, bind, map₂, fail, mapConst, seq, seqLeft, seqRight, tryCatch⟩⟩
 
 end Translator.Correctness.Target.JavaScript

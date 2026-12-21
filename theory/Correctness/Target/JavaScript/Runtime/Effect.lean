@@ -19,25 +19,23 @@ import all Translator.Target.JavaScript.Template
 
 The module defines the hypothesis under which the runtime Effect implements the operations of a
 monad, the unfolds of a stream and of a sequence, and the accumulating map and the scan of a
-stream, and proves their assumptions under it. The host runs the model of the stream of Effect, as
-the functions of the module {lit}`Stream` give a stream whose source is the source that the model
-builds from their arguments, and the model of the channel, as those of the module {lit}`Channel` do,
-and a value represents a stream, a sequence, or a resumption, in the monad or not, where its source
-does. The host runs the model of the fiber of Effect, as the
-functions {lit}`Effect.succeed`, {lit}`Effect.fail`, {lit}`Effect.map`, {lit}`Effect.flatMap`, and
-{lit}`Effect.zipWith` give an effect whose node is the node that the model builds from their
-arguments, and a value represents a computation where it is an effect that runs, in the model, as
-the image of the computation by the specification of the runtime.
+stream, and proves the assumptions of the streams under it, while every operation of the monad
+proves its assumption in a module of its name beside this one, such as
+{lit}`Correctness/Target/JavaScript/Runtime/Effect/Map`. The host runs the model of the stream of
+Effect, as the functions of the module {lit}`Stream` give a stream whose source is the source that
+the model builds from their arguments, and the model of the channel, as those of the module
+{lit}`Channel` do, and a value represents a stream, a sequence, or a resumption, in the monad or
+not, where its source does. The host runs the model of the fiber of Effect, as the functions
+{lit}`Effect.succeed`, {lit}`Effect.fail`, {lit}`Effect.map`, {lit}`Effect.as`,
+{lit}`Effect.flatMap`, {lit}`Effect.zipWith`, {lit}`Effect.suspend`, and {lit}`Effect.catch` give
+an effect whose node is the node that the model builds from their arguments, and a value represents
+a computation where it is an effect that runs, in the model, as the image of the computation by the
+specification of the runtime.
 
 ## Implementation Notes
 
 The hypothesis names the node of an effect by its value, which the model of JavaScript holds as a
 value of the host that it does not look into, so the host alone tells which node an effect is.
-
-The binary map of the runtime Effect takes the function of both parameters that the template
-merges from the function of the theory, a function that gives a function, so its assumption rests
-on the call of the merged function, which gives what the call of the function at the first value
-gives at the second.
 
 The unfold of a stream takes the composite of the step with {lit}`Effect.succeed` by
 {lit}`Function.flow`, and that of a sequence the composite with {lit}`Option.getOrUndefined`
@@ -97,6 +95,21 @@ structure Hypothesis (representation : Representation interpretation) extends
   zipWith (self that f : Value) : ∃ effect,
     Calls host (host.symbol (.effect "Effect" "zipWith")) .undefined [self, that, f] effect ∧
       node? effect = some (Fiber.zipWith self that f)
+  /-- A value in place of the value of an effect is an effect whose node replaces the value. -/
+  as (self held : Value) : ∃ effect,
+    Calls host (host.symbol (.effect "Effect" "as")) .undefined [self, held] effect ∧
+      node? effect = some (Fiber.as self held)
+  /-- The effect that a thunk suspends is an effect whose node calls the thunk. -/
+  suspend (thunk : Value) : ∃ effect,
+    Calls host (host.symbol (.effect "Effect" "suspend")) .undefined [thunk] effect ∧
+      node? effect = some (Fiber.suspend thunk)
+  /-- The catch of every error of an effect by a handler is an effect whose node is the catch. -/
+  «catch» (self handler : Value) : ∃ effect,
+    Calls host (host.symbol (.effect "Effect" "catch")) .undefined [self, handler] effect ∧
+      node? effect = some (Fiber.catch self handler)
+  /-- A function of the host that gives a computation at {lit}`undefined` gives it without an
+  argument. -/
+  omits : OmitsUndefined host representation
   /-- The source of a stream, by its value. -/
   source? : Value → Option Stream.Source
   /-- The unfold of a state by a step is a stream, a value of the host, whose source is the
@@ -274,6 +287,17 @@ structure Hypothesis (representation : Representation interpretation) extends
     {e : errorType.Denotation interpretation.types} :
     Represents host representation errorType held e →
       ∃ raised, run (α := α) (letI := failing; throw e) = throwThe Error raised ∧ error held raised
+  /-- The image of the handling of a failure, where the computations of the interpretation fail, is
+  the handling of the failure of the image by a handler that gives, at the error that a value
+  represents, the image of what the handler gives at an error that the value represents. -/
+  run_tryCatch {α : Type} {errorType : SemanticType}
+    {failing : MonadExceptOf (errorType.Denotation interpretation.types) interpretation.types.monad}
+    (failure : interpretation.failure = some ⟨errorType, failing⟩)
+    (c : interpretation.types.monad α)
+    (h : errorType.Denotation interpretation.types → interpretation.types.monad α) :
+    ∃ k, run (letI := failing; tryCatch c h) = tryCatchThe Error (run c) k ∧
+      ∀ held raised, error held raised →
+        ∃ e, Represents host representation errorType held e ∧ k raised = run (h e)
 
 variable {host} {representation : Representation interpretation}
 
@@ -350,131 +374,6 @@ theorem calls_uncurried {environment : Environment} {first second : JavaScript.P
         obtain ⟨_, secondBound, ⟨⟩⟩ := Option.bind_eq_some_iff.mp secondBinds
         rw [← List.append_assoc] at secondGives
         exact .closure (by simp [bindParameters?, firstBound, secondBound]) secondGives
-
-/-- The rule of the value of a computation writes {lit}`Effect.succeed`, so its assumption holds
-where the host runs the model of the fiber. -/
-theorem assumption_monadPure (hypothesis : Hypothesis host representation) :
-    Assumption .effect host representation .monadPure := by
-  intro item environment value x expression ⟨held, evaluated, represents⟩
-    ⟨template, trust, ruled, instantiated⟩
-  simp only [JavaScript.Runtime.rule] at ruled
-  obtain ⟨rfl, rfl⟩ := ruled
-  cases instantiated
-  obtain ⟨effect, calls, found⟩ := hypothesis.succeed held
-  refine ⟨effect, .call (by simp) (by simp) .symbol (.cons evaluated .nil) calls, ?_⟩
-  refine (hypothesis.monadic_iff (α := item.Denotation interpretation.types) _ _
-    (letI := interpretation.monadInstance; pure x)).mpr ?_
-  rw [hypothesis.run_pure]
-  exact Fiber.agrees_succeed found represents
-
-/-- The rule of the failure of a computation writes {lit}`Effect.fail`, so its assumption holds
-where the host runs the model of the fiber. -/
-theorem assumption_computationFail (hypothesis : Hypothesis host representation) :
-    Assumption .effect host representation .computationFail := by
-  intro errorType failing failure item environment error e expression
-    ⟨held, evaluated, represents⟩ ⟨template, trust, ruled, instantiated⟩
-  simp only [JavaScript.Runtime.rule] at ruled
-  obtain ⟨rfl, rfl⟩ := ruled
-  cases instantiated
-  obtain ⟨effect, calls, found⟩ := hypothesis.fail held
-  refine ⟨effect, .call (by simp) (by simp) .symbol (.cons evaluated .nil) calls, ?_⟩
-  obtain ⟨raised, thrown, raisedRepresents⟩ :=
-    hypothesis.run_throw (α := item.Denotation interpretation.types) failure represents
-  refine (hypothesis.monadic_iff (α := item.Denotation interpretation.types) _ _
-    (letI := failing; throw e)).mpr ?_
-  rw [thrown]
-  exact Fiber.agrees_fail found raisedRepresents
-
-/-- The rule of the map of a computation by a function writes {lit}`Effect.map`, so its assumption
-holds where the host runs the model of the fiber. -/
-theorem assumption_monadMap (hypothesis : Hypothesis host representation) :
-    Assumption .effect host representation .monadMap := by
-  intro domain codomain environment function computation f c expression
-    ⟨first, firstEvaluates, firstRepresents⟩ ⟨second, secondEvaluates, secondRepresents⟩
-    ⟨template, trust, ruled, instantiated⟩
-  simp only [JavaScript.Runtime.rule] at ruled
-  obtain ⟨rfl, rfl⟩ := ruled
-  cases instantiated
-  obtain ⟨effect, calls, found⟩ := hypothesis.map second first
-  refine ⟨effect, .call (by simp) (by simp) .symbol
-    (.cons secondEvaluates (.cons firstEvaluates .nil)) calls, ?_⟩
-  refine (hypothesis.monadic_iff (α := codomain.Denotation interpretation.types) _ _
-    (letI := interpretation.monadInstance; f <$> c)).mpr ?_
-  rw [hypothesis.run_map (α := domain.Denotation interpretation.types)
-    (β := codomain.Denotation interpretation.types) f c]
-  exact Fiber.agrees_map found
-    ((hypothesis.monadic_iff (α := domain.Denotation interpretation.types) _ _ c).mp
-      secondRepresents)
-    fun held a represents ↦ firstRepresents .undefined held a [] represents
-
-/-- The rule of the bind of a computation and a function writes {lit}`Effect.flatMap`, so its
-assumption holds where the host runs the model of the fiber. -/
-theorem assumption_monadBind (hypothesis : Hypothesis host representation) :
-    Assumption .effect host representation .monadBind := by
-  intro domain codomain environment computation function c f expression
-    ⟨first, firstEvaluates, firstRepresents⟩ ⟨second, secondEvaluates, secondRepresents⟩
-    ⟨template, trust, ruled, instantiated⟩
-  simp only [JavaScript.Runtime.rule] at ruled
-  obtain ⟨rfl, rfl⟩ := ruled
-  cases instantiated
-  obtain ⟨effect, calls, found⟩ := hypothesis.flatMap first second
-  refine ⟨effect, .call (by simp) (by simp) .symbol
-    (.cons firstEvaluates (.cons secondEvaluates .nil)) calls, ?_⟩
-  refine (hypothesis.monadic_iff (α := codomain.Denotation interpretation.types) _ _
-    (letI := interpretation.monadInstance; c >>= f)).mpr ?_
-  rw [hypothesis.run_bind (α := domain.Denotation interpretation.types)
-    (β := codomain.Denotation interpretation.types) c f]
-  exact Fiber.agrees_flatMap found
-    ((hypothesis.monadic_iff (α := domain.Denotation interpretation.types) _ _ c).mp
-      firstRepresents)
-    fun held a represents ↦ by
-      obtain ⟨next, nextCalls, nextRepresents⟩ :=
-        secondRepresents .undefined held a [] represents
-      exact ⟨next, nextCalls, (hypothesis.monadic_iff
-        (α := codomain.Denotation interpretation.types) _ _ (f a)).mp nextRepresents⟩
-
-/-- The rule of the binary map of two computations by a function writes {lit}`Effect.zipWith` with
-the function of both parameters, so its assumption holds where the host runs the model of the
-fiber. -/
-theorem assumption_monadMap₂ (hypothesis : Hypothesis host representation) :
-    Assumption .effect host representation .monadMap₂ := by
-  intro firstType secondType codomain environment function left right f x y expression
-    ⟨first, firstEvaluates, firstRepresents⟩ ⟨second, secondEvaluates, secondRepresents⟩
-    ⟨third, thirdEvaluates, thirdRepresents⟩ ⟨template, trust, ruled, instantiated⟩
-  simp only [JavaScript.Runtime.rule] at ruled
-  obtain ⟨rfl, rfl⟩ := ruled
-  obtain ⟨callee, all, calleeOf, allOf, rfl⟩ := instantiate_call instantiated
-  cases calleeOf
-  obtain ⟨leftExpression, rest, leftOf, restOf, rfl⟩ := instantiateAll_cons allOf
-  obtain ⟨rightExpression, last, rightOf, lastOf, rfl⟩ := instantiateAll_cons restOf
-  obtain ⟨mergedExpression, empty, merged, emptyOf, rfl⟩ := instantiateAll_cons lastOf
-  cases leftOf
-  cases rightOf
-  cases emptyOf
-  obtain ⟨firstParameter, secondParameter, outer, inner, body, found, rfl⟩ :=
-    instantiate_uncurried merged
-  cases found
-  cases firstEvaluates
-  obtain ⟨effect, calls, effectFound⟩ := hypothesis.zipWith second third
-    (.closure environment [firstParameter, secondParameter] body)
-  refine ⟨effect, .call (by simp) (by simp) .symbol
-    (.cons secondEvaluates (.cons thirdEvaluates (.cons .arrow .nil))) calls, ?_⟩
-  refine (hypothesis.monadic_iff (α := codomain.Denotation interpretation.types) _ _
-    (letI := interpretation.monadInstance; Applicative.map₂ f x y)).mpr ?_
-  rw [hypothesis.run_map₂ (α := firstType.Denotation interpretation.types)
-    (β := secondType.Denotation interpretation.types)
-    (γ := codomain.Denotation interpretation.types) f x y]
-  exact Fiber.agrees_zipWith effectFound
-    ((hypothesis.monadic_iff (α := firstType.Denotation interpretation.types) _ _ x).mp
-      secondRepresents)
-    ((hypothesis.monadic_iff (α := secondType.Denotation interpretation.types) _ _ y).mp
-      thirdRepresents)
-    fun held a other b heldRepresents otherRepresents ↦ by
-      obtain ⟨middle, middleCalls, middleRepresents⟩ :=
-        firstRepresents .undefined held a [] heldRepresents
-      obtain ⟨mapped, mappedCalls, mappedRepresents⟩ :=
-        middleRepresents .undefined other b [] otherRepresents
-      exact ⟨mapped, calls_uncurried middleCalls mappedCalls, mappedRepresents⟩
 
 /-- The rule of the unfold of a stream writes {lit}`Stream.unfold` at the composite of the step with
 {lit}`Effect.succeed`, so its assumption holds where the host runs the models of the fiber and of

@@ -62,9 +62,11 @@ A primitive means the value of Lean that its meaning gives at the types of the t
 proposition that stands for a boolean, whether a natural number is at most another, means the
 boolean that decides it, as the reading decides again every proposition that stands for a boolean.
 An operation of a monad and a stream in a monad mean their values at the monad that the
-interpretation gives, with its instance, and the failure of a computation means the failure with
-its error where the interpretation gives the type of the errors and the instance of the monads that
-fail with them, and nothing otherwise, as a monad need not fail. A list holds a value by the
+interpretation gives, with its instance, and the failure of a computation and its handling mean the
+failure with its error and the handling of the failure where the interpretation gives the type of
+the errors and the instance of the monads that fail with them, and nothing otherwise, as a monad
+need not fail. A computation that an operation of a monad runs after another is a thunk, a function
+of the one value of the type of one value, as Lean takes it. A list holds a value by the
 equality of Lean of a rational number, a string, a boolean, a character, or a natural number alone,
 as Lean synthesizes another equality for every other type.
 -/
@@ -198,7 +200,10 @@ def Term.type? (context : Context) : Term → Option SemanticType
   | .call function arguments => do
     Term.argumentsType? context (← Term.type? context function) arguments
   | .lambda binder body _ => do
-    let domain ← (← binder.type).semantic? {}
+    -- The pattern of the one value of the type of one value tells its domain without a type.
+    let domain ← match binder.pattern, binder.type with
+      | .unit, none => some .unit
+      | _, type => do (← type).semantic? {}
     let ⟨extended, _⟩ ← binder.pattern.extend? interpretation.types domain context
     return .function domain (← Term.type? extended body)
   | .morphism function => do
@@ -851,6 +856,43 @@ def Term.denote (context : Context) : Term → (type : SemanticType) →
     return fun values ↦ letI := interpretation.monadInstance
       Primitive.denote.{0} .monadMap₂ interpretation.types.monad _ _ _ (functionValue values)
         (firstValue values) (secondValue values)
+  | .primitive .monadMapConst [value, computation], .monadic item => do
+    let .monadic discarded ← Term.type? interpretation context computation | none
+    let valueValue ← Term.denote context value item
+    let computationValue ← Term.denote context computation (.monadic discarded)
+    return fun values ↦ letI := interpretation.monadInstance
+      Primitive.denote.{0} .monadMapConst interpretation.types.monad _ _ (valueValue values)
+        (computationValue values)
+  | .primitive .monadSeq [function, thunk], .monadic codomain => do
+    let .function .unit (.monadic domain) ← Term.type? interpretation context thunk | none
+    let functionValue ← Term.denote context function (.monadic (.function domain codomain))
+    let thunkValue ← Term.denote context thunk (.function .unit (.monadic domain))
+    return fun values ↦ letI := interpretation.monadInstance
+      Primitive.denote.{0} .monadSeq interpretation.types.monad _ _ (functionValue values)
+        (thunkValue values)
+  | .primitive .monadSeqLeft [first, thunk], .monadic item => do
+    let .function .unit (.monadic discarded) ← Term.type? interpretation context thunk | none
+    let firstValue ← Term.denote context first (.monadic item)
+    let thunkValue ← Term.denote context thunk (.function .unit (.monadic discarded))
+    return fun values ↦ letI := interpretation.monadInstance
+      Primitive.denote.{0} .monadSeqLeft interpretation.types.monad _ _ (firstValue values)
+        (thunkValue values)
+  | .primitive .monadSeqRight [first, thunk], .monadic item => do
+    let .monadic discarded ← Term.type? interpretation context first | none
+    let firstValue ← Term.denote context first (.monadic discarded)
+    let thunkValue ← Term.denote context thunk (.function .unit (.monadic item))
+    return fun values ↦ letI := interpretation.monadInstance
+      Primitive.denote.{0} .monadSeqRight interpretation.types.monad _ _ (firstValue values)
+        (thunkValue values)
+  | .primitive .computationTryCatch [computation, handler], .monadic item =>
+    match interpretation.failure with
+    | some ⟨errorType, failing⟩ => do
+      let computationValue ← Term.denote context computation (.monadic item)
+      let handlerValue ← Term.denote context handler (.function errorType (.monadic item))
+      return fun values ↦ letI := failing
+        Primitive.denote.{0} .computationTryCatch _ interpretation.types.monad _
+          (computationValue values) (handlerValue values)
+    | none => none
   | .primitive .monadicStreamUnfold [step, state], .monadicStream output => do
     let stateType ← Term.type? interpretation context state
     let stepValue ← Term.denote context step

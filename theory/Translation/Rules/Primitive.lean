@@ -47,8 +47,12 @@ The operations of a monad, {name}`pure`, {lit}`<$>`, {lit}`>>=`, and the binary 
 {name}`Applicative.map₂`, which Mathlib lacks, hold at a monad that is a parameter, as the theory
 states every function in a monad for every lawful monad, and at {name}`ReaderT`, the monad by which
 the theory states the computations of Effect, at which their vectors compute, and at no other monad,
-so the map of the options is never read as the map of a monad. A failure holds at every monad, as
-its first argument is the failure rather than the monad.
+so the map of the options is never read as the map of a monad. A failure and its handling hold at
+every monad, as their first argument is the type of the failures rather than the monad. The rest of
+the class of monads of Lean, the map to a constant value and the sequential application and its
+two halves, holds at {name}`ReaderT` alone, where their vectors compute, as no function of the
+theory takes them at a monad that is a parameter, and a rule that nothing reads is deleted rather
+than kept.
 -/
 
 -- The rational numbers, the options, the streams, the sequences, and the sums.
@@ -93,6 +97,11 @@ translation_rule Bind.bind 6 at ReaderT primitive monadBind
 translation_rule Applicative.map₂ 8 at parameter primitive monadMap₂
 translation_rule Applicative.map₂ 8 at ReaderT primitive monadMap₂
 translation_rule MonadExcept.throw 5 primitive computationFail
+translation_rule Functor.mapConst 6 at ReaderT primitive monadMapConst
+translation_rule Seq.seq 6 at ReaderT primitive monadSeq
+translation_rule SeqLeft.seqLeft 6 at ReaderT primitive monadSeqLeft
+translation_rule SeqRight.seqRight 6 at ReaderT primitive monadSeqRight
+translation_rule MonadExcept.tryCatch 6 primitive computationTryCatch
 translation_rule Option.getD 3 primitive optionGetD
 
 -- The checked quotient of two rational numbers, and the binary map of two options.

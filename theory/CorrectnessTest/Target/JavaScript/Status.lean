@@ -141,6 +141,11 @@ info: | Primitive | Effect | Plain objects |
 | `orderingGreater` | proved | proved |
 | `rationalCompare` | assumed | unavailable |
 | `orderingCases` | proved | proved |
+| `monadMapConst` | proved given the runtime model | proved given the runtime model |
+| `monadSeq` | proved given the runtime model | proved given the runtime model |
+| `monadSeqLeft` | proved given the runtime model | proved given the runtime model |
+| `monadSeqRight` | proved given the runtime model | proved given the runtime model |
+| `computationTryCatch` | proved given the runtime model | proved given the runtime model |
 -/
 #guard_msgs in
 #eval IO.print ("| Primitive | Effect | Plain objects |\n| --- | --- | --- |\n" ++

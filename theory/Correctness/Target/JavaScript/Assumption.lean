@@ -203,6 +203,33 @@ def Effect.Dual : Prop :=
       ∀ this arguments result, arguments.length = arity →
         Calls host function this arguments result → Calls host dual this arguments result
 
+/-- Tells whether every function of the host that gives a computation at {lit}`undefined` gives it
+without an argument, as a function of JavaScript reads {lit}`undefined` for an argument that a call
+leaves out. -/
+def OmitsUndefined : Prop :=
+  ∀ {α : Type} (value : Value → α → Prop) (function result : Value)
+    (c : interpretation.types.monad α), host.call function .undefined [.undefined] result →
+    representation.monadic value result c → host.call function .undefined [] result
+
+/-- A value that represents a thunk of a computation gives, called without an argument, a value that
+represents the computation: an arrow function by the model, which binds a parameter past the last
+argument to {lit}`undefined`, and every other function by the host. -/
+theorem calls_thunk (omits : OmitsUndefined host representation) {item : SemanticType}
+    {thunk : Value} {t : Unit → interpretation.types.monad (item.Denotation interpretation.types)}
+    (represents : Represents host representation (.function .unit (.monadic item)) thunk t) :
+    ∃ result, Calls host thunk .undefined [] result ∧
+      Represents host representation (.monadic item) result (t ()) := by
+  obtain ⟨result, calls, given⟩ := represents .undefined .undefined () [] rfl
+  refine ⟨result, ?_, given⟩
+  cases calls with
+  | @closure _ parameters _ _ _ _ _ binds gives =>
+    refine .closure ?_ gives
+    rw [← binds]
+    cases parameters with
+    | nil => rfl
+    | cons parameter _ => cases parameter; rfl
+  | host notClosure gives => exact .host notClosure (omits _ _ _ _ gives given)
+
 /-- Tells whether the rule of a runtime writes the application of a primitive to the expressions of
 its arguments as an expression. -/
 def Writes (primitive : Primitive) (arguments : List JavaScript.Expression)
@@ -838,6 +865,44 @@ def Assumption : Primitive → Prop
       (letI := failing;
         Primitive.denote.{0} .computationFail _ interpretation.types.monad
           (item.Denotation interpretation.types) e)
+  | .monadMapConst => ∀ item discarded environment value computation x c expression,
+    Computes host representation environment value item x →
+    Computes host representation environment computation (.monadic discarded) c →
+    Writes runtime .monadMapConst [value, computation] expression →
+    Computes host representation environment expression (.monadic item)
+      (letI := interpretation.monadInstance;
+        Primitive.denote.{0} .monadMapConst interpretation.types.monad _ _ x c)
+  | .monadSeq => ∀ domain codomain environment function thunk f t expression,
+    Computes host representation environment function (.monadic (.function domain codomain)) f →
+    Computes host representation environment thunk (.function .unit (.monadic domain)) t →
+    Writes runtime .monadSeq [function, thunk] expression →
+    Computes host representation environment expression (.monadic codomain)
+      (letI := interpretation.monadInstance;
+        Primitive.denote.{0} .monadSeq interpretation.types.monad _ _ f t)
+  | .monadSeqLeft => ∀ item discarded environment first thunk x t expression,
+    Computes host representation environment first (.monadic item) x →
+    Computes host representation environment thunk (.function .unit (.monadic discarded)) t →
+    Writes runtime .monadSeqLeft [first, thunk] expression →
+    Computes host representation environment expression (.monadic item)
+      (letI := interpretation.monadInstance;
+        Primitive.denote.{0} .monadSeqLeft interpretation.types.monad _ _ x t)
+  | .monadSeqRight => ∀ item discarded environment first thunk x t expression,
+    Computes host representation environment first (.monadic discarded) x →
+    Computes host representation environment thunk (.function .unit (.monadic item)) t →
+    Writes runtime .monadSeqRight [first, thunk] expression →
+    Computes host representation environment expression (.monadic item)
+      (letI := interpretation.monadInstance;
+        Primitive.denote.{0} .monadSeqRight interpretation.types.monad _ _ x t)
+  | .computationTryCatch => ∀ errorType failing,
+    interpretation.failure = some ⟨errorType, failing⟩ →
+    ∀ item environment computation handler c h expression,
+    Computes host representation environment computation (.monadic item) c →
+    Computes host representation environment handler (.function errorType (.monadic item)) h →
+    Writes runtime .computationTryCatch [computation, handler] expression →
+    Computes host representation environment expression (.monadic item)
+      (letI := failing;
+        Primitive.denote.{0} .computationTryCatch _ interpretation.types.monad
+          (item.Denotation interpretation.types) c h)
 
 /-- The rule of the operators of the boolean that holds writes the literal {lit}`true`, so its
 assumption holds in the model in every runtime that takes it. -/

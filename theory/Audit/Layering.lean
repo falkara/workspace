@@ -112,7 +112,7 @@ def layers : List Layer := [
   ⟨"Effect", [`Translator.Target.JavaScript.Effect, `Translator.Target.JavaScript.Runtime.Effect],
     ["Core", "Export", "JavaScript", "Lowering", "Rule", "Runtime"]⟩,
   ⟨"Plain", [`Translator.Target.JavaScript.Plain, `Translator.Target.JavaScript.Runtime.Plain],
-    ["Lowering", "Runtime"]⟩,
+    ["JavaScript", "Lowering", "Runtime"]⟩,
   ⟨"Print", [`Translator.Source.Lean.Print], ["Core", "Rule"]⟩,
   ⟨"Translate", [`Translator.Driver.Translate],
     ["Core", "Effect", "JavaScript", "Lowering", "Reading"]⟩,

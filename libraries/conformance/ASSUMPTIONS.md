@@ -675,6 +675,41 @@ An assumption states what an expression of Effect gives, and the audit of the ru
 - Assumes: `o === -1 ? a : o === 0 ? b : c` is `a` where the ordering `o` is less than, `b` where it is equal to, and `c` where it is greater than
 - Vectors: `Translation.Vectors.orderingCases`
 
+### `monadMapConst`
+
+- Read from: `Functor.mapConst` at `ReaderT`
+- Written as: `Effect.as($1, $0)`
+- Assumes: `Effect.as(e, x)` gives `x` where `e` gives a value, and fails where `e` fails
+- Vectors: `Translation.Vectors.monadMapConst`, `Translation.Vectors.monadMapConstFails`
+
+### `monadSeq`
+
+- Read from: `Seq.seq` at `ReaderT`
+- Written as: `Effect.zipWith($0, Effect.suspend($1), (f, a) => f(a))`
+- Assumes: `Effect.zipWith(e, Effect.suspend(t), (f, a) => f(a))` runs `e` and then the effect that `t` gives, gives the value of the function of `e` at the value of the second, and fails with the first failure
+- Vectors: `Translation.Vectors.monadSeq`, `Translation.Vectors.monadSeqFirstFails`, `Translation.Vectors.monadSeqSecondFails`
+
+### `monadSeqLeft`
+
+- Read from: `SeqLeft.seqLeft` at `ReaderT`
+- Written as: `Effect.zipWith($0, Effect.suspend($1), (first, _second) => first)`
+- Assumes: `Effect.zipWith(e, Effect.suspend(t), (first, _second) => first)` runs `e` and then the effect that `t` gives, gives the value of `e`, and fails with the first failure
+- Vectors: `Translation.Vectors.monadSeqLeft`, `Translation.Vectors.monadSeqLeftFirstFails`, `Translation.Vectors.monadSeqLeftSecondFails`
+
+### `monadSeqRight`
+
+- Read from: `SeqRight.seqRight` at `ReaderT`
+- Written as: `Effect.zipWith($0, Effect.suspend($1), (_first, second) => second)`
+- Assumes: `Effect.zipWith(e, Effect.suspend(t), (_first, second) => second)` runs `e` and then the effect that `t` gives, gives the value of the second, and fails with the first failure
+- Vectors: `Translation.Vectors.monadSeqRight`, `Translation.Vectors.monadSeqRightFirstFails`, `Translation.Vectors.monadSeqRightSecondFails`
+
+### `computationTryCatch`
+
+- Read from: `MonadExcept.tryCatch`
+- Written as: `Effect.catch($0, $1)`
+- Assumes: `Effect.catch(e, h)` gives the value of `e` where it gives one, and runs the effect that `h` gives at the error of `e` where `e` fails
+- Vectors: `Translation.Vectors.computationTryCatch`, `Translation.Vectors.computationTryCatchSucceeds`, `Translation.Vectors.computationTryCatchFails`
+
 ## Structural rules
 
 A structural rule maps a constructor of Lean to a constructor of Effect that holds the same values, so it holds by its form.

@@ -133,6 +133,11 @@ orderingEqual: 0 (structural)
 orderingGreater: 1 (structural)
 rationalCompare: Rational.Order(a, b) (assumption)
 orderingCases: a === -1 ? b : (a === 0 ? c : d) (assumption)
+monadMapConst: Effect.as(b, a) (assumption)
+monadSeq: Effect.zipWith(a, Effect.suspend(b), (f, a) => f(a)) (assumption)
+monadSeqLeft: Effect.zipWith(a, Effect.suspend(b), (first, _second) => first) (assumption)
+monadSeqRight: Effect.zipWith(a, Effect.suspend(b), (_first, second) => second) (assumption)
+computationTryCatch: Effect.catch(a, b) (assumption)
 -/
 #guard_msgs in
 #eval IO.print (String.join (Translator.Core.Primitive.all.map fun primitive ↦

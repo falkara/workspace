@@ -46,6 +46,11 @@ orderingLess: -1 (structural)
 orderingEqual: 0 (structural)
 orderingGreater: 1 (structural)
 orderingCases: a === -1 ? b : (a === 0 ? c : d) (assumption)
+monadMapConst: ((value, computation) => (environment) => ((result) => result._tag === 'Success' ? ({ _tag: 'Success', value: value }) : result)(computation(environment)))(a, b) (assumption)
+monadSeq: ((computation, thunk) => (environment) => ((mapping) => mapping._tag === 'Success' ? ((second) => ((argument) => argument._tag === 'Success' ? ({ _tag: 'Success', value: mapping.value(argument.value) }) : argument)(second(environment)))(thunk()) : mapping)(computation(environment)))(a, b) (assumption)
+monadSeqLeft: ((first, thunk) => (environment) => ((left) => left._tag === 'Success' ? ((second) => ((right) => right._tag === 'Success' ? left : right)(second(environment)))(thunk()) : left)(first(environment)))(a, b) (assumption)
+monadSeqRight: ((first, thunk) => (environment) => ((left) => left._tag === 'Success' ? thunk()(environment) : left)(first(environment)))(a, b) (assumption)
+computationTryCatch: ((computation, handler) => (environment) => ((outcome) => outcome._tag === 'Failure' ? handler(outcome.error)(environment) : outcome)(computation(environment)))(a, b) (assumption)
 -/
 #guard_msgs in
 #eval IO.print (String.join (Translator.Core.Primitive.all.filterMap fun primitive ↦

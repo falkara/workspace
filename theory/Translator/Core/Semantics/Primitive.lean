@@ -171,6 +171,15 @@ def Primitive.Denotation : Primitive → Type (u + 1)
   | .orderingLess | .orderingEqual | .orderingGreater => ULift Ordering
   | .rationalCompare => ULift (Rat → Rat → Ordering)
   | .orderingCases => (α : Type u) → Ordering → α → α → α → α
+  | .monadMapConst => (m : Type u → Type u) → [Monad m] → (α β : Type u) → α → m β → m α
+  | .monadSeq =>
+    (m : Type u → Type u) → [Monad m] → (α β : Type u) → m (α → β) → (Unit → m α) → m β
+  | .monadSeqLeft => (m : Type u → Type u) → [Monad m] → (α β : Type u) → m α → (Unit → m β) → m α
+  | .monadSeqRight =>
+    (m : Type u → Type u) → [Monad m] → (α β : Type u) → m α → (Unit → m β) → m β
+  | .computationTryCatch =>
+    (ε : Type u) → (m : Type u → Type u) → [MonadExcept ε m] → (α : Type u) → m α → (ε → m α) →
+      m α
 
 /-- Gives the value of Lean that a primitive stands for. -/
 def Primitive.denote : (primitive : Primitive) → primitive.Denotation.{u}
@@ -278,6 +287,11 @@ def Primitive.denote : (primitive : Primitive) → primitive.Denotation.{u}
   | .orderingGreater => ULift.up .gt
   | .rationalCompare => ULift.up fun x y ↦ compare x y
   | .orderingCases => fun _ o less equal greater ↦ Ordering.casesOn o less equal greater
+  | .monadMapConst => fun _ _ _ _ ↦ Functor.mapConst
+  | .monadSeq => fun _ _ _ _ ↦ Seq.seq
+  | .monadSeqLeft => fun _ _ _ _ ↦ SeqLeft.seqLeft
+  | .monadSeqRight => fun _ _ _ _ ↦ SeqRight.seqRight
+  | .computationTryCatch => fun _ _ _ _ ↦ tryCatch
 
 /-- The fraction of two natural number literals is the quotient of their rational numbers, which
 the reading of Lean gives the fraction in place of, as {name}`Primitive.readFrom?` names it. -/

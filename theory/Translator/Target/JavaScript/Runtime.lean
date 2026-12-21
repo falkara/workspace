@@ -71,6 +71,11 @@ def Runtime.rule (runtime : Runtime) : Core.Primitive → Realization
   | .monadBind => runtime.monad.bind.realization
   | .monadMap₂ => runtime.monad.map₂.realization
   | .computationFail => runtime.monad.fail.realization
+  | .monadMapConst => runtime.monad.mapConst.realization
+  | .monadSeq => runtime.monad.seq.realization
+  | .monadSeqLeft => runtime.monad.seqLeft.realization
+  | .monadSeqRight => runtime.monad.seqRight.realization
+  | .computationTryCatch => runtime.monad.tryCatch.realization
   | primitive => runtime.primitives primitive
 
 end Translator.Target.JavaScript
