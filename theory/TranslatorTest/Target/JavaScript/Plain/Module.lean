@@ -55,7 +55,7 @@ private meta def plainFileOf (module : Lean.Name) (operations : List Lean.Name) 
   let chosen := placed functors needs ++
     placed machines (``Falkara.Simulation.MealyMachine :: operations)
   Lean.withEnv (Design.withExports environment offered chosen)
-    (fileOf `Falkara.Simulation `Falkara.Simulation module (writing := .plain))
+    (fileOf `Falkara.Simulation `Falkara.Simulation module (writingOf := .plain))
 
 /--
 info: // Written by the translator from `Falkara.Simulation.Coalgebra.MealyMachine`, so every change by hand is lost when the translator runs.

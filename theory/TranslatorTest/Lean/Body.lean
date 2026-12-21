@@ -109,12 +109,12 @@ export type MusicBoxV<T> = T extends MusicBox<infer _Key, infer _Tone, infer _V>
     | .function name .. => name == ``Geometry.Organ.transpose
     | .bundled .. => true
     | _ => false
-  match Translator.Target.JavaScript.Effect.lowerModule
+  match Translator.Target.JavaScript.lowerModule
+      (Translator.Target.JavaScript.Effect.writing (← Translator.derivedCommentsOf))
       {
         theory := `Fixture, mainModule := core.module
         namingOf := ← Translator.namingOf `Geometry
         parametersOf := ← Translator.effectParametersOf, channels := false, runtime := .effect }
-      (← Translator.derivedCommentsOf)
       { core with declarations := declarations.map fun
           | .function name documentation typeParameters bundled monad signature _ =>
             .function name documentation typeParameters bundled monad signature (some body)

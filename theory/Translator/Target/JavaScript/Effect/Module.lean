@@ -6,20 +6,21 @@ Authors: Filip Falcon
 module
 
 public import Translator.Target.JavaScript.Effect.Declaration
+public import Translator.Target.JavaScript.Lowering.Module
 
-import Translator.Target.JavaScript.Lowering.Body
 import Translator.Target.JavaScript.Lowering.Declaration.Basic
 import Translator.Target.JavaScript.Lowering.Signature
 import Translator.Target.JavaScript.Lowering.Term
 import Translator.Target.JavaScript.Name
+import Translator.Target.JavaScript.Runtime.Effect
 
 /-!
 # Module
 
-The module defines the declarations of TypeScript of a module of the core, the module of the
-package itself: every declaration in the order of the module, every function with its
-implementation alone, which carries its documentation and its type, and every instance with the
-action of its functor with its implementation.
+The module defines the writing of a module of the core in the runtime Effect, the module of the
+package itself: the documentation of every function that Effect derives, every declaration that
+every runtime does not write alike in Effect, and every instance with the action of its functor
+with its implementation.
 
 ## Implementation Notes
 
@@ -85,29 +86,15 @@ def instanceImplementationOf (context : Context) (functorClass : Option Lean.Nam
   return [.constant (some (documentationOf documentation)) (!reserved) binding none value] ++
     if reserved then [.exportAs binding name] else []
 
-/-- Gives the declarations of TypeScript of a module of the core, every declaration in the order of
-the module, given the functions that the modules of the package declare, by their modules and their
-names, and the bundled structures of the other modules of the theory: a function with its
-implementation alone, which carries its documentation and its type, and an instance with its
-implementation, with the documentation of every function that Effect derives, or refuses with the
-reason of the first body without an implementation or function without a documentation. -/
-def lowerModule (context : Context) (comments : DerivedComments)
-    (module : Core.Module Core.TypeTerm Core.Argument)
-    (functions : List (Lean.Name × String) := []) (bundles : List Lean.Name := []) :
-    Except Refusal (List JavaScript.Statement) := do
-  let bundles := bundles ++ module.declarations.filterMap fun
-    | .bundled reference .. => some reference
-    | _ => none
-  module.declarations.flatMapM fun declaration ↦ do
+/-- Gives the writing of a module in the runtime Effect, with the documentation of every function
+that Effect derives: every declaration that every runtime does not write alike takes its
+declaration in Effect, and an instance takes the action of its functor with its implementation. -/
+def writing (comments : DerivedComments) : Writing where
+  runtime := .effect
+  functionDocumentationOf := functionCommentOf comments
+  constructorDocumentationOf declaration _ := comments declaration .constructor "data"
+  lowerDeclaration context module declaration := do
     match declaration with
-    | .function reference documentation typeParameters bundledParameters monad signature
-        (some body) =>
-      return [← implementationOf context bundles functions reference
-        (← functionCommentOf comments reference documentation monad)
-        (typeParameters ++ bundledParameters) monad signature body]
-    -- A function without a body is no declaration of a module, as a function of the theory takes
-    -- its body from the theory or a refusal.
-    | .function .. => return []
     | .instance reference typeParameters (some body) =>
       return (← lowerDeclaration context comments module.functorClass declaration) ++
         (← instanceImplementationOf context module.functorClass reference

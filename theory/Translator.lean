@@ -82,6 +82,7 @@ public import Translator.Target.JavaScript.Lowering.Declaration.Alias
 public import Translator.Target.JavaScript.Lowering.Declaration.Basic
 public import Translator.Target.JavaScript.Lowering.Declaration.Function
 public import Translator.Target.JavaScript.Lowering.Declaration.Structure
+public import Translator.Target.JavaScript.Lowering.Module
 public import Translator.Target.JavaScript.Lowering.Naming
 public import Translator.Target.JavaScript.Lowering.Parameter
 public import Translator.Target.JavaScript.Lowering.Polarity

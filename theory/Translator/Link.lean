@@ -7,6 +7,7 @@ module
 
 public import Translator.Compiled
 public import Translator.Target.JavaScript.Effect.Declaration
+public import Translator.Target.JavaScript.Lowering.Module
 public import Translator.Target.JavaScript.Runtime.Effect
 
 import Translator.Core.Link
@@ -20,7 +21,6 @@ import Translator.Target.JavaScript.Erasure
 import Translator.Target.JavaScript.Imports
 import Translator.Target.JavaScript.Plain.Module
 import Translator.Target.JavaScript.Print
-import Translator.Target.JavaScript.Runtime.Plain
 import Translator.Write
 
 /-!
@@ -72,30 +72,16 @@ structure Linking where
   homes : Std.HashMap Lean.Name Lean.Name :=
     .ofList (choices.map fun choice ↦ (choice.declaration, choice.module))
 
-/-- A runtime that the link writes a file of a module in, with the lowering of a module in it, given
-the context of the lowering, the documentation of the functions that Effect derives, the module of
-the core, the functions that the modules of the package declare, and the bundled structures of the
-package. -/
-structure Writing where
-  /-- The runtime. -/
-  runtime : JavaScript.Runtime
-  /-- The lowering of a module of the core in the runtime. -/
-  lowerModule : JavaScript.Context → JavaScript.Effect.DerivedComments →
-    Core.Module Core.TypeTerm Core.Argument → List (Lean.Name × String) → List Lean.Name →
-    Except Refusal (List JavaScript.Statement)
+/-- The writing of a module that the link chooses, given the documentation of the functions that
+Effect derives, which the compiled theory holds. -/
+abbrev WritingOf := JavaScript.Effect.DerivedComments → JavaScript.Writing
 
 /-- The writing of a module in the runtime of Effect. -/
-def Writing.effect : Writing where
-  runtime := .effect
-  lowerModule context comments module functions bundles :=
-    JavaScript.Effect.lowerModule context comments module functions bundles
+def WritingOf.effect : WritingOf := JavaScript.Effect.writing
 
 /-- The writing of a module in the runtime of plain objects, which takes no documentation of the
 functions that Effect derives. -/
-def Writing.plain : Writing where
-  runtime := .plain
-  lowerModule context _ module functions bundles :=
-    JavaScript.Plain.lowerModule context module functions bundles
+def WritingOf.plain : WritingOf := fun _ ↦ JavaScript.Plain.writing
 
 namespace Linking
 
@@ -203,12 +189,13 @@ the runtime cannot write. A runtime that gives no type to some type of the core,
 plain objects, gives JavaScript alone. -/
 def fileOf (linking : Linking) (core : Core.Module Core.TypeTerm Core.Argument)
     (functions : List (Lean.Name × String)) (bundles : List Lean.Name := [])
-    (erased : Bool := false) (writing : Writing := .effect) :
+    (erased : Bool := false) (writingOf : WritingOf := .effect) :
     Except Refusal String := do
+  let writing := writingOf linking.comments
   let context : JavaScript.Context :=
     { theory := linking.theory, mainModule := core.module, namingOf := linking.namingOf,
       parametersOf := linking.parametersOf, channels := false, runtime := writing.runtime }
-  let statements ← writing.lowerModule context linking.comments core functions bundles
+  let statements ← JavaScript.lowerModule writing context core functions bundles
   let erased := erased || !writing.runtime.typed
   let module : JavaScript.Module := {
     header := linking.headerOf core.module
