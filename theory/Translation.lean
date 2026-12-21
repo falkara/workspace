@@ -14,6 +14,8 @@ public import Translation.Vectors
 public import Translation.Vectors.Cli.Filename
 public import Translation.Vectors.Presentation.Colorimetry.Chromaticity
 public import Translation.Vectors.Presentation.Colorimetry.Tristimulus
+public import Translation.Vectors.Proportion.Scaling
+public import Translation.Vectors.Proportion.Tolerance
 public import Translation.Vectors.Simulation.Coalgebra.DeterministicAutomaton
 public import Translation.Vectors.Simulation.Coalgebra.MealyMachine
 public import Translation.Vectors.Simulation.Coalgebra.ResumptionCoalgebra

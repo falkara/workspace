@@ -10,6 +10,7 @@ import Translator.Driver.Conformance
 import Translator.Source.Lean.Export.Item
 import Translator.Source.Lean.Coverage
 import Translator.Driver.Package
+import Translator.Driver.Python
 import Translator.Driver.Store
 import Translator.Driver.Translate
 import Translator.Driver.Write
@@ -43,6 +44,18 @@ program writes the JavaScript of the file of every module of the theory into the
 {lit}`Coalgebra/MealyMachine.js`, the file of TypeScript without its types, which the task that runs
 it writes once the type check and the lint of the TypeScript pass.
 
+Given the word {lit}`python`, the design of a library, such as
+{lit}`libraries/proportion/Proportion.library.json`, and a directory, the program writes the Python
+of every module of the theory into the directory, such as {lit}`scaling.py`, with a file of tests of
+its functions, such as {lit}`test_scaling.py`, as {module}`Translator.Driver.Python` gives them. It
+writes no theorem that the design exports, as a theorem has no counterpart in Python, and fails with
+a reason and writes nothing where the target refuses a declaration. The directory holds the Python
+alone, as the program takes every other file of the translator in it for a stale one.
+
+Given the words {lit}`python conformance` and a directory, the program writes the modules of the
+sample theory {lit}`Fixture/Arithmetic` and {lit}`Fixture/Dial` into the directory instead, with
+tests that check every rule of the target Python at samples of its arguments.
+
 Given the word {lit}`compile` and a path, the program compiles every declaration that the theory
 offers and writes the compiled theory to the path as JSON, such as
 {lit}`applications/checker/assets/Theory.compiled`, which the program {lit}`checker` links a library
@@ -62,8 +75,9 @@ no elaborator of Lean.
 ## Implementation Notes
 
 The program reads the files, calls the functions of {module}`Translator.Driver.Package`,
-{module}`Translator.Driver.Conformance`, and {module}`Translator.Source.Lean.Coverage`, which
-compute every file and every refusal, and writes what they give. Every mode imports the modules of
+{module}`Translator.Driver.Python`, {module}`Translator.Driver.Conformance`, and
+{module}`Translator.Source.Lean.Coverage`, which compute every file and every refusal, and writes
+what they give. Every mode imports the modules of
 the theory with their environment extensions and runs their initializers, the writing of the files
 for the information of the matchers that the body of a function takes its patterns apart by, and
 every mode for the instances of the monads that a function in a monad is written at.
@@ -93,10 +107,35 @@ def withLibraries (environment : Lean.Environment) (libraries : List String) :
     | .error reason => throw (IO.userError s!"{reason}.")
   return Design.withExports environment offered stated
 
+/-- Writes the files of Python of modules of a theory into a directory, given the designs of the
+libraries that export their declarations and whether the tests check samples, or fails with the
+reason where the target Python refuses a declaration. -/
+def writePython (theory : Lean.Name) (modules : List Lean.Name) (libraries : List String)
+    (directory : System.FilePath) (sampled : Bool) : IO Unit := do
+  Lean.initSearchPath (← Lean.findSysroot)
+  Translator.Source.Lean.Source.enableInitializers
+  let environment ← Lean.importModules
+    ((modules ++ [`Translation.Rules]).map ({ module := · })).toArray {} (loadExts := true)
+  let environment ← withLibraries environment libraries
+  let held ← if ← directory.pathExists then do pure (← directory.walkDir).toList else pure []
+  let files ← Translator.Driver.runIn environment do
+    Translator.Driver.linkedOrFail
+      (← Translator.Driver.Python.filesOf theory modules directory sampled)
+  Translator.Driver.writeOwnFiles "the translator" held files
+
 /-- Writes a file of TypeScript for every module of the theory of a package into the directory of
-the source of the package, writes the conformance suite into a directory, or fails for every rule of
-the translator that the theories of packages leave unread and for every refusal of the audit. -/
+the source of the package, writes the files of Python of the package or of the sample theory or the
+conformance suite into a directory, or fails for every rule of the translator that the theories of
+packages leave unread and for every refusal of the audit. -/
 public def main (arguments : List String) : IO Unit := do
+  if let ["python", "conformance", directory] := arguments then
+    writePython `Fixture [`Fixture.Arithmetic, `Fixture.Dial] [] directory (sampled := true)
+    return
+  if let ["python", library, directory] := arguments then
+    let name ← libraryNameOf library
+    writePython (Design.theoryOf name) (← Translator.Source.Lean.Source.modulesOf name) [library]
+      directory (sampled := false)
+    return
   if let "rules" :: libraries@(_ :: _) := arguments then
     Lean.initSearchPath (← Lean.findSysroot)
     let modules ← libraries.flatMapM fun library ↦ do

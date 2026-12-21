@@ -66,7 +66,7 @@ def auditOf : Lean.MetaM (List Refusal) := do
     (fun primitive ↦ !(Translator.Source.Lean.Rule.vectorsOf environment primitive).isEmpty)
     (← exportedFunctionsOf)
     fun function ↦ !(Translator.Source.Lean.Rule.functionVectorsOf environment function).isEmpty
-  return refusals.map .target
+  return refusals.map .javaScript
 
 /-- Gives the file of the tests of every vector of the rules of the translator, or fails with the
 reason where a vector has no test. -/

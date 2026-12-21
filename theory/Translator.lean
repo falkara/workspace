@@ -18,6 +18,8 @@ public import Translator.Driver.Compiled
 public import Translator.Driver.Conformance
 public import Translator.Driver.Link
 public import Translator.Driver.Package
+public import Translator.Driver.Python
+public import Translator.Driver.Python.Sample
 public import Translator.Driver.Refusal
 public import Translator.Driver.Store
 public import Translator.Driver.Translate
@@ -131,9 +133,13 @@ public import Translator.Target.JavaScript.Semantics
 public import Translator.Target.JavaScript.Syntax
 public import Translator.Target.JavaScript.Template
 public import Translator.Target.Python.Lowering
+public import Translator.Target.Python.Module
 public import Translator.Target.Python.Name
+public import Translator.Target.Python.Path
 public import Translator.Target.Python.Print
 public import Translator.Target.Python.Refusal
 public import Translator.Target.Python.Rule
 public import Translator.Target.Python.Semantics
 public import Translator.Target.Python.Syntax
+public import Translator.Target.Python.Test
+public import Translator.Target.Python.Vector

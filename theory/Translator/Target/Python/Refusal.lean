@@ -44,6 +44,13 @@ inductive Refusal where
   | repeatedParameter (declaration : Lean.Name)
   /-- A function takes or binds the name of a function that the module defines before it. -/
   | definedName (declaration : Lean.Name) (name : String)
+  /-- A function takes or binds two names that snake case writes alike. -/
+  | mergedNames (declaration : Lean.Name)
+  /-- A file of the name of a module would hide a module that the translator imports, or no program
+  imports a module by the name. -/
+  | unwrittenModule (module : Lean.Name) (name : String)
+  /-- The value of a vector of a function is of a type that the target does not write. -/
+  | unwrittenValue (function : Lean.Name) (vector : String)
 
 /-- Gives the message of a refusal. -/
 def Refusal.render : Refusal → Lean.MessageData
@@ -67,5 +74,12 @@ def Refusal.render : Refusal → Lean.MessageData
       two parameters by one name."
   | .definedName declaration name => m!"`{declaration}` has no definition in Python, as the module \
       defines a function `{name}` before it, whose name the definition would hide."
+  | .mergedNames declaration => m!"`{declaration}` has no definition in Python, as it takes or \
+      binds two names that snake case writes alike."
+  | .unwrittenModule module name => m!"`{module}` has no file in Python, as no module that the \
+      translator writes takes the name `{name}`."
+  | .unwrittenValue function vector => m!"The vector `{vector}` of `{function}` has no test in \
+      Python, as the target writes booleans, natural numbers, integers, and rational numbers \
+      alone."
 
 end Translator.Target.Python

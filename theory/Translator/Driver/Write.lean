@@ -12,9 +12,9 @@ public import Translator.Driver.Refusal
 
 The module defines the guard on the files that a program of the theory writes, the translator, the
 palette program, or the elaborator: the program that wrote a file, by the header of the file, the
-refusals of a run, every path that the run writes and that holds a file by hand, and every file that
-the program wrote and that the run writes no longer, a stale file, and the writing of the files of a
-run, which writes nothing where the run has a refusal.
+refusals of a run, every path that the run writes twice or that holds a file by hand, and every file
+that the program wrote and that the run writes no longer, a stale file, and the writing of the files
+of a run, which writes nothing where the run has a refusal.
 
 ## Implementation Notes
 
@@ -33,19 +33,21 @@ namespace Translator.Driver
 
 /-- Gives the program of the theory that wrote the text of a file, {lit}`the translator`,
 {lit}`the palette program`, or {lit}`the elaborator`, whose header is the first line of the
-text, a comment of TypeScript or of Markdown that opens with {lit}`Written by`, the program, and
-{lit}`from`, or none where the text is written by hand. -/
+text, a comment of TypeScript, of Markdown, or of Python that opens with {lit}`Written by`, the
+program, and {lit}`from`, or none where the text is written by hand. -/
 def writerOf? (text : String) : Option String :=
   ["the translator", "the palette program", "the elaborator"].find? fun program ↦
-    ["// ", "<!-- "].any fun opening ↦ text.startsWith s!"{opening}Written by {program} from"
+    ["// ", "<!-- ", "# "].any fun opening ↦ text.startsWith s!"{opening}Written by {program} from"
 
 /-- Gives the refusals of a run of a program of the theory, such as {lit}`the translator`, that
 writes files at paths, given the files that the run looks after, each by its path and its text:
-every path that the run writes and that holds a file by hand, and every file that the program wrote
-and that the run writes no longer, a stale file, which would stay behind, as a program writes over
-no file by hand and leaves no file of its own that the theory no longer gives. -/
+every path that the run writes twice, every path that the run writes and that holds a file by hand,
+and every file that the program wrote and that the run writes no longer, a stale file, which would
+stay behind, as a program writes over no file by hand and leaves no file of its own that the theory
+no longer gives. -/
 def writingRefusalsOf (program : String) (held : List (System.FilePath × String))
     (written : List System.FilePath) : List Refusal :=
+  ((written.filter (written.count · > 1)).eraseDups.map (.repeatedPath ·.toString)) ++
   held.filterMap fun (path, text) ↦
     if written.contains path then
       if (writerOf? text).isNone then some (.handwrittenFile path.toString) else none

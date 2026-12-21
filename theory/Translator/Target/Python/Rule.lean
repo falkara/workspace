@@ -30,6 +30,11 @@ zero in Lean where the second is greater, so its rule takes the greatest of the 
 
 A natural number is an integer of Python, so the rule of the integer of a natural number gives its
 argument.
+
+The target has no runtimes to choose from, unlike the target JavaScript, as every program of Python
+holds the standard library, which these rules write alone. The rules of the operations of a monad
+belong in a module for every operation, {lit}`Runtime/<Operation>`, once the target writes a
+function in a monad.
 -/
 
 @[expose] public section
