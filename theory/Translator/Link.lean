@@ -144,7 +144,7 @@ def coreOf (linking : Linking) (module : Lean.Name) : Core.Module Core.TypeTerm 
     module := module
     declarations := (linking.declarationsOf module).flatMap (·.core)
     functorClass := linking.compiled.functorClass }
-  (core.linked linking.chosen).rename (Lean.Export.renamedBy linking.compiled.names)
+  (core.linked linking.chosen).rename (Source.Lean.Export.renamedBy linking.compiled.names)
 
 /-- Gives what the header of a file says that the file comes from: the module, where a file of Lean
 holds it, and else the module of the design that places the declarations of the file there, such as
@@ -198,7 +198,7 @@ def testOf? (linking : Linking) (declared : CompiledDeclaration)
       -- The compiled theory holds no namespace of a package, so the link names the test.
       ({ specification with
         name := (declared.declaration.replacePrefix linking.packageNamespace .anonymous).toString
-        }.rename (Lean.Export.renamedBy linking.compiled.names)) functions
+        }.rename (Source.Lean.Export.renamedBy linking.compiled.names)) functions
 
 /-- Gives the tests of the laws of the class of functors at the instances among declarations, and
 none where the library leaves the class out. -/
@@ -207,7 +207,7 @@ def lawTestsOf (linking : Linking) (declared : List CompiledDeclaration) :
   match linking.compiled.functorClass.filter linking.chosen.contains with
   | some functorClass => (declared.flatMap (·.laws)).map fun law ↦
       JavaScript.Effect.lowerInstanceLaw linking.theory linking.namingOf functorClass
-        (law.rename (Lean.Export.renamedBy linking.compiled.names))
+        (law.rename (Source.Lean.Export.renamedBy linking.compiled.names))
   | none => []
 
 /-- Gives the file of tests of a module that holds tests, which imports the modules that the tests
@@ -278,7 +278,8 @@ def Linking.filesOf (linking : Linking) (modules : List Lean.Name)
     let declared := linking.declarationsOf module
     let vectors ← ((declared.flatMap (·.vectors)).mapM fun vector ↦
       JavaScript.Effect.lowerFunctionVector theory linking.namingOf linking.parametersOf functions
-        bundles (vector.rename (Lean.Export.renamedBy linking.compiled.names))).mapError ([·])
+        bundles (vector.rename (Source.Lean.Export.renamedBy linking.compiled.names))).mapError
+          ([·])
     let theorems ← ((linking.declarationsOf module (theorems := true)).filterMapM
       (linking.testOf? · functions)).mapError ([·])
     let tests := theorems ++ linking.lawTestsOf declared ++ vectors
@@ -290,7 +291,7 @@ def Linking.filesOf (linking : Linking) (modules : List Lean.Name)
 package exports it and the functions derived from it by, and its signature there. -/
 structure Counterpart where
   /-- The target whose package holds the counterpart. -/
-  target : Lean.Export.Target
+  target : Source.Lean.Export.Target
   /-- The names that the package exports the declaration and the functions derived from it by, in
   the order of the package. -/
   names : List String
@@ -305,7 +306,7 @@ structure ExportedDeclaration where
   /-- The word of the kind of the declaration. -/
   kind : String
   /-- The roles of the functions that the translator derives from the declaration. -/
-  roles : List Lean.Export.Derived
+  roles : List Source.Lean.Export.Derived
   /-- The counterpart of the declaration in every target, in the order of the targets. -/
   counterparts : List Counterpart
 

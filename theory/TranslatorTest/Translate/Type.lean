@@ -1,12 +1,12 @@
 module
 
-meta import Translator.Lean.Reify.Variance
+meta import Translator.Source.Lean.Reify.Variance
 meta import Translator.Compile
 meta import Translator.Translate
 meta import Lean.Elab.Term
 import Batteries.Linter.Basic
 import Batteries.Linter.Misc
-import Translator.Lean.Export.Command
+import Translator.Source.Lean.Export.Command
 import Translation.Rules
 
 /-!
@@ -178,14 +178,15 @@ export_api Pair
 /-- info: [[true, false], [true]] -/
 #guard_msgs in
 #eval show Lean.MetaM (List (List Bool)) from do
-  Translator.Lean.variancesOf (← Translator.Lean.rulesOf) Translator.Lean.unfoldingDepth ``Pair
+  Translator.Source.Lean.variancesOf (← Translator.Source.Lean.rulesOf)
+    Translator.Source.Lean.unfoldingDepth ``Pair
 
 /-- info: [["schema", "constructor"], ["constructor"], []] -/
 #guard_msgs in
 #eval show Lean.MetaM (List (List String)) from do
-  return [(Translator.derivedOf (← Translator.Lean.kindOf ``MarkedStructure)).map (·.word),
-    (Translator.derivedOf (← Translator.Lean.kindOf ``Pair)).map (·.word),
-    (Translator.derivedOf (← Translator.Lean.kindOf ``namedFunction)).map (·.word)]
+  return [(Translator.derivedOf (← Translator.Source.Lean.kindOf ``MarkedStructure)).map (·.word),
+    (Translator.derivedOf (← Translator.Source.Lean.kindOf ``Pair)).map (·.word),
+    (Translator.derivedOf (← Translator.Source.Lean.kindOf ``namedFunction)).map (·.word)]
 
 /-- info: [] -/
 #guard_msgs in

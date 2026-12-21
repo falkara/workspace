@@ -7,8 +7,8 @@ module
 
 import Design.Emit.Exports
 import Translator.Conformance
-import Translator.Lean.Export.Item
-import Translator.Lean.Coverage
+import Translator.Source.Lean.Export.Item
+import Translator.Source.Lean.Coverage
 import Translator.Package
 import Translator.Store
 import Translator.Translate
@@ -32,11 +32,11 @@ the file of a module deleted from the theory, and writes nothing, until a person
 Given the word {lit}`rules` and the designs of the libraries, such as
 {lit}`libraries/simulation/Simulation.library.json`, the program writes nothing and fails with a
 reason for every rule of the translator that no expression that it reads of the theories and of the
-records of the translation meets, and for every word of a vocabulary of the
-core that no rule gives a constant, by {module}`Translator.Lean.Coverage`, so a rule and a word that
-nothing uses fail the program, and for every refusal of the audit of {lit}`Translator.Target.JavaScript.Runtime.Audit`: a
-rule of Effect that assumes a statement no vector checks, and a function that a library
-exports and no vector checks.
+records of the translation meets, and for every word of a vocabulary of the core that no rule gives
+a constant, by {module}`Translator.Source.Lean.Coverage`, so a rule and a word that nothing uses
+fail the program, and for every refusal of the audit of
+{lit}`Translator.Target.JavaScript.Runtime.Audit`: a rule of Effect that assumes a statement no
+vector checks, and a function that a library exports and no vector checks.
 
 Given the word {lit}`javascript`, the design of a library, and a directory, the
 program writes the JavaScript of the file of every module of the theory into the directory, such as
@@ -62,11 +62,11 @@ no elaborator of Lean.
 ## Implementation Notes
 
 The program reads the files, calls the functions of {module}`Translator.Package`,
-{module}`Translator.Conformance`, and {module}`Translator.Lean.Coverage`, which compute every file and every refusal, and writes what
-they give. Every mode imports the modules of the theory with their environment
-extensions and runs their initializers, the writing of the files for the information of the
-matchers that the body of a function takes its patterns apart by, and every mode for the instances
-of the monads that a function in a monad is written at.
+{module}`Translator.Conformance`, and {module}`Translator.Source.Lean.Coverage`, which compute
+every file and every refusal, and writes what they give. Every mode imports the modules of the
+theory with their environment extensions and runs their initializers, the writing of the files for
+the information of the matchers that the body of a function takes its patterns apart by, and every
+mode for the instances of the monads that a function in a monad is written at.
 
 The rules of the translator lie in a module of their own, {lit}`Translation.Rules`, which no module
 of the theory imports, so the program imports it beside the theory.
@@ -83,7 +83,7 @@ where a path names no design of a library, the text at a path is no design, or a
 design takes no export. -/
 def withLibraries (environment : Lean.Environment) (libraries : List String) :
     IO Lean.Environment := do
-  let offered ← Translator.Lean.Export.offeredOf environment
+  let offered ← Translator.Source.Lean.Export.offeredOf environment
   let stated ← libraries.flatMapM fun library ↦ do
     let name ← libraryNameOf library
     let text ← IO.FS.readFile library
@@ -100,10 +100,10 @@ public def main (arguments : List String) : IO Unit := do
   if let "rules" :: libraries@(_ :: _) := arguments then
     Lean.initSearchPath (← Lean.findSysroot)
     let modules ← libraries.flatMapM fun library ↦ do
-      Translator.Lean.Source.modulesOf (← libraryNameOf library)
+      Translator.Source.Lean.Source.modulesOf (← libraryNameOf library)
     -- The rules, their vectors, and the equations of the instances and of the values lie in
     -- modules of their own, which the theory never imports, as the items of the catalog do.
-    Translator.Lean.Source.enableInitializers
+    Translator.Source.Lean.Source.enableInitializers
     let environment ← Lean.importModules
       ((modules ++ [`Translation.Descriptions, `Translation.Comments.Effect,
           `Translation.Names.Effect, `Translation.Rules, `Translation.Vectors,
@@ -111,8 +111,9 @@ public def main (arguments : List String) : IO Unit := do
         ({ module := · })).toArray {}
       (loadExts := true)
     let environment ← withLibraries environment libraries
-    let refusals := Translator.Lean.coverageOf (Translator.Lean.Rule.rulesOf environment)
-      (Translator.Lean.readExpressionsOf environment) ++
+    let refusals :=
+      Translator.Source.Lean.coverageOf (Translator.Source.Lean.Rule.rulesOf environment)
+        (Translator.Source.Lean.readExpressionsOf environment) ++
         (← Translator.runIn environment Translator.auditOf)
     unless refusals.isEmpty do
       throw (IO.userError ("\n\n".intercalate (← refusals.mapM (·.render.toString))))
@@ -125,7 +126,7 @@ public def main (arguments : List String) : IO Unit := do
     -- The rules and their vectors lie in modules of their own, which the theory never imports, and
     -- the register finds the model among the exports. A vector reads the matchers of the patterns of
     -- its steps and the instances of its monads, which extensions of the environment hold.
-    Translator.Lean.Source.enableInitializers
+    Translator.Source.Lean.Source.enableInitializers
     let environment ← Lean.importModules
       ([`Falkara, `Translation.Descriptions, `Translation.Comments.Effect,
           `Translation.Names.Effect, `Translation.Rules, `Translation.Vectors, `Catalog].map ({ module := · })).toArray {}
@@ -150,13 +151,13 @@ public def main (arguments : List String) : IO Unit := do
     | _ => throw (IO.userError (← (Translator.Refusal.render .arguments).toString))
   let directoryOfTheory ← libraryNameOf library
   Lean.initSearchPath (← Lean.findSysroot)
-  let modules ← Translator.Lean.Source.modulesOf directoryOfTheory
+  let modules ← Translator.Source.Lean.Source.modulesOf directoryOfTheory
   -- The rules of the translator and the equations of the instances and of the values lie in
   -- modules of their own, which the theory never imports. The body of a function reads the
   -- matchers of its patterns, whose information an extension of the environment holds, so the
   -- program loads the extensions as it imports, which takes the initializers of the imported
   -- modules. The names that Effect gives lie in a module of their own as well.
-  Translator.Lean.Source.enableInitializers
+  Translator.Source.Lean.Source.enableInitializers
   let environment ← Lean.importModules
     ((modules ++ [`Translation.Descriptions, `Translation.Comments.Effect,
         `Translation.Names.Effect, `Translation.Rules, `Translation.Instances, `Translation.Values, `Catalog]).map ({ module := · })).toArray {}

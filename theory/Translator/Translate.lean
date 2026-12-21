@@ -6,15 +6,15 @@ Authors: Filip Falcon
 module
 
 public import Translator.Core.Specification
-public import Translator.Lean.Reify.Declaration -- shake: keep
+public import Translator.Source.Lean.Reify.Declaration -- shake: keep
 public import Translator.Target.JavaScript.Lowering.Module
 
 import Translator.Core.Rename
-import Translator.Lean.Body
-import Translator.Lean.Reify.Declaration.Bundled
-import Translator.Lean.Reify.Declaration.Function
-import Translator.Lean.Reify.Vector
-import Translator.Lean.ToCore.Declaration
+import Translator.Source.Lean.Body
+import Translator.Source.Lean.Reify.Declaration.Bundled
+import Translator.Source.Lean.Reify.Declaration.Function
+import Translator.Source.Lean.Reify.Vector
+import Translator.Source.Lean.ToCore.Declaration
 import Translator.Target.JavaScript.Effect.Declaration
 import Translator.Target.JavaScript.Effect.Schema
 import Translator.Target.JavaScript.Print
@@ -40,7 +40,7 @@ public section
 
 namespace Translator
 
-open Translator.Lean Translator.Target
+open Translator.Source.Lean Translator.Target
 
 /-- Runs a computation of the translator in an environment, as a program runs it, after recording
 the addresses of the sources that the theory names, without a limit of heartbeats, as every reading
@@ -70,19 +70,20 @@ the name that the records of the theory give the declaration in the environment 
 def namingOf (packageNamespace : Lean.Name) : Lean.MetaM (Lean.Name → JavaScript.Naming) := do
   let environment ← Lean.getEnv
   -- The constructor of a structure of data brands a value without a check, which its name says.
-  let structures := ((Lean.Export.exportsOf environment).map (·.declaration)).filter
+  let structures := ((Source.Lean.Export.exportsOf environment).map (·.declaration)).filter
     (Lean.isStructure environment)
   let unchecked ← structures.filterM fun name ↦ do
     try return (← kindOf name) matches .type .dataStructure catch _ => return false
-  let namingOf := JavaScript.namingOf packageNamespace (Lean.Source.declaringModuleOf environment)
-    (Lean.Export.exportedNameOf? environment .effect)
+  let namingOf := JavaScript.namingOf packageNamespace
+    (Source.Lean.Source.declaringModuleOf environment)
+    (Source.Lean.Export.exportedNameOf? environment .effect)
   return fun declaration ↦
     { namingOf declaration with unchecked := unchecked.contains declaration }
 
 /-- Gives the names that the target Effect puts in place of the names of the core, by which every
 lowering into Effect renames the core first, as the core holds the names of the theory. -/
 def targetNamesOf : Lean.MetaM (String → String) := do
-  return Lean.Export.targetNameOf (← Lean.getEnv) .effect
+  return Source.Lean.Export.targetNameOf (← Lean.getEnv) .effect
 
 /-- Gives a term of the core with the names that the target Effect puts in. -/
 def targetTermOf (term : Core.Term) : Lean.MetaM Core.Term := do
@@ -99,16 +100,16 @@ documentation of the theory alone. -/
 def derivedCommentsOf : Lean.MetaM JavaScript.DerivedComments := do
   let environment ← Lean.getEnv
   return fun declaration role constructor ↦
-    Lean.Source.derivedCommentOf environment declaration role constructor
+    Source.Lean.Source.derivedCommentOf environment declaration role constructor
 
 /-- Gives the roles of the functions that the translator derives from a declaration of a kind, in
-the order of {name}`Lean.Export.Derived.order`: the schema and the constructor of a
+the order of {name}`Source.Lean.Export.Derived.order`: the schema and the constructor of a
 structure of data, the constructor of any other structure and of a bundled structure, the schema of
 a refinement, the constructor and the axioms of a class of functors, and the instance of a functor,
 a curried functor, and a type constructor, beside the primitive constructor and the guard of a
 bundled structure that is its own root and the function at the monad of Effect that a function in a
 monad takes, which its definition tells. -/
-def derivedOf : DeclarationKind → List Lean.Export.Derived
+def derivedOf : DeclarationKind → List Source.Lean.Export.Derived
   | .type .dataStructure => [.schema, .constructor]
   | .type .structure | .type .bundled => [.constructor]
   | .type .refinement => [.schema]
@@ -117,12 +118,12 @@ def derivedOf : DeclarationKind → List Lean.Export.Derived
   | .type .alias | .function | .value => []
 
 /-- Gives the roles of the functions that the translator derives from a declaration of the theory,
-in the order of {name}`Lean.Export.Derived.order`: those of its kind, the primitive constructor and the
-guard of a bundled structure that is its own root, the constructor at the monad of Effect of a kind
-of system whose monad is a type parameter with a default value, and the function at the monad of
-Effect of a function in a monad that applies an operation of the monad, and none of a theorem, which
-takes a test and no declaration. -/
-def derivedRolesOf (name : Lean.Name) : Lean.MetaM (List Lean.Export.Derived) := do
+in the order of {name}`Source.Lean.Export.Derived.order`: those of its kind, the primitive
+constructor and the guard of a bundled structure that is its own root, the constructor at the monad
+of Effect of a kind of system whose monad is a type parameter with a default value, and the function
+at the monad of Effect of a function in a monad that applies an operation of the monad, and none of
+a theorem, which takes a test and no declaration. -/
+def derivedRolesOf (name : Lean.Name) : Lean.MetaM (List Source.Lean.Export.Derived) := do
   if (← Lean.getEnv).find? name matches some (.thmInfo _) then return []
   let kind ← kindOf name
   -- A function in a monad that applies an operation of the monad takes a function at the monad of
@@ -144,7 +145,7 @@ def derivedRolesOf (name : Lean.Name) : Lean.MetaM (List Lean.Export.Derived) :=
   let ownRoot ← if kind matches .type .bundled then pure ((← rootOf name) == name) else pure false
   let derived := derivedOf kind ++ (if ownRoot then [.primitiveConstructor, .guard] else []) ++
     (if effectConstructor then [.effectConstructor] else []) ++ if effect then [.effect] else []
-  return Lean.Export.Derived.order.filter derived.contains
+  return Source.Lean.Export.Derived.order.filter derived.contains
 
 /-- Gives the word of the subkind of a type of the theory as the translator reads it, such as
 {lit}`bundled`, or none for a declaration that is no type or that the translator reads no kind
@@ -180,7 +181,7 @@ that the theory gives a counterpart, as {name}`declaredParametersIn` gives it, o
 reason where a default value has no translation. -/
 def effectParametersOf : Lean.MetaM (Lean.Name → List JavaScript.DeclaredParameter) := do
   let context ← contextOf
-  let table ← (Lean.Export.exportsOf (← Lean.getEnv)).mapM fun exported ↦
+  let table ← (Source.Lean.Export.exportsOf (← Lean.getEnv)).mapM fun exported ↦
     return (exported.declaration, ← declaredParametersIn context exported.declaration)
   return fun name ↦ (table.lookup name).getD []
 

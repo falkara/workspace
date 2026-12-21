@@ -7,7 +7,7 @@ module
 
 import all Falkara.Presentation.Colorimetry.Chromaticity
 import all Falkara.Presentation.Colorimetry.Tristimulus
-import Translator.Lean.Rule.Command
+import Translator.Source.Lean.Rule.Command
 
 /-!
 # Values

@@ -5,7 +5,7 @@ Authors: Filip Falcon
 -/
 module
 
-public import Translator.Lean.Export
+public import Translator.Source.Lean.Export
 public import Lean.Message
 
 meta import Mathlib.Init -- shake: keep
@@ -44,17 +44,18 @@ inductive Refusal where
   | noFieldComment (structureName field : Lean.Name)
   /-- A declaration has no comment under the role of a function that the translator derives from
   it. -/
-  | noDerivedComment (name : Lean.Name) (role : Lean.Export.Derived)
+  | noDerivedComment (name : Lean.Name) (role : Source.Lean.Export.Derived)
   /-- A declaration takes a comment under the role of a function that the translator never derives
   from it, or under a role whose comment the translator writes itself. -/
-  | surplusComment (name : Lean.Name) (role : Lean.Export.Derived)
+  | surplusComment (name : Lean.Name) (role : Source.Lean.Export.Derived)
   /-- The clause of a target of a declaration omits a role whose function the translator never
   derives from the declaration. -/
-  | surplusOmission (name : Lean.Name) (target : Lean.Export.Target) (role : Lean.Export.Derived)
+  | surplusOmission (name : Lean.Name) (target : Source.Lean.Export.Target)
+      (role : Source.Lean.Export.Derived)
   /-- The clause of a target of a declaration omits a role whose function the packages of the
   target cannot leave out. -/
-  | unsupportedOmission (name : Lean.Name) (target : Lean.Export.Target)
-      (role : Lean.Export.Derived)
+  | unsupportedOmission (name : Lean.Name) (target : Source.Lean.Export.Target)
+      (role : Source.Lean.Export.Derived)
   /-- A declaration takes a category that is not the category of types. -/
   | foreignCategory (type : Lean.Expr)
   /-- An expression is no binder that a telescope opens. -/

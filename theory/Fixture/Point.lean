@@ -7,7 +7,7 @@ module
 
 public import Fixture.Coordinate
 
-import Translator.Lean.Export.Command
+import Translator.Source.Lean.Export.Command
 
 /-!
 # Point

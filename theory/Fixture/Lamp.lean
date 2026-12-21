@@ -5,7 +5,7 @@ Authors: Filip Falcon
 -/
 module
 
-import Translator.Lean.Export.Command
+import Translator.Source.Lean.Export.Command
 
 /-!
 # Lamp

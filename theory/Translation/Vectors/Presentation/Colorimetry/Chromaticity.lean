@@ -7,7 +7,7 @@ module
 
 public import Falkara.Presentation.Colorimetry.Chromaticity
 
-import Translator.Lean.Rule.Command
+import Translator.Source.Lean.Rule.Command
 
 /-!
 # Chromaticity

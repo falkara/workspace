@@ -1,7 +1,7 @@
 module
 
 meta import Translator.Target.JavaScript.Runtime.Plain
-meta import Translator.Lean.Rule
+meta import Translator.Source.Lean.Rule
 meta import Translator.Target.JavaScript.Runtime.Audit
 meta import Translator.Target.JavaScript.Print
 import Translation.Vectors
@@ -66,5 +66,5 @@ orderingCases: a === -1 ? b : (a === 0 ? c : d) (assumption)
 #eval show Lean.CoreM Nat from do
   let environment ← Lean.getEnv
   return (JavaScript.audit JavaScript.Runtime.plain.rule
-    (fun primitive ↦ !(Translator.Lean.Rule.vectorsOf environment primitive).isEmpty)
+    (fun primitive ↦ !(Translator.Source.Lean.Rule.vectorsOf environment primitive).isEmpty)
     [] fun _ ↦ true).length

@@ -8,7 +8,7 @@ module
 public import Translator.Compiled
 
 import Translator.Compile
-import Translator.Lean.Export.Item
+import Translator.Source.Lean.Export.Item
 import Translator.Translate
 
 /-!
@@ -42,11 +42,11 @@ def theoryRoots : List Lean.Name := [`Falkara, `Translation, `Catalog]
 /-- Compiles every declaration that the theory offers, from the modules that Lake built. -/
 def compileTheory : IO Compiled := do
   Lean.initSearchPath (← Lean.findSysroot)
-  Lean.Source.enableInitializers
+  Source.Lean.Source.enableInitializers
   let environment ← Lean.importModules (theoryRoots.map ({ module := · })).toArray {}
     (loadExts := true)
-  let offered ← Lean.Export.offeredOf environment
-  let compiled ← runIn (Lean.Export.withOffered environment offered [])
+  let offered ← Source.Lean.Export.offeredOf environment
+  let compiled ← runIn (Source.Lean.Export.withOffered environment offered [])
     (compiledOf (offered := offered))
   -- The modules tell whether a file of Lean holds a module of a package, which no file of Mathlib
   -- or of Lean does.

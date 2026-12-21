@@ -12,7 +12,7 @@ import Falkara.Mathlib.Mathlib.Data.Rat.NthRoot.Defs
 import Falkara.Simulation.MonadicResumption
 import Mathlib.CategoryTheory.Category.Init
 import Mathlib.Data.Int.Log
-import Translator.Lean.Rule.Command
+import Translator.Source.Lean.Rule.Command
 
 /-!
 # Primitive

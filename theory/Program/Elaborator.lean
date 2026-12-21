@@ -15,7 +15,7 @@ import Design.Emit.Program
 import Design.Format.Schema
 import Design.Palette
 import LeanExport.Basic
-import Translator.Lean.Export.Item
+import Translator.Source.Lean.Export.Item
 import Translator.Package
 import Translator.Store
 import Translator.Translate
@@ -111,15 +111,15 @@ def libraryEnvironmentOf (library : String) : IO (String × Lean.Environment) :=
   let text ← IO.FS.readFile library
   if let .error refusal := Design.read name text then throw (IO.userError refusal.render)
   Lean.initSearchPath (← Lean.findSysroot)
-  Translator.Lean.Source.enableInitializers
+  Translator.Source.Lean.Source.enableInitializers
   let environment ← Lean.importModules
     -- The whole theory, as the design alone tells where a declaration lies in the package, and the
     -- catalog, whose items the operations of the palette name.
-    (((← Translator.Lean.Source.modulesOf name) ++ [`Falkara, `Translation.Descriptions,
+    (((← Translator.Source.Lean.Source.modulesOf name) ++ [`Falkara, `Translation.Descriptions,
         `Translation.Comments.Effect, `Translation.Names.Effect, `Translation.Rules,
         `Catalog]).map ({ module := · })).toArray {}
     (loadExts := true)
-  let offered ← Translator.Lean.Export.offeredOf environment
+  let offered ← Translator.Source.Lean.Export.offeredOf environment
   match Design.exportsOf offered name text with
   | .ok exports => return (name, Design.withExports environment offered exports)
   | .error reason => throw (IO.userError s!"{reason}.")
@@ -172,7 +172,7 @@ public def main (arguments : List String) : IO Unit := do
     -- The modules of the theory of the library, where the theory has a directory, whose exports the
     -- diagnostics give.
     let modules ← if ← (System.FilePath.mk "Falkara" / name).pathExists then
-        Translator.Lean.Source.modulesOf name
+        Translator.Source.Lean.Source.modulesOf name
       else pure []
     let directory := System.FilePath.mk directory
     -- A declaration of the design that takes no export, as one with no documentation yet, and a
@@ -195,7 +195,7 @@ public def main (arguments : List String) : IO Unit := do
       writeLibrary directory (← Design.libraryOf compiled name text)
       return
     Lean.initSearchPath (← Lean.findSysroot)
-    Translator.Lean.Source.enableInitializers
+    Translator.Source.Lean.Source.enableInitializers
     -- The whole theory gives the declarations that the design states their comments, as a design of
     -- any name places the declarations of any theory. A design that states none exports none, so it
     -- takes no other theory.
@@ -211,12 +211,12 @@ public def main (arguments : List String) : IO Unit := do
       (loadExts := true)
     -- The declarations that the design of the library states in its modules, which are its
     -- exports where it states any, each with the comments of its item or of the theory.
-    let offered ← Translator.Lean.Export.offeredOf environment
+    let offered ← Translator.Source.Lean.Export.offeredOf environment
     let converted := Design.exportsOf offered name text
     if let .error reason := converted then
       refused s!"{reason}."
       return
-    let exports : List Translator.Lean.Export := match converted with
+    let exports : List Translator.Source.Lean.Export := match converted with
       | .ok exports => exports
       | .error _ => []
     -- The modules of the library, those that its design alone places declarations in among them.
@@ -244,7 +244,7 @@ public def main (arguments : List String) : IO Unit := do
   if kind == "library" then
     throw (IO.userError (← Design.Elaborate.CheckRefusal.arguments.render.toString))
   let (libraryName, environment) ← libraryEnvironmentOf library
-  let sources ← (← Translator.Lean.Source.modulesOf libraryName).mapM fun module ↦ do
+  let sources ← (← Translator.Source.Lean.Source.modulesOf libraryName).mapM fun module ↦ do
     return (module, ← IO.FS.readFile (Lean.modToFilePath "." module "lean"))
   let files ← Translator.runIn environment (Design.Elaborate.checkedFilesOf
     (Lean.Name.mkStr `Falkara libraryName)

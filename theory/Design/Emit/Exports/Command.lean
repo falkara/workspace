@@ -7,11 +7,11 @@ module
 
 public meta import Design.Emit.Exports
 public meta import Lean.Elab.Command
-public meta import Translator.Lean.Export.Item
+public meta import Translator.Source.Lean.Export.Item
 
 import Design.Format.Read
 import Lean.Message
-import Translator.Lean.Export
+import Translator.Source.Lean.Export
 
 /-!
 # Command
@@ -56,7 +56,7 @@ def elaborateExportLibrary : Lean.Elab.Command.CommandElab := fun command ↦ do
   let text ← IO.FS.readFile (directory / path.getString)
   if let .error refusal := Design.read name text then Lean.throwErrorAt path refusal.render
   let environment ← Lean.getEnv
-  let catalog ← Translator.Lean.Export.offeredOf environment
+  let catalog ← Translator.Source.Lean.Export.offeredOf environment
   let held := (Design.statedDeclarationsOf name text).filter fun (_, declared) ↦
     -- A declaration that the design states in full needs its declaration alone.
     catalog.any (·.declaration == declared.declaration.toName) ||

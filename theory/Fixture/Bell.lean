@@ -8,7 +8,7 @@ module
 public import Fixture.Clock
 public import Mathlib.Data.Stream.Defs
 
-import Translator.Lean.Export.Command
+import Translator.Source.Lean.Export.Command
 
 /-!
 # Bell

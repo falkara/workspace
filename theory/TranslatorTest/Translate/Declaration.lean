@@ -3,8 +3,8 @@ module
 public import Fixture.Coordinate
 
 meta import Translator.Translate
-import Translator.Lean.Export.Command
-import Translator.Lean.Rule.Command
+import Translator.Source.Lean.Export.Command
+import Translator.Source.Lean.Rule.Command
 import Translation.Rules
 
 import all Fixture.Clock

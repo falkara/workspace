@@ -36,7 +36,7 @@ def linkingOf (compiled : Translator.Compiled) (name text : String) :
       (·.2.documentation.isSome) then
     throw s!"The design describes `{declared.declaration}` itself, so it compiles with the theory \
       alone."
-  let catalog : List Translator.Lean.Export := compiled.declarations.map fun declared ↦ {
+  let catalog : List Translator.Source.Lean.Export := compiled.declarations.map fun declared ↦ {
     declaration := declared.declaration
     exportedName := declared.exportedName
     comment := ""

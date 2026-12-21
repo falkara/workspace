@@ -6,7 +6,7 @@ Authors: Filip Falcon
 module
 
 public import Design.Format.Read
-public import Translator.Lean.Export
+public import Translator.Source.Lean.Export
 
 /-!
 # Exports
@@ -41,15 +41,16 @@ it or the design alone places declarations in it: the export that the catalog or
 the declaration, in the module of the design, where the design states no documentation of it, and
 else the export that the design states in full. It refuses with the reason where neither gives the
 declaration its documentation or the design names a role or a target that the translator lacks. -/
-def statedExportOf (catalog : List Translator.Lean.Export) (theory : Lean.Name) (path : String)
-    (declared : Design.Declaration) : Except String Translator.Lean.Export := do
+def statedExportOf (catalog : List Translator.Source.Lean.Export) (theory : Lean.Name)
+    (path : String) (declared : Design.Declaration) :
+    Except String Translator.Source.Lean.Export := do
   let module := (path.splitOn "/").foldl Lean.Name.mkStr theory
   let some comment := declared.documentation
     | match catalog.find? (·.declaration == declared.declaration.toName) with
       | some exported => return { exported with module? := some module }
       | none => throw s!"the declaration `{declared.declaration}` takes no documentation"
   let roleOf := fun (word : String) ↦
-    match Translator.Lean.Export.Derived.order.find? (·.word == word) with
+    match Translator.Source.Lean.Export.Derived.order.find? (·.word == word) with
     | some role => pure role
     | none => throw s!"the declaration `{declared.declaration}` names no role `{word}`"
   return {
@@ -62,7 +63,7 @@ def statedExportOf (catalog : List Translator.Lean.Export) (theory : Lean.Name) 
       comment := clause.documentation }
     derived := ← declared.derived.mapM fun (word, text) ↦ return (← roleOf word, text)
     targetClauses := ← declared.targets.mapM fun clause ↦ do
-      let some target := Translator.Lean.Export.Target.all.find? (·.word == clause.target)
+      let some target := Translator.Source.Lean.Export.Target.all.find? (·.word == clause.target)
         | throw s!"the declaration `{declared.declaration}` names no target `{clause.target}`"
       return { target, name := clause.name, omitted := ← clause.omitted.mapM roleOf }
     module? := some module }
@@ -80,9 +81,9 @@ def statedDeclarationsOf (name text : String) : List (String × Design.Declarati
 the path of its module, given the exports of the catalog and the theory, in the order of the design,
 every item of the catalog followed by those of its members that the design states nowhere, in the
 module of the item, or refuses with the reason where a declaration takes no export. -/
-def exportsOfStated (catalog : List Translator.Lean.Export) (name : String)
+def exportsOfStated (catalog : List Translator.Source.Lean.Export) (name : String)
     (stated : List (String × Design.Declaration)) :
-    Except String (List Translator.Lean.Export) := do
+    Except String (List Translator.Source.Lean.Export) := do
   let exports ← stated.mapM fun (path, declared) ↦ do
     let exported ← statedExportOf catalog (theoryOf name) path declared
     let members := catalog.filter fun member ↦ member.owner? == some exported.declaration &&
@@ -93,14 +94,14 @@ def exportsOfStated (catalog : List Translator.Lean.Export) (name : String)
 /-- Gives the exports of a library as the text of its design states them, as
 {name}`exportsOfStated` gives them, and none where the text is no design or states no
 declaration. -/
-def exportsOf (catalog : List Translator.Lean.Export) (name text : String) :
-    Except String (List Translator.Lean.Export) :=
+def exportsOf (catalog : List Translator.Source.Lean.Export) (name text : String) :
+    Except String (List Translator.Source.Lean.Export) :=
   exportsOfStated catalog name (statedDeclarationsOf name text)
 
 /-- Gives the modules whose declarations a library exports, given the modules of its theory
 and its exports: every module, and after them those that the design alone places
 declarations in. -/
-def sourcesOf (modules : List Lean.Name) (exports : List Translator.Lean.Export) :
+def sourcesOf (modules : List Lean.Name) (exports : List Translator.Source.Lean.Export) :
     List Lean.Name :=
   (modules ++ exports.filterMap (·.module?)).eraseDups
 
@@ -112,22 +113,23 @@ def libraryNameOf? (path : String) : Option String :=
 /-- Gives the exports that the design of a library states together with every export of a command of
 the imported modules that neither the design nor the environment states yet, each in the module whose
 command exports it, so that a check reads the library beside the sample theory. -/
-def withCommandsOf (environment : Lean.Environment) (stated : List Translator.Lean.Export) :
-    List Translator.Lean.Export :=
-  let held := stated ++ Translator.Lean.Export.exportExtension.getEntries environment
-  let unstated := (Translator.Lean.Export.catalogOf environment).filter fun declared ↦
+def withCommandsOf (environment : Lean.Environment) (stated : List Translator.Source.Lean.Export) :
+    List Translator.Source.Lean.Export :=
+  let held := stated ++ Translator.Source.Lean.Export.exportExtension.getEntries environment
+  let unstated := (Translator.Source.Lean.Export.catalogOf environment).filter fun declared ↦
     !held.any (·.declaration == declared.declaration)
   unstated.map (fun declared ↦ { declared with
-    module? := Translator.Lean.Export.exportingModuleOf? environment declared.declaration }) ++
+    module? :=
+      Translator.Source.Lean.Export.exportingModuleOf? environment declared.declaration }) ++
     stated
 
 /-- Gives an environment with the exports that a design may choose, which the reading of the theory
 knows, and the exports of a library among them, added from the last, as the extension keeps the
 entries of the current module the newest first, so that they read in the order of the design. -/
-def withExports (environment : Lean.Environment) (offered exports : List Translator.Lean.Export) :
-    Lean.Environment :=
-  Translator.Lean.Export.withOffered
-    (exports.reverse.foldl Translator.Lean.Export.exportExtension.addEntry environment) offered
-    exports
+def withExports (environment : Lean.Environment)
+    (offered exports : List Translator.Source.Lean.Export) : Lean.Environment :=
+  Translator.Source.Lean.Export.withOffered
+    (exports.reverse.foldl Translator.Source.Lean.Export.exportExtension.addEntry environment)
+    offered exports
 
 end Design

@@ -1,11 +1,11 @@
 module
 
 public meta import Lean.Meta.Basic
-public meta import Translator.Lean.Source
+public meta import Translator.Source.Lean.Source
 public meta import Translator.Target.JavaScript.Effect.Declaration
 public meta import Translator.Target.JavaScript.Lowering.Declaration.Basic
 public meta import Translator.Target.JavaScript.Print
-import Translator.Lean.Export.Command
+import Translator.Source.Lean.Export.Command
 import Falkara.Linter.Bibliography -- shake: keep
 
 /-!
@@ -66,8 +66,8 @@ info: /**
 -/
 #guard_msgs in
 #eval show Lean.MetaM Unit from do
-  Translator.Lean.Source.recordAddresses
-  printComment (Translator.Lean.Source.commentOf (← Lean.getEnv) ``entryDeclaration)
+  Translator.Source.Lean.Source.recordAddresses
+  printComment (Translator.Source.Lean.Source.commentOf (← Lean.getEnv) ``entryDeclaration)
 
 /--
 info: /**
@@ -78,13 +78,13 @@ info: /**
 -/
 #guard_msgs in
 #eval show Lean.MetaM Unit from do
-  Translator.Lean.Source.recordAddresses
-  printComment (Translator.Lean.Source.commentOf (← Lean.getEnv) ``tableDeclaration)
+  Translator.Source.Lean.Source.recordAddresses
+  printComment (Translator.Source.Lean.Source.commentOf (← Lean.getEnv) ``tableDeclaration)
 
 /-- info: /** The declaration that cites no work. */ -/
 #guard_msgs in
 #eval show Lean.MetaM Unit from do
-  printComment (Translator.Lean.Source.commentOf (← Lean.getEnv) ``uncitedDeclaration)
+  printComment (Translator.Source.Lean.Source.commentOf (← Lean.getEnv) ``uncitedDeclaration)
 
 /--
 info: /**
@@ -95,19 +95,20 @@ info: /**
 -/
 #guard_msgs in
 #eval show Lean.MetaM Unit from do
-  Translator.Lean.Source.recordAddresses
+  Translator.Source.Lean.Source.recordAddresses
   printComment
-    (Translator.Lean.Source.derivedCommentOf (← Lean.getEnv) ``tableDeclaration .constructor)
+    (Translator.Source.Lean.Source.derivedCommentOf (← Lean.getEnv) ``tableDeclaration .constructor)
 
 /-- error: `tableDeclaration` has no comment of its schema in TypeScript, as its command `export_api` gives none under `schema`. -/
 #guard_msgs in
 #eval show Lean.MetaM Unit from do
-  printComment (Translator.Lean.Source.derivedCommentOf (← Lean.getEnv) ``tableDeclaration .schema)
+  printComment
+    (Translator.Source.Lean.Source.derivedCommentOf (← Lean.getEnv) ``tableDeclaration .schema)
 
 /-- error: `unmarkedDeclaration` has no documentation comment in TypeScript, as the theory never gives it a counterpart in TypeScript. -/
 #guard_msgs in
 #eval show Lean.MetaM Unit from do
-  printComment (Translator.Lean.Source.commentOf (← Lean.getEnv) ``unmarkedDeclaration)
+  printComment (Translator.Source.Lean.Source.commentOf (← Lean.getEnv) ``unmarkedDeclaration)
 
 /-- The structure whose field cites the table. -/
 structure Shelf where
@@ -130,5 +131,5 @@ info: /**
 -/
 #guard_msgs in
 #eval show Lean.MetaM Unit from do
-  Translator.Lean.Source.recordAddresses
-  printComment (Translator.Lean.Source.fieldCommentOf (← Lean.getEnv) ``Shelf `book)
+  Translator.Source.Lean.Source.recordAddresses
+  printComment (Translator.Source.Lean.Source.fieldCommentOf (← Lean.getEnv) ``Shelf `book)

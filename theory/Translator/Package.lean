@@ -66,7 +66,7 @@ public section
 
 namespace Translator
 
-open Translator.Lean Translator.Target
+open Translator.Source.Lean Translator.Target
 
 /-- Gives the value that the link gives, or fails with every reason that it refuses with. -/
 def linkedOrFail {α : Type} : Except (List Refusal) α → Lean.MetaM α
@@ -80,9 +80,9 @@ theorems alone, as the link reads no other. -/
 def linkingOf (theory packageNamespace : Lean.Name) (modules : List Lean.Name)
     (theorems : List Lean.Name := []) : Lean.MetaM Linking := do
   let environment ← Lean.getEnv
-  let choices : List Choice := (Lean.Export.exportsOf environment).map fun exported ↦ {
+  let choices : List Choice := (Source.Lean.Export.exportsOf environment).map fun exported ↦ {
     declaration := exported.declaration
-    module := Lean.Source.declaringModuleOf environment exported.declaration }
+    module := Source.Lean.Source.declaringModuleOf environment exported.declaration }
   let implemented := (choices.filter (modules.contains ·.module)).foldl (·.insert ·.declaration)
     (Lean.NameSet.ofList theorems)
   return { theory, packageNamespace, choices, compiled := ← compiledOf implemented.contains }

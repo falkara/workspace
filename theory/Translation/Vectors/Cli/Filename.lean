@@ -7,7 +7,7 @@ module
 
 public import Falkara.Cli.Filename
 
-import Translator.Lean.Rule.Command
+import Translator.Source.Lean.Rule.Command
 
 /-!
 # Filename

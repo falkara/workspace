@@ -6,8 +6,8 @@ meta import Correctness.Target.JavaScript.Status
 public meta import Lean.Elab.Term
 meta import Lean.Elab.Tactic
 meta import Translator.Core.Rename
-meta import Translator.Lean.Body
-meta import Translator.Lean.Reify.Declaration
+meta import Translator.Source.Lean.Body
+meta import Translator.Source.Lean.Reify.Declaration
 meta import Translator.Translate
 import Design.Emit.Exports.Command
 import Correctness.Target.JavaScript.Effect.Implementation
@@ -106,7 +106,7 @@ export_library "../../../../../libraries/presentation/Presentation.library.json"
 export_library "../../../../../libraries/simulation/Simulation.library.json"
 export_library "../../../../../libraries/cli/Cli.library.json"
 
-open Translator Translator.Lean Translator.Target
+open Translator Translator.Source.Lean Translator.Target
 
 public meta section
 

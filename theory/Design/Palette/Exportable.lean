@@ -7,7 +7,7 @@ module
 
 public import Lean.Meta.Basic
 public import Translator.Target.JavaScript.Syntax
-public import Translator.Lean.Export
+public import Translator.Source.Lean.Export
 
 import Lean.DocString
 import Lean.Meta.InferType
@@ -143,7 +143,7 @@ structure Exportable where
   references : List Lean.Name
   /-- The export of the declaration in full, with the comments of its binders and of the functions
   derived from it. -/
-  exported : Translator.Lean.Export
+  exported : Translator.Source.Lean.Export
 
 end Design
 
@@ -203,8 +203,8 @@ def declarationsOf (theory : Lean.Name)
     (subkindWordOf? : Lean.Name → Lean.MetaM (Option String))
     (referencesOf : Lean.Name → Lean.MetaM (List Lean.Name)) : Lean.MetaM (List Exportable) := do
   let environment ← Lean.getEnv
-  let exported := (Translator.Lean.Export.exportsOf environment).filterMap fun declared ↦ do
-    let module ← Translator.Lean.Export.exportingModuleOf? environment declared.declaration
+  let exported := (Translator.Source.Lean.Export.exportsOf environment).filterMap fun declared ↦ do
+    let module ← Translator.Source.Lean.Export.exportingModuleOf? environment declared.declaration
     if theory.isPrefixOf module && module != theory then
       some ("/".intercalate ((module.components.drop theory.getNumParts).map (·.toString)),
         declared)
@@ -236,8 +236,8 @@ def declarationsOf (theory : Lean.Name)
       source := ← sourceOf declared.declaration
       -- The editor shows the binders and the fields by their names in the package.
       exported := { declared with
-        clauses := Translator.Lean.Export.namedClausesOf environment declared
-        derived := Translator.Lean.Export.derivedCommentsOf environment declared }
+        clauses := Translator.Source.Lean.Export.namedClausesOf environment declared
+        derived := Translator.Source.Lean.Export.derivedCommentsOf environment declared }
       kind
       subkind := ← if kind == .type then subkindWordOf? declared.declaration else pure none
       -- A box takes a wire from what it needs first alone.
@@ -248,7 +248,8 @@ object of the type {lit}`Declaration` of a design file: its name in Lean, the na
 gives it where the design gives one, its comment, the comments of its binders, a binder by the name
 that its package gives it where that differs, the comments of the functions derived from it, and
 its clauses for one target, each written as the export states it, every comment on one line. -/
-def designExpressionOf (exported : Translator.Lean.Export) : Translator.Target.JavaScript.Expression :=
+def designExpressionOf (exported : Translator.Source.Lean.Export) :
+    Translator.Target.JavaScript.Expression :=
   let string := fun (text : String) ↦ Translator.Target.JavaScript.Expression.literal (.string text)
   let field := fun (name : String) (value : Translator.Target.JavaScript.Expression) ↦
     Translator.Target.JavaScript.Property.mk none name value

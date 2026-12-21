@@ -1,0 +1,394 @@
+/-
+Copyright (c) 2026 Filip Falcon. All rights reserved.
+Released under MIT license as described in the file LICENSE.
+Authors: Filip Falcon
+-/
+module
+
+public import Lean.Meta.Basic
+public import Translator.Source.Lean.Rule
+public import Translator.Source.Lean.Tree.Term
+
+import Lean.Meta.FunInfo
+import Lean.Meta.Match.MatcherApp.Basic
+import Translator.Source.Lean.Reify.Instantiation
+import Translator.Source.Lean.Reify.Kind
+import Translator.Source.Lean.Reify.Type
+
+/-!
+# Term
+
+The module defines the reading of a term of a theorem or a definition into its tree: a local by its
+name, a natural number literal, an application of a local function, a function of one parameter, a
+value bound to a name, a match that takes a pair apart in one alternative, and an application of a
+constant with every argument, whether its binder is explicit, what the environment tells of the
+constant where no rule of the translator holds there, and the names of the fields of the pair that
+the application gives, takes apart, or maps, and the type of a term as a target reads it.
+
+## Implementation Notes
+
+The type of a term is read as {name}`Translator.Source.Lean.normalizedOf` gives the type of a
+declaration, so that a product that the functor of a system gives keeps the declaration of the
+functor, which names its fields, where the type that Lean infers unfolds it: a local that a
+{lit}`have` binds takes the type of its value rather than the type the {lit}`have` ascribes, a
+morphism applied to an argument the result of the morphism, and a component of a pair the type of
+the component.
+
+A pair, a component of a pair, the map of a stream, and the unfold of a stream or a sequence take
+the names of the fields of the pair from the type that the reading gives it, the pair itself, the
+pair taken apart, an element of the stream mapped, and what the step of the unfold gives, as the
+form of a pair follows from its type, which a later phase no longer knows. The function that maps an
+option, a computation or two computations, or that a computation binds, takes every parameter at the
+element of its value as the reading gives it, and its body expects the element of the type that its
+place expects, or for a bind that type itself, so a pair that a step in a monad gives keeps its
+fields. A
+pair takes first the type that its place expects of it: the type of an equation for its sides, and
+the binder of the function for an argument. Lean infers a pair as the product of its components,
+which names no fields, while the type that its place expects keeps the functor that names them.
+The body of a function expects the codomain of the type that the function is expected at, and the
+body of a binding and of an alternative the type that the whole is expected at. A function that an
+erasure keeps, where its place expects a morphism of the category of types, expects the codomain
+of the morphism, as Lean may infer the product of the components where the place keeps a functor.
+
+The constructor of a bundled structure that the theory labels, such as a coalgebra, builds the kind
+of system that the type its place expects names, as every kind of system is built by the one
+constructor of the structure.
+
+A value bound to a name is read under a local that holds the value, so the type of the local
+follows its value as the type of a local that a {lit}`have` of a theorem binds does. A match is
+read as a pair taken apart where its matcher takes one discriminant apart by the eliminator of the
+product once, in one alternative that takes both components, and as an application of its matcher
+otherwise, as the matcher of a nested pattern takes a component apart again.
+
+A constant of which a rule of the translator tells is read with no lookup in the environment beyond
+its arguments, as the rule alone gives its meaning.
+
+A declaration of the theory that a term names takes the module that declares it, which a test
+imports, so a declaration of no imported module has no term.
+-/
+
+public section
+
+namespace Translator.Source.Lean
+
+/-- Gives the names that the fields of an object of a functor take, where the declaration of the
+functor names them, by the names of the fields in the structure. -/
+def recordFieldsOf? (rules : List Translator.Source.Lean.Rule) (type : Lean.Expr) :
+    Lean.MetaM (Option (List (Lean.Name × String))) := do
+  return (← recordOf? rules type).map fun record ↦
+    record.fields.map fun (field, name, _) ↦ (field, name)
+
+/-- Gives the type of a term of a theorem as a target reads it, as {name}`normalizedOf` gives the
+type of a declaration, or refuses with the reason where a morphism applies to no argument it takes,
+a pair is taken apart that is no pair, or the fuel runs out. -/
+def shapeOf (rules : List Translator.Source.Lean.Rule) : Nat → Lean.Expr → Lean.MetaM Lean.Expr
+  | 0, expression => Lean.throwError (Refusal.render (.fuel expression))
+  | fuel + 1, expression => do
+    if let .fvar binder := expression then
+      if let some value ← binder.getValue? then return ← shapeOf rules fuel value
+    if let .const name _ := expression.getAppFn then
+      match expression.getAppArgs.toList with
+      | [_, _, _, _, .app _ morphism, argument] =>
+        if Rule.isStructural rules .coercion name then
+          let shape ← shapeOf rules fuel morphism
+          let codomain := match shape, shape.getAppArgs with
+            | .forallE _ _ result _, _ => some (result.instantiate1 argument)
+            | _, #[_, _, _, codomain] =>
+              if isApplicationOf rules .hom shape then some codomain else none
+            | _, #[_, codomain] =>
+              if isApplicationOf rules .typeHom shape then some codomain else none
+            | _, _ => none
+          let some codomain := codomain
+            | Lean.throwError (Refusal.render (.noApplicableMorphism morphism shape))
+          return codomain
+      | [_, _, pair] =>
+        let first := Rule.isStructural rules .first name
+        if first || Rule.isStructural rules .second name then
+          let shape ← shapeOf rules fuel pair
+          -- A component of a product that a functor gives is the field of its record.
+          if let some (_, _, component) := (← recordOf? rules shape).bind
+              (·.fields.find? (·.1 == if first then `fst else `snd)) then
+            return ← normalizedOf rules component
+          match shape with
+          | .app (.app (.const product _) firstType) secondType =>
+            unless Rule.formerOf? rules product == some .product do
+              Lean.throwError (Refusal.render (.noPair pair shape))
+            return if first then firstType else secondType
+          | shape => Lean.throwError (Refusal.render (.noPair pair shape))
+      | _ => pure ()
+    normalizedOf rules (← Lean.instantiateMVars (← Lean.Meta.inferType expression)).headBeta
+
+/-- Gives the module that declares a declaration of a term, which a test imports, or refuses where
+the declaration lies in no imported module. -/
+def testModuleOf (name : Lean.Name) : Lean.MetaM Unit := do
+  let environment ← Lean.getEnv
+  let some index := environment.getModuleIdxFor? name
+    | Lean.throwError (Refusal.render (.noTestModule name))
+  unless environment.header.moduleNames[index.toNat]? matches some (.str _ _) do
+    Lean.throwError (Refusal.render (.noTestModule name))
+
+/-- Gives what the environment tells of the constant of an application, at the type that its place
+expects of it where the place expects one, where no rule of the translator holds there: a field of
+a structure that the theory labels, the constructor of a structure that the theory gives a
+counterpart, the constructor of a bundled structure that the theory labels at the declaration of
+the theory that the expected type names, a function or a value that the theory gives a
+counterpart with the types that the application takes, or nothing, in that order. -/
+def headOf (rules : List Translator.Source.Lean.Rule) (function : Lean.Expr)
+    (expected : Option Lean.Expr) (arguments : List Lean.Expr) : Lean.MetaM Head := do
+  let name := function.constName
+  let environment ← Lean.getEnv
+  if let some projection := environment.getProjectionFnInfo? name then
+    -- A field of a structure of Mathlib is written where a library exports the structure or a
+    -- declaration that labels it, such as `CategoryTheory.Endofunctor.Coalgebra` itself.
+    if (Known.knownOf environment).any fun declared ↦
+        Export.labels environment declared.declaration name.getPrefix then
+      if let (.str _ field, some _) := (name, arguments[projection.numParams]?) then
+        return .projection (← fieldNameOf name.getPrefix (.mkSimple field)) projection.numParams
+  if let some (.ctorInfo constructor) := environment.find? name then
+    if Known.isKnown environment constructor.induct &&
+        !Source.isAdopted environment constructor.induct then
+      testModuleOf constructor.induct
+      return .constructor constructor.induct
+        (← (Lean.getStructureFields environment constructor.induct).toList.mapM
+          (fieldNameOf constructor.induct))
+        constructor.numParams
+    -- A bundled structure of Mathlib is built as the kind of system that the expected type names,
+    -- such as `StreamCoalgebra` for `CategoryTheory.Endofunctor.Coalgebra.mk`.
+    if let some type := expected then
+      let kind := type.getAppFn.constName
+      if Known.isKnown environment kind &&
+          (← Lean.Meta.whnfR type).isAppOf constructor.induct &&
+          (Known.knownOf environment).any fun declared ↦
+            Export.labels environment declared.declaration constructor.induct then
+        testModuleOf kind
+        let fields ← (Lean.getStructureFields environment constructor.induct).toList.mapM
+          (fieldNameOf constructor.induct)
+        let types ← (arguments.drop constructor.numParams).mapM fun argument ↦ do
+          return (← Lean.Meta.whnfR (← Lean.Meta.inferType argument)).isSort
+        return .bundle kind (fields.zip types) constructor.numParams
+  if Known.isKnown environment name &&
+      !(environment.find? name matches some (.thmInfo _)) then
+    -- A function of the theory is applied to arguments, and a value of the theory to none.
+    if (← kindOf name) matches .function && arguments.length > 0 ||
+        (← kindOf name) matches .value && arguments.isEmpty then
+      testModuleOf name
+      -- A function without parameters takes implicit binders alone, its type parameters.
+      let nullary ← if (← kindOf name) matches .function then
+          Lean.Meta.forallTelescope (← Lean.getConstInfo name).type fun binders _ ↦
+            binders.allM fun binder ↦ return !(← binder.fvarId!.getBinderInfo).isExplicit
+        else pure false
+      return .function name nullary (← instantiationOf rules function arguments)
+  return .plain
+
+/-- Gives the type that an application expects of every argument, the binder of the type of its
+function at the argument, and none from the first argument where the type shows no binder. -/
+def domainsOf : List Lean.Expr → Lean.Expr → Lean.MetaM (List (Option Lean.Expr))
+  | [], _ => return []
+  | argument :: rest, type => do
+    match ← Lean.Meta.whnf type with
+    | .forallE _ domain body _ =>
+      return some domain :: (← domainsOf rest (body.instantiate1 argument))
+    | _ => return none :: rest.map fun _ ↦ none
+
+/-- Gives the function that maps values, or that a computation binds, with every parameter at the
+type of the element of its value as the reading gives it where Lean takes the parameter at that
+type, which keeps the functor that names the fields of a pair where the binder of the function
+names the product of its components alone, and the type that the function is expected at, the
+function type of its parameters into a codomain, where the codomain is given and the function
+takes a parameter for every value. -/
+private def mappedFunctionOf (rules : List Translator.Source.Lean.Rule) (fuel : Nat)
+    (codomain : Option Lean.Expr) :
+    List Lean.Expr → Lean.Expr → Lean.MetaM (Lean.Expr × Option Lean.Expr)
+  | [], function => return (function, codomain)
+  | value :: values, .lam binder domain body binderInfo => do
+    let (body, type) ← mappedFunctionOf rules fuel codomain values body
+    let domain ← match ← normalizedOf rules (← shapeOf rules fuel value).headBeta with
+      | .app _ shape =>
+        if !domain.hasLooseBVars && (← Lean.Meta.isDefEq shape domain) then pure shape
+        else pure domain
+      | _ => pure domain
+    return (.lam binder domain body binderInfo, type.map (.forallE binder domain · binderInfo))
+  | _, function => return (function, none)
+
+/-- Gives the tree of a term of a theorem or a definition at the type that its place expects of it,
+where the place expects one, or refuses with the reason where the type of a pair that it takes
+apart or of a stream that it maps has no reading, or the fuel runs out. -/
+def reifyTerm (rules : List Translator.Source.Lean.Rule) :
+    Nat → Option Lean.Expr → Lean.Expr → Lean.MetaM TermTree
+  | 0, _, expression => Lean.throwError (Refusal.render (.fuel expression))
+  | fuel + 1, expected, expression => do
+    match expression with
+    | .fvar binder => return .bound (← binder.getUserName).toString expression
+    | .lit (.natVal value) => return .literal value expression
+    | .lit (.strVal value) => return .text value expression
+    | .lam name domain body binderInfo =>
+      Lean.Meta.withLocalDecl name binderInfo domain fun parameter ↦ do
+        let codomain ← match expected with
+          | some type => do
+            match ← Lean.Meta.whnf type with
+            | .forallE _ _ result _ => pure (some (result.instantiate1 parameter))
+            | _ => pure none
+          | none => pure none
+        return .lambda name domain (body.hasLooseBVar 0)
+          (← reifyTerm rules fuel codomain (body.instantiate1 parameter))
+          -- The type of the value, where it names no parameter, as a closed type the reading can
+          -- type.
+          (codomain.filter (!·.containsFVar parameter.fvarId!)) expression
+    | .letE name type value body _ =>
+      let tree ← reifyTerm rules fuel (some type) value
+      Lean.Meta.withLetDecl name type value fun binding ↦ do
+        return .bind name tree
+          (← reifyTerm rules fuel expected (body.instantiate1 binding)) expression
+    | _ =>
+      if let .fvar _ := expression.getAppFn then
+        let arguments := expression.getAppArgs.toList
+        let domains ← domainsOf arguments (← Lean.Meta.inferType expression.getAppFn)
+        return .call (← reifyTerm rules fuel none expression.getAppFn)
+          (← (arguments.zip domains).mapM fun (argument, domain) ↦
+            reifyTerm rules fuel domain argument)
+          expression
+      let .const name _ := expression.getAppFn | return .other expression
+      let destructured ← do
+        let some matcher ← Lean.Meta.matchMatcherApp? expression | pure none
+        let (#[pair], #[alternative],
+            #[{ numFields := 2, numOverlaps := 0, hasUnitThunk := false }], #[]) :=
+            (matcher.discrs, matcher.alts, matcher.altInfos, matcher.remaining)
+          | pure none
+        -- The matcher takes the pair apart by the eliminator of the product once and passes both
+        -- components to its alternative, as a nested pattern takes a component apart again.
+        let some definition := (← Lean.getConstInfo matcher.matcherName).value? | pure none
+        let isPair ← Lean.Meta.lambdaTelescope definition fun _ body ↦ do
+          match body.getAppFn, body.getAppArgs.back? with
+          | .const (.str product "casesOn") _, some (.lam _ _ (.lam _ _ passed _) _) =>
+            return Rule.formerOf? rules product == some .product &&
+              passed.getAppFn.isFVar && passed.getAppArgs == #[.bvar 1, .bvar 0]
+          | _, _ => return false
+        if !isPair then pure none else
+        let fields ← recordFieldsOf? rules (← shapeOf rules fuel pair)
+        let tree ← reifyTerm rules fuel none pair
+        Lean.Meta.lambdaBoundedTelescope alternative 2 fun components body ↦ do
+          let #[.fvar first, .fvar second] := components | pure none
+          return some (TermTree.destructure tree fields (← first.getUserName)
+            (← second.getUserName) (← reifyTerm rules fuel expected body)
+            expression)
+      if let some tree := destructured then return tree
+      let arguments := expression.getAppArgs.toList
+      let information ← Lean.Meta.getFunInfoNArgs expression.getAppFn arguments.length
+      let domain : Rule.Domain := match arguments.head?.map Lean.Expr.getAppFn with
+        | some (Lean.Expr.const domain _) => .constant domain
+        | some (Lean.Expr.fvar _) => .parameter
+        | _ => .every
+      let rule := Rule.ruleOf? rules name arguments.length domain
+      let domains ← domainsOf arguments (← Lean.Meta.inferType expression.getAppFn)
+      -- The function that maps an option, a sum, a computation, two computations, or a stream in a
+      -- monad, or that a computation binds, by the indices of the function and of the values, and
+      -- whether it binds.
+      let mapped? : Option (Nat × List Nat × Bool) := match rule with
+        | some { action := .primitive .optionMap, .. } => some (2, [3], false)
+        | some { action := .primitive .monadMap, .. } | some { action := .primitive .sumMap, .. }
+        | some { action := .primitive .monadicStreamMap, .. } => some (4, [5], false)
+        | some { action := .primitive .monadBind, .. } => some (5, [4], true)
+        | some { action := .primitive .monadMap₂, .. } => some (5, [6, 7], false)
+        | _ => none
+      -- Such a function takes its parameters at the types of the elements of the values as the
+      -- reading gives them, and is expected at the type whose codomain is the element of the type
+      -- that its place expects, or for a bind that type itself.
+      let (arguments, mappedType?) ← match mapped? with
+        | some (functionIndex, valueIndices, binds) => do
+          let codomain ← match expected with
+            | some type => do
+              match ← normalizedOf rules type with
+              | shape@(.app _ element) => pure (some (if binds then shape else element))
+              | _ => pure none
+            | none => pure none
+          match arguments[functionIndex]? with
+          | some function => do
+            let (function, type) ← mappedFunctionOf rules fuel codomain
+              (valueIndices.filterMap (arguments[·]?)) function
+            pure (arguments.set functionIndex function, type)
+          | none => pure (arguments, none)
+        | none => pure (arguments, none)
+      -- The morphism that a function gives, or an erasure, expected at a morphism of the category
+      -- of types keeps a function into the codomain of the morphism, so the body of the function
+      -- expects the codomain that its place names rather than the one Lean infers.
+      let kept? := match rule with
+        | some { action := .erase kept, .. } => some kept
+        | some { action := .structural .morphism, .. } => some (arguments.length - 1)
+        | _ => none
+      let domains ← match kept?, expected with
+        | some kept, some type => do
+          let shape ← normalizedOf rules type
+          let codomain := match shape.getAppArgs with
+            | #[_, _, _, codomain] =>
+              if isApplicationOf rules .hom shape then some codomain else none
+            | #[_, codomain] => if isApplicationOf rules .typeHom shape then some codomain else none
+            | _ => none
+          pure (match domains[kept]?, codomain with
+            | some (some (.forallE binder argument _ binderInfo)), some codomain =>
+              domains.set kept (some (.forallE binder argument codomain binderInfo))
+            | _, _ => domains)
+        | _, _ => pure domains
+      -- The body of the function of a map expects the element of the type that its place expects,
+      -- the body of the function that a computation binds that type itself, and a pure value the
+      -- element, as Lean infers a pair as the product of its components where the place keeps the
+      -- functor that names its fields.
+      let domains ← match mapped?, mappedType?, rule, expected with
+        | some (functionIndex, _), some type, _, _ =>
+          pure (domains.set functionIndex (some type))
+        | none, _, some { action := .primitive .monadPure, .. }, some type => do
+          match ← normalizedOf rules type with
+          | .app _ element => pure (domains.set 3 (some element))
+          | _ => pure domains
+        | _, _, _, _ => pure domains
+      let trees ← (arguments.zip domains).mapM fun (argument, domain) ↦
+        reifyTerm rules fuel domain argument
+      let typed := trees.zipIdx.map fun (tree, index) ↦
+        TermArgument.mk tree ((information.paramInfo[index]?.map (·.isExplicit)).getD true)
+      match rule with
+      | some rule =>
+        let fields ← match rule.action, arguments with
+          | .structural .pair, _ => do
+            -- A pair takes the fields that the type its place expects names, and those of its own
+            -- type otherwise, as Lean infers a pair as the product of its components alone.
+            let expectedFields ← match expected with
+              | some type => recordFieldsOf? rules (← normalizedOf rules type)
+              | none => pure none
+            match expectedFields with
+            | some fields => pure (some fields)
+            | none => recordFieldsOf? rules (← shapeOf rules fuel expression)
+          | .structural .first, [_, _, pair] | .structural .second, [_, _, pair] =>
+            recordFieldsOf? rules (← shapeOf rules fuel pair)
+          | .primitive .streamMap, [_, _, _, stream] | .primitive .sequenceMap, [_, _, _, stream] =>
+            match ← shapeOf rules fuel stream with
+            | .app _ element => recordFieldsOf? rules element
+            | _ => pure none
+          | .primitive .streamUnfold, [_, _, step, _]
+          | .primitive .sequenceUnfold, [_, _, step, _] =>
+            -- A step that gives the object of a functor whose declaration names its fields, as the
+            -- structure of a coalgebra does, gives a record where the unfold takes a pair, within
+            -- an option for a sequence.
+            match ← Lean.Meta.whnf (← shapeOf rules fuel step) with
+            | .forallE _ _ codomain _ =>
+              if codomain.hasLooseBVars then pure none else
+              -- The category of types gives its objects through `fun X ↦ X`, which a beta step
+              -- removes.
+              match rule.action, ← normalizedOf rules codomain.headBeta with
+              | .primitive .sequenceUnfold, .app _ element => recordFieldsOf? rules element
+              | .primitive .sequenceUnfold, _ => pure none
+              | _, codomain => recordFieldsOf? rules codomain
+            | _ => pure none
+          | .primitive .streamMapAccum, [_, _, _, step, _, _] =>
+            -- The step of an accumulating map that gives the object of a functor whose declaration
+            -- names its fields gives a record where the map takes a pair.
+            match ← Lean.Meta.whnf (← shapeOf rules fuel step) with
+            | .forallE _ _ (.forallE _ _ codomain _) _ =>
+              if codomain.hasLooseBVars then pure none
+              else recordFieldsOf? rules (← normalizedOf rules codomain.headBeta)
+            | _ => pure none
+          | _, _ => pure none
+        return .apply name .plain typed fields expression
+      | none =>
+        return .apply name (← headOf rules expression.getAppFn expected expression.getAppArgs.toList)
+          typed none expression
+
+end Translator.Source.Lean

@@ -35,7 +35,7 @@ public section
 
 namespace Design.Palette
 
-open Translator Translator.Lean
+open Translator Translator.Source.Lean
 
 /-- Gives the primitives of the palette that a module of the theory of a package takes, given the
 namespaces of the theory and of the package and the text of the file of the module, whose lines give
@@ -45,9 +45,9 @@ def modulePrimitivesOf (theory packageNamespace module : Lean.Name) (text : Stri
     Lean.MetaM (List Primitive) := do
   -- A design builds its systems in the identity monad.
   let core ← targetModuleOf (← coreModuleOf module (identityAlone := true))
-  let definitions ← (Lean.Source.moduleOf (← Lean.getEnv) module).declarations.filterMapM
+  let definitions ← (Source.Lean.Source.moduleOf (← Lean.getEnv) module).declarations.filterMapM
     fun name ↦ return (← Lean.findDeclarationRanges? name).map fun ranges ↦
-      (name, Lean.Source.definitionOf ranges text)
+      (name, Source.Lean.Source.definitionOf ranges text)
   match Primitive.primitivesOf theory packageNamespace (← namingOf packageNamespace)
       (← effectParametersOf) definitions core with
   | .ok primitives => return primitives
@@ -98,7 +98,7 @@ def paletteOf (theory packageNamespace : Lean.Name) (modules : List (Lean.Name �
   -- The operations take the rational numbers and the booleans that the rules of the translator
   -- give.
   let typeOf := fun (former : Translator.Core.Former) ↦
-    ((Translator.Lean.Rule.constantsOf rules (.type former)).take 1).map (Lean.mkConst ·)
+    ((Translator.Source.Lean.Rule.constantsOf rules (.type former)).take 1).map (Lean.mkConst ·)
   let operations ← ((typeOf .rational).zip (typeOf .boolean)).flatMapM fun (rational, boolean) ↦
     do (← Design.operations).mapM fun operation ↦ do
       let (primitive, operate) ← operation.primitiveOf rules rational boolean

@@ -10,9 +10,9 @@ public import Translator.Compiled
 public import Translator.Refusal
 
 import Lean.DocString
-import Translator.Lean.Body
-import Translator.Lean.Reify.Theorem
-import Translator.Lean.ToCore.Theorem
+import Translator.Source.Lean.Body
+import Translator.Source.Lean.Reify.Theorem
+import Translator.Source.Lean.ToCore.Theorem
 import Translator.Target.JavaScript.Runtime.Effect
 import Translator.Translate
 
@@ -38,7 +38,7 @@ public section
 
 namespace Translator
 
-open Translator.Lean Translator.Target
+open Translator.Source.Lean Translator.Target
 
 /-- Gives a refusal for every comment that the command {lit}`export_api` gives a declaration
 of the theory under a role whose function the translator never derives from the declaration, such
@@ -49,12 +49,12 @@ def surplusOf (name : Lean.Name) : Lean.MetaM (List Refusal) := do
   let environment ← Lean.getEnv
   let derived ← derivedRolesOf name
   -- A comment is surplus as well under a role whose comment the translator writes itself.
-  let comments := (Lean.Export.Derived.order.filter fun role ↦
+  let comments := (Source.Lean.Export.Derived.order.filter fun role ↦
     (!derived.contains role || (role.writtenComment? "").isSome) &&
-      (Lean.Export.derivedCommentOf? environment name role).isSome).map
+      (Source.Lean.Export.derivedCommentOf? environment name role).isSome).map
       (.surplusComment name)
-  let omissions := Lean.Export.Target.all.flatMap fun target ↦
-    (Lean.Export.omittedOf environment target name).map fun role ↦
+  let omissions := Source.Lean.Export.Target.all.flatMap fun target ↦
+    (Source.Lean.Export.omittedOf environment target name).map fun role ↦
       if derived.contains role then .unsupportedOmission name target role
       else .surplusOmission name target role
   return comments ++ omissions
@@ -116,15 +116,15 @@ def functionVectorsOf (function : Lean.Name) :
     Lean.MetaM (List Core.FunctionVector) := do
   let environment ← Lean.getEnv
   let rules ← rulesOf
-  (Translator.Lean.Rule.functionVectorsOf environment function).mapM fun vector ↦ do
+  (Translator.Source.Lean.Rule.functionVectorsOf environment function).mapM fun vector ↦ do
     let (term, expected) ← vectorTermOf vector.declaration
-    let documentation := Lean.Source.documentationOf environment
+    let documentation := Source.Lean.Source.documentationOf environment
       s!"Checks the value that the kernel of Lean computes for {
         ((← Lean.findDocString? environment vector.declaration).getD "").decapitalize}" none
     let computation := match (← Lean.getConstInfo vector.declaration).type.getAppFn with
       | .const former _ =>
         [some Core.Former.reader, some .monadicStream, some .monadicResumption].contains
-          (Translator.Lean.Rule.formerOf? rules former)
+          (Translator.Source.Lean.Rule.formerOf? rules former)
       | _ => false
     return {
       name := match vector.declaration with
@@ -137,7 +137,7 @@ def functionVectorsOf (function : Lean.Name) :
 
 /-- Gives the compiled declaration of an export of the theory without its core, what the core of
 another declaration asks of it. -/
-def interfaceOf (exported : Lean.Export) : Lean.MetaM CompiledDeclaration := do
+def interfaceOf (exported : Source.Lean.Export) : Lean.MetaM CompiledDeclaration := do
   let environment ← Lean.getEnv
   let name := exported.declaration
   let isTheorem := environment.find? name matches some (.thmInfo _)
@@ -149,10 +149,10 @@ def interfaceOf (exported : Lean.Export) : Lean.MetaM CompiledDeclaration := do
     line := ((Lean.declRangeExt.find? environment name).map (·.range.pos.line)).getD 0
     isTheorem
     exportedName := exported.exportedName
-    effectName := Lean.Export.exportedNameOf? environment .effect name
-    derived := Lean.Export.Derived.order.filterMap fun role ↦
-      (Lean.Export.derivedCommentOf? environment name role).map (role, ·)
-    addresses := Lean.Source.addressesOf environment name
+    effectName := Source.Lean.Export.exportedNameOf? environment .effect name
+    derived := Source.Lean.Export.Derived.order.filterMap fun role ↦
+      (Source.Lean.Export.derivedCommentOf? environment name role).map (role, ·)
+    addresses := Source.Lean.Source.addressesOf environment name
     kind := if isTheorem then "theorem" else ""
     roles := [], parameters := [], core := [], specification := none, laws := [], vectors := []
     refusal := some s!"The compiled theory holds no core of `{name}`."
@@ -192,12 +192,13 @@ core of those that a condition holds of, every one where none is given, in the o
 that the caller gives, as a library takes the members of an item of the catalog in the order of the
 item, or in the order of the theory where the caller gives none. -/
 def compiledOf (implements : Lean.Name → Bool := fun _ ↦ true)
-    (offered : List Lean.Export := []) : Lean.MetaM Compiled := do
+    (offered : List Source.Lean.Export := []) : Lean.MetaM Compiled := do
   let environment ← Lean.getEnv
   let ranks : Std.HashMap Lean.Name Nat := offered.zipIdx.foldr (init := {})
     fun (exported, rank) ranks ↦ ranks.insert exported.declaration rank
-  let rankOf := fun (exported : Lean.Export) ↦ ranks.getD exported.declaration offered.length
-  let described := (Lean.Export.describedOf environment).mergeSort
+  let rankOf := fun (exported : Source.Lean.Export) ↦
+    ranks.getD exported.declaration offered.length
+  let described := (Source.Lean.Export.describedOf environment).mergeSort
     fun first second ↦ rankOf first ≤ rankOf second
   let declarations ← described.mapM fun exported ↦ do
     let interface ← interfaceOf exported
@@ -205,7 +206,7 @@ def compiledOf (implements : Lean.Name → Bool := fun _ ↦ true)
   return {
     declarations
     modules := environment.header.moduleNames.toList
-    names := Lean.Export.nameTableOf environment .effect
+    names := Source.Lean.Export.nameTableOf environment .effect
     functorClass := ← functorClassOf }
 
 end Translator

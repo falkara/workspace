@@ -38,14 +38,14 @@ public section
 
 namespace Translator
 
-open Translator.Lean Translator.Target
+open Translator.Source.Lean Translator.Target
 
 /-- Gives every vector of the rules of the translator in the core, in the order of the primitives,
 or fails with the reason where a vector has no term or no value. -/
 def vectorsOf : Lean.MetaM (List Core.Vector) := do
   let environment ← Lean.getEnv
   Core.Primitive.all.flatMapM fun primitive ↦
-    (Translator.Lean.Rule.vectorsOf environment primitive).mapM fun vector ↦ do
+    (Translator.Source.Lean.Rule.vectorsOf environment primitive).mapM fun vector ↦ do
       let (term, expected) ← vectorTermOf vector.declaration
       return { primitive, term, expected }
 
@@ -53,7 +53,7 @@ def vectorsOf : Lean.MetaM (List Core.Vector) := do
 and takes parameters, in the order of the exports. -/
 def exportedFunctionsOf : Lean.MetaM (List Lean.Name) := do
   let environment ← Lean.getEnv
-  (Lean.Export.exportsOf environment).filterMapM fun exported ↦ do
+  (Source.Lean.Export.exportsOf environment).filterMapM fun exported ↦ do
     if environment.find? exported.declaration matches some (.thmInfo _) then return none
     return if (← kindOf exported.declaration) matches .function then some exported.declaration
       else none
@@ -63,9 +63,9 @@ export, by the vectors that the records of the translation hold. -/
 def auditOf : Lean.MetaM (List Refusal) := do
   let environment ← Lean.getEnv
   return JavaScript.audit JavaScript.Effect.rule
-    (fun primitive ↦ !(Translator.Lean.Rule.vectorsOf environment primitive).isEmpty)
+    (fun primitive ↦ !(Translator.Source.Lean.Rule.vectorsOf environment primitive).isEmpty)
     (← exportedFunctionsOf)
-    fun function ↦ !(Translator.Lean.Rule.functionVectorsOf environment function).isEmpty
+    fun function ↦ !(Translator.Source.Lean.Rule.functionVectorsOf environment function).isEmpty
 
 /-- Gives the file of the tests of every vector of the rules of the translator, or fails with the
 reason where a vector has no test. -/
@@ -100,17 +100,18 @@ def registerFileOf (mathlib : String × String) : Lean.MetaM String := do
     | some name => do
       let some value := (environment.find? name).bind (·.value?) | pure none
       Lean.Meta.lambdaTelescope value fun binders body ↦ do
-        let comment := (← Lean.Source.textWithoutSourcesOf? name).getD ""
+        let comment := (← Source.Lean.Source.textWithoutSourcesOf? name).getD ""
         return some (" ".intercalate (name.toString :: (← binders.toList.mapM binderNameOf)),
           toString (← Lean.Meta.ppExpr body),
           " ".intercalate ((comment.trimAscii.copy.splitOn "\n").map (·.trimAscii.copy)))
   -- Every constant that the statement of a theorem that a library exports names.
-  let stated := (Lean.Export.exportsOf environment).flatMap fun exported ↦
+  let stated := (Source.Lean.Export.exportsOf environment).flatMap fun exported ↦
     match environment.find? exported.declaration with
     | some (.thmInfo theorem_) => theorem_.type.getUsedConstants.toList
     | _ => []
   return JavaScript.Effect.registerOf rules
-    (fun primitive ↦ (Translator.Lean.Rule.vectorsOf environment primitive).map (·.declaration))
+    (fun primitive ↦
+      (Translator.Source.Lean.Rule.vectorsOf environment primitive).map (·.declaration))
     model ((← exportedFunctionsOf).filter (!stated.contains ·)) Lean.versionString mathlib
 
 end Translator

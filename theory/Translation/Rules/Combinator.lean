@@ -7,7 +7,7 @@ module
 
 import Falkara.Simulation.Coalgebra.MealyMachine
 import Mathlib.Data.Rat.Floor
-import Translator.Lean.Rule.Command
+import Translator.Source.Lean.Rule.Command
 
 /-!
 # Combinator

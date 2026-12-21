@@ -8,7 +8,7 @@ module
 public import Design.Format.Read
 public import Translator.Target.JavaScript.Syntax
 
-import Translator.Lean.Export
+import Translator.Source.Lean.Export
 import Translator.Target.JavaScript.Imports
 
 /-!
@@ -258,10 +258,10 @@ def design : Form where
         { name := "position", documentation := "Where the top left corner of the node of the \
             registry lies on the canvas.", shape := .named "Position" }],
     .literals "targets" "The words of every target that the translator writes a package in."
-      (Translator.Lean.Export.Target.all.map (·.word)),
+      (Translator.Source.Lean.Export.Target.all.map (·.word)),
     .literals "roles" "The words of every role of a function that the translator derives from a \
         declaration, such as its constructor."
-      (Translator.Lean.Export.Derived.order.map (·.word)),
+      (Translator.Source.Lean.Export.Derived.order.map (·.word)),
     .object "Clause" "A clause of a binder or a field of an exported declaration: the name that it \
         takes in the package of every target and its documentation comment there, as the command \
         `export_api` states them."
@@ -514,10 +514,10 @@ def diagnostics : Form where
         { name := "outputs", documentation := "The first values of the outputs of the diagram, as \
             the kernel of Lean computes them.", shape := .array .value }],
     .literals "targets" "The words of every target that the translator writes a package in."
-      (Translator.Lean.Export.Target.all.map (·.word)),
+      (Translator.Source.Lean.Export.Target.all.map (·.word)),
     .literals "roles" "The words of every role of a function that the translator derives from a \
         declaration, such as its constructor."
-      (Translator.Lean.Export.Derived.order.map (·.word)),
+      (Translator.Source.Lean.Export.Derived.order.map (·.word)),
     .object "Counterpart" "The counterpart of an exported declaration in the package of a target: \
         the names that the package exports it by and its signature there."
       [{ name := "target", documentation := "The target whose package holds the counterpart.",

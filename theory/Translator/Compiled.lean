@@ -6,7 +6,7 @@ Authors: Filip Falcon
 module
 
 public import Translator.Core.Specification
-public import Translator.Lean.Export
+public import Translator.Source.Lean.Export
 public import Translator.Target.JavaScript.Lowering.Parameter
 
 import Translator.Core.Json
@@ -34,7 +34,7 @@ namespace Translator
 
 open Translator.Target
 
-deriving instance Lean.ToJson, Lean.FromJson for Lean.Export.Derived
+deriving instance Lean.ToJson, Lean.FromJson for Source.Lean.Export.Derived
 
 /-- A declaration of the theory as a library links it. -/
 structure CompiledDeclaration where
@@ -54,13 +54,13 @@ structure CompiledDeclaration where
   own. -/
   effectName : Option String
   /-- The comments of the functions that Effect derives from it, by their roles. -/
-  derived : List (Lean.Export.Derived × String)
+  derived : List (Source.Lean.Export.Derived × String)
   /-- The addresses of the sources that its documentation names. -/
   addresses : List String
   /-- The word of its kind, such as {lit}`bundled`. -/
   kind : String
   /-- The roles of the functions that the translator derives from it. -/
-  roles : List Lean.Export.Derived
+  roles : List Source.Lean.Export.Derived
   /-- What Effect knows of its type parameters. -/
   parameters : List JavaScript.DeclaredParameter
   /-- Its declarations of the core, with their bodies. -/

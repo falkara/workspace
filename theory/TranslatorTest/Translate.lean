@@ -1,6 +1,6 @@
 module
 
-meta import Translator.Lean.Source
+meta import Translator.Source.Lean.Source
 meta import Translator.Package
 import Design.Emit.Exports.Command
 import Falkara.Linter.Bibliography -- shake: keep
@@ -549,5 +549,5 @@ export const makeUnsafe = Brand.nominal<Filename>();
 -/
 #guard_msgs in
 #eval show Lean.MetaM Unit from do
-  Translator.Lean.Source.recordAddresses
+  Translator.Source.Lean.Source.recordAddresses
   IO.print (← Translator.fileOf `Falkara.Cli `Falkara.Cli `Falkara.Cli.Filename)
