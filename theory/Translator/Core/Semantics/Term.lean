@@ -200,7 +200,10 @@ def Term.type? (context : Context) : Term → Option SemanticType
   | .call function arguments => do
     Term.argumentsType? context (← Term.type? context function) arguments
   | .lambda binder body _ => do
-    let domain ← (← binder.type).semantic? {}
+    -- The pattern of the one value of the type of one value tells its domain without a type.
+    let domain ← match binder.pattern, binder.type with
+      | .unit, none => some .unit
+      | _, type => do (← type).semantic? {}
     let ⟨extended, _⟩ ← binder.pattern.extend? interpretation.types domain context
     return .function domain (← Term.type? extended body)
   | .morphism function => do

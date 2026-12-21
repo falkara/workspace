@@ -197,6 +197,37 @@ theorem denote_computationFail (ε : Type u) (m : Type u → Type u) [MonadExcep
     (α : Type u) : denote .computationFail ε m α = fun e ↦ (throw e : m α) :=
   rfl
 
+/-- The computation of a reader that runs a computation and gives a value in place of its value is
+the map to a constant of Lean, $`\mathrm{mapConst}\,a\,x`. -/
+theorem denote_monadMapConst_readerT (ρ : Type u) (n : Type u → Type u) [Monad n] (α β : Type u) :
+    denote .monadMapConst (ReaderT ρ n) α β =
+      fun a (x : ReaderT ρ n β) ↦ Functor.mapConst a x :=
+  rfl
+
+/-- The sequential application of two computations of a reader is that of Lean,
+$`f \mathbin{<\!*\!>} x`. -/
+theorem denote_monadSeq_readerT (ρ : Type u) (n : Type u → Type u) [Monad n] (α β : Type u) :
+    denote .monadSeq (ReaderT ρ n) α β =
+      fun (f : ReaderT ρ n (α → β)) x ↦ Seq.seq f x :=
+  rfl
+
+/-- The computation of a reader that runs two computations and gives the value of the first is
+that of Lean, $`x \mathbin{<\!*} y`. -/
+theorem denote_monadSeqLeft_readerT (ρ : Type u) (n : Type u → Type u) [Monad n] (α β : Type u) :
+    denote .monadSeqLeft (ReaderT ρ n) α β = fun (x : ReaderT ρ n α) y ↦ SeqLeft.seqLeft x y :=
+  rfl
+
+/-- The computation of a reader that runs two computations and gives the value of the second is
+that of Lean, $`x \mathbin{*\!>} y`. -/
+theorem denote_monadSeqRight_readerT (ρ : Type u) (n : Type u → Type u) [Monad n] (α β : Type u) :
+    denote .monadSeqRight (ReaderT ρ n) α β = fun (x : ReaderT ρ n α) y ↦ SeqRight.seqRight x y :=
+  rfl
+
+/-- The handling of the failure of a computation is that of Lean, $`\mathrm{tryCatch}\,x\,h`. -/
+theorem denote_computationTryCatch (ε : Type u) (m : Type u → Type u) [MonadExcept ε m]
+    (α : Type u) : denote .computationTryCatch ε m α = fun (x : m α) h ↦ tryCatch x h :=
+  rfl
+
 /-- The value that an option holds, or a default, is the getter of the options of Lean. -/
 theorem denote_optionGetD (α : Type u) : denote .optionGetD α = fun o a ↦ Option.getD o a :=
   rfl

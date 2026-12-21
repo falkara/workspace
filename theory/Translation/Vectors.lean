@@ -49,7 +49,10 @@ computation of a value, so its vectors would tell no order of two computations a
 computation that fails fails as well, and a computation after another fails with the first
 failure, and with the value that the one before gives where only it fails. The binary map of two
 computations fails with the failure of the first where both fail, so a target that runs the second
-first fails its vector.
+first fails its vector, and so do the sequential application and its two halves, which fail as
+well where the second alone fails, so a target that skips the second fails its vector. The handling
+of a failure takes a computation that fails, one that gives its value, and a handler that fails,
+so a target that handles a success or swallows the failure of the handler fails its vector.
 
 A stream in the model of Effect takes the results of its prefixes of every count up to four, and
 its step reads from the data whether it gives a value or fails, by the default of an option, as
@@ -204,6 +207,74 @@ def monadBindFirstFails : ReaderT PUnit (Except Rat) Rat :=
 /-- The computation that fails with a failure that the value of the computation before it gives. -/
 def monadBindSecondFails : ReaderT PUnit (Except Rat) Rat :=
   (pure 1 : ReaderT PUnit (Except Rat) Rat) >>= fun number ↦ throw (number + 1)
+
+/-- The computation that runs a computation and gives a rational number in place of its value. -/
+def monadMapConst : ReaderT PUnit (Except Rat) Rat :=
+  Functor.mapConst (7 : Rat) (pure 2 : ReaderT PUnit (Except Rat) Rat)
+
+/-- The computation that gives a rational number in place of the value of a computation that
+fails, and fails as it does. -/
+def monadMapConstFails : ReaderT PUnit (Except Rat) Rat :=
+  Functor.mapConst (7 : Rat) (throw 4 : ReaderT PUnit (Except Rat) Rat)
+
+/-- The computation that gives the difference of the value of a computation and 3, by a function
+that a computation gives first. -/
+def monadSeq : ReaderT PUnit (Except Rat) Rat :=
+  (pure (fun (number : Rat) ↦ number - 3) : ReaderT PUnit (Except Rat) (Rat → Rat)) <*>
+    (pure 5 : ReaderT PUnit (Except Rat) Rat)
+
+/-- The sequential application of two computations that fail, which fails with the failure of the
+first. -/
+def monadSeqFirstFails : ReaderT PUnit (Except Rat) Rat :=
+  (throw 1 : ReaderT PUnit (Except Rat) (Rat → Rat)) <*>
+    (throw 2 : ReaderT PUnit (Except Rat) Rat)
+
+/-- The sequential application of a computation of a function and a computation that fails, which
+fails with the failure of the second. -/
+def monadSeqSecondFails : ReaderT PUnit (Except Rat) Rat :=
+  (pure (fun (number : Rat) ↦ number - 3) : ReaderT PUnit (Except Rat) (Rat → Rat)) <*>
+    (throw 3 : ReaderT PUnit (Except Rat) Rat)
+
+/-- The computation that runs two computations and gives the value of the first. -/
+def monadSeqLeft : ReaderT PUnit (Except Rat) Rat :=
+  (pure 2 : ReaderT PUnit (Except Rat) Rat) <* (pure 5 : ReaderT PUnit (Except Rat) Rat)
+
+/-- The computation that runs two computations that fail, and fails with the failure of the
+first. -/
+def monadSeqLeftFirstFails : ReaderT PUnit (Except Rat) Rat :=
+  (throw 1 : ReaderT PUnit (Except Rat) Rat) <* (throw 2 : ReaderT PUnit (Except Rat) Rat)
+
+/-- The computation that runs a computation and then one that fails, and fails with the failure of
+the second although it gives the value of the first. -/
+def monadSeqLeftSecondFails : ReaderT PUnit (Except Rat) Rat :=
+  (pure 2 : ReaderT PUnit (Except Rat) Rat) <* (throw 3 : ReaderT PUnit (Except Rat) Rat)
+
+/-- The computation that runs two computations and gives the value of the second. -/
+def monadSeqRight : ReaderT PUnit (Except Rat) Rat :=
+  (pure 2 : ReaderT PUnit (Except Rat) Rat) *> (pure 5 : ReaderT PUnit (Except Rat) Rat)
+
+/-- The computation that runs two computations that fail, and fails with the failure of the
+first. -/
+def monadSeqRightFirstFails : ReaderT PUnit (Except Rat) Rat :=
+  (throw 1 : ReaderT PUnit (Except Rat) Rat) *> (throw 2 : ReaderT PUnit (Except Rat) Rat)
+
+/-- The computation that runs a computation and then one that fails, and fails with the failure of
+the second. -/
+def monadSeqRightSecondFails : ReaderT PUnit (Except Rat) Rat :=
+  (pure 2 : ReaderT PUnit (Except Rat) Rat) *> (throw 3 : ReaderT PUnit (Except Rat) Rat)
+
+/-- The computation that handles the failure of a computation by one that gives the error and 1. -/
+def computationTryCatch : ReaderT PUnit (Except Rat) Rat :=
+  tryCatch (throw 4 : ReaderT PUnit (Except Rat) Rat) fun error ↦ pure (error + 1)
+
+/-- The computation that handles no failure of a computation that gives its value. -/
+def computationTryCatchSucceeds : ReaderT PUnit (Except Rat) Rat :=
+  tryCatch (pure 2 : ReaderT PUnit (Except Rat) Rat) fun error ↦ pure (error + 1)
+
+/-- The computation that handles the failure of a computation by one that fails with the error
+and 1. -/
+def computationTryCatchFails : ReaderT PUnit (Except Rat) Rat :=
+  tryCatch (throw 4 : ReaderT PUnit (Except Rat) Rat) fun error ↦ throw (error + 1)
 
 /-- The rational numbers from 0 on, which a step gives as the right summand of a sum that a
 function maps. -/
@@ -660,6 +731,20 @@ translation_vector computationFail Translation.Vectors.monadBindSecondFails
 translation_vector monadMap₂ Translation.Vectors.monadMap₂
 translation_vector monadMap₂ Translation.Vectors.monadMap₂FirstFails
 translation_vector monadMap₂ Translation.Vectors.monadMap₂SecondFails
+translation_vector monadMapConst Translation.Vectors.monadMapConst
+translation_vector monadMapConst Translation.Vectors.monadMapConstFails
+translation_vector monadSeq Translation.Vectors.monadSeq
+translation_vector monadSeq Translation.Vectors.monadSeqFirstFails
+translation_vector monadSeq Translation.Vectors.monadSeqSecondFails
+translation_vector monadSeqLeft Translation.Vectors.monadSeqLeft
+translation_vector monadSeqLeft Translation.Vectors.monadSeqLeftFirstFails
+translation_vector monadSeqLeft Translation.Vectors.monadSeqLeftSecondFails
+translation_vector monadSeqRight Translation.Vectors.monadSeqRight
+translation_vector monadSeqRight Translation.Vectors.monadSeqRightFirstFails
+translation_vector monadSeqRight Translation.Vectors.monadSeqRightSecondFails
+translation_vector computationTryCatch Translation.Vectors.computationTryCatch
+translation_vector computationTryCatch Translation.Vectors.computationTryCatchSucceeds
+translation_vector computationTryCatch Translation.Vectors.computationTryCatchFails
 translation_vector sumMap Translation.Vectors.sumMap
 translation_vector sumMap Translation.Vectors.sumMapLeft
 translation_vector optionGetD Translation.Vectors.optionGetD
