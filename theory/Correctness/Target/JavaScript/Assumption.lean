@@ -838,6 +838,44 @@ def Assumption : Primitive → Prop
       (letI := failing;
         Primitive.denote.{0} .computationFail _ interpretation.types.monad
           (item.Denotation interpretation.types) e)
+  | .monadMapConst => ∀ item discarded environment value computation x c expression,
+    Computes host representation environment value item x →
+    Computes host representation environment computation (.monadic discarded) c →
+    Writes runtime .monadMapConst [value, computation] expression →
+    Computes host representation environment expression (.monadic item)
+      (letI := interpretation.monadInstance;
+        Primitive.denote.{0} .monadMapConst interpretation.types.monad _ _ x c)
+  | .monadSeq => ∀ domain codomain environment function thunk f t expression,
+    Computes host representation environment function (.monadic (.function domain codomain)) f →
+    Computes host representation environment thunk (.function .unit (.monadic domain)) t →
+    Writes runtime .monadSeq [function, thunk] expression →
+    Computes host representation environment expression (.monadic codomain)
+      (letI := interpretation.monadInstance;
+        Primitive.denote.{0} .monadSeq interpretation.types.monad _ _ f t)
+  | .monadSeqLeft => ∀ item discarded environment first thunk x t expression,
+    Computes host representation environment first (.monadic item) x →
+    Computes host representation environment thunk (.function .unit (.monadic discarded)) t →
+    Writes runtime .monadSeqLeft [first, thunk] expression →
+    Computes host representation environment expression (.monadic item)
+      (letI := interpretation.monadInstance;
+        Primitive.denote.{0} .monadSeqLeft interpretation.types.monad _ _ x t)
+  | .monadSeqRight => ∀ item discarded environment first thunk x t expression,
+    Computes host representation environment first (.monadic discarded) x →
+    Computes host representation environment thunk (.function .unit (.monadic item)) t →
+    Writes runtime .monadSeqRight [first, thunk] expression →
+    Computes host representation environment expression (.monadic item)
+      (letI := interpretation.monadInstance;
+        Primitive.denote.{0} .monadSeqRight interpretation.types.monad _ _ x t)
+  | .computationTryCatch => ∀ errorType failing,
+    interpretation.failure = some ⟨errorType, failing⟩ →
+    ∀ item environment computation handler c h expression,
+    Computes host representation environment computation (.monadic item) c →
+    Computes host representation environment handler (.function errorType (.monadic item)) h →
+    Writes runtime .computationTryCatch [computation, handler] expression →
+    Computes host representation environment expression (.monadic item)
+      (letI := failing;
+        Primitive.denote.{0} .computationTryCatch _ interpretation.types.monad
+          (item.Denotation interpretation.types) c h)
 
 /-- The rule of the operators of the boolean that holds writes the literal {lit}`true`, so its
 assumption holds in the model in every runtime that takes it. -/

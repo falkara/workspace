@@ -95,6 +95,8 @@ def rule (primitive : Core.Primitive) : Realization :=
   | .monadBind => monad.bind.realization
   | .monadMap₂ => monad.map₂.realization
   | .computationFail => monad.fail.realization
+  | .monadMapConst | .monadSeq | .monadSeqLeft | .monadSeqRight | .computationTryCatch =>
+    .unavailable "the realization of the monad of the runtime gives the operation no template yet"
   | .rationalLiteral | .rationalFraction | .rationalNegate | .rationalAdd | .rationalSubtract
   | .rationalMultiply | .rationalDivide | .rationalQuotient | .rationalMinimum | .rationalMaximum
   | .rationalLessThan | .rationalLessEqual | .rationalEquals | .rationalOfInteger | .rationalFloor

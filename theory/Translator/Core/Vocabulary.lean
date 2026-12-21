@@ -435,6 +435,20 @@ inductive Primitive where
   /-- The first of three values where an ordering is less than, the second where it is equal to, and
   the third where it is greater than. -/
   | orderingCases
+  /-- The computation of a monad that runs a computation and gives a value in place of its value. -/
+  | monadMapConst
+  /-- The computation of a monad that runs a computation of a function and then the computation
+  that a thunk gives, and gives the value that the function gives at its value. -/
+  | monadSeq
+  /-- The computation of a monad that runs a computation and then the computation that a thunk
+  gives, and gives the value of the first. -/
+  | monadSeqLeft
+  /-- The computation of a monad that runs a computation and then the computation that a thunk
+  gives, and gives the value of the second. -/
+  | monadSeqRight
+  /-- The computation that runs a computation and, where it fails, the computation that a handler
+  gives at its error. -/
+  | computationTryCatch
   deriving Repr, DecidableEq
 
 /-- Every primitive, in the order of its declaration. -/
@@ -460,7 +474,8 @@ def Primitive.all : List Primitive :=
     .naturalSubtract, .naturalMultiply, .rationalOfInteger, .rationalFloor, .rationalCeil,
     .integerSize, .integerNthRoot, .integerToNatural, .rationalNthRoot, .rationalLogarithm,
     .optionBind, .naturalIterate, .orderingLess, .orderingEqual, .orderingGreater,
-    .rationalCompare, .orderingCases]
+    .rationalCompare, .orderingCases, .monadMapConst, .monadSeq, .monadSeqLeft, .monadSeqRight,
+    .computationTryCatch]
 
 /-- Every primitive lies in the list of every primitive, so a function over the list sees every
 primitive that the vocabulary declares. -/
@@ -585,6 +600,11 @@ def Primitive.word : Primitive → String
   | .orderingGreater => "orderingGreater"
   | .rationalCompare => "rationalCompare"
   | .orderingCases => "orderingCases"
+  | .monadMapConst => "monadMapConst"
+  | .monadSeq => "monadSeq"
+  | .monadSeqLeft => "monadSeqLeft"
+  | .monadSeqRight => "monadSeqRight"
+  | .computationTryCatch => "computationTryCatch"
 
 /-- A combinator of the wiring of machines, a function of the theory that the compiler of a diagram
 of signals applies to build the machine of the diagram. -/

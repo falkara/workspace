@@ -159,6 +159,8 @@ def rule (primitive : Core.Primitive) : Realization :=
   | .characterEquals | .characterNotEquals | .booleanOr | .booleanCond | .booleanImplies
   | .booleanExclusiveOr | .booleanEquivalent | .booleanDifference | .orderingLess
   | .orderingEqual | .orderingGreater | .orderingCases => Operator.rule primitive
+  | .monadMapConst | .monadSeq | .monadSeqLeft | .monadSeqRight | .computationTryCatch =>
+    .unavailable "the realization of the monad of the runtime gives the operation no template yet"
   | .rationalLiteral =>
     .implemented (.call (.symbol (.effect "Rational" "fromBigInt")) [.argument 0])
       (.assumption "`Rational.fromBigInt(n)` is the rational number `n`")

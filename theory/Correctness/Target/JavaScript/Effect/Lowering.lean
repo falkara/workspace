@@ -848,6 +848,25 @@ theorem denote_computationFail {context : Context} {error : Term} {item : Semant
       | none => none :=
   rfl
 
+/-- The handling of the failure of a computation by a handler means the handling of the failure of
+the meaning of the computation by the meaning of the handler where the computations of the
+interpretation fail, and nothing otherwise. -/
+theorem denote_computationTryCatch {context : Context} {computation handler : Term}
+    {item : SemanticType} :
+    Term.denote interpretation context (.primitive .computationTryCatch [computation, handler])
+        (.monadic item) =
+      match interpretation.failure with
+      | some ⟨errorType, failing⟩ =>
+        (Term.denote interpretation context computation (.monadic item)).bind
+          fun computationValue ↦
+            (Term.denote interpretation context handler
+              (.function errorType (.monadic item))).bind fun handlerValue ↦
+              some fun values ↦ letI := failing
+                Primitive.denote.{0} .computationTryCatch _ interpretation.types.monad _
+                  (computationValue values) (handlerValue values)
+      | none => none :=
+  rfl
+
 -- A case for every primitive, as long as the primitives are many.
 set_option linter.longDeclaration false in
 /-- The expression that the rule of a primitive other than the rational literal, the rational
@@ -1353,6 +1372,45 @@ theorem keeps_primitive {environment : Environment} {context : Context}
       cases denoted
       exact assumed errorType failing failure item environment _ _ _ (first _ _ firstDenoted)
         writes
+  case monadMapConst | monadSeqRight =>
+    rcases keeps with _ | ⟨first, _ | ⟨second, _ | ⟨_, _⟩⟩⟩ <;> try cases denoted
+    cases type <;> try cases denoted
+    obtain ⟨computationType, _, denoted⟩ := Option.bind_eq_some_iff.mp denoted
+    cases computationType <;> try cases denoted
+    obtain ⟨firstMeaning, firstDenoted, denoted⟩ := Option.bind_eq_some_iff.mp denoted
+    obtain ⟨secondMeaning, secondDenoted, denoted⟩ := Option.bind_eq_some_iff.mp denoted
+    cases denoted
+    exact assumed _ _ environment _ _ _ _ _ (first _ _ firstDenoted) (second _ _ secondDenoted)
+      writes
+  case monadSeq | monadSeqLeft =>
+    rcases keeps with _ | ⟨first, _ | ⟨second, _ | ⟨_, _⟩⟩⟩ <;> try cases denoted
+    cases type <;> try cases denoted
+    obtain ⟨thunkType, thunkTyped, denoted⟩ := Option.bind_eq_some_iff.mp denoted
+    cases thunkType <;> try cases denoted
+    rename_i parameterType resultType
+    cases parameterType <;> try cases denoted
+    cases resultType <;> try cases denoted
+    obtain ⟨firstMeaning, firstDenoted, denoted⟩ := Option.bind_eq_some_iff.mp denoted
+    obtain ⟨secondMeaning, secondDenoted, denoted⟩ := Option.bind_eq_some_iff.mp denoted
+    cases denoted
+    exact assumed _ _ environment _ _ _ _ _ (first _ _ firstDenoted) (second _ _ secondDenoted)
+      writes
+  case computationTryCatch =>
+    rcases keeps with _ | ⟨first, _ | ⟨second, _ | ⟨_, _⟩⟩⟩ <;> try cases denoted
+    cases type <;> try cases denoted
+    rename_i item
+    rw [denote_computationTryCatch] at denoted
+    revert denoted
+    cases failure : interpretation.failure with
+    | none => exact fun denoted ↦ by cases denoted
+    | some found =>
+      obtain ⟨errorType, failing⟩ := found
+      intro denoted
+      obtain ⟨firstMeaning, firstDenoted, denoted⟩ := Option.bind_eq_some_iff.mp denoted
+      obtain ⟨secondMeaning, secondDenoted, denoted⟩ := Option.bind_eq_some_iff.mp denoted
+      cases denoted
+      exact assumed errorType failing failure item environment _ _ _ _ _
+        (first _ _ firstDenoted) (second _ _ secondDenoted) writes
 
 /-- The lowering of a function of one parameter without readers binds no name {lit}`undefined` and
 gives an arrow function of the parameter that its pattern binds, or of none for the one value of the

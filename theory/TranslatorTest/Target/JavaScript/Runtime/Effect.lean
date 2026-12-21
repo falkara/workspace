@@ -133,6 +133,11 @@ orderingEqual: 0 (structural)
 orderingGreater: 1 (structural)
 rationalCompare: Rational.Order(a, b) (assumption)
 orderingCases: a === -1 ? b : (a === 0 ? c : d) (assumption)
+monadMapConst: unavailable
+monadSeq: unavailable
+monadSeqLeft: unavailable
+monadSeqRight: unavailable
+computationTryCatch: unavailable
 -/
 #guard_msgs in
 #eval IO.print (String.join (Translator.Core.Primitive.all.map fun primitive ↦
