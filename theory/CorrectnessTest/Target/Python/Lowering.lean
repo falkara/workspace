@@ -16,9 +16,8 @@ function in Lean, at every argument.
 
 ## Implementation Notes
 
-The core stands here as the reading gives it, which {lit}`TranslatorTest/Target/Python/Translation`
-checks, as a theorem takes the core as a value of Lean and the reading computes it from an
-environment.
+The core stands here as the reading gives it, which {lit}`CorrectnessTest/Driver/Python` checks, as
+a theorem takes the core as a value of Lean and the reading computes it from an environment.
 -/
 
 public section

@@ -14,32 +14,31 @@ import ImportGraph.Imports.ImportGraph
 
 The module defines the layers of the package and what each may import: the table of the layers of
 the core, the theory, the catalog, the translation, the syntax of JavaScript and its
-semantics, the syntax of Python, its semantics, and its lowering, the checker, the translator, the
-runtimes of JavaScript, the design and its palette, the export, the semantics, the correctness of
-the lowering, the audit, and the sample theory, each with
-the layers whose modules a module of it may import, and the violations of a table in an
-environment, which the checks of {lit}`AuditTest/Layering` hold empty for the table of the
-package: every module of a library of the package lies in a layer, which its longest prefix
-in the table names; a module imports a module of its own layer or of a layer that the table lists
-for its layer, and no other; no module imports the root module of a library; a module imports the
-whole of a module, its private declarations and proofs included, by {lit}`import all`, within its
-own layer alone or along an edge that the table of the whole imports allows; and a layer lists no
-layer that no module of it imports, so the table states the imports of the package and nothing
-beside them.
+semantics, the syntax of Python, its semantics, its rules, and its lowering, the checker, the
+translator, the runtimes of JavaScript, the design and its palette, the export, the semantics, the
+correctness of the lowering, the audit, and the sample theory, each with the layers whose modules a
+module of it may import, and the violations of a table in an environment, which the checks of
+{lit}`AuditTest/Layering` hold empty for the table of the package: every module of a library of the
+package lies in a layer, which its longest prefix in the table names; a module imports a module of
+its own layer or of a layer that the table lists for its layer, and no other; no module imports the
+root module of a library; a module imports the whole of a module, its private declarations and
+proofs included, by {lit}`import all`, within its own layer alone or along an edge that the table of
+the whole imports allows; and a layer lists no layer that no module of it imports, so the table
+states the imports of the package and nothing beside them.
 
 ## Implementation Notes
 
 The table states what a layer may import rather than what it may not, so a module imports nothing
 of the package that the table does not list, and what a layer reaches along its imports follows
 from the table: the checker in {lit}`Design/Check` reaches the format and the wiring of the design
-alone and no palette, the mathematics of the systems, of the colorimetry, and of the command line
-reach neither each other nor the translation, no layer of the translator but the semantics of the
-core reaches the theory, which the translation, the semantics, and the sample theory alone import,
-the semantics reaches the core and the theory alone, the program of the checker reaches neither
-the reading of the theory nor another program, neither of the targets JavaScript and Python reaches
-the other, and the target JavaScript is a pyramid: what every runtime shares and the lowering reach
-neither Effect nor plain objects, each of which lies in one layer with its rules, and neither
-runtime reaches the other.
+alone and no palette, the mathematics of the systems, of the colorimetry, and of the
+command line reach neither each other nor the translation, no layer of the translator but the
+semantics of the core reaches the theory, which the translation, the semantics, and the sample
+theory alone import, the semantics reaches the core and the theory alone, the program of the checker
+reaches neither the reading of the theory nor another program, neither of the targets JavaScript and
+Python reaches the other, no rule of Python reaches the lowering, and the target JavaScript is a
+pyramid: what every runtime shares and the lowering reach neither Effect nor plain objects, each of
+which lies in one layer with its rules, and neither runtime reaches the other.
 
 The violations read the graph of the imports of an environment that {name}`Lean.Environment.importGraph`
 of the package {lit}`importGraph` gives, the imports that Lean records of every module, rather than
@@ -117,12 +116,14 @@ def layers : List Layer := [
     ["JavaScript", "Lowering", "Runtime"]⟩,
   ⟨"Python", [`Translator.Target.Python], []⟩,
   ⟨"PythonSemantics", [`Translator.Target.Python.Semantics], ["Python"]⟩,
-  ⟨"PythonLowering", [`Translator.Target.Python.Lowering, `Translator.Target.Python.Rule],
-    ["Core", "Python"]⟩,
+  ⟨"PythonRule", [`Translator.Target.Python.Rule], ["Core", "Python"]⟩,
+  ⟨"PythonLowering", [`Translator.Target.Python.Lowering, `Translator.Target.Python.Module,
+      `Translator.Target.Python.Vector],
+    ["Core", "Python", "PythonRule"]⟩,
   ⟨"Print", [`Translator.Source.Lean.Print], ["Core", "Rule"]⟩,
   ⟨"Translate", [`Translator.Driver.Translate],
     ["Core", "Effect", "JavaScript", "Lowering", "Reading"]⟩,
-  ⟨"Refusal", [`Translator.Driver.Refusal], ["Export", "JavaScript", "SourceRefusal"]⟩,
+  ⟨"Refusal", [`Translator.Driver.Refusal], ["Export", "JavaScript", "Python", "SourceRefusal"]⟩,
   ⟨"Write", [`Translator.Driver.Write], ["Refusal"]⟩,
   ⟨"Compiled", [`Translator.Driver.Compiled], ["Core", "Export", "Lowering"]⟩,
   ⟨"Link", [`Translator.Driver.Link],
@@ -133,9 +134,11 @@ def layers : List Layer := [
     ["Compiled", "Export", "Package", "Translate"]⟩,
   ⟨"Conformance", [`Translator.Driver.Conformance],
     ["Core", "Effect", "JavaScript", "Refusal", "Runtime", "Translate"]⟩,
+  ⟨"PythonPackage", [`Translator.Driver.Python],
+    ["Python", "PythonLowering", "Reading", "Refusal", "Translate"]⟩,
   ⟨"TranslatorProgram", [`Program.Translator],
-    ["Conformance", "DesignExports", "Export", "Package", "Reading", "Store", "Translate",
-      "Write"]⟩,
+    ["Conformance", "DesignExports", "Export", "Package", "PythonPackage", "Reading", "Store",
+      "Translate", "Write"]⟩,
   ⟨"DesignPrimitive",
     [`Design.Wiring.Grammar, `Design.Palette.Primitive, `Design.Palette.Operation,
       `Design.Palette.Exportable],
@@ -159,7 +162,7 @@ def layers : List Layer := [
   ⟨"Semantics", [`Translator.Core.Semantics], ["Core", "Mathlib", "Simulation"]⟩,
   ⟨"Correctness", [`Correctness],
     ["Effect", "JavaScript", "JavaScriptSemantics", "Lowering", "Mathlib", "Plain",
-      "PythonLowering", "PythonSemantics", "Runtime", "Semantics"]⟩,
+      "PythonLowering", "PythonRule", "PythonSemantics", "Runtime", "Semantics"]⟩,
   ⟨"Audit", [`Audit], []⟩,
   ⟨"Fixture", [`Fixture], ["ExportCommand", "Rule"]⟩]
 

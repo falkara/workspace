@@ -76,6 +76,14 @@ jobs:
       - name: Write every file that the theory gives
         # The translator writes the packages of Presentation, of Simulation, and of the command line and the conformance suite, and fails where a path that it writes holds a file by hand, and where a function or an instance of the theory has no body in TypeScript. The palette writes the palette of the editor and the image of the checker, the export of Lean of every leaf of the palette and of every constant that they name, proofs included. The design writes the schemas of the editor, has the kernel of Lean check the sample design, the sample diagrams of signals, and the libraries of Presentation and of Simulation, and writes the diagnostics, the program, and the test of each beside it. Oxfmt then formats every file written, as the programs leave their layout to it.
         run: npx vp run generate
+      - name: Set up Python
+        # Installs the oldest version of Python that a program importing the generated modules runs on, as the modules take the standard library alone.
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: '3.13'
+      - name: Check the generated Python against the kernel of Lean
+        # Runs every rule of the target Python at samples of its arguments, zero and the negative numbers among them, each compared with the value that the kernel of Lean computes, which checks the model of Python and the printer that the proofs assume.
+        run: npx vp run theory:python
       - name: Check the image by three kernels
         # Lean's kernel as `leanchecker` replays it, nanoda, a kernel of its own, checks it with no axiom beside those of Lean, and the checker loads it as it does in production; all three ship with the toolchain.
         working-directory: theory

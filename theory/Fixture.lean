@@ -1,5 +1,6 @@
 module -- shake: keep-all -- deprecated_module: ignore
 
+public import Fixture.Arithmetic
 public import Fixture.Bell
 public import Fixture.Carillon
 public import Fixture.Catalog.Misnamed

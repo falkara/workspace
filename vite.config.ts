@@ -114,6 +114,17 @@ export default defineConfig(
           // Run every time, as the command reads the files it writes, which `generate` formats.
           cache: false,
         },
+        'theory:python': {
+          // The Python of the sample theory at samples of its arguments, which checks every rule of the target Python, run by the Python of the environment without writing its compiled files.
+          command: [
+            'lake exe translator python conformance .lake/python',
+            'python3 -B -m unittest discover -s .lake/python',
+          ],
+          cwd: 'theory',
+          dependsOn: ['theory:build'],
+          // Written files kept under `theory/.lake`, which Git ignores, instead.
+          cache: false,
+        },
         'theory:check': {
           // The type check and the lint of the TypeScript of the packages whose modules the translator writes, after `generate` writes and formats it.
           command: 'vp check libraries/cli/src libraries/presentation/src',
