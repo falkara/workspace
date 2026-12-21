@@ -3,7 +3,7 @@ module
 meta import Design.Emit.Package
 meta import Design.Elaborate.Check
 meta import Design.Emit.Library
-meta import Translator.Package
+meta import Translator.Driver.Package
 import Translation.Rules
 -- The sample theory, whose module of coordinates the check of the exports reads.
 import all Fixture.Coordinate
@@ -166,7 +166,7 @@ export * as Module from '#src/Module';
     \"directory\":\"\",\"readme\":\"# library\\n\",\"licenseText\":\"\",\"changelog\":\"\",\
     \"modules\":[{\"path\":\"Module\",\"declarations\":[]}]}}"
   let elaborated ← Design.Elaborate.libraryFilesOf none "Library" text
-  let noTheory : Translator.Compiled :=
+  let noTheory : Translator.Driver.Compiled :=
     { declarations := [], modules := [], names := [], functorClass := none }
   return (Design.linkedLibraryOf noTheory "Library" text).toOption.map fun files ↦
     files.package == elaborated && files.package.length > 1 && files.sources.isEmpty
@@ -372,8 +372,8 @@ info: {
 -/
 #guard_msgs in
 #eval show Lean.MetaM Unit from do
-  let linking ← Translator.linkingOf `Geometry `Geometry [`Fixture.Coordinate]
-  let modules ← Translator.linkedOrFail
+  let linking ← Translator.Driver.linkingOf `Geometry `Geometry [`Fixture.Coordinate]
+  let modules ← Translator.Driver.linkedOrFail
     (Design.libraryExportsOf linking [`Fixture.Coordinate])
   let diagnostics : Design.Diagnostics :=
     { design := "Geometry", refusals := [], types := [], terms := [], modules := some modules }

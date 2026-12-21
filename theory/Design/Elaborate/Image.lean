@@ -15,10 +15,10 @@ import Lean.AddDecl
 import Design.Elaborate.Refusal
 import Translator.Core.Json
 import Translator.Core.References
-import Translator.Lean.Body
-import Translator.Lean.Reify.Instantiation
+import Translator.Source.Lean.Body
+import Translator.Source.Lean.Reify.Instantiation
 import Translator.Target.JavaScript.Runtime.Effect
-import Translator.Translate
+import Translator.Driver.Translate
 
 /-!
 # Image
@@ -44,7 +44,7 @@ public section
 
 namespace Design.Elaborate
 
-open Design Design.Check Translator Translator.Lean Translator.Target
+open Design Design.Check Translator Translator.Driver Translator.Source.Lean Translator.Target
 
 /-- Gives the environment with the definitions of the image of the checker, every field of the
 grammar of the wiring of machines at the identity monad and the namespace of the boxes, and the
@@ -93,7 +93,7 @@ def imageOf (theory : Lean.Name) (modules : List (Lean.Name × String)) :
   -- The module of every declaration that a term of the image names, as the records of the theory
   -- give it, which the checker cannot read.
   let environment ← Lean.getEnv
-  let moduleOf := Lean.Source.declaringModuleOf environment
+  let moduleOf := Source.Lean.Source.declaringModuleOf environment
   let named := combinators.map (fun (_, name) ↦ name) ++
     cores.flatMap fun (_, _, core) ↦ core.references
   let modules := named.eraseDups.map fun name ↦ (name, moduleOf name)

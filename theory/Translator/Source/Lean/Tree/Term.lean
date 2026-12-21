@@ -1,0 +1,164 @@
+/-
+Copyright (c) 2026 Filip Falcon. All rights reserved.
+Released under MIT license as described in the file LICENSE.
+Authors: Filip Falcon
+-/
+module
+
+public import Translator.Core.Specification
+public import Translator.Source.Lean.Refusal
+
+/-!
+# Term
+
+The module defines the trees that the reading of a theorem or a definition gives its terms and the
+theorem itself: a term as a variable, a natural number or a string literal, an application of a
+constant with what the environment tells of the constant, an application of a local function, a
+function of one parameter, a value bound to a name, a pair taken apart, or an expression of any
+other form, each with the expression of Lean that it reads, and a theorem as the data that a test
+draws for its variables, its hypotheses, the leading {lit}`have`s of its conclusion, and the two
+sides of its conclusion, as trees.
+
+## Implementation Notes
+
+An application carries every argument with whether its binder is explicit, as a primitive takes
+the explicit arguments alone, and the names of the fields of a pair where the type that the reading
+gives the pair is the object of a functor whose declaration names its fields, as the type of a term
+is known while the reading reads it and the form of a pair follows from it. A pair taken apart
+carries the names of its fields for the same reason.
+
+A function and a binding keep the name of their binder as Lean gives it, a hygienic name included,
+so a later phase tells a name that the theory writes from one that Lean makes up.
+
+The data that a test draws are of the core already, as the reading draws them from the type of a
+variable, which it alone takes apart.
+-/
+
+public section
+
+namespace Translator.Source.Lean
+
+/-- What the environment tells of the constant of an application, where no rule of the translator
+holds there: a field of a structure that the theory labels, the constructor of a structure that the
+theory gives a counterpart or of a bundled structure that it labels, a function or a value that the
+theory gives a counterpart, or nothing. -/
+inductive Head where
+  /-- A constant of which the environment tells nothing. -/
+  | plain
+  /-- A field of a structure that the theory labels, by the name that the field takes, after the
+  parameters of the structure. -/
+  | projection (field : String) (parameters : Nat)
+  /-- The constructor of a structure that the theory gives a counterpart, with the names that its
+  fields take, after the parameters of the structure. -/
+  | constructor (declaration : Lean.Name) (fields : List String) (parameters : Nat)
+  /-- The constructor of a bundled structure that the theory labels, at the declaration of the
+  theory that the type its place expects names, with the names that its fields take and whether
+  the value of each is a type, after the parameters of the structure. -/
+  | bundle (declaration : Lean.Name) (fields : List (String × Bool)) (parameters : Nat)
+  /-- A function or a value that the theory gives a counterpart, whether it is a function that
+  takes no parameter beyond its type parameters, which a target calls with no arguments, and the
+  types that the application takes, by the names of the type parameters and of the carriers of the
+  bundled parameters of the function. -/
+  | function (declaration : Lean.Name) (nullary : Bool)
+      (instantiation : List (String × Lean.Expr))
+  deriving Repr, BEq
+
+mutual
+
+/-- The tree of a term of a theorem or a definition. -/
+inductive TermTree where
+  /-- A local by its name. -/
+  | bound (name : String) (source : Lean.Expr)
+  /-- A natural number literal. -/
+  | literal (value : Nat) (source : Lean.Expr)
+  /-- A string literal. -/
+  | text (value : String) (source : Lean.Expr)
+  /-- An application of a constant to its arguments, with what the environment tells of the
+  constant and the names of the fields of the pair that the application gives, takes apart, or
+  maps where it does one. -/
+  | apply (constant : Lean.Name) (head : Head) (arguments : List TermArgument)
+      (fields : Option (List (Lean.Name × String))) (source : Lean.Expr)
+  /-- An application of a local function to its arguments. -/
+  | call (function : TermTree) (arguments : List TermTree) (source : Lean.Expr)
+  /-- A function of one parameter by the name of its binder, the type of the parameter, whether the
+  body uses the parameter, the body, and the type of its value, where the expected type gives it. -/
+  | lambda (name : Lean.Name) (domain : Lean.Expr) (used : Bool) (body : TermTree)
+      (codomain : Option Lean.Expr) (source : Lean.Expr)
+  /-- A value bound to a name in a body. -/
+  | bind (name : Lean.Name) (value body : TermTree) (source : Lean.Expr)
+  /-- A pair taken apart into its two components by the names that the body binds them to, with
+  the names of the fields of the pair where its type names them. -/
+  | destructure (pair : TermTree) (fields : Option (List (Lean.Name × String)))
+      (first second : Lean.Name) (body : TermTree) (source : Lean.Expr)
+  /-- An expression of any other form. -/
+  | other (source : Lean.Expr)
+
+/-- An argument of an application. -/
+inductive TermArgument where
+  /-- An argument by its tree and whether its binder is explicit. -/
+  | mk (tree : TermTree) (explicit : Bool)
+
+end
+
+deriving instance Repr, BEq for TermTree, TermArgument
+
+mutual
+
+/-- Gives every type that a call of a function of the theory takes anywhere in a term tree, in the
+order of the tree, which the translation reads as types of the core. -/
+def TermTree.instantiationTypes : TermTree → List Lean.Expr
+  | .apply _ head arguments _ _ =>
+    (match head with
+      | .function _ _ instantiation => instantiation.map (·.2)
+      | _ => []) ++ TermTree.argumentInstantiationTypes arguments
+  | .call function arguments _ =>
+    function.instantiationTypes ++ TermTree.treesInstantiationTypes arguments
+  | .lambda _ _ _ body _ _ => body.instantiationTypes
+  | .bind _ value body _ | .destructure value _ _ _ body _ =>
+    value.instantiationTypes ++ body.instantiationTypes
+  | .bound .. | .literal .. | .text .. | .other _ => []
+
+/-- Gives every type that a call takes anywhere in the arguments of an application. -/
+def TermTree.argumentInstantiationTypes : List TermArgument → List Lean.Expr
+  | [] => []
+  | .mk tree _ :: rest => tree.instantiationTypes ++ TermTree.argumentInstantiationTypes rest
+
+/-- Gives every type that a call takes anywhere in a list of term trees. -/
+def TermTree.treesInstantiationTypes : List TermTree → List Lean.Expr
+  | [] => []
+  | tree :: rest => tree.instantiationTypes ++ TermTree.treesInstantiationTypes rest
+
+end
+
+/-- Gives the expression of Lean that a term tree reads. -/
+def TermTree.source : TermTree → Lean.Expr
+  | .bound _ source | .literal _ source | .text _ source | .apply _ _ _ _ source | .call _ _ source
+  | .lambda _ _ _ _ _ source | .bind _ _ _ source | .destructure _ _ _ _ _ source
+  | .other source => source
+
+/-- The tree of a theorem: the data that a test draws for its variables, its hypotheses, the leading
+{lit}`have`s of its conclusion, the two sides of its conclusion, and the way a test compares
+them. -/
+structure TheoremTree where
+  /-- The name of the test. -/
+  name : String
+  /-- The reading of the documentation of the test, which the records of the theory give or refuse,
+  as the test takes it after every term. -/
+  documentation : Except Refusal Core.Documentation
+  /-- The variables that the test draws. -/
+  variables : List Core.Variable
+  /-- The hypotheses, each an equation or its negation with its two sides. -/
+  hypotheses : List (Bool × TermTree × TermTree)
+  /-- The values that the leading {lit}`have`s bind, by their names. -/
+  haves : List (String × TermTree)
+  /-- The left side of the conclusion. -/
+  left : TermTree
+  /-- The right side of the conclusion. -/
+  right : TermTree
+  /-- The way a test compares the two sides. -/
+  comparison : Core.Comparison
+  /-- Whether the theorem holds in every lawful monad, which the tree reads at the monad of
+  Effect. -/
+  effect : Bool := false
+
+end Translator.Source.Lean

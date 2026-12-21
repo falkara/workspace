@@ -2,10 +2,10 @@ module
 
 meta import Design.Emit.Exports
 meta import Design.Emit.Link
-meta import Translator.Compile
+meta import Translator.Driver.Compile
 meta import Translator.Core.Link
-meta import Translator.Lean.Export.Item
-meta import Translator.Package
+meta import Translator.Source.Lean.Export.Item
+meta import Translator.Driver.Package
 import Translation.Comments.Effect
 import Translation.Descriptions
 import Translation.Instances
@@ -41,7 +41,7 @@ refuses.
 
 public section
 
-open Translator Translator.Lean
+open Translator Translator.Driver Translator.Source.Lean
 
 /-- The declarations of the library of the checks. -/
 meta def library : List Lean.Name :=

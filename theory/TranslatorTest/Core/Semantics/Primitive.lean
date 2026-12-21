@@ -1,7 +1,7 @@
 module
 
 meta import Lean.Meta.Basic
-meta import Translator.Lean.Rule
+meta import Translator.Source.Lean.Rule
 public import Translator.Core.Semantics.Primitive
 import Translation.Rules
 
@@ -563,7 +563,7 @@ open Lean Meta
 #guard_msgs in
 #eval show MetaM (List String) from do
   let environment ← getEnv
-  let rules := (Translator.Lean.Rule.rulesOf environment).filterMap fun rule ↦
+  let rules := (Translator.Source.Lean.Rule.rulesOf environment).filterMap fun rule ↦
     match rule.action with
     | .primitive primitive => some (rule, primitive.word)
     | _ => none
@@ -583,13 +583,13 @@ open Lean Meta
         let some constant := body.getAppFn.constName? | return some (name, none)
         let domain := match body.getAppArgs[0]? with
           | some argument =>
-            if argument.isFVar then Translator.Lean.Rule.Domain.parameter
+            if argument.isFVar then Translator.Source.Lean.Rule.Domain.parameter
             else match argument.getAppFn.constName? with
               | some head => .constant head
               | none => .every
           | none => .every
         return some (name, some (word, constant, body.getAppNumArgs, domain))
-  let proves := fun ((rule : Translator.Lean.Rule), word) (proof : Option _) ↦
+  let proves := fun ((rule : Translator.Source.Lean.Rule), word) (proof : Option _) ↦
     match proof with
     | some (proved, constant, arity, domain) =>
       proved == word && constant == rule.constant && arity == rule.arity &&

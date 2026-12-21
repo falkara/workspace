@@ -1,6 +1,6 @@
 module
 
-meta import Translator.Lean.Export
+meta import Translator.Source.Lean.Export
 meta import Translator.Target.JavaScript.Runtime.Effect
 meta import Lean.Elab.Deriving.ToExpr
 meta import Lean.Elab.Tactic
@@ -9,13 +9,13 @@ meta import Lean.Parser.Term
 public meta import Lean.ToExpr
 public meta import Translator.Core.Semantics.Term
 meta import Translator.Core.Rename
-meta import Translator.Lean.Body
-meta import Translator.Lean.Reify.Declaration
-meta import Translator.Lean.Reify.Declaration.CurriedFunctor
-meta import Translator.Lean.Reify.Declaration.Function
-meta import Translator.Lean.Source
-meta import Translator.Translate
-meta import Translator.Lean.Print
+meta import Translator.Source.Lean.Body
+meta import Translator.Source.Lean.Reify.Declaration
+meta import Translator.Source.Lean.Reify.Declaration.CurriedFunctor
+meta import Translator.Source.Lean.Reify.Declaration.Function
+meta import Translator.Source.Lean.Source
+meta import Translator.Driver.Translate
+meta import Translator.Source.Lean.Print
 import Design.Emit.Exports.Command
 import Translation.Comments.Effect
 import Translation.Descriptions
@@ -111,7 +111,7 @@ export_library "../../../../libraries/presentation/Presentation.library.json"
 export_library "../../../../libraries/simulation/Simulation.library.json"
 export_library "../../../../libraries/cli/Cli.library.json"
 
-open Translator Translator.Lean Translator.Target
+open Translator Translator.Driver Translator.Source.Lean Translator.Target
 
 meta section
 
@@ -638,7 +638,7 @@ type of Lean of every other variable of the equation. -/
 def instanceDenotationOf (package functor : Lean.Name) (body : Core.Body) :
     Lean.Elab.TermElabM (Except String String) := do
   let environment ← Lean.getEnv
-  let some equation := Translator.Lean.Rule.instanceEquationOf? environment functor
+  let some equation := Translator.Source.Lean.Rule.instanceEquationOf? environment functor
     | return .error "the functor has no equation"
   -- The equation names its variables as the target Effect names the parameters of the functor.
   let names ← targetNamesOf
@@ -741,7 +741,7 @@ info: [("CategoryTheory.Endofunctor.Coalgebra", "a bundled structure is a declar
         if isFunctorType rules (← Lean.Meta.inferType parameter) then
           return some (← binderNameOf parameter)
         return none
-      match Translator.Lean.TypeTerm.toLean { rules, functors, lambdaParameter := "target" }
+      match Translator.Source.Lean.TypeTerm.toLean { rules, functors, lambdaParameter := "target" }
           object with
       | .error reason => return reason
       | .ok text =>
@@ -873,10 +873,10 @@ info: [("Falkara.Simulation.MealyMachine.behavior", "rfl by the denotation"),
             -- A type parameter of a carrier is the carrier of its parameter, such as `first.V`.
             let carriers ← (← carriersOf parameters.toList).mapM fun (projection, name) ↦ do
               return (name, toString (← Lean.Meta.ppExpr projection))
-            let printing : Translator.Lean.TermContext :=
+            let printing : Translator.Source.Lean.TermContext :=
               { rules, functors := [], lambdaParameter := "target", parameters := carriers, fields,
                 monad, bundles }
-            let .ok text := Translator.Lean.Term.toLean printing (fuelOf value) term
+            let .ok text := Translator.Source.Lean.Term.toLean printing (fuelOf value) term
               | return "the core has no term of Lean"
             let names ← parameters.toList.mapM fun parameter ↦
               (binderNameOf parameter : Lean.MetaM _)
@@ -945,7 +945,7 @@ info: [("CategoryTheory.Functor.id", "rfl by the denotation"),
   let environment ← Lean.getEnv
   let modules := simulationModulesOf environment
   let names := (modules.flatMap fun module ↦ (Source.moduleOf environment module).declarations)
-    |>.filter (Translator.Lean.Rule.instanceEquationOf? environment · |>.isSome)
+    |>.filter (Translator.Source.Lean.Rule.instanceEquationOf? environment · |>.isSome)
   let context : ToCore.TermContext :=
     { rules, streams := [], unavailable := JavaScript.unavailableOf JavaScript.Effect.rule }
   let fields := [("CategoryTheory.Endofunctor.Coalgebra.str", "str"), ("output", "1"),
@@ -953,7 +953,7 @@ info: [("CategoryTheory.Functor.id", "rfl by the denotation"),
   -- The printed action of an instance closes against the right side of its equation, at the
   -- morphism and the value of the equation.
   names.mapM fun name ↦ Lean.withCurrHeartbeats <| Lean.withoutModifyingEnv do
-    let some equation := Translator.Lean.Rule.instanceEquationOf? environment name
+    let some equation := Translator.Source.Lean.Rule.instanceEquationOf? environment name
       | return (name.toString, "the functor has no equation")
     let .ok body ← instanceBodyOf context name
       | return (name.toString, "the instance has no body of the core")
@@ -966,9 +966,9 @@ info: [("CategoryTheory.Functor.id", "rfl by the denotation"),
       fun binders statement ↦ do
         let some (_, _, right) := statement.eq? | return "the equation is no equality"
         let original ← Lean.Meta.mkLambdaFVars (binders.extract (binders.size - 2)) right
-        let printing : Translator.Lean.TermContext :=
+        let printing : Translator.Source.Lean.TermContext :=
           { rules, functors := [], lambdaParameter := "target", fields }
-        let .ok text := Translator.Lean.Term.toLean printing (fuelOf right) body.term
+        let .ok text := Translator.Source.Lean.Term.toLean printing (fuelOf right) body.term
           | return "the core has no term of Lean"
         let .ok parsed := Lean.Parser.runParserCategory (← Lean.getEnv) `term
             s!"fun {" ".intercalate body.parameters} ↦ {text}"

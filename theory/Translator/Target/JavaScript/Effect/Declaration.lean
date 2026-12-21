@@ -63,7 +63,7 @@ def lowerDeclaration (context : Context) (comments : DerivedComments)
     (declaration : Core.Declaration Core.TypeTerm Core.Argument) :
     Except Refusal (List JavaScript.Statement) := do
   let naming := context.namingOf declaration.declaration
-  let commentOf := fun (role : Lean.Export.Derived) (constructor : String) ↦
+  let commentOf := fun (role : Source.Lean.Export.Derived) (constructor : String) ↦
     comments declaration.declaration role constructor
   match declaration with
   | .data name documentation fields =>

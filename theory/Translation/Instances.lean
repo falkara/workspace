@@ -9,7 +9,7 @@ public import Falkara.Mathlib.Mathlib.CategoryTheory.Types.Basic
 public import Falkara.Simulation.Functor.EffectFunctor
 public import Mathlib.CategoryTheory.Limits.Types.Products
 
-import Translator.Lean.Rule.Command
+import Translator.Source.Lean.Rule.Command
 
 /-!
 # Instances

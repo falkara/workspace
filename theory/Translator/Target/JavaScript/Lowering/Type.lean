@@ -8,7 +8,7 @@ module
 public import Translator.Target.JavaScript.Lowering.Naming
 public import Translator.Target.JavaScript.Lowering.Parameter
 
-import Translator.Path
+import Translator.Target.JavaScript.Path
 import Translator.Target.JavaScript.Name
 
 /-!

@@ -7,7 +7,7 @@ module
 
 public import Translator.Target.JavaScript.Effect.Harness
 public import Translator.Core.Specification
-public import Translator.Refusal
+public import Translator.Target.JavaScript.Refusal
 public import Translator.Target.JavaScript.Lowering.Naming
 public import Translator.Target.JavaScript.Lowering.Parameter
 

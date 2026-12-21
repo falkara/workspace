@@ -23,9 +23,11 @@ violations of a table that sets the module of the bell of the sample theory in a
 its own name the two imports between that layer and the rest of the sample theory, the clock that
 the bell imports and the bell that the organ imports, and no other, the layers of the target
 JavaScript form a pyramid, as what every runtime shares and the lowering reach neither Effect nor
-plain objects, and neither runtime reaches the other, and the root modules of the table are the
-libraries that {lit}`lakefile.toml` declares without globs, the one place that names the libraries
-of the package, as Lake reads it.
+plain objects, and neither runtime reaches the other, no layer of the source, the core, or the
+target reaches the driver, which composes them, no layer of the target reaches the reading of
+Lean or its refusals, and the root modules of the table are the libraries that
+{lit}`lakefile.toml` declares without globs, the one place that names the libraries of the package,
+as Lake reads it.
 
 ## Implementation Notes
 
@@ -58,6 +60,22 @@ info: ["`Fixture.Bell` (Bell) imports `Fixture.Clock` (Fixture), which the layer
   return [("Runtime", "Effect"), ("Runtime", "Plain"), ("Lowering", "Effect"),
     ("Lowering", "Plain"), ("Effect", "Plain"), ("Plain", "Effect")].map fun (layer, runtime) ↦
       (Audit.reachedOf layer).contains runtime
+
+/-- info: [] -/
+#guard_msgs in
+#eval show Lean.CoreM (List (String × String)) from
+  let driver :=
+    ["Refusal", "Translate", "Write", "Compiled", "Link", "Package", "Store", "Conformance"]
+  return (["Core", "Export", "Rule", "Known", "SourceRefusal", "Reading", "Print", "JavaScript",
+    "Path", "Runtime", "Lowering", "Effect", "Plain"].flatMap fun layer ↦
+      ((Audit.reachedOf layer).filter driver.contains).map (layer, ·))
+
+/-- info: [] -/
+#guard_msgs in
+#eval show Lean.CoreM (List (String × String)) from
+  return (["JavaScript", "Path", "Runtime", "Lowering", "Effect", "Plain"].flatMap fun layer ↦
+    ((Audit.reachedOf layer).filter ["SourceRefusal", "Reading", "Print"].contains).map
+      (layer, ·))
 
 /-- info: ([], []) -/
 #guard_msgs in

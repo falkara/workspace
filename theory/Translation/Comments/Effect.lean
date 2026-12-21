@@ -11,7 +11,7 @@ import Falkara.Simulation.Coalgebra.DeterministicAutomaton
 import Falkara.Simulation.Coalgebra.ResumptionCoalgebra
 import Falkara.Simulation.Coalgebra.StreamCoalgebra
 import Falkara.Simulation.Functor.EffectFunctor
-import Translator.Lean.Export.Command
+import Translator.Source.Lean.Export.Command
 
 /-!
 # Effect

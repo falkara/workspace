@@ -1,8 +1,8 @@
 module
 
 meta import Design.Emit.Exports
-meta import Translator.Lean.Export.Item
-meta import Translator.Package
+meta import Translator.Source.Lean.Export.Item
+meta import Translator.Driver.Package
 meta import Translator.Target.JavaScript.Plain.Module
 import Translation.Comments.Effect
 import Translation.Descriptions
@@ -33,7 +33,7 @@ on {lit}`#eval`, as {lit}`#guard` emits no message on success, which the linter
 
 public section
 
-open Translator Translator.Lean
+open Translator Translator.Driver Translator.Source.Lean
 
 /-- The module of the Mealy machines in the library of the checks. -/
 meta def machines : Lean.Name := `Falkara.Simulation.Coalgebra.MealyMachine

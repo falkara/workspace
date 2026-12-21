@@ -7,7 +7,7 @@ module
 
 public import Translator.Target.JavaScript.Lowering.Naming
 
-import Translator.Lean.Export
+import Translator.Source.Lean.Export
 
 /-!
 # Declaration
@@ -74,7 +74,8 @@ def schemaConstructorsOf (naming : Naming) (typeName parameter : String)
     (documentation : JavaScript.Documentation) : List JavaScript.Statement :=
   let type := JavaScript.TypeExpression.reference (.identifier typeName) []
   let written := fun (constructor : String) ↦ some { documentation with
-    text := s!"Creates {Lean.Export.articledOf typeName} through its {constructor} constructor." }
+    text := s!"Creates {Source.Lean.Export.articledOf typeName} through its {constructor} \
+      constructor." }
   [.constant (written "smart") true (constructorNameOf { naming with unchecked := false }) none
       (.arrow []
         [.mk (.identifier parameter)
@@ -91,7 +92,7 @@ def schemaGuardOf (typeName : String) (documentation : JavaScript.Documentation)
     JavaScript.Statement :=
   .constant
     (some { documentation with
-      text := s!"Tells whether a value is {Lean.Export.articledOf typeName}." })
+      text := s!"Tells whether a value is {Source.Lean.Export.articledOf typeName}." })
     true s!"is{typeName}" none
     (.call (.symbol (.effect "Schema" "is")) [.identifier typeName])
 

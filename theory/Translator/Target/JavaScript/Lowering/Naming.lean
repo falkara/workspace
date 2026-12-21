@@ -9,7 +9,7 @@ public import Translator.Core.Declaration
 public import Translator.Target.JavaScript.Runtime
 
 import Lean.Data.Name
-import Translator.Path
+import Translator.Target.JavaScript.Path
 import Translator.Target.JavaScript.Name
 
 meta import Mathlib.Init -- shake: keep

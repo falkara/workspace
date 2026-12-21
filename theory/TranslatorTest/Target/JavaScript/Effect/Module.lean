@@ -125,9 +125,10 @@ refused
   let given : DerivedComments := fun _ role _ ↦
     if role == .effect then
       pure { text := "The next state of a chime as an effect.", addresses := [] }
-    else throw .arguments
+    else throw (.noDerivedComment `Chime.next role.word)
   let firstLineOf := fun (comments : DerivedComments) ↦
     match JavaScript.lowerModule .effect context comments module with
     | .ok statements => ((JavaScript.Statement.printBlock statements).splitOn "\n").headD ""
     | .error _ => "refused"
-  IO.println s!"{firstLineOf given}\n{firstLineOf fun _ _ _ ↦ throw .arguments}"
+  IO.println s!"{firstLineOf given}\n{firstLineOf fun name role _ ↦
+    throw (.noDerivedComment name role.word)}"

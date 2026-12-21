@@ -7,7 +7,7 @@ module
 
 public import Fixture.Organ
 
-import Translator.Lean.Rule.Command
+import Translator.Source.Lean.Rule.Command
 
 /-!
 # Instances

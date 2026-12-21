@@ -5,7 +5,8 @@ Authors: Filip Falcon
 -/
 module
 
-public import Translator.Refusal
+public import Translator.Source.Lean.Export
+public import Translator.Target.JavaScript.Refusal
 public import Translator.Target.JavaScript.Lowering.Type
 
 import Translator.Target.JavaScript.Lowering.Body
@@ -45,7 +46,7 @@ namespace Translator.Target.JavaScript
 declaration, given the word of the constructor for the role of a constructor, or refuses where the
 function has none. -/
 abbrev DerivedComments :=
-  (declaration : Lean.Name) → (role : Lean.Export.Derived) → (constructor : String) →
+  (declaration : Lean.Name) → (role : Source.Lean.Export.Derived) → (constructor : String) →
     Except Refusal Core.Documentation
 
 /-- Gives no text for every function, for a reader of the declarations that leaves their

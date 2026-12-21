@@ -6,15 +6,15 @@ Authors: Filip Falcon
 module
 
 public import Design.Elaborate
-public import Translator.Link
+public import Translator.Driver.Link
 
 import Design.Elaborate.Library
 import Design.Elaborate.Wiring
 import Design.Emit.Library
 import Design.Emit.Program
 import Design.Palette
-import Translator.Package
-import Translator.Translate
+import Translator.Driver.Package
+import Translator.Driver.Translate
 import Translator.Target.JavaScript.Print
 
 /-!
@@ -47,7 +47,7 @@ public section
 
 namespace Design.Elaborate
 
-open Design Translator Translator.Target
+open Design Translator Translator.Driver Translator.Target
 
 /-- Gives the name and the kind of a design file by the name of the file, its name before the
 extension of its kind and the kind, {lit}`design` for a design, {lit}`<Name>.design.json`,
@@ -82,9 +82,9 @@ def designPrimitivesOf (theory : Lean.Name) (sources : List (Lean.Name × String
       tryCatch (return (module, .ok (← Design.Palette.modulePrimitivesOf theory theory module text)))
         fun error ↦ return (module, .error (← error.toMessageData.toString))
   -- An operation takes its primitive from the operations of the palette.
-  let rules ← Lean.rulesOf
+  let rules ← Source.Lean.rulesOf
   let typeOf := fun (former : Translator.Core.Former) ↦
-    ((Translator.Lean.Rule.constantsOf rules (.type former)).take 1).map (Lean.mkConst ·)
+    ((Translator.Source.Lean.Rule.constantsOf rules (.type former)).take 1).map (Lean.mkConst ·)
   let operations ← ((typeOf .rational).zip (typeOf .boolean)).flatMapM
     fun (rational, boolean) ↦ do (← Design.operations).mapM fun operation ↦ do
       return (s!"Operation.{operation.name}",

@@ -6,19 +6,19 @@ Authors: Filip Falcon
 module
 
 public import Design.Check.Diagnostics
-public import Translator.Link
+public import Translator.Driver.Link
 
 import Design.Emit.Link
 import Design.Emit.Package
 import Design.Emit.Program
-import Translator.Path
+import Translator.Target.JavaScript.Path
 
 /-!
 # Library
 
 The module defines the files of a library that a design gives: its diagnostics, with the
 declarations that every module of it exports, the files of its package, and the modules of its
-source, which {lit}`Translator.Link` links from a compiled theory.
+source, which {lit}`Translator.Driver.Link` links from a compiled theory.
 
 ## Implementation Notes
 
@@ -33,7 +33,7 @@ public section
 
 namespace Design
 
-open Translator
+open Translator Translator.Driver Translator.Target
 
 /-- The files of a library, each by its path from the directory of the library and its text. -/
 structure LibraryFiles where
@@ -63,11 +63,11 @@ def libraryExportsOf (linking : Linking) (modules : List Lean.Name) :
   -- The modules in the order of their paths, as the order in which a directory lists its files
   -- differs by the system.
   let modules := modules.mergeSort fun first second ↦
-    decide (pathOf linking.theory first ≤ pathOf linking.theory second)
+    decide (JavaScript.pathOf linking.theory first ≤ JavaScript.pathOf linking.theory second)
   modules.filterMapM fun module ↦ do
     if (linking.declarationsOf module).isEmpty then return none
     let exported ← (linking.exportedOf module).mapError ([·])
-    return some (pathOf linking.theory module, exported.map fun declared ↦ {
+    return some (JavaScript.pathOf linking.theory module, exported.map fun declared ↦ {
       declaration := declared.declaration.toString
       kind := declared.kind
       roles := declared.roles.map (·.word)

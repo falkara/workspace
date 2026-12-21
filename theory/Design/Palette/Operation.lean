@@ -7,7 +7,7 @@ module
 
 public import Lean.Meta.Basic
 public import Design.Palette.Primitive
-public import Translator.Lean.Rule
+public import Translator.Source.Lean.Rule
 
 import Lean.Meta.FunInfo
 import Lean.Meta.Tactic.Delta
@@ -227,7 +227,7 @@ the rules of the translator and the operands: an operand by the name of its port
 by the rule of the function that it applies at the expressions of its explicit arguments, a decided
 proposition as the proposition, as the translator reads it. Fails where the rules give a function no
 primitive of the target, or the terms lie deeper than the fuel allows. -/
-def expressionOf (operation : Operation) (rules : List Translator.Lean.Rule)
+def expressionOf (operation : Operation) (rules : List Translator.Source.Lean.Rule)
     (locals : List Lean.Expr) : Nat → Lean.Expr → Lean.MetaM JavaScript.Expression
   | 0, _ => Lean.throwError m!"The terms of `{operation.name}` lie too deep."
   | fuel + 1, term => do
@@ -240,10 +240,10 @@ def expressionOf (operation : Operation) (rules : List Translator.Lean.Rule)
       | Lean.throwError m!"`{operation.name}` applies no constant."
     let arguments := term.getAppArgs
     let domain := match arguments[0]?.bind (·.getAppFn.constName?) with
-      | some name => Lean.Rule.Domain.constant name
+      | some name => Source.Lean.Rule.Domain.constant name
       | none => .every
-    let some (Lean.Rule.Action.primitive primitive) :=
-        (Lean.Rule.ruleOf? rules function arguments.size domain).map (·.action)
+    let some (Source.Lean.Rule.Action.primitive primitive) :=
+        (Source.Lean.Rule.ruleOf? rules function arguments.size domain).map (·.action)
       | Lean.throwError m!"No rule of the translator gives `{function}` at {arguments.size} \
           arguments a primitive."
     let .implemented template _ := JavaScript.Effect.rule primitive
@@ -260,7 +260,7 @@ def expressionOf (operation : Operation) (rules : List Translator.Lean.Rule)
 rational numbers and of the booleans, with the function of TypeScript that the target Effect writes
 for the operation, or fails where the rules give the function that it applies no primitive of the
 target. -/
-def primitiveOf (operation : Operation) (rules : List Translator.Lean.Rule)
+def primitiveOf (operation : Operation) (rules : List Translator.Source.Lean.Rule)
     (rational boolean : Lean.Expr) : Lean.MetaM (Primitive × JavaScript.Expression) := do
   -- The result is an option, which `withLocalDeclsDND` takes as it takes an inhabited type.
   let some (lean, body, declaration) ← (Lean.Meta.withLocalDeclsDND

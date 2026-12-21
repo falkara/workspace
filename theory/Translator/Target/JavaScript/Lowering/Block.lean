@@ -6,7 +6,7 @@ Authors: Filip Falcon
 module
 
 public import Translator.Core.Term
-public import Translator.Refusal
+public import Translator.Target.JavaScript.Refusal
 public import Translator.Target.JavaScript.Syntax
 
 /-!
