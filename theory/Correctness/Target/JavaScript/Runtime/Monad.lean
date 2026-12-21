@@ -7,8 +7,6 @@ module
 
 public import Correctness.Target.JavaScript.Assumption
 
-import all Translator.Target.JavaScript.Runtime.Effect
-import all Translator.Target.JavaScript.Runtime.Plain
 import all Translator.Target.JavaScript.Runtime
 
 /-!
