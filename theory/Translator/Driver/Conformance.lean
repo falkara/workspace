@@ -7,7 +7,7 @@ module
 
 public import Lean.Meta.Basic
 public import Translator.Core.Specification
-public import Translator.Refusal
+public import Translator.Driver.Refusal
 
 import Translator.Core.Rename
 import Translator.Target.JavaScript.Runtime.Audit
@@ -62,10 +62,11 @@ def exportedFunctionsOf : Lean.MetaM (List Lean.Name) := do
 export, by the vectors that the records of the translation hold. -/
 def auditOf : Lean.MetaM (List Refusal) := do
   let environment ← Lean.getEnv
-  return JavaScript.audit JavaScript.Effect.rule
+  let refusals := JavaScript.audit JavaScript.Effect.rule
     (fun primitive ↦ !(Translator.Source.Lean.Rule.vectorsOf environment primitive).isEmpty)
     (← exportedFunctionsOf)
     fun function ↦ !(Translator.Source.Lean.Rule.functionVectorsOf environment function).isEmpty
+  return refusals.map .target
 
 /-- Gives the file of the tests of every vector of the rules of the translator, or fails with the
 reason where a vector has no test. -/

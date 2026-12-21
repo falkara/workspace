@@ -5,7 +5,6 @@ Authors: Filip Falcon
 -/
 module
 
-public import Translator.Source.Lean.Export
 public import Lean.Message
 
 meta import Mathlib.Init -- shake: keep
@@ -13,13 +12,11 @@ meta import Mathlib.Init -- shake: keep
 /-!
 # Refusal
 
-The module defines the refusals of the translator, a failure for every declaration, type, value,
-and theorem of the theory that has no counterpart in TypeScript, for a path that holds a file by
-hand, for a file that a program wrote and its run no longer writes, and for a call of the program
-with other arguments than it takes, each with the message that it renders. The refusals of a design
-of the editor lie in {lit}`Design/Format/Refusal`, as the checker links them, and those of a
-primitive of the palette in {lit}`Design/Palette/Primitive/Refusal`, as the translator writes no
-palette.
+The module defines the refusals of the reading of Lean, a failure for every declaration, type,
+value, theorem, and rule of the theory that the reading cannot take into the core, each with the
+message that it renders. The target refuses in {lit}`Translator/Target/JavaScript/Refusal` what it
+cannot lower, and the driver in {lit}`Translator/Driver/Refusal` what it cannot link or write,
+holding the refusals of the source and of the target beside its own.
 
 ## Implementation Notes
 
@@ -33,29 +30,16 @@ long expression breaks over lines as Lean breaks it.
 
 public section
 
-namespace Translator
+namespace Translator.Source.Lean
 
-/-- A reason why the translator writes no TypeScript for the theory or a check fails. -/
+/-- A reason why the reading of Lean takes a declaration, a type, a value, or a theorem of the
+theory into no core. -/
 inductive Refusal where
   /-- A declaration has no documentation comment, as the theory never gives it a counterpart. -/
   | noComment (name : Lean.Name)
   /-- A field of a structure has no documentation comment, as no clause of the command
   {lit}`export_api` gives it one. -/
   | noFieldComment (structureName field : Lean.Name)
-  /-- A declaration has no comment under the role of a function that the translator derives from
-  it. -/
-  | noDerivedComment (name : Lean.Name) (role : Source.Lean.Export.Derived)
-  /-- A declaration takes a comment under the role of a function that the translator never derives
-  from it, or under a role whose comment the translator writes itself. -/
-  | surplusComment (name : Lean.Name) (role : Source.Lean.Export.Derived)
-  /-- The clause of a target of a declaration omits a role whose function the translator never
-  derives from the declaration. -/
-  | surplusOmission (name : Lean.Name) (target : Source.Lean.Export.Target)
-      (role : Source.Lean.Export.Derived)
-  /-- The clause of a target of a declaration omits a role whose function the packages of the
-  target cannot leave out. -/
-  | unsupportedOmission (name : Lean.Name) (target : Source.Lean.Export.Target)
-      (role : Source.Lean.Export.Derived)
   /-- A declaration takes a category that is not the category of types. -/
   | foreignCategory (type : Lean.Expr)
   /-- An expression is no binder that a telescope opens. -/
@@ -117,8 +101,6 @@ inductive Refusal where
   | declarationNotData (name : Lean.Name)
   /-- A type is no type of data. -/
   | notData (type : Lean.Expr)
-  /-- A structure of data or a refinement holds a type that takes no schema. -/
-  | noSchema (name : Lean.Name)
   /-- An expression reduces to no natural number. -/
   | noNatural (expression reduced : Lean.Expr)
   /-- An expression reduces to no integer. -/
@@ -143,19 +125,6 @@ inductive Refusal where
   | irreducible (expression : Lean.Expr)
   /-- The rules of the translator give no constant a structural part. -/
   | missingRule (part : String)
-  /-- The template of the rule of a target names an argument that the application of its primitive
-  does not give. -/
-  | templateArity (primitive : String)
-  /-- The rule of a target assumes a statement of its primitive that no vector checks. -/
-  | unverifiedRule (primitive statement : String)
-  /-- A function of the theory that a library exports and no vector checks. -/
-  | vectorlessFunction (function : Lean.Name)
-  /-- The template of the rule of a target takes an argument for a function that gives a function,
-  and the application gives another expression. -/
-  | uncurriedArgument (primitive : String) (index : Nat)
-  /-- The template of the rule of a target holds an expression that names a variable it does not
-  bind. -/
-  | openTemplate (primitive : String)
   /-- A rule of the translator, by the text of the command that gives it, that no expression that
   the translator reads meets. -/
   | unreadRule (rule : String)
@@ -172,13 +141,6 @@ inductive Refusal where
   | noMorphismEquality (statement : Lean.Expr)
   /-- A functor has no instance, as the theory gives no class of functors a counterpart. -/
   | noInstanceClass (name : Lean.Name)
-  /-- A declaration that a library chooses has no counterpart, for the reason that the compiled
-  theory holds. -/
-  | uncompiled (reason : String)
-  /-- A library chooses a declaration that the compiled theory does not hold. -/
-  | unknownChoice (name : Lean.Name)
-  /-- A declaration that a library chooses needs another that the library leaves out. -/
-  | unchosenNeed (name needed : Lean.Name)
   /-- A type has no declaration, as the theory gives it no value. -/
   | valuelessType (name : Lean.Name)
   /-- A functor has no declaration, as the theory gives it no value. -/
@@ -216,11 +178,6 @@ inductive Refusal where
   /-- A test applies a primitive that the target does not implement, for the reason that the rule
   of the target gives. -/
   | unavailablePrimitive (expression : Lean.Expr) (reason : String)
-  /-- A body applies a primitive that the runtime does not implement, for the reason that the rule
-  of the runtime gives. -/
-  | unimplementedPrimitive (primitive reason : String)
-  /-- A declaration is of a kind that the runtime of plain objects does not write. -/
-  | noPlainDeclaration (name : Lean.Name)
   /-- A function or a binding binds a name that Lean makes up in place of the theory. -/
   | unnamedBinder (expression : Lean.Expr)
   /-- A term takes apart a pair other than the parameter of the function that it opens. -/
@@ -230,11 +187,6 @@ inductive Refusal where
   /-- A call of a function of the theory takes a type, by the name of the type parameter or of the
   carrier, that has no type of the core. -/
   | unreadInstantiation (expression : Lean.Expr) (name : String)
-  /-- A pattern takes the one value of the type of one value apart as a component of a pair. -/
-  | unitComponent
-  /-- A function or a binding of a term binds the name {lit}`undefined`, which the one value of the
-  type of one value takes in TypeScript. -/
-  | undefinedBinder
   /-- A test draws data that hold a function. -/
   | drawnFunctionInData (type : Lean.Expr)
   /-- A test draws a function from another type than a type variable. -/
@@ -262,21 +214,6 @@ inductive Refusal where
   /-- The definition of a function of the theory opens no function for every parameter of its
   signature. -/
   | bodyParameters (name : Lean.Name)
-  /-- A function of the theory takes a stream as its last parameter and a type parameter or a
-  parameter by a name that the body that passes the stream on takes for its own. -/
-  | reservedName (name : Lean.Name) (reserved : String)
-  /-- The program takes other arguments than the directory of a theory and of a source, the word
-  {lit}`javascript` and the directory of a theory and of a source, the word {lit}`rules` and the
-  directories of theories, or the word {lit}`conformance` and a directory. -/
-  | arguments
-  /-- A path that a program writes holds a file that no program of the theory wrote. -/
-  | handwrittenFile (path : String)
-  /-- A file that a program wrote, among the files that its run looks after, is no file that the
-  run writes. -/
-  | staleFile (path program : String)
-  /-- The manifest of Lake names no tag and no commit of Mathlib, which the register of the
-  assumptions names. -/
-  | noMathlib
   /-- Reading an expression takes more steps than its fuel allows. -/
   | fuel (expression : Lean.Expr)
   /-- Erasing the operations of the identity monad from the body of a function takes more steps
@@ -297,19 +234,6 @@ def Refusal.render : Refusal → Lean.MessageData
   | .noFieldComment structureName field => m!"The field `{field}` of `{structureName}` has no \
       documentation comment in TypeScript, as no clause of the command `export_api` gives \
       it one."
-  | .noDerivedComment name role => m!"`{name}` has no comment of its {role.word} in TypeScript, \
-      as its command `export_api` gives none under `{role.word}`."
-  | .surplusComment name role =>
-    if (role.writtenComment? "").isSome then m!"`{name}` takes no comment under `{role.word}` in \
-      its command `export_api`, as the translator writes the comment of every {role.word} itself."
-    else m!"`{name}` takes no comment under `{role.word}` in its \
-      command `export_api`, as the translator derives no {role.word} from the \
-      declaration."
-  | .surplusOmission name target role => m!"The clause of `{target.word}` of `{name}` omits \
-      `{role.word}`, which the translator never derives from the declaration."
-  | .unsupportedOmission name target role => m!"The clause of `{target.word}` of `{name}` omits \
-      `{role.word}`, and the packages of `{target.word}` write every function that the \
-      translator derives from a declaration."
   | .foreignCategory type => m!"`{type}` takes a category that is not the category of types, the \
       one category of TypeScript."
   | .noBinder binder => m!"`{binder}` is no binder."
@@ -355,8 +279,6 @@ def Refusal.render : Refusal → Lean.MessageData
   | .declarationNotData name => m!"`{name}` is no type of data, as it is neither a structure \
       whose every field is of a type of data nor a refinement."
   | .notData type => m!"`{type}` is no type of data."
-  | .noSchema name => m!"`{name}` has no schema in TypeScript, as it holds a type that is no type \
-      of data."
   | .noNatural expression reduced => m!"`{expression}` reduces to `{reduced}`, which is no \
       natural number."
   | .noInteger expression reduced => m!"`{expression}` reduces to `{reduced}`, which is no \
@@ -380,18 +302,6 @@ def Refusal.render : Refusal → Lean.MessageData
       fails to reduce it."
   | .missingRule part => m!"The rules of the translator give no constant the structural part \
       `{part}`, so the module `Translation.Rules` is missing from the environment."
-  | .templateArity primitive => m!"The rule of the target for `{primitive}` names an argument \
-      that the application of the primitive does not give."
-  | .unverifiedRule primitive statement => m!"The rule of the target for `{primitive}` assumes \
-      that {statement}, and no vector checks it."
-  | .vectorlessFunction function => m!"A library exports the function `{function}`, and no \
-      vector checks it, so the function that a target writes from its definition is checked at \
-      no value."
-  | .uncurriedArgument primitive index => m!"The rule of the target for `{primitive}` takes its \
-      argument {index} for a function that gives a function, and the application gives another \
-      expression."
-  | .openTemplate primitive => m!"The rule of the target for `{primitive}` holds an expression \
-      that names a variable it does not bind."
   | .unreadRule rule => m!"The rule `{rule}` meets no expression that the translator reads of the \
       theories and the vectors, so it is used nowhere."
   | .ruleless vocabulary word => m!"No rule of the translator gives a constant the {vocabulary} \
@@ -405,9 +315,6 @@ def Refusal.render : Refusal → Lean.MessageData
       equates no morphisms."
   | .noInstanceClass name => m!"`{name}` has no instance in TypeScript, as the theory gives no \
       class of functors a counterpart in TypeScript."
-  | .uncompiled reason => m!"{reason}"
-  | .unknownChoice name => m!"The compiled theory holds no `{name}`."
-  | .unchosenNeed name needed => m!"`{name}` needs `{needed}`, which the library does not export."
   | .valuelessType name => m!"`{name}` has no declaration in TypeScript, as the theory gives the \
       type no value."
   | .valuelessFunctor name => m!"`{name}` has no declaration in TypeScript, as the theory gives \
@@ -438,10 +345,6 @@ def Refusal.render : Refusal → Lean.MessageData
       the first element of a stream that the test does not draw takes an effect."
   | .unavailablePrimitive expression reason => m!"`{expression}` has no expression in a test of \
       TypeScript, as {reason}."
-  | .unimplementedPrimitive primitive reason => m!"The runtime does not implement the primitive \
-      `{primitive}`, as {reason}."
-  | .noPlainDeclaration name => m!"`{name}` has no declaration in the runtime of plain objects, \
-      which writes no structure of data, refinement, or value."
   | .unnamedBinder expression => m!"`{expression}` has no expression in TypeScript, as it binds a \
       name that Lean makes up in place of the theory."
   | .unboundPattern expression => m!"`{expression}` has no expression in TypeScript, as it takes \
@@ -450,10 +353,6 @@ def Refusal.render : Refusal → Lean.MessageData
       is no carrier of a structure that a local binds."
   | .unreadInstantiation expression name => m!"`{expression}` has no term of the core, as the type \
       that it takes at `{name}` has no type of the core."
-  | .unitComponent => m!"A pattern has no parameter in TypeScript, as it takes the one value of \
-      the type of one value as a component of a pair, which a parameter binds to no name."
-  | .undefinedBinder => m!"A function or a binding binds the name `undefined`, which the one value \
-      of the type of one value takes in TypeScript, so the name would capture the value."
   | .drawnFunctionInData type => m!"`{type}` has no schema that a test can draw from, as it holds \
       a function where a test draws data alone."
   | .drawnFunction type => m!"`{type}` has no schema that a test can draw from, as a test draws a \
@@ -475,24 +374,6 @@ def Refusal.render : Refusal → Lean.MessageData
   | .noBody name => m!"`{name}` has no body in TypeScript, as it has no value in the environment."
   | .bodyParameters name => m!"`{name}` has no body in TypeScript, as its definition opens no \
       function for every parameter of its signature."
-  | .reservedName name reserved => m!"`{name}` has no body in TypeScript, as it takes a stream as \
-      its last parameter and names a parameter `{reserved}`, which the body takes for its own."
-  | .arguments => m!"The translator takes the directory of the theory of a package, such as \
-      `Presentation`, and the directory of the source of the package to write the files of \
-      TypeScript into, `javascript`, the directory of the theory of a package, and the directory \
-      to write the JavaScript of its modules into, `rules` and the packages whose reading every \
-      rule is to meet, each by the design of its library or by the directory of its theory, or \
-      `conformance`, the directory of the conformance suite to write the tests of the vectors and \
-      the register of the assumptions into, and the designs of the libraries that state their \
-      declarations."
-  | .handwrittenFile path => m!"`{path}` is written by hand, as its first line is no header of the \
-      translator, of the palette program, or of the elaborator, so the program leaves it as \
-      it is and writes nothing."
-  | .staleFile path program => m!"`{path}` is written by {program}, as its first line is its \
-      header, and the run writes it no longer, so {program} writes nothing until the file is \
-      deleted."
-  | .noMathlib => m!"`lake-manifest.json` names no tag and no commit of Mathlib, which the \
-      register of the assumptions names."
   | .fuel expression => m!"`{expression}` has no translation, as reading it takes more steps than \
       its depth and the unfoldings of the translator allow."
   | .identityFuel name => m!"`{name}` has no body at the identity monad, as erasing the \
@@ -503,4 +384,4 @@ def Refusal.render : Refusal → Lean.MessageData
       gives no type constructor of the computations that read requirements and may fail a \
       counterpart."
 
-end Translator
+end Translator.Source.Lean

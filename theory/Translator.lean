@@ -18,10 +18,10 @@ public import Translator.Driver.Compiled
 public import Translator.Driver.Conformance
 public import Translator.Driver.Link
 public import Translator.Driver.Package
+public import Translator.Driver.Refusal
 public import Translator.Driver.Store
 public import Translator.Driver.Translate
 public import Translator.Driver.Write
-public import Translator.Refusal
 public import Translator.Source.Lean.Body
 public import Translator.Source.Lean.Coverage
 public import Translator.Source.Lean.Evaluate
@@ -30,6 +30,7 @@ public import Translator.Source.Lean.Export.Command
 public import Translator.Source.Lean.Export.Item
 public import Translator.Source.Lean.Known
 public import Translator.Source.Lean.Print
+public import Translator.Source.Lean.Refusal
 public import Translator.Source.Lean.Reify.Basic
 public import Translator.Source.Lean.Reify.Declaration
 public import Translator.Source.Lean.Reify.Declaration.Alias
@@ -95,6 +96,7 @@ public import Translator.Target.JavaScript.Name
 public import Translator.Target.JavaScript.Path
 public import Translator.Target.JavaScript.Plain.Module
 public import Translator.Target.JavaScript.Print
+public import Translator.Target.JavaScript.Refusal
 public import Translator.Target.JavaScript.Runtime
 public import Translator.Target.JavaScript.Runtime.Audit
 public import Translator.Target.JavaScript.Runtime.Effect

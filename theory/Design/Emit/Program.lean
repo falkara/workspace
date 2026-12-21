@@ -7,7 +7,7 @@ module
 
 public import Design.Emit.Core
 public import Design.Format.Read
-public import Translator.Refusal
+public import Translator.Target.JavaScript.Refusal
 public import Translator.Target.JavaScript.Lowering.Naming
 public import Translator.Target.JavaScript.Lowering.Parameter
 

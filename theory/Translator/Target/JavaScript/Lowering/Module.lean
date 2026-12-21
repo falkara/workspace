@@ -5,7 +5,8 @@ Authors: Filip Falcon
 -/
 module
 
-public import Translator.Refusal
+public import Translator.Source.Lean.Export
+public import Translator.Target.JavaScript.Refusal
 public import Translator.Target.JavaScript.Lowering.Type
 
 import Translator.Target.JavaScript.Lowering.Body

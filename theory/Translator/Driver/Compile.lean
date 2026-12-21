@@ -7,7 +7,7 @@ module
 
 public import Lean.Meta.Basic
 public import Translator.Driver.Compiled
-public import Translator.Refusal
+public import Translator.Driver.Refusal
 
 import Lean.DocString
 import Translator.Source.Lean.Body

@@ -5,7 +5,7 @@ Authors: Filip Falcon
 -/
 module
 
-public import Translator.Refusal
+public import Translator.Driver.Refusal
 
 /-!
 # Write

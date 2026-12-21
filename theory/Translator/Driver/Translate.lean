@@ -100,7 +100,9 @@ documentation of the theory alone. -/
 def derivedCommentsOf : Lean.MetaM JavaScript.DerivedComments := do
   let environment ← Lean.getEnv
   return fun declaration role constructor ↦
-    Source.Lean.Source.derivedCommentOf environment declaration role constructor
+    match Source.Lean.Source.derivedCommentOf environment declaration role constructor with
+    | some documentation => pure documentation
+    | none => throw (.noDerivedComment declaration role.word)
 
 /-- Gives the roles of the functions that the translator derives from a declaration of a kind, in
 the order of {name}`Source.Lean.Export.Derived.order`: the schema and the constructor of a

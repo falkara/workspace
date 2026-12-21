@@ -6,9 +6,10 @@ Authors: Filip Falcon
 module
 
 public import Translator.Source.Lean.Rule
-public import Translator.Refusal
+public import Translator.Source.Lean.Refusal
 
 import Lean.Meta.Instances
+import Translator.Source.Lean.Export
 
 /-!
 # Coverage

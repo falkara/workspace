@@ -75,7 +75,7 @@ of the theory imports, so the program imports it beside the theory.
 /-- Gives the name of the library whose design lies at a path, or fails where the path names none. -/
 def libraryNameOf (library : String) : IO String := do
   let some name := Design.libraryNameOf? library
-    | throw (IO.userError (← (Translator.Refusal.render .arguments).toString))
+    | throw (IO.userError (← (Translator.Driver.Refusal.render .arguments).toString))
   return name
 
 /-- Gives an environment with the exports that the designs of libraries at paths state, or fails
@@ -112,8 +112,8 @@ public def main (arguments : List String) : IO Unit := do
       (loadExts := true)
     let environment ← withLibraries environment libraries
     let refusals :=
-      Translator.Source.Lean.coverageOf (Translator.Source.Lean.Rule.rulesOf environment)
-        (Translator.Source.Lean.readExpressionsOf environment) ++
+      (Translator.Source.Lean.coverageOf (Translator.Source.Lean.Rule.rulesOf environment)
+        (Translator.Source.Lean.readExpressionsOf environment)).map .source ++
         (← Translator.Driver.runIn environment Translator.Driver.auditOf)
     unless refusals.isEmpty do
       throw (IO.userError ("\n\n".intercalate (← refusals.mapM (·.render.toString))))
@@ -133,7 +133,7 @@ public def main (arguments : List String) : IO Unit := do
       (loadExts := true)
     let environment ← withLibraries environment libraries
     let some mathlib := Translator.Driver.mathlibOf? (← IO.FS.readFile "lake-manifest.json")
-      | throw (IO.userError (← (Translator.Refusal.render .noMathlib).toString))
+      | throw (IO.userError (← (Translator.Driver.Refusal.render .noMathlib).toString))
     let directory := System.FilePath.mk directory
     -- The suite lies at the top of its directory, beside the files of its package.
     let held ← if ← directory.pathExists then do pure ((← directory.readDir).toList.map (·.path))
@@ -149,7 +149,7 @@ public def main (arguments : List String) : IO Unit := do
   let (erased, library, directory) ← match arguments with
     | ["javascript", library, directory] => pure (true, library, directory)
     | [library, directory] => pure (false, library, directory)
-    | _ => throw (IO.userError (← (Translator.Refusal.render .arguments).toString))
+    | _ => throw (IO.userError (← (Translator.Driver.Refusal.render .arguments).toString))
   let directoryOfTheory ← libraryNameOf library
   Lean.initSearchPath (← Lean.findSysroot)
   let modules ← Translator.Source.Lean.Source.modulesOf directoryOfTheory

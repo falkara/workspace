@@ -6,6 +6,7 @@ Authors: Filip Falcon
 module
 
 public import Translator.Driver.Compiled
+public import Translator.Driver.Refusal
 public import Translator.Target.JavaScript.Effect.Module
 public import Translator.Target.JavaScript.Runtime.Effect
 
@@ -101,10 +102,11 @@ def parametersOf (linking : Linking) (declaration : Lean.Name) :
 /-- Gives the documentation of the functions that Effect derives from the declarations. -/
 def comments (linking : Linking) : JavaScript.DerivedComments :=
   fun name role constructor ↦ do
-    let some declared := linking.held[name]? | throw (.unknownChoice name)
+    -- The link lowers the declarations that it holds alone, so one that it lacks has no comment.
+    let some declared := linking.held[name]? | throw (.noDerivedComment name role.word)
     let typeName := declared.exportedName.getD name.getString!
     let some comment := role.commentOf? typeName constructor (declared.derived.lookup role)
-      | throw (.noDerivedComment name role)
+      | throw (.noDerivedComment name role.word)
     return .ofText comment declared.addresses
 
 /-- Gives the names of the declarations that the library exports. -/
@@ -361,8 +363,8 @@ def Linking.exportedOf (linking : Linking) (module : Lean.Name) :
     let naming := linking.namingOf declared.declaration
     let own := (core.declarations.filter (·.declaration == declared.declaration)).map
       (·.withoutBody)
-    let statements ← own.flatMapM
-      (JavaScript.Effect.lowerDeclaration context linking.comments core.functorClass)
+    let statements ← own.flatMapM fun declaration ↦ monadLift
+      (JavaScript.Effect.lowerDeclaration context linking.comments core.functorClass declaration)
     -- The module writes the instance of a functor apart from its declarations.
     let instances := own.filterMap fun
       | .instance .. => some (JavaScript.instanceNameOf

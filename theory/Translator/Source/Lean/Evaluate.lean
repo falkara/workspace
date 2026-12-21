@@ -6,7 +6,7 @@ Authors: Filip Falcon
 module
 
 public import Translator.Core.Declaration
-public import Translator.Refusal
+public import Translator.Source.Lean.Refusal
 
 import Lean.Structure
 import Translator.Source.Lean.Known

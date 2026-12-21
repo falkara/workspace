@@ -8,7 +8,7 @@ module
 public import Translator.Core.Type
 public import Translator.Source.Lean.Rule
 public import Translator.Source.Lean.Tree
-public import Translator.Refusal
+public import Translator.Source.Lean.Refusal
 
 /-!
 # Type

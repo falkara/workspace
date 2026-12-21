@@ -7,7 +7,8 @@ module
 
 public import Translator.Core.Declaration
 public import Lean.CoreM
-public import Translator.Refusal
+public import Translator.Source.Lean.Export
+public import Translator.Source.Lean.Refusal
 
 import Lean.Elab.DocString.Builtin
 
@@ -250,18 +251,17 @@ def fieldCommentOf (environment : Lean.Environment) (structureName field : Lean.
 /-- Gives the documentation of the function of a role that a target derives from a declaration,
 such as its constructor, the comment that the command {lit}`export_api` gives under the
 role, or else the comment that the role takes by default, with the address of every source that the
-declaration names, or refuses where neither gives one. -/
+declaration names, or none where neither gives one. -/
 def derivedCommentOf (environment : Lean.Environment) (name : Lean.Name)
     (role : Export.Derived) (constructor : String := "smart") :
-    Except Refusal Core.Documentation := do
+    Option Core.Documentation := do
   -- The translator writes the comment of a role that says the same of every type, from the name
   -- that the declaration takes in its package.
   let typeName := ((Export.describedOf environment).findSome? fun declared ↦
     if declared.declaration == name then declared.exportedName else none).getD
       name.getString!
-  let some comment := role.commentOf? typeName constructor
-      (Export.derivedCommentOf? environment name role)
-    | throw (.noDerivedComment name role)
+  let comment ← role.commentOf? typeName constructor
+    (Export.derivedCommentOf? environment name role)
   return documentationOf environment comment name
 
 /-- Gives the text of the definition of a declaration as the file of its module writes it, from the

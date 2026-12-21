@@ -1,6 +1,8 @@
 module
 
 public meta import Lean.Meta.Basic
+public meta import Translator.Driver.Refusal
+public meta import Translator.Driver.Translate
 public meta import Translator.Source.Lean.Source
 public meta import Translator.Target.JavaScript.Effect.Declaration
 public meta import Translator.Target.JavaScript.Lowering.Declaration.Basic
@@ -51,7 +53,7 @@ def unmarkedDeclaration : Nat := 0
 
 /-- Prints the documentation comment of TypeScript that a reading of the records gives, or fails
 with the reason where the reading refuses. -/
-meta def printComment (reading : Except Translator.Refusal Translator.Core.Documentation) :
+meta def printComment (reading : Except Translator.Driver.Refusal Translator.Core.Documentation) :
     Lean.MetaM Unit :=
   match reading with
   | .ok documentation => IO.print (Translator.Target.JavaScript.documentationOf documentation).print
@@ -67,7 +69,8 @@ info: /**
 #guard_msgs in
 #eval show Lean.MetaM Unit from do
   Translator.Source.Lean.Source.recordAddresses
-  printComment (Translator.Source.Lean.Source.commentOf (← Lean.getEnv) ``entryDeclaration)
+  printComment (monadLift
+    (Translator.Source.Lean.Source.commentOf (← Lean.getEnv) ``entryDeclaration))
 
 /--
 info: /**
@@ -79,12 +82,14 @@ info: /**
 #guard_msgs in
 #eval show Lean.MetaM Unit from do
   Translator.Source.Lean.Source.recordAddresses
-  printComment (Translator.Source.Lean.Source.commentOf (← Lean.getEnv) ``tableDeclaration)
+  printComment (monadLift
+    (Translator.Source.Lean.Source.commentOf (← Lean.getEnv) ``tableDeclaration))
 
 /-- info: /** The declaration that cites no work. */ -/
 #guard_msgs in
 #eval show Lean.MetaM Unit from do
-  printComment (Translator.Source.Lean.Source.commentOf (← Lean.getEnv) ``uncitedDeclaration)
+  printComment (monadLift
+    (Translator.Source.Lean.Source.commentOf (← Lean.getEnv) ``uncitedDeclaration))
 
 /--
 info: /**
@@ -96,19 +101,20 @@ info: /**
 #guard_msgs in
 #eval show Lean.MetaM Unit from do
   Translator.Source.Lean.Source.recordAddresses
-  printComment
-    (Translator.Source.Lean.Source.derivedCommentOf (← Lean.getEnv) ``tableDeclaration .constructor)
+  printComment (monadLift
+    ((← Translator.Driver.derivedCommentsOf) ``tableDeclaration .constructor "smart"))
 
 /-- error: `tableDeclaration` has no comment of its schema in TypeScript, as its command `export_api` gives none under `schema`. -/
 #guard_msgs in
 #eval show Lean.MetaM Unit from do
-  printComment
-    (Translator.Source.Lean.Source.derivedCommentOf (← Lean.getEnv) ``tableDeclaration .schema)
+  printComment (monadLift
+    ((← Translator.Driver.derivedCommentsOf) ``tableDeclaration .schema "smart"))
 
 /-- error: `unmarkedDeclaration` has no documentation comment in TypeScript, as the theory never gives it a counterpart in TypeScript. -/
 #guard_msgs in
 #eval show Lean.MetaM Unit from do
-  printComment (Translator.Source.Lean.Source.commentOf (← Lean.getEnv) ``unmarkedDeclaration)
+  printComment (monadLift
+    (Translator.Source.Lean.Source.commentOf (← Lean.getEnv) ``unmarkedDeclaration))
 
 /-- The structure whose field cites the table. -/
 structure Shelf where
@@ -132,4 +138,5 @@ info: /**
 #guard_msgs in
 #eval show Lean.MetaM Unit from do
   Translator.Source.Lean.Source.recordAddresses
-  printComment (Translator.Source.Lean.Source.fieldCommentOf (← Lean.getEnv) ``Shelf `book)
+  printComment (monadLift
+    (Translator.Source.Lean.Source.fieldCommentOf (← Lean.getEnv) ``Shelf `book))

@@ -6,7 +6,7 @@ Authors: Filip Falcon
 module
 
 public import Translator.Core.Specification
-public import Translator.Refusal
+public import Translator.Source.Lean.Refusal
 
 /-!
 # Term

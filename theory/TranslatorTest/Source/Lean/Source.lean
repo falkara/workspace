@@ -80,13 +80,16 @@ info: [{ text := "Gives the point at a coordinate.", addresses := [] },
 #eval show Lean.MetaM (List Translator.Core.Documentation) from do
   Translator.Source.Lean.Source.recordAddresses
   let environment ← Lean.getEnv
-  let readings := [Translator.Source.Lean.Source.commentOf environment ``Geometry.pointAt,
-    Translator.Source.Lean.Source.fieldCommentOf environment ``Geometry.Point `first,
-    Translator.Source.Lean.Source.derivedCommentOf environment ``Geometry.Point .schema,
-    Translator.Source.Lean.Source.commentOf environment ``citedDeclaration]
-  readings.mapM fun
+  let read := fun (reading : Except Translator.Source.Lean.Refusal Translator.Core.Documentation) ↦
+    match reading with
     | .ok documentation => pure documentation
     | .error refusal => Lean.throwError refusal.render
+  let some schema :=
+      Translator.Source.Lean.Source.derivedCommentOf environment ``Geometry.Point .schema
+    | Lean.throwError "`Geometry.Point` has no comment of its schema."
+  return [← read (Translator.Source.Lean.Source.commentOf environment ``Geometry.pointAt),
+    ← read (Translator.Source.Lean.Source.fieldCommentOf environment ``Geometry.Point `first),
+    schema, ← read (Translator.Source.Lean.Source.commentOf environment ``citedDeclaration)]
 
 /--
 error: `unmarkedDeclaration` has no documentation comment in TypeScript, as the theory never gives it a counterpart in TypeScript.

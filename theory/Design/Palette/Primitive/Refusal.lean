@@ -5,7 +5,7 @@ Authors: Filip Falcon
 -/
 module
 
-public import Translator.Refusal
+public import Translator.Target.JavaScript.Refusal
 
 /-!
 # Refusal
@@ -34,7 +34,7 @@ inductive Refusal where
   /-- A declaration takes no primitive, as Lean holds no range of its source. -/
   | noDefinition (name : Lean.Name)
   /-- A declaration takes no primitive, as the target Effect refuses it. -/
-  | translation (refusal : Translator.Refusal)
+  | translation (refusal : Translator.Target.JavaScript.Refusal)
 
 /-- Gives the message of a refusal of a primitive. -/
 def Refusal.render : Refusal → Lean.MessageData
