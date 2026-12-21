@@ -203,6 +203,33 @@ def Effect.Dual : Prop :=
       ∀ this arguments result, arguments.length = arity →
         Calls host function this arguments result → Calls host dual this arguments result
 
+/-- Tells whether every function of the host that gives a computation at {lit}`undefined` gives it
+without an argument, as a function of JavaScript reads {lit}`undefined` for an argument that a call
+leaves out. -/
+def OmitsUndefined : Prop :=
+  ∀ {α : Type} (value : Value → α → Prop) (function result : Value)
+    (c : interpretation.types.monad α), host.call function .undefined [.undefined] result →
+    representation.monadic value result c → host.call function .undefined [] result
+
+/-- A value that represents a thunk of a computation gives, called without an argument, a value that
+represents the computation: an arrow function by the model, which binds a parameter past the last
+argument to {lit}`undefined`, and every other function by the host. -/
+theorem calls_thunk (omits : OmitsUndefined host representation) {item : SemanticType}
+    {thunk : Value} {t : Unit → interpretation.types.monad (item.Denotation interpretation.types)}
+    (represents : Represents host representation (.function .unit (.monadic item)) thunk t) :
+    ∃ result, Calls host thunk .undefined [] result ∧
+      Represents host representation (.monadic item) result (t ()) := by
+  obtain ⟨result, calls, given⟩ := represents .undefined .undefined () [] rfl
+  refine ⟨result, ?_, given⟩
+  cases calls with
+  | @closure _ parameters _ _ _ _ _ binds gives =>
+    refine .closure ?_ gives
+    rw [← binds]
+    cases parameters with
+    | nil => rfl
+    | cons parameter _ => cases parameter; rfl
+  | host notClosure gives => exact .host notClosure (omits _ _ _ _ gives given)
+
 /-- Tells whether the rule of a runtime writes the application of a primitive to the expressions of
 its arguments as an expression. -/
 def Writes (primitive : Primitive) (arguments : List JavaScript.Expression)

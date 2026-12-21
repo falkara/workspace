@@ -12,16 +12,17 @@ public import Translator.Core.Semantics.Term
 
 The module defines the specification that every runtime answers to: a morphism of monads from the
 computations of an interpretation to the monad that reads an environment and may fail, which keeps
-the value of a computation, the map, the application, and the bind, and proves that it keeps the
-binary map and the prefixes of the streams and of the resumptions in a monad that a step unfolds.
+the value of a computation, the map, the map to a constant value, the application and its two
+halves, and the bind, and proves that it keeps the binary map and the prefixes of the streams and of
+the resumptions in a monad that a step unfolds.
 
 ## Implementation Notes
 
 A runtime means a computation as the computation of the monad that reads an environment and may
 fail that the morphism gives it, so the meaning of every runtime is the one monad, and a runtime
-differs from another only in how it runs that monad. The morphism keeps the map and the application
-as well as the bind, as the meaning of the operations of a monad takes them in the monad of the
-interpretation, which need not be lawful.
+differs from another only in how it runs that monad. The morphism keeps every operation of the
+class of monads of Lean rather than the value and the bind alone, as the meaning of the operations
+takes them in the monad of the interpretation, which need not be lawful.
 -/
 
 @[expose] public section
@@ -51,6 +52,17 @@ structure Specification (interpretation : Interpretation) where
   /-- The image of a bind is the bind of the images. -/
   run_bind {α β : Type} (c : interpretation.types.monad α) (f : α → interpretation.types.monad β) :
     run (letI := interpretation.monadInstance; c >>= f) = run c >>= fun a ↦ run (f a)
+  /-- The image of a map to a constant value is the map of the image to the value. -/
+  run_mapConst {α β : Type} (a : α) (c : interpretation.types.monad β) :
+    run (letI := interpretation.monadInstance; Functor.mapConst a c) = Functor.mapConst a (run c)
+  /-- The image of two computations that give the value of the first are the images that give the
+  value of the first. -/
+  run_seqLeft {α β : Type} (c : interpretation.types.monad α) (d : interpretation.types.monad β) :
+    run (letI := interpretation.monadInstance; c <* d) = run c <* run d
+  /-- The image of two computations that give the value of the second are the images that give the
+  value of the second. -/
+  run_seqRight {α β : Type} (c : interpretation.types.monad α) (d : interpretation.types.monad β) :
+    run (letI := interpretation.monadInstance; c *> d) = run c *> run d
 
 variable {interpretation : Interpretation}
 

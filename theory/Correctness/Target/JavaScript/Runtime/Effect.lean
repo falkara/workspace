@@ -26,10 +26,11 @@ Effect, as the functions of the module {lit}`Stream` give a stream whose source 
 the model builds from their arguments, and the model of the channel, as those of the module
 {lit}`Channel` do, and a value represents a stream, a sequence, or a resumption, in the monad or
 not, where its source does. The host runs the model of the fiber of Effect, as the functions
-{lit}`Effect.succeed`, {lit}`Effect.fail`, {lit}`Effect.map`, {lit}`Effect.flatMap`, and
-{lit}`Effect.zipWith` give an effect whose node is the node that the model builds from their
-arguments, and a value represents a computation where it is an effect that runs, in the model, as
-the image of the computation by the specification of the runtime.
+{lit}`Effect.succeed`, {lit}`Effect.fail`, {lit}`Effect.map`, {lit}`Effect.as`,
+{lit}`Effect.flatMap`, {lit}`Effect.zipWith`, {lit}`Effect.suspend`, and {lit}`Effect.catch` give
+an effect whose node is the node that the model builds from their arguments, and a value represents
+a computation where it is an effect that runs, in the model, as the image of the computation by the
+specification of the runtime.
 
 ## Implementation Notes
 
@@ -94,6 +95,21 @@ structure Hypothesis (representation : Representation interpretation) extends
   zipWith (self that f : Value) : ∃ effect,
     Calls host (host.symbol (.effect "Effect" "zipWith")) .undefined [self, that, f] effect ∧
       node? effect = some (Fiber.zipWith self that f)
+  /-- A value in place of the value of an effect is an effect whose node replaces the value. -/
+  as (self held : Value) : ∃ effect,
+    Calls host (host.symbol (.effect "Effect" "as")) .undefined [self, held] effect ∧
+      node? effect = some (Fiber.as self held)
+  /-- The effect that a thunk suspends is an effect whose node calls the thunk. -/
+  suspend (thunk : Value) : ∃ effect,
+    Calls host (host.symbol (.effect "Effect" "suspend")) .undefined [thunk] effect ∧
+      node? effect = some (Fiber.suspend thunk)
+  /-- The catch of every error of an effect by a handler is an effect whose node is the catch. -/
+  «catch» (self handler : Value) : ∃ effect,
+    Calls host (host.symbol (.effect "Effect" "catch")) .undefined [self, handler] effect ∧
+      node? effect = some (Fiber.catch self handler)
+  /-- A function of the host that gives a computation at {lit}`undefined` gives it without an
+  argument. -/
+  omits : OmitsUndefined host representation
   /-- The source of a stream, by its value. -/
   source? : Value → Option Stream.Source
   /-- The unfold of a state by a step is a stream, a value of the host, whose source is the
@@ -271,6 +287,17 @@ structure Hypothesis (representation : Representation interpretation) extends
     {e : errorType.Denotation interpretation.types} :
     Represents host representation errorType held e →
       ∃ raised, run (α := α) (letI := failing; throw e) = throwThe Error raised ∧ error held raised
+  /-- The image of the handling of a failure, where the computations of the interpretation fail, is
+  the handling of the failure of the image by a handler that gives, at the error that a value
+  represents, the image of what the handler gives at an error that the value represents. -/
+  run_tryCatch {α : Type} {errorType : SemanticType}
+    {failing : MonadExceptOf (errorType.Denotation interpretation.types) interpretation.types.monad}
+    (failure : interpretation.failure = some ⟨errorType, failing⟩)
+    (c : interpretation.types.monad α)
+    (h : errorType.Denotation interpretation.types → interpretation.types.monad α) :
+    ∃ k, run (letI := failing; tryCatch c h) = tryCatchThe Error (run c) k ∧
+      ∀ held raised, error held raised →
+        ∃ e, Represents host representation errorType held e ∧ k raised = run (h e)
 
 variable {host} {representation : Representation interpretation}
 

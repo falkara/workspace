@@ -26,9 +26,10 @@ one, such as {lit}`Correctness/Target/JavaScript/Runtime/Plain/Map`.
 
 ## Implementation Notes
 
-The hypothesis speaks of the representation alone and of no value of the host, as a computation of
-the runtime is an arrow function and its outcome a literal object, both of which the model of
-JavaScript evaluates itself.
+The hypothesis speaks of the representation, and of the host only that a function that gives a
+computation at {lit}`undefined` gives it without an argument, as the runtime calls a thunk, since a
+computation of the runtime is an arrow function and its outcome a literal object, both of which the
+model of JavaScript evaluates itself.
 
 An outcome is an object whose property {lit}`_tag` tells a success from a failure, and which may
 hold further properties, as a computation that a program of the runtime writes by hand may give
@@ -88,6 +89,20 @@ structure Hypothesis (representation : Representation interpretation) extends
     {e : errorType.Denotation interpretation.types} :
     Represents host representation errorType held e →
       ∃ raised, run (α := α) (letI := failing; throw e) = throwThe Error raised ∧ error held raised
+  /-- The image of the handling of a failure, where the computations of the interpretation fail, is
+  the handling of the failure of the image by a handler that gives, at the error that a value
+  represents, the image of what the handler gives at an error that the value represents. -/
+  run_tryCatch {α : Type} {errorType : SemanticType}
+    {failing : MonadExceptOf (errorType.Denotation interpretation.types) interpretation.types.monad}
+    (failure : interpretation.failure = some ⟨errorType, failing⟩)
+    (c : interpretation.types.monad α)
+    (h : errorType.Denotation interpretation.types → interpretation.types.monad α) :
+    ∃ k, run (letI := failing; tryCatch c h) = tryCatchThe Error (run c) k ∧
+      ∀ held raised, error held raised →
+        ∃ e, Represents host representation errorType held e ∧ k raised = run (h e)
+  /-- A function of the host that gives a computation at {lit}`undefined` gives it without an
+  argument. -/
+  omits : OmitsUndefined host representation
 
 variable {host} {representation : Representation interpretation}
 
@@ -113,6 +128,17 @@ theorem outcome_successOf {Error α : Type} {error : Value → Error → Prop}
       Outcome error value outcome (.ok a) :=
   ⟨_, .parenthesized (.object (.cons .literal (.cons evaluated .nil))),
     _, rfl, rfl, held, rfl, represents⟩
+
+/-- The expression that binds a name to the computation that a thunk gives evaluates to what its
+body evaluates to, where the call of the thunk without an argument gives the computation. -/
+theorem evaluates_forcedOf {environment : Environment} {thunk name : String}
+    {body : JavaScript.Expression} {function computation result : Value}
+    (looked : environment.lookup thunk = some function)
+    (calls : Calls host function .undefined [] computation)
+    (evaluated : Evaluates host ((name, computation) :: environment) body result) :
+    Evaluates host environment (Plain.forcedOf thunk name body) result :=
+  evaluates_callArrow (.cons (.call (by simp) (by simp) (.identifier looked) .nil calls) .nil) rfl
+    (.expression evaluated)
 
 /-- The expression that runs a computation in the environment and goes on with a body at the
 object of its success evaluates to the outcome of the bind of the outcome of the computation and

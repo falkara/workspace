@@ -38,6 +38,7 @@ theorem not_correct :
   cases evaluates with
   | call _ _ calleeOf argumentsOf calls =>
     cases calleeOf
+    cases argumentsOf
     cases calls with
     | host _ calls =>
       obtain ⟨held⟩ : Effect.Gives (.number 1) _ effect := calls

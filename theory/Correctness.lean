@@ -12,8 +12,13 @@ public import Correctness.Target.JavaScript.Runtime.Effect.Data
 public import Correctness.Target.JavaScript.Runtime.Effect.Fail
 public import Correctness.Target.JavaScript.Runtime.Effect.Map
 public import Correctness.Target.JavaScript.Runtime.Effect.Map2
+public import Correctness.Target.JavaScript.Runtime.Effect.MapConst
 public import Correctness.Target.JavaScript.Runtime.Effect.Pure
+public import Correctness.Target.JavaScript.Runtime.Effect.Seq
+public import Correctness.Target.JavaScript.Runtime.Effect.SeqLeft
+public import Correctness.Target.JavaScript.Runtime.Effect.SeqRight
 public import Correctness.Target.JavaScript.Runtime.Effect.Stream
+public import Correctness.Target.JavaScript.Runtime.Effect.TryCatch
 public import Correctness.Target.JavaScript.Runtime.Fiber
 public import Correctness.Target.JavaScript.Runtime.Monad
 public import Correctness.Target.JavaScript.Runtime.MonadicStream
@@ -22,6 +27,11 @@ public import Correctness.Target.JavaScript.Runtime.Plain.Bind
 public import Correctness.Target.JavaScript.Runtime.Plain.Fail
 public import Correctness.Target.JavaScript.Runtime.Plain.Map
 public import Correctness.Target.JavaScript.Runtime.Plain.Map2
+public import Correctness.Target.JavaScript.Runtime.Plain.MapConst
 public import Correctness.Target.JavaScript.Runtime.Plain.Pure
+public import Correctness.Target.JavaScript.Runtime.Plain.Seq
+public import Correctness.Target.JavaScript.Runtime.Plain.SeqLeft
+public import Correctness.Target.JavaScript.Runtime.Plain.SeqRight
+public import Correctness.Target.JavaScript.Runtime.Plain.TryCatch
 public import Correctness.Target.JavaScript.Runtime.Stream
 public import Correctness.Target.JavaScript.Status

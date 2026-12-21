@@ -14,11 +14,12 @@ public import Falkara.Mathlib.Mathlib.Control.Applicative
 
 The module defines the model of the runtime of Effect that runs an effect in a fiber: the nodes of
 an effect, a success, a failure, a node that goes on with a continuation where an effect succeeds,
-and a node that goes on with a handler where it fails, whose continuations and handlers are values
-of JavaScript that the host calls, the stack of the continuations of a fiber, and the run of a node
-on a stack to the outcome of the fiber as a relation, a loop that evaluates the node and pops the
-stack. The module states the nodes that the effects of a success, of a failure, of a map, of a
-bind, of a binary map, and of the catch of every error build, and proves that a run on a stack is
+a node that goes on with a handler where it fails, and a node that goes on with the effect of a
+thunk, whose continuations, handlers, and thunks are values of JavaScript that the host calls, the
+stack of the continuations of a fiber, and the run of a node on a stack to the outcome of the fiber
+as a relation, a loop that evaluates the node and pops the stack. The module states the nodes that
+the effects of a success, of a failure, of a map, of a value in place of another, of a bind, of a
+binary map, of a thunk, and of the catch of every error build, and proves that a run on a stack is
 a run without it followed by the run of its outcome on the stack, and that an effect whose node is
 one of these runs to the outcome of the computation of the monad that reads an environment and may
 fail that its operation gives at what its parts run to.
@@ -27,15 +28,18 @@ fail that its operation gives at what its parts run to.
 
 The model mirrors the fiber of Effect 4.2.0, {lit}`FiberImpl.runLoop` and {lit}`FiberImpl.getCont`
 of {lit}`internal/effect.ts`, with the nodes {lit}`exitSucceed`, {lit}`exitFail`, and
-{lit}`exitFailCause` of {lit}`internal/core.ts`, {lit}`ContImpl` with {lit}`mapCont` and
-{lit}`andThenCont`, and {lit}`OnFailureImpl`: the loop evaluates the node at hand, a node that
-waits for a continuation pushes itself onto the stack and goes on with its effect, as
+{lit}`exitFailCause` of {lit}`internal/core.ts`, {lit}`ContImpl` with {lit}`mapCont`,
+{lit}`andThenCont`, and {lit}`returnPayload`, {lit}`OnFailureImpl`, and the primitive
+{lit}`Suspend`, which calls its thunk without an argument: the loop evaluates the node at hand, a
+node that waits for a continuation pushes itself onto the stack and goes on with its effect, as
 {lit}`evaluateCont` does, a success pops the stack to the first node that waits for a success, and
 a failure to the first node that waits for a failure, skipping the others, as {lit}`getCont` does,
 and a fiber whose stack is empty ends with the outcome. The effects build their nodes as
-{lit}`succeed`, {lit}`fail`, {lit}`map`, {lit}`flatMap`, {lit}`zipWith`, and {lit}`catch_` of
-{lit}`internal/effect.ts` do: the success and the failure an exit, the map and the bind a node of
-the continuation {lit}`mapCont` and {lit}`andThenCont` with the function as its payload, the binary
+{lit}`succeed`, {lit}`fail`, {lit}`map`, {lit}`as`, {lit}`flatMap`, {lit}`zipWith`,
+{lit}`suspend`, and {lit}`catch_` of {lit}`internal/effect.ts` do: the success and the failure an
+exit, the map and the bind a node of the continuation {lit}`mapCont` and {lit}`andThenCont` with the
+function as its payload, the value in place of another a node of {lit}`returnPayload` whose payload
+is the exit of the success of the value, which the model holds by the value itself, the binary
 map the bind of the first effect with the arrow function that maps the second effect by the
 function at both values, and the catch the node {lit}`OnFailure` whose handler takes the error,
 as {lit}`findRecoverableError` gives the error of a cause of one failure.
@@ -73,6 +77,8 @@ inductive Continuation where
   /-- The continuation of the second effect of a binary map, which succeeds with the value of a
   function at the value of the first effect and the value. -/
   | zipWithSecond (f first : Value)
+  /-- The continuation that succeeds with its payload in place of the value. -/
+  | returnPayload (payload : Value)
 
 /-- A node of an effect. -/
 inductive Node where
@@ -84,6 +90,8 @@ inductive Node where
   | onSuccess (self : Value) (continuation : Continuation)
   /-- An effect that goes on with the effect of a handler at the error where it fails. -/
   | onFailure (self : Value) (handler : Value)
+  /-- An effect that goes on with the effect that a thunk gives. -/
+  | suspend (thunk : Value)
 
 /-- A node that waits on the stack of a fiber for the outcome of the effect it goes on from. -/
 inductive Frame where
@@ -134,6 +142,10 @@ inductive Runs : Node → List Frame → Except Value Value → Prop
     {outcome : Except Value Value} :
     Calls host f .undefined [first, value] mapped → Runs (.success mapped) stack outcome →
     Runs (.success value) (.onSuccess (.zipWithSecond f first) :: stack) outcome
+  /-- A success goes on with the payload of its continuation in place of its value. -/
+  | returnPayload {value payload : Value} {stack : List Frame} {outcome : Except Value Value} :
+    Runs (.success payload) stack outcome →
+    Runs (.success value) (.onSuccess (.returnPayload payload) :: stack) outcome
   /-- A failure goes on with the node of the effect of a handler at its error. -/
   | handle {error handler effect : Value} {next : Node} {stack : List Frame}
     {outcome : Except Value Value} :
@@ -149,6 +161,12 @@ inductive Runs : Node → List Frame → Except Value Value → Prop
     {outcome : Except Value Value} :
     node? self = some inner → Runs inner (.onFailure handler :: stack) outcome →
     Runs (.onFailure self handler) stack outcome
+  /-- A node that suspends an effect goes on with the node of the effect that its thunk gives,
+  called without an argument. -/
+  | suspend {thunk effect : Value} {next : Node} {stack : List Frame}
+    {outcome : Except Value Value} :
+    Calls host thunk .undefined [] effect → node? effect = some next → Runs next stack outcome →
+    Runs (.suspend thunk) stack outcome
 
 /-- The node of a success. -/
 def succeed (value : Value) : Node :=
@@ -173,6 +191,14 @@ def zipWith (self that f : Value) : Node :=
 /-- The node of the catch of every error of an effect by a handler. -/
 def «catch» (self handler : Value) : Node :=
   .onFailure self handler
+
+/-- The node of an effect that gives a value in place of the value of an effect. -/
+def «as» (self value : Value) : Node :=
+  .onSuccess self (.returnPayload value)
+
+/-- The node of the effect that a thunk gives. -/
+def suspend (thunk : Value) : Node :=
+  .suspend thunk
 
 /-- Tells whether an outcome of a fiber is the outcome of a computation: a value that represents
 its value, or an error that represents its error. -/
@@ -260,6 +286,15 @@ theorem runs_append_iff {node : Node} {top bottom : List Frame} {outcome : Excep
         obtain ⟨rfl, rest⟩ := List.cons_eq_cons.mp stacked
         obtain ⟨inner, first, second⟩ := ih rest
         exact ⟨inner, .zipWithSecond calls first, second⟩
+    | returnPayload runs ih =>
+      cases top with
+      | nil =>
+        obtain rfl : bottom = _ := stacked
+        exact ⟨_, .success, .returnPayload runs⟩
+      | cons frame top =>
+        obtain ⟨rfl, rest⟩ := List.cons_eq_cons.mp stacked
+        obtain ⟨inner, first, second⟩ := ih rest
+        exact ⟨inner, .returnPayload first, second⟩
     | handle calls found runs ih =>
       cases top with
       | nil =>
@@ -277,6 +312,9 @@ theorem runs_append_iff {node : Node} {top bottom : List Frame} {outcome : Excep
       obtain ⟨inner, first, second⟩ :=
         ih (top := .onFailure handler :: top) (by rw [List.cons_append, stacked])
       exact ⟨inner, .onFailure found first, second⟩
+    | suspend calls found runs ih =>
+      obtain ⟨inner, first, second⟩ := ih stacked
+      exact ⟨inner, .suspend calls found first, second⟩
   · rintro ⟨inner, first, second⟩
     induction first with
     | success => exact second
@@ -290,6 +328,8 @@ theorem runs_append_iff {node : Node} {top bottom : List Frame} {outcome : Excep
     | handle calls found _ ih => exact .handle calls found (ih second)
     | onSuccess found _ ih => exact .onSuccess found (ih second)
     | onFailure found _ ih => exact .onFailure found (ih second)
+    | returnPayload _ ih => exact .returnPayload (ih second)
+    | suspend calls found _ ih => exact .suspend calls found (ih second)
 
 /-- A node that waits on a stack of one frame runs, where its effect runs alone, as its exit does
 on the frame. -/
@@ -397,6 +437,36 @@ theorem agrees_zipWith {that f : Value} {value' : Value → β → Prop} {result
       exact ⟨_, .onSuccess firstFound (runs_frame host node? firstRun (.zipWith
         (.onSuccess secondFound (runs_frame host node? secondRun
           (.zipWithSecond calls .success))))), represents⟩
+
+/-- The effect that gives a value in place of the value of an effect runs as the map of the
+computation that the effect runs as to the constant value that the value represents. -/
+theorem agrees_as {payload : Value} {c : ReaderT Environment (Except Error) α} {b : β}
+    (found : node? effect = some («as» self payload))
+    (agrees : Agrees host node? error value self c) (represents : result payload b) :
+    Agrees host node? error result effect (Functor.mapConst b c) := by
+  obtain ⟨inner, innerFound, runs⟩ := agrees
+  refine ⟨_, found, fun r ↦ ?_⟩
+  obtain ⟨outcome, innerRuns, outcomeOf⟩ := runs r
+  change ∃ outcome, _ ∧ Outcome error result outcome (Except.map (fun _ ↦ b) (c r))
+  generalize c r = x at outcomeOf ⊢
+  cases outcome <;> cases x <;> simp only [Outcome] at outcomeOf
+  case error.error held e =>
+    exact ⟨_, .onSuccess innerFound (runs_frame host node? innerRuns (.failureOnSuccess .failure)),
+      outcomeOf⟩
+  case ok.ok held a =>
+    exact ⟨_, .onSuccess innerFound (runs_frame host node? innerRuns (.returnPayload .success)),
+      represents⟩
+
+/-- The effect that a thunk suspends runs as the computation that the effect of the thunk runs
+as. -/
+theorem agrees_suspend {thunk next : Value} {c : ReaderT Environment (Except Error) α}
+    (found : node? effect = some (suspend thunk)) (calls : Calls host thunk .undefined [] next)
+    (agrees : Agrees host node? error value next c) :
+    Agrees host node? error value effect c := by
+  obtain ⟨inner, innerFound, runs⟩ := agrees
+  refine ⟨_, found, fun r ↦ ?_⟩
+  obtain ⟨outcome, innerRuns, outcomeOf⟩ := runs r
+  exact ⟨outcome, .suspend calls innerFound innerRuns, outcomeOf⟩
 
 /-- The effect of the catch of every error of an effect by a handler runs as the catch of every
 error of the computation that the effect runs as by the handler that gives at an error the

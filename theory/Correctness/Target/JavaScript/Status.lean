@@ -15,13 +15,23 @@ import Correctness.Target.JavaScript.Runtime.Effect.Data
 import Correctness.Target.JavaScript.Runtime.Effect.Fail
 import Correctness.Target.JavaScript.Runtime.Effect.Map
 import Correctness.Target.JavaScript.Runtime.Effect.Map2
+import Correctness.Target.JavaScript.Runtime.Effect.MapConst
 import Correctness.Target.JavaScript.Runtime.Effect.Pure
+import Correctness.Target.JavaScript.Runtime.Effect.Seq
+import Correctness.Target.JavaScript.Runtime.Effect.SeqLeft
+import Correctness.Target.JavaScript.Runtime.Effect.SeqRight
 import Correctness.Target.JavaScript.Runtime.Effect.Stream
+import Correctness.Target.JavaScript.Runtime.Effect.TryCatch
 import Correctness.Target.JavaScript.Runtime.Plain.Bind
 import Correctness.Target.JavaScript.Runtime.Plain.Fail
 import Correctness.Target.JavaScript.Runtime.Plain.Map
 import Correctness.Target.JavaScript.Runtime.Plain.Map2
+import Correctness.Target.JavaScript.Runtime.Plain.MapConst
 import Correctness.Target.JavaScript.Runtime.Plain.Pure
+import Correctness.Target.JavaScript.Runtime.Plain.Seq
+import Correctness.Target.JavaScript.Runtime.Plain.SeqLeft
+import Correctness.Target.JavaScript.Runtime.Plain.SeqRight
+import Correctness.Target.JavaScript.Runtime.Plain.TryCatch
 import all Translator.Target.JavaScript.Runtime.Effect
 
 /-!
@@ -88,7 +98,8 @@ def Status.ofEffect : Primitive → Status
   | .streamMapAccum | .streamScan | .monadPure | .monadMap | .monadBind | .monadMap₂
   | .computationFail | .monadicStreamUnfold | .monadicStreamUnfoldOption
   | .monadicStreamMapAccum | .monadicStreamScan | .monadicStreamMap | .sumMap
-  | .resumptionUnfold | .monadicResumptionUnfold => .conditional
+  | .resumptionUnfold | .monadicResumptionUnfold | .monadMapConst | .monadSeq | .monadSeqLeft
+  | .monadSeqRight | .computationTryCatch => .conditional
   | .streamZip | .streamCons | .streamTail | .streamConst | .sequenceNil
   | .sequenceCons | .resumptionOutputs | .monadicResumptionOutputs | .rationalLiteral
   | .rationalFraction | .rationalNegate | .rationalAdd | .rationalSubtract
@@ -103,8 +114,7 @@ def Status.ofEffect : Primitive → Status
   | .integerLessThan | .integerLessEqual | .integerEquals | .naturalAdd | .naturalSubtract
   | .naturalMultiply | .rationalOfInteger | .rationalFloor | .rationalCeil | .integerSize
   | .integerNthRoot | .integerToNatural | .rationalLogarithm | .optionBind | .naturalIterate
-  | .rationalPower | .rationalNthRoot | .rationalCompare | .monadMapConst | .monadSeq
-  | .monadSeqLeft | .monadSeqRight | .computationTryCatch => .assumed
+  | .rationalPower | .rationalNthRoot | .rationalCompare => .assumed
 
 /-- Gives what the certificate holds of the assumption of the rule of a primitive in the runtime of
 plain objects. -/
@@ -113,7 +123,8 @@ def Status.ofPlain : Primitive → Status
   | .characterEquals | .characterNotEquals | .booleanOr | .booleanCond | .booleanImplies
   | .booleanExclusiveOr | .booleanEquivalent | .booleanDifference | .orderingLess
   | .orderingEqual | .orderingGreater | .orderingCases => .proved
-  | .monadPure | .monadMap | .monadBind | .monadMap₂ | .computationFail => .conditional
+  | .monadPure | .monadMap | .monadBind | .monadMap₂ | .computationFail | .monadMapConst
+  | .monadSeq | .monadSeqLeft | .monadSeqRight | .computationTryCatch => .conditional
   | .rationalLiteral | .rationalFraction | .rationalNegate | .rationalAdd | .rationalSubtract
   | .rationalMultiply | .rationalDivide | .rationalQuotient | .rationalMinimum | .rationalMaximum
   | .rationalLessThan | .rationalLessEqual | .rationalEquals | .rationalOfInteger | .rationalFloor
@@ -131,7 +142,6 @@ def Status.ofPlain : Primitive → Status
   | .integerShiftLeft | .integerLessThan | .integerLessEqual | .integerEquals | .naturalAdd
   | .naturalSubtract | .naturalMultiply | .integerSize | .integerNthRoot | .integerToNatural
   | .naturalIterate => .proved
-  | .monadMapConst | .monadSeq | .monadSeqLeft | .monadSeqRight | .computationTryCatch => .assumed
 
 /-- The certificate of a runtime: what it holds of the assumption of the rule of every primitive,
 the hypothesis on a host and a representation under which it proves the assumptions whose status
@@ -209,7 +219,12 @@ theorem assumption_of_statusOfEffect_conditional
     Runtime.Effect.assumption_sumMap hypothesis,
     Runtime.Effect.assumption_resumptionUnfold hypothesis,
     Runtime.Effect.assumption_monadicResumptionUnfold hypothesis,
-    Runtime.Effect.assumption_monadMap₂ hypothesis]
+    Runtime.Effect.assumption_monadMap₂ hypothesis,
+    Runtime.Effect.assumption_monadMapConst hypothesis,
+    Runtime.Effect.assumption_monadSeq hypothesis,
+    Runtime.Effect.assumption_monadSeqLeft hypothesis,
+    Runtime.Effect.assumption_monadSeqRight hypothesis,
+    Runtime.Effect.assumption_computationTryCatch hypothesis]
 
 /-- The certificate proves the assumption of every primitive whose status in the runtime of plain
 objects is conditional under the hypothesis on the representation. -/
@@ -222,7 +237,12 @@ theorem assumption_of_statusOfPlain_conditional
     Runtime.Plain.assumption_monadMap hypothesis,
     Runtime.Plain.assumption_monadBind hypothesis,
     Runtime.Plain.assumption_computationFail hypothesis,
-    Runtime.Plain.assumption_monadMap₂ hypothesis]
+    Runtime.Plain.assumption_monadMap₂ hypothesis,
+    Runtime.Plain.assumption_monadMapConst hypothesis,
+    Runtime.Plain.assumption_monadSeq hypothesis,
+    Runtime.Plain.assumption_monadSeqLeft hypothesis,
+    Runtime.Plain.assumption_monadSeqRight hypothesis,
+    Runtime.Plain.assumption_computationTryCatch hypothesis]
 
 /-- The certificate of the runtime Effect, whose hypothesis is that the host runs the model of the
 fiber of Effect. -/
@@ -245,9 +265,11 @@ def Certificate.plain : Certificate .plain where
   unstated _ _ := @fun primitive unstated ↦ by cases primitive <;> cases unstated
 
 /-- The operations of the monad of the computations: the value, the map, the bind, the binary map,
-and the failure. -/
+the failure, the map to a constant value, the sequential application and its two halves, and the
+handling of a failure. -/
 def monadOperations : List Primitive :=
-  [.monadPure, .monadMap, .monadBind, .monadMap₂, .computationFail]
+  [.monadPure, .monadMap, .monadBind, .monadMap₂, .computationFail, .monadMapConst, .monadSeq,
+    .monadSeqLeft, .monadSeqRight, .computationTryCatch]
 
 /-- The realization of the monad of the computations by a runtime is correct under the hypothesis
 of its certificate, where the certificate proves the assumption of every operation of the monad,
@@ -263,6 +285,9 @@ theorem monad_correct {runtime : JavaScript.Runtime} (certificate : Certificate 
       (certificate.conditional host representation hypothesis)
   exact (monad_correct_iff runtime).mpr ⟨holds _ (by simp [monadOperations]),
     holds _ (by simp [monadOperations]), holds _ (by simp [monadOperations]),
-    holds _ (by simp [monadOperations]), holds _ (by simp [monadOperations])⟩
+    holds _ (by simp [monadOperations]), holds _ (by simp [monadOperations]),
+    holds _ (by simp [monadOperations]), holds _ (by simp [monadOperations]),
+    holds _ (by simp [monadOperations]), holds _ (by simp [monadOperations]),
+    holds _ (by simp [monadOperations])⟩
 
 end Translator.Correctness.Target.JavaScript

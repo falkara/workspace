@@ -10,14 +10,17 @@ so the theorems that rest on the hypothesis are not vacuous: a host whose functi
 an effect as an array that holds a value that tells its node apart and the values of the node, a
 stream, a channel, and an exit as a value that holds what it is built from, an option and a result
 as an object that tells its form, and the composite of functions as an arrow function, and a
-representation whose computations read one value and may fail with a value of JavaScript, each
-represented by the effect that runs as it, under an interpretation whose computations fail with
-strings, so the hypothesis on a failure holds of a failure that the interpretation states.
+representation whose computations read one value and may fail with a string, each represented by the
+effect that runs as it, under an interpretation whose computations fail with strings, so the
+hypotheses on a failure and on its handling hold of a failure that the interpretation states.
 
 ## Implementation Notes
 
 The host tells the nodes apart by the length of the array and the value at its head, the value
-{lit}`undefined` or a boolean, which the model of JavaScript compares without strings.
+{lit}`undefined`, a boolean, or a number, which the model of JavaScript compares without strings.
+
+The functions of the host that give an effect at one argument, the success, the failure, and the
+effect of a thunk, give it without an argument as well, as at {lit}`undefined`.
 
 The functions of Effect that call a function that they are given, such as {lit}`Option.map`, are
 arrow functions of the model, which evaluates the call itself, as the call of a host cannot rest on
@@ -107,6 +110,9 @@ def functionOf : String → String → Value
   | "Array", "of" => .number 19
   | "Function", "dual" => .number 20
   | "Result", "getSuccess" => .number 21
+  | "Effect", "as" => .number 22
+  | "Effect", "suspend" => .number 23
+  | "Effect", "catch" => .number 24
   | "Option", "map" => optionMap
   | "Result", "map" => resultMap
   | "Result", "match" => resultMatch
@@ -116,7 +122,7 @@ def functionOf : String → String → Value
 host of two arguments. -/
 def takesTwo : Value → Bool
   | .closure .. | .number 2 | .number 3 | .number 5 | .number 6 | .number 11 | .number 14
-  | .number 20 => true
+  | .number 20 | .number 22 | .number 24 => true
   | _ => false
 
 /-- The composite of two functions, the arrow function that calls the second at what the first
@@ -153,6 +159,19 @@ inductive Gives : Value → List Value → Value → Prop
   /-- The effect of a binary map. -/
   | zipWith (self that f : Value) :
     Gives (.number 4) [self, that, f] (.array [.undefined, self, that, f])
+  /-- The effect of a value in place of another. -/
+  | as (self held : Value) : Gives (.number 22) [self, held] (.array [.boolean false, self, held])
+  /-- The effect of a thunk. -/
+  | suspend (thunk : Value) : Gives (.number 23) [thunk] (.array [.boolean true, thunk])
+  /-- The effect of a catch. -/
+  | «catch» (self handler : Value) :
+    Gives (.number 24) [self, handler] (.array [.number 0, self, handler])
+  /-- The effect of a success without an argument. -/
+  | succeedOmitted : Gives (.number 0) [] (.array [.undefined, .undefined])
+  /-- The effect of a failure without an argument. -/
+  | failOmitted : Gives (.number 1) [] (.array [.boolean false, .undefined])
+  /-- The effect of a thunk without an argument. -/
+  | suspendOmitted : Gives (.number 23) [] (.array [.boolean true, .undefined])
   /-- The stream of an unfold, which holds its state and its step. -/
   | unfold (state step : Value) : Gives (.number 5) [state, step] (.host 0 [state, step])
   /-- The stream of an accumulating map, which holds its arguments. -/
@@ -290,6 +309,9 @@ def node? : Value → Option Fiber.Node
   | .array [.boolean true, self, f] => some (Fiber.map self f)
   | .array [.undefined, self, f] => some (Fiber.flatMap self f)
   | .array [.undefined, self, that, f] => some (Fiber.zipWith self that f)
+  | .array [.boolean false, self, held] => some (Fiber.as self held)
+  | .array [.boolean true, thunk] => some (Fiber.suspend thunk)
+  | .array [.number 0, self, handler] => some (Fiber.catch self handler)
   | _ => none
 
 /-- The source of a stream of the host, by the values that it holds. -/
@@ -317,19 +339,20 @@ def observation : Stream.Observation where
   option value held := value = optionOf held
   exit value outcome := ∃ held, value = .host 11 [held] ∧ outcome = .ok held
 
-/-- The failure with a string of the computations that read one value and may fail with a value of
-JavaScript, as the failure with the string of JavaScript, whose catch runs the handler at a string
-alone. -/
-instance failing : MonadExceptOf String (ReaderT Unit (Except Value)) where
-  throw e _ := .error (.string e)
-  tryCatch c handler r := match c r with
-    | .error (.string e) => handler e r
-    | outcome => outcome
+/-- Tells whether a value of JavaScript is the string of an error. -/
+def isError (held : Value) (error : String) : Prop :=
+  held = .string error
 
-/-- The interpretation whose computations read one value and may fail with a value of JavaScript,
-whose failures are strings, and that interprets no structure and no declaration. -/
+/-- The failure with a string of the computations that read one value and may fail with a
+string. -/
+@[instance_reducible]
+def failing : MonadExceptOf String (ReaderT Unit (Except String)) :=
+  inferInstance
+
+/-- The interpretation whose computations read one value and may fail with a string, and that
+interprets no structure and no declaration. -/
 def interpretation : Core.Interpretation where
-  types := ⟨fun _ ↦ Unit, fun _ ↦ Unit, ReaderT Unit (Except Value)⟩
+  types := ⟨fun _ ↦ Unit, fun _ ↦ Unit, ReaderT Unit (Except String)⟩
   monadInstance := inferInstance
   structures := []
   bundles := []
@@ -345,7 +368,7 @@ def representation : Representation interpretation where
   result value held := value = resultOf held
   structures _ _ _ := False
   parameters _ _ _ := False
-  monadic value effect c := Fiber.Agrees host node? (· = ·) value effect c
+  monadic value effect c := Fiber.Agrees host node? isError value effect c
   stream value stream xs := ∃ source, source? stream = some source ∧
     Stream.RepresentsStream host observation value source xs
   sequence value stream xs := ∃ source, source? stream = some source ∧
@@ -353,26 +376,49 @@ def representation : Representation interpretation where
   resumption value result channel x := ∃ source, channel? channel = some source ∧
     Channel.RepresentsResumption host observation value result source x
   monadicStream value stream x := ∃ source, source? stream = some source ∧
-    Stream.RepresentsMonadic (Environment := Unit) host observation (· = ·) value source x
+    Stream.RepresentsMonadic (Environment := Unit) host observation isError value source x
   monadicResumption value result channel x := ∃ source, channel? channel = some source ∧
-    Channel.RepresentsMonadicResumption (Environment := Unit) host observation (· = ·) value result
+    Channel.RepresentsMonadicResumption (Environment := Unit) host observation isError value result
       source x
+
+/-- Every function of the host that gives an effect at {lit}`undefined` gives it without an
+argument. -/
+theorem omitsUndefined : OmitsUndefined host representation := by
+  intro α value function result c gives ⟨node, found, _⟩
+  change Gives function [.undefined] result at gives
+  change Gives function [] result
+  generalize arguments : [Value.undefined] = given at gives
+  cases gives <;> first
+    | cases arguments
+    | rename_i held; cases held <;> cases arguments
+  all_goals first
+    | exact .succeedOmitted
+    | exact .failOmitted
+    | exact .suspendOmitted
+    | cases found
 
 /-- The host and the representation satisfy the hypothesis of the runtime Effect. -/
 def hypothesis : Runtime.Effect.Hypothesis host representation where
   Environment := Unit
-  Error := Value
+  Error := String
   run c := c
   run_pure _ := rfl
   run_map _ _ := rfl
   run_seq _ _ := rfl
   run_bind _ _ := rfl
+  run_mapConst _ _ := rfl
+  run_seqLeft _ _ := rfl
+  run_seqRight _ _ := rfl
   node? := node?
   succeed held := ⟨_, .host (fun _ _ _ ↦ nofun) (Gives.succeed held), rfl⟩
   fail held := ⟨_, .host (fun _ _ _ ↦ nofun) (Gives.fail held), rfl⟩
   map self f := ⟨_, .host (fun _ _ _ ↦ nofun) (Gives.map self f), rfl⟩
   flatMap self f := ⟨_, .host (fun _ _ _ ↦ nofun) (Gives.flatMap self f), rfl⟩
   zipWith self that f := ⟨_, .host (fun _ _ _ ↦ nofun) (Gives.zipWith self that f), rfl⟩
+  as self held := ⟨_, .host (fun _ _ _ ↦ nofun) (Gives.as self held), rfl⟩
+  suspend thunk := ⟨_, .host (fun _ _ _ ↦ nofun) (Gives.suspend thunk), rfl⟩
+  «catch» self handler := ⟨_, .host (fun _ _ _ ↦ nofun) (Gives.catch self handler), rfl⟩
+  omits := omitsUndefined
   source? := source?
   unfold state step := ⟨_, _, .host (fun _ _ _ ↦ nofun) (Gives.unfold state step), by
     simp [source?]⟩
@@ -441,13 +487,16 @@ def hypothesis : Runtime.Effect.Hypothesis host representation where
   getOrUndefined {_ held} holds := by
     subst holds
     exact .host (fun _ _ _ ↦ nofun) (Gives.getOrUndefined held)
-  error := (· = ·)
+  error := isError
   monadic_iff _ _ _ := Iff.rfl
   monadicStream_iff _ _ _ := Iff.rfl
   monadicResumption_iff _ _ _ _ := Iff.rfl
   run_throw failure := by
     cases failure
     exact fun represents ↦ ⟨_, rfl, represents⟩
+  run_tryCatch failure _ h := by
+    cases failure
+    exact ⟨h, rfl, fun _ raised represents ↦ ⟨raised, represents, rfl⟩⟩
 
 /-- The hypothesis of the runtime Effect holds of a host and a representation. -/
 theorem nonempty_hypothesis :
