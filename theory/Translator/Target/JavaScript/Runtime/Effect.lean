@@ -11,7 +11,12 @@ import Translator.Target.JavaScript.Runtime.Effect.Bind
 import Translator.Target.JavaScript.Runtime.Effect.Fail
 import Translator.Target.JavaScript.Runtime.Effect.Map
 import Translator.Target.JavaScript.Runtime.Effect.Map2
+import Translator.Target.JavaScript.Runtime.Effect.MapConst
 import Translator.Target.JavaScript.Runtime.Effect.Pure
+import Translator.Target.JavaScript.Runtime.Effect.Seq
+import Translator.Target.JavaScript.Runtime.Effect.SeqLeft
+import Translator.Target.JavaScript.Runtime.Effect.SeqRight
+import Translator.Target.JavaScript.Runtime.Effect.TryCatch
 import Translator.Target.JavaScript.Runtime.Operator
 
 /-!
@@ -121,6 +126,11 @@ def monad : MonadRealization where
   bind := Monad.bind
   map₂ := Monad.map₂
   fail := Monad.fail
+  mapConst := Monad.mapConst
+  seq := Monad.seq
+  seqLeft := Monad.seqLeft
+  seqRight := Monad.seqRight
+  tryCatch := Monad.tryCatch
 
 /-- The realization of the types by Effect, the types of its modules: a sum is a result, which
 succeeds with a value of the right summand, the one that a computation goes on with, and fails with
@@ -159,8 +169,11 @@ def rule (primitive : Core.Primitive) : Realization :=
   | .characterEquals | .characterNotEquals | .booleanOr | .booleanCond | .booleanImplies
   | .booleanExclusiveOr | .booleanEquivalent | .booleanDifference | .orderingLess
   | .orderingEqual | .orderingGreater | .orderingCases => Operator.rule primitive
-  | .monadMapConst | .monadSeq | .monadSeqLeft | .monadSeqRight | .computationTryCatch =>
-    .unavailable "the realization of the monad of the runtime gives the operation no template yet"
+  | .monadMapConst => monad.mapConst.realization
+  | .monadSeq => monad.seq.realization
+  | .monadSeqLeft => monad.seqLeft.realization
+  | .monadSeqRight => monad.seqRight.realization
+  | .computationTryCatch => monad.tryCatch.realization
   | .rationalLiteral =>
     .implemented (.call (.symbol (.effect "Rational" "fromBigInt")) [.argument 0])
       (.assumption "`Rational.fromBigInt(n)` is the rational number `n`")

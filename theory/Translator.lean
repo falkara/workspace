@@ -104,7 +104,12 @@ public import Translator.Target.JavaScript.Runtime.Effect.Bind
 public import Translator.Target.JavaScript.Runtime.Effect.Fail
 public import Translator.Target.JavaScript.Runtime.Effect.Map
 public import Translator.Target.JavaScript.Runtime.Effect.Map2
+public import Translator.Target.JavaScript.Runtime.Effect.MapConst
 public import Translator.Target.JavaScript.Runtime.Effect.Pure
+public import Translator.Target.JavaScript.Runtime.Effect.Seq
+public import Translator.Target.JavaScript.Runtime.Effect.SeqLeft
+public import Translator.Target.JavaScript.Runtime.Effect.SeqRight
+public import Translator.Target.JavaScript.Runtime.Effect.TryCatch
 public import Translator.Target.JavaScript.Runtime.Monad
 public import Translator.Target.JavaScript.Runtime.Operator
 public import Translator.Target.JavaScript.Runtime.Plain
@@ -113,7 +118,12 @@ public import Translator.Target.JavaScript.Runtime.Plain.Computation
 public import Translator.Target.JavaScript.Runtime.Plain.Fail
 public import Translator.Target.JavaScript.Runtime.Plain.Map
 public import Translator.Target.JavaScript.Runtime.Plain.Map2
+public import Translator.Target.JavaScript.Runtime.Plain.MapConst
 public import Translator.Target.JavaScript.Runtime.Plain.Pure
+public import Translator.Target.JavaScript.Runtime.Plain.Seq
+public import Translator.Target.JavaScript.Runtime.Plain.SeqLeft
+public import Translator.Target.JavaScript.Runtime.Plain.SeqRight
+public import Translator.Target.JavaScript.Runtime.Plain.TryCatch
 public import Translator.Target.JavaScript.Runtime.Realization
 public import Translator.Target.JavaScript.Runtime.Trust
 public import Translator.Target.JavaScript.Runtime.Type

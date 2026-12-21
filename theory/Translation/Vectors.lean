@@ -224,9 +224,10 @@ def monadSeq : ReaderT PUnit (Except Rat) Rat :=
     (pure 5 : ReaderT PUnit (Except Rat) Rat)
 
 /-- The sequential application of two computations that fail, which fails with the failure of the
-first. -/
+first, whose function a map of a failing computation gives, so the computation of the function has
+the type of a function in a target as well. -/
 def monadSeqFirstFails : ReaderT PUnit (Except Rat) Rat :=
-  (throw 1 : ReaderT PUnit (Except Rat) (Rat → Rat)) <*>
+  ((fun (number other : Rat) ↦ other - number) <$> (throw 1 : ReaderT PUnit (Except Rat) Rat)) <*>
     (throw 2 : ReaderT PUnit (Except Rat) Rat)
 
 /-- The sequential application of a computation of a function and a computation that fails, which

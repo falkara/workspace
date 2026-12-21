@@ -55,6 +55,13 @@ def onSuccessOf (computation name : String) (body : Expression) : Expression :=
         body (.identifier name)))))
     [.call (.identifier computation) [.identifier "environment"]]
 
+/-- Gives the expression that binds a name to the computation that a thunk gives, called at no
+argument, and gives the value of a body, so a body that runs the computation reads the thunk
+once. -/
+def forcedOf (thunk name : String) (body : Expression) : Expression :=
+  .call (.parenthesized (.arrow [] [parameterOf name] .inline none (.expression body)))
+    [.call (.identifier thunk) []]
+
 /-- Gives the closed arrow function of parameters that gives the computation of a body in the
 environment. -/
 def computationOf (parameters : List String) (body : Expression) : Expression :=

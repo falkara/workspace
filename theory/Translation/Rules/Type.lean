@@ -42,6 +42,7 @@ translation_rule Rat 0 type rational
 translation_rule String 0 type string
 translation_rule Bool 0 type boolean
 translation_rule PUnit 0 type unit
+translation_rule Unit 0 type unit
 translation_rule Option 1 type option
 translation_rule Array 1 type array
 translation_rule List 1 type array

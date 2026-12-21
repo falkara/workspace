@@ -11,8 +11,10 @@ public import Translator.Target.JavaScript.Runtime.Realization
 # Monad
 
 The module defines the realization of the monad of the computations by a runtime of the target
-JavaScript: the one record of the operations that a runtime gives to write a computation, the
-computation of a value, the map, the bind, the binary map, and the failure.
+JavaScript: the one record of the operations that a runtime gives to write a computation, every
+operation of the classes {name}`Monad` and {name}`MonadExcept` of Lean, the computation of a value,
+the map and the map to a constant value, the bind, the sequential application and its two halves,
+the failure and its handling, and the binary map of the theory.
 
 ## Implementation Notes
 
@@ -22,8 +24,11 @@ Which operation of Lean the template of each field computes is stated beside the
 {lit}`MonadRealization.Correct` of {lit}`Correctness.Target.JavaScript.Runtime.Monad`, which the
 certificate proves of every runtime, as the translator rests on no proof.
 
-The map and the binary map follow from the value and the bind, and the record still takes them, as a
-runtime has functions of its own for both, which its users expect in the code.
+The map, the map to a constant value, the sequential application and its halves, and the binary map
+follow from the value and the bind, and the record still takes them, as a runtime has functions of
+its own for them, which its users expect in the code, and the record takes every operation of the
+classes, whether or not the theory applies it, so a function of the theory that applies one
+translates.
 
 An operation takes a template and its trust and no reason to be unavailable, so a runtime that
 writes computations writes every operation of them, and one that leaves an operation out fails to
@@ -63,6 +68,22 @@ structure MonadRealization where
   map₂ : Implementation
   /-- The computation that fails with an error, {name}`MonadExcept.throw`, on the error. -/
   fail : Implementation
+  /-- The computation that runs a computation and gives a value in place of its value,
+  {name}`Functor.mapConst`, on the value and the computation. -/
+  mapConst : Implementation
+  /-- The computation that runs a computation of a function and then the computation that a thunk
+  gives, and gives the value of the function at its value, {name}`Seq.seq`, on the computation and
+  the thunk. -/
+  seq : Implementation
+  /-- The computation that runs a computation and then the computation that a thunk gives, and
+  gives the value of the first, {name}`SeqLeft.seqLeft`, on the computation and the thunk. -/
+  seqLeft : Implementation
+  /-- The computation that runs a computation and then the computation that a thunk gives, and
+  gives the value of the second, {name}`SeqRight.seqRight`, on the computation and the thunk. -/
+  seqRight : Implementation
+  /-- The computation that runs a computation and, where it fails, the computation that a handler
+  gives at its error, {name}`MonadExcept.tryCatch`, on the computation and the handler. -/
+  tryCatch : Implementation
   deriving Repr, BEq
 
 end Translator.Target.JavaScript

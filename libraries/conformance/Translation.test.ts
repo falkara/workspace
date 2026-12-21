@@ -2231,4 +2231,204 @@ describe('Translation', () => {
     const expected = [Rational.fromBigInt(1n), Rational.fromBigInt(2n), Rational.fromBigInt(3n)];
     expect(actual).toEqual(expected);
   });
+
+  /** Checks that `Effect.as(e, x)` gives `x` where `e` gives a value, and fails where `e` fails. */
+  it('monadMapConst', () => {
+    const actual = Effect.runSync(
+      Effect.result(Effect.as(Effect.succeed(Rational.fromBigInt(2n)), Rational.fromBigInt(7n))),
+    );
+    const expected = Result.succeed(Rational.fromBigInt(7n));
+    expect(actual).toEqual(expected);
+  });
+
+  /** Checks that `Effect.as(e, x)` gives `x` where `e` gives a value, and fails where `e` fails. */
+  it('monadMapConst', () => {
+    const actual = Effect.runSync(
+      Effect.result(Effect.as(Effect.fail(Rational.fromBigInt(4n)), Rational.fromBigInt(7n))),
+    );
+    const expected = Result.fail(Rational.fromBigInt(4n));
+    expect(actual).toEqual(expected);
+  });
+
+  /** Checks that `Effect.zipWith(e, Effect.suspend(t), (f, a) => f(a))` runs `e` and then the effect that `t` gives, gives the value of the function of `e` at the value of the second, and fails with the first failure. */
+  it('monadSeq', () => {
+    const actual = Effect.runSync(
+      Effect.result(
+        Effect.zipWith(
+          Effect.succeed((number: Rational.Rational) =>
+            Rational.subtract(number, Rational.fromBigInt(3n)),
+          ),
+          Effect.suspend(() => Effect.succeed(Rational.fromBigInt(5n))),
+          (f, a) => f(a),
+        ),
+      ),
+    );
+    const expected = Result.succeed(Rational.fromBigInt(2n));
+    expect(actual).toEqual(expected);
+  });
+
+  /** Checks that `Effect.zipWith(e, Effect.suspend(t), (f, a) => f(a))` runs `e` and then the effect that `t` gives, gives the value of the function of `e` at the value of the second, and fails with the first failure. */
+  it('monadSeq', () => {
+    const actual = Effect.runSync(
+      Effect.result(
+        Effect.zipWith(
+          Effect.map(
+            Effect.fail(Rational.fromBigInt(1n)),
+            (number: Rational.Rational) => (other: Rational.Rational) =>
+              Rational.subtract(other, number),
+          ),
+          Effect.suspend(() => Effect.fail(Rational.fromBigInt(2n))),
+          (f, a) => f(a),
+        ),
+      ),
+    );
+    const expected = Result.fail(Rational.fromBigInt(1n));
+    expect(actual).toEqual(expected);
+  });
+
+  /** Checks that `Effect.zipWith(e, Effect.suspend(t), (f, a) => f(a))` runs `e` and then the effect that `t` gives, gives the value of the function of `e` at the value of the second, and fails with the first failure. */
+  it('monadSeq', () => {
+    const actual = Effect.runSync(
+      Effect.result(
+        Effect.zipWith(
+          Effect.succeed((number: Rational.Rational) =>
+            Rational.subtract(number, Rational.fromBigInt(3n)),
+          ),
+          Effect.suspend(() => Effect.fail(Rational.fromBigInt(3n))),
+          (f, a) => f(a),
+        ),
+      ),
+    );
+    const expected = Result.fail(Rational.fromBigInt(3n));
+    expect(actual).toEqual(expected);
+  });
+
+  /** Checks that `Effect.zipWith(e, Effect.suspend(t), (first, _second) => first)` runs `e` and then the effect that `t` gives, gives the value of `e`, and fails with the first failure. */
+  it('monadSeqLeft', () => {
+    const actual = Effect.runSync(
+      Effect.result(
+        Effect.zipWith(
+          Effect.succeed(Rational.fromBigInt(2n)),
+          Effect.suspend(() => Effect.succeed(Rational.fromBigInt(5n))),
+          (first, _second) => first,
+        ),
+      ),
+    );
+    const expected = Result.succeed(Rational.fromBigInt(2n));
+    expect(actual).toEqual(expected);
+  });
+
+  /** Checks that `Effect.zipWith(e, Effect.suspend(t), (first, _second) => first)` runs `e` and then the effect that `t` gives, gives the value of `e`, and fails with the first failure. */
+  it('monadSeqLeft', () => {
+    const actual = Effect.runSync(
+      Effect.result(
+        Effect.zipWith(
+          Effect.fail(Rational.fromBigInt(1n)),
+          Effect.suspend(() => Effect.fail(Rational.fromBigInt(2n))),
+          (first, _second) => first,
+        ),
+      ),
+    );
+    const expected = Result.fail(Rational.fromBigInt(1n));
+    expect(actual).toEqual(expected);
+  });
+
+  /** Checks that `Effect.zipWith(e, Effect.suspend(t), (first, _second) => first)` runs `e` and then the effect that `t` gives, gives the value of `e`, and fails with the first failure. */
+  it('monadSeqLeft', () => {
+    const actual = Effect.runSync(
+      Effect.result(
+        Effect.zipWith(
+          Effect.succeed(Rational.fromBigInt(2n)),
+          Effect.suspend(() => Effect.fail(Rational.fromBigInt(3n))),
+          (first, _second) => first,
+        ),
+      ),
+    );
+    const expected = Result.fail(Rational.fromBigInt(3n));
+    expect(actual).toEqual(expected);
+  });
+
+  /** Checks that `Effect.zipWith(e, Effect.suspend(t), (_first, second) => second)` runs `e` and then the effect that `t` gives, gives the value of the second, and fails with the first failure. */
+  it('monadSeqRight', () => {
+    const actual = Effect.runSync(
+      Effect.result(
+        Effect.zipWith(
+          Effect.succeed(Rational.fromBigInt(2n)),
+          Effect.suspend(() => Effect.succeed(Rational.fromBigInt(5n))),
+          (_first, second) => second,
+        ),
+      ),
+    );
+    const expected = Result.succeed(Rational.fromBigInt(5n));
+    expect(actual).toEqual(expected);
+  });
+
+  /** Checks that `Effect.zipWith(e, Effect.suspend(t), (_first, second) => second)` runs `e` and then the effect that `t` gives, gives the value of the second, and fails with the first failure. */
+  it('monadSeqRight', () => {
+    const actual = Effect.runSync(
+      Effect.result(
+        Effect.zipWith(
+          Effect.fail(Rational.fromBigInt(1n)),
+          Effect.suspend(() => Effect.fail(Rational.fromBigInt(2n))),
+          (_first, second) => second,
+        ),
+      ),
+    );
+    const expected = Result.fail(Rational.fromBigInt(1n));
+    expect(actual).toEqual(expected);
+  });
+
+  /** Checks that `Effect.zipWith(e, Effect.suspend(t), (_first, second) => second)` runs `e` and then the effect that `t` gives, gives the value of the second, and fails with the first failure. */
+  it('monadSeqRight', () => {
+    const actual = Effect.runSync(
+      Effect.result(
+        Effect.zipWith(
+          Effect.succeed(Rational.fromBigInt(2n)),
+          Effect.suspend(() => Effect.fail(Rational.fromBigInt(3n))),
+          (_first, second) => second,
+        ),
+      ),
+    );
+    const expected = Result.fail(Rational.fromBigInt(3n));
+    expect(actual).toEqual(expected);
+  });
+
+  /** Checks that `Effect.catch(e, h)` gives the value of `e` where it gives one, and runs the effect that `h` gives at the error of `e` where `e` fails. */
+  it('computationTryCatch', () => {
+    const actual = Effect.runSync(
+      Effect.result(
+        Effect.catch(Effect.fail(Rational.fromBigInt(4n)), (error: Rational.Rational) =>
+          Effect.succeed(Rational.sum(error, Rational.fromBigInt(1n))),
+        ),
+      ),
+    );
+    const expected = Result.succeed(Rational.fromBigInt(5n));
+    expect(actual).toEqual(expected);
+  });
+
+  /** Checks that `Effect.catch(e, h)` gives the value of `e` where it gives one, and runs the effect that `h` gives at the error of `e` where `e` fails. */
+  it('computationTryCatch', () => {
+    const actual = Effect.runSync(
+      Effect.result(
+        Effect.catch(Effect.succeed(Rational.fromBigInt(2n)), (error: Rational.Rational) =>
+          Effect.succeed(Rational.sum(error, Rational.fromBigInt(1n))),
+        ),
+      ),
+    );
+    const expected = Result.succeed(Rational.fromBigInt(2n));
+    expect(actual).toEqual(expected);
+  });
+
+  /** Checks that `Effect.catch(e, h)` gives the value of `e` where it gives one, and runs the effect that `h` gives at the error of `e` where `e` fails. */
+  it('computationTryCatch', () => {
+    const actual = Effect.runSync(
+      Effect.result(
+        Effect.catch(Effect.fail(Rational.fromBigInt(4n)), (error: Rational.Rational) =>
+          Effect.fail(Rational.sum(error, Rational.fromBigInt(1n))),
+        ),
+      ),
+    );
+    const expected = Result.fail(Rational.fromBigInt(5n));
+    expect(actual).toEqual(expected);
+  });
 });

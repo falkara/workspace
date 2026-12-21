@@ -141,11 +141,11 @@ info: | Primitive | Effect | Plain objects |
 | `orderingGreater` | proved | proved |
 | `rationalCompare` | assumed | unavailable |
 | `orderingCases` | proved | proved |
-| `monadMapConst` | unavailable | unavailable |
-| `monadSeq` | unavailable | unavailable |
-| `monadSeqLeft` | unavailable | unavailable |
-| `monadSeqRight` | unavailable | unavailable |
-| `computationTryCatch` | unavailable | unavailable |
+| `monadMapConst` | assumed | assumed |
+| `monadSeq` | assumed | assumed |
+| `monadSeqLeft` | assumed | assumed |
+| `monadSeqRight` | assumed | assumed |
+| `computationTryCatch` | assumed | assumed |
 -/
 #guard_msgs in
 #eval IO.print ("| Primitive | Effect | Plain objects |\n| --- | --- | --- |\n" ++

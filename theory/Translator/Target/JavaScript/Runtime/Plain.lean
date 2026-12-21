@@ -11,7 +11,12 @@ public import Translator.Target.JavaScript.Runtime.Plain.Bind
 public import Translator.Target.JavaScript.Runtime.Plain.Fail
 public import Translator.Target.JavaScript.Runtime.Plain.Map
 public import Translator.Target.JavaScript.Runtime.Plain.Map2
+public import Translator.Target.JavaScript.Runtime.Plain.MapConst
 public import Translator.Target.JavaScript.Runtime.Plain.Pure
+public import Translator.Target.JavaScript.Runtime.Plain.Seq
+public import Translator.Target.JavaScript.Runtime.Plain.SeqLeft
+public import Translator.Target.JavaScript.Runtime.Plain.SeqRight
+public import Translator.Target.JavaScript.Runtime.Plain.TryCatch
 
 /-!
 # Plain
@@ -57,6 +62,11 @@ def monad : MonadRealization where
   bind := Monad.bind
   map₂ := Monad.map₂
   fail := Monad.fail
+  mapConst := Monad.mapConst
+  seq := Monad.seq
+  seqLeft := Monad.seqLeft
+  seqRight := Monad.seqRight
+  tryCatch := Monad.tryCatch
 
 /-- The realization of the types by the runtime of plain objects: a computation is a function of the
 environment that gives the object of its success or of its failure, an ordering the literal of its
@@ -95,8 +105,11 @@ def rule (primitive : Core.Primitive) : Realization :=
   | .monadBind => monad.bind.realization
   | .monadMap₂ => monad.map₂.realization
   | .computationFail => monad.fail.realization
-  | .monadMapConst | .monadSeq | .monadSeqLeft | .monadSeqRight | .computationTryCatch =>
-    .unavailable "the realization of the monad of the runtime gives the operation no template yet"
+  | .monadMapConst => monad.mapConst.realization
+  | .monadSeq => monad.seq.realization
+  | .monadSeqLeft => monad.seqLeft.realization
+  | .monadSeqRight => monad.seqRight.realization
+  | .computationTryCatch => monad.tryCatch.realization
   | .rationalLiteral | .rationalFraction | .rationalNegate | .rationalAdd | .rationalSubtract
   | .rationalMultiply | .rationalDivide | .rationalQuotient | .rationalMinimum | .rationalMaximum
   | .rationalLessThan | .rationalLessEqual | .rationalEquals | .rationalOfInteger | .rationalFloor

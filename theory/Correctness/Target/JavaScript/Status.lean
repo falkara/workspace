@@ -103,8 +103,8 @@ def Status.ofEffect : Primitive → Status
   | .integerLessThan | .integerLessEqual | .integerEquals | .naturalAdd | .naturalSubtract
   | .naturalMultiply | .rationalOfInteger | .rationalFloor | .rationalCeil | .integerSize
   | .integerNthRoot | .integerToNatural | .rationalLogarithm | .optionBind | .naturalIterate
-  | .rationalPower | .rationalNthRoot | .rationalCompare => .assumed
-  | .monadMapConst | .monadSeq | .monadSeqLeft | .monadSeqRight | .computationTryCatch => .proved
+  | .rationalPower | .rationalNthRoot | .rationalCompare | .monadMapConst | .monadSeq
+  | .monadSeqLeft | .monadSeqRight | .computationTryCatch => .assumed
 
 /-- Gives what the certificate holds of the assumption of the rule of a primitive in the runtime of
 plain objects. -/
@@ -130,8 +130,8 @@ def Status.ofPlain : Primitive → Status
   | .integerAdd | .integerSubtract | .integerMultiply | .integerFloorDivide | .integerModulo
   | .integerShiftLeft | .integerLessThan | .integerLessEqual | .integerEquals | .naturalAdd
   | .naturalSubtract | .naturalMultiply | .integerSize | .integerNthRoot | .integerToNatural
-  | .naturalIterate | .monadMapConst | .monadSeq | .monadSeqLeft | .monadSeqRight
-  | .computationTryCatch => .proved
+  | .naturalIterate => .proved
+  | .monadMapConst | .monadSeq | .monadSeqLeft | .monadSeqRight | .computationTryCatch => .assumed
 
 /-- The certificate of a runtime: what it holds of the assumption of the rule of every primitive,
 the hypothesis on a host and a representation under which it proves the assumptions whose status
