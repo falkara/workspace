@@ -7,6 +7,7 @@ module
 
 import Aesop.BuiltinRules
 import Falkara.Mathlib.Init.Data.Rat.Basic
+import Falkara.Mathlib.Mathlib.Control.Applicative
 import Falkara.Mathlib.Mathlib.Data.Int.Bitwise
 import Falkara.Mathlib.Mathlib.Data.Rat.NthRoot.Defs
 import Falkara.Simulation.MonadicResumption

@@ -1,1405 +1,510 @@
-import { describe, expect, expectTypeOf, it } from '@effect/vitest';
-import { Effect, Equal, Exit, Option, Rational, Record, Schema, SchemaIssue } from 'effect';
+import { describe, expect, it } from '@effect/vitest';
+import { Effect, Exit, Option, Rational, Record, Schema } from 'effect';
 
 import * as Colorimetry from '#src/Colorimetry';
 import * as Chromaticity from '#src/Colorimetry/Chromaticity';
 import * as Tristimulus from '#src/Colorimetry/Tristimulus';
+import * as Decimal from '#src/Decimal';
+import * as Triple from '#src/Triple';
 
-/** Rows of the CIE 1931 2° observer as the CIE dataset publishes them, SHA-256 `fa663e3535a7e0763a745993a1f0a192eb0275ac46ad2d1befd7626841e713c1`. */
-const rows = {
-  518: {
-    wavelength: 518,
-    xBar: Rational.makeUnsafe(4798504n, 100000000n),
-    yBar: Rational.makeUnsafe(6708752n, 10000000n),
-    zBar: Rational.makeUnsafe(8998272n, 100000000n),
-  },
-  532: {
-    wavelength: 532,
-    xBar: Rational.makeUnsafe(18914n, 100000n),
-    yBar: Rational.makeUnsafe(8849624n, 10000000n),
-    zBar: Rational.makeUnsafe(3693564n, 100000000n),
-  },
-  630: {
-    wavelength: 630,
-    xBar: Rational.makeUnsafe(6424n, 10000n),
-    yBar: Rational.makeUnsafe(265n, 1000n),
-    zBar: Rational.makeUnsafe(4999999n, 100000000000n),
-  },
-} as const;
+const rational = Rational.fromStringUnsafe;
+const zero = rational('0');
+const one = rational('1');
 
-/** The cross product of two vectors in XYZ, colors or directions, 0 exactly when they are parallel. */
-const cross = (
-  first: Tristimulus.Tristimulus,
-  second: Tristimulus.Tristimulus,
-): {
-  readonly X: Rational.Rational;
-  readonly Y: Rational.Rational;
-  readonly Z: Rational.Rational;
-} => ({
-  X: Rational.subtract(Rational.multiply(first.Y, second.Z), Rational.multiply(first.Z, second.Y)),
-  Y: Rational.subtract(Rational.multiply(first.Z, second.X), Rational.multiply(first.X, second.Z)),
-  Z: Rational.subtract(Rational.multiply(first.X, second.Y), Rational.multiply(first.Y, second.X)),
+const valueOf = <A, E>(exit: Exit.Exit<A, E>): A => Option.getOrThrow(Exit.getSuccess(exit));
+
+const errorOf = <A, E>(exit: Exit.Exit<A, E>): E => Option.getOrThrow(Exit.findErrorOption(exit));
+
+const rowOf = (wavelength: number, xBar: string, yBar: string, zBar: string) => ({
+  wavelength,
+  xBar: Decimal.read(xBar),
+  yBar: Decimal.read(yBar),
+  zBar: Decimal.read(zBar),
 });
 
-/** The linear channels of a color in a medium. */
+/** Rows of the CIE 1931 2° observer as the CIE publishes them. */
+const rows = {
+  518: rowOf(518, '0.04798504', '0.6708752', '0.08998272'),
+  532: rowOf(532, '0.18914', '0.8849624', '0.03693564'),
+  630: rowOf(630, '0.6424', '0.265', '0.00004999999'),
+};
+
+const lightOf = ({ xBar, yBar, zBar }: (typeof rows)[518]): Tristimulus.Tristimulus =>
+  Tristimulus.makeUnsafe({ X: xBar, Y: yBar, Z: zBar });
+
+const purple = valueOf(Colorimetry.complementaryWavelength(rows[518]));
+const green = valueOf(Colorimetry.dominantWavelength(rows[518]));
+
+const standardMedia: ReadonlyArray<Colorimetry.Medium> = Object.values(Colorimetry.media);
+
+const media = [
+  ...standardMedia.map((medium) => [medium.colorSpace, medium] as const),
+  ...standardMedia.map(
+    (medium) =>
+      [`${medium.colorSpace} on the exact white`, Colorimetry.onExactWhite(medium)] as const,
+  ),
+];
+
 const channelsOf = (
   medium: Colorimetry.Medium,
   color: Tristimulus.Tristimulus,
-): ReadonlyArray<Rational.Rational> =>
+): Triple.Triple<Rational.Rational> =>
   Colorimetry.transform(medium.xyzToLinear, Colorimetry.xyzOf(color));
 
-describe('complementaryWavelength', () => {
-  it('takes the opposite of the spectral light, as published, as its direction', () => {
-    expect(Colorimetry.complementaryWavelength(rows[518])).toEqual(
-      Exit.succeed({
-        spectralLight: { X: rows[518].xBar, Y: rows[518].yBar, Z: rows[518].zBar },
-        direction: {
-          X: Rational.negate(rows[518].xBar),
-          Y: Rational.negate(rows[518].yBar),
-          Z: Rational.negate(rows[518].zBar),
-        },
-      }),
-    );
-  });
+const colorOf = (
+  medium: Colorimetry.Medium,
+  channels: Triple.Triple<Rational.Rational>,
+): Tristimulus.Tristimulus => {
+  const [X, Y, Z] = Colorimetry.transform(medium.linearToXyz, channels);
+  return Tristimulus.makeUnsafe({ X, Y, Z });
+};
 
-  it('gives white when any color of the hue is mixed with as much of its spectral light as the hue took from it', () => {
-    const exit = Colorimetry.complementaryWavelength(rows[518]);
-    const direction = Exit.isSuccess(exit) ? exit.value.direction : undefined;
+/** Writes the gray of a medium whose linear channels are all the same, and gives that channel as it is written. */
+const writeChannel = (medium: Colorimetry.Medium, channel: Rational.Rational): string => {
+  const color = valueOf(Colorimetry.inGamut(medium, colorOf(medium, [channel, channel, channel])));
+  const [, colorSpace, ...channels] =
+    /^color\((\S+) (\S+) (\S+) (\S+)\)$/.exec(Colorimetry.write(medium, color)) ?? [];
 
-    for (const amount of [
-      Rational.makeUnsafe(1n, 1000n),
-      Rational.makeUnsafe(1n, 2n),
-      Rational.fromBigInt(3n),
-    ]) {
-      // The spectral light added back is the opposite of the direction of a complementary wavelength.
-      expect(
-        direction &&
-          Tristimulus.add(
-            Tristimulus.add(Tristimulus.white, Tristimulus.scale(direction, amount)),
-            Tristimulus.scale(direction, Rational.negate(amount)),
-          ),
-      ).toEqual(Tristimulus.white);
-    }
-  });
+  expect(colorSpace).toBe(medium.colorSpace);
+  expect(new Set(channels).size).toBe(1);
+  return channels[0] ?? '';
+};
 
-  it('places the white strictly between the spectral light and every color of the hue in the chromaticity plane', () => {
-    const exit = Colorimetry.complementaryWavelength(rows[518]);
-    const direction = Exit.isSuccess(exit) ? exit.value.direction : undefined;
-    const light = Exit.isSuccess(exit)
-      ? Chromaticity.ofTristimulus(exit.value.spectralLight).pipe(Option.getOrUndefined)
-      : undefined;
+/** Tells whether a vector is a positive multiple of another. */
+const isAlong = (
+  first: Triple.Triple<Rational.Rational>,
+  second: Triple.Triple<Rational.Rational>,
+): boolean =>
+  Triple.cross(first, second).every(Rational.isZero) &&
+  Rational.isPositive(Triple.dot(first, second));
 
-    for (const amount of [
-      Rational.makeUnsafe(1n, 1000n),
-      Rational.makeUnsafe(1n, 2n),
-      Rational.fromBigInt(1n),
-    ]) {
-      const color =
-        direction &&
-        Chromaticity.ofTristimulus(
-          Tristimulus.add(Tristimulus.white, Tristimulus.scale(direction, amount)),
-        ).pipe(Option.getOrUndefined);
-      const towardsLight = light && {
-        x: Rational.subtract(light.x, Chromaticity.white.x),
-        y: Rational.subtract(light.y, Chromaticity.white.y),
-      };
-      const towardsColor = color && {
-        x: Rational.subtract(color.x, Chromaticity.white.x),
-        y: Rational.subtract(color.y, Chromaticity.white.y),
-      };
+const largest = (channels: Triple.Triple<Rational.Rational>): Rational.Rational =>
+  channels.reduce(Rational.max);
 
-      expect(
-        towardsLight &&
-          towardsColor &&
-          Rational.subtract(
-            Rational.multiply(towardsLight.x, towardsColor.y),
-            Rational.multiply(towardsLight.y, towardsColor.x),
-          ),
-        'the white, the spectral light and the color lie on one line',
-      ).toEqual(Rational.fromBigInt(0n));
-      expect(
-        towardsLight &&
-          towardsColor &&
-          Rational.isNegative(
-            Rational.sum(
-              Rational.multiply(towardsLight.x, towardsColor.x),
-              Rational.multiply(towardsLight.y, towardsColor.y),
-            ),
-          ),
-        'the spectral light and the color lie on opposite sides of the white',
-      ).toBe(true);
-    }
-  });
+describe('dominantWavelength and complementaryWavelength', () => {
+  it('point to the spectral light and away from it', () => {
+    const spectralLight = lightOf(rows[518]);
 
-  it('decodes from JSON, with each value of the observer given as a fraction', () => {
-    const exit = Schema.decodeUnknownExit(
-      Schema.toCodecJson(Colorimetry.ComplementaryWavelengthOptions),
-    )(
-      JSON.parse(
-        '{ "wavelength": 518, "xBar": "4798504/100000000", "yBar": "6708752/10000000", "zBar": "8998272/100000000" }',
-      ),
-    );
-
-    expect(Exit.isSuccess(exit) ? exit.value : undefined).toEqual(rows[518]);
-  });
-
-  it('refuses a wavelength out of range, with the reason', () => {
-    for (const wavelength of [359, 831]) {
-      expect(
-        SchemaIssue.makeFormatterStandardSchemaV1()(
-          Option.getOrThrow(
-            Exit.findErrorOption(Colorimetry.complementaryWavelength({ ...rows[518], wavelength })),
-          ).issue,
-        ).issues,
-      ).toEqual([
-        {
-          path: ['wavelength'],
-          message:
-            "Expected a complementary wavelength from 360 nm to 830 nm, the range over which ISO/CIE 11664-1 tabulates the CIE 1931 2° observer, so that the observer's color-matching functions are known there",
-        },
-      ]);
-    }
-  });
-
-  it('refuses a row of zeros, with the reason', () => {
-    const exit = Colorimetry.complementaryWavelength({
-      wavelength: 518,
-      xBar: Rational.fromBigInt(0n),
-      yBar: Rational.fromBigInt(0n),
-      zBar: Rational.fromBigInt(0n),
+    expect(green).toEqual({ spectralLight, direction: spectralLight });
+    expect(purple).toEqual({
+      spectralLight,
+      direction: Tristimulus.scale(spectralLight, rational('-1')),
     });
-
-    expect(
-      SchemaIssue.makeFormatterStandardSchemaV1()(
-        Option.getOrThrow(Exit.findErrorOption(exit)).issue,
-      ).issues,
-    ).toEqual([
-      {
-        path: [],
-        message:
-          'Expected x̄, ȳ and z̄ not to be all 0, so that there is a spectral light to mix with the white',
-      },
-    ]);
   });
 
-  it('refuses a negative value of the observer, with the reason', () => {
-    const exit = Colorimetry.complementaryWavelength({
-      ...rows[518],
-      xBar: Rational.negate(rows[518].xBar),
-    });
+  it.each([
+    ['dominant', Colorimetry.dominantWavelength],
+    ['complementary', Colorimetry.complementaryWavelength],
+  ])('refuse what no %s wavelength has, with the reasons', (name, hueOf) => {
+    const range = `Expected a ${name} wavelength from 360 nm to 830 nm, the range over which ISO/CIE 11664-1 tabulates the CIE 1931 2° observer, so that the observer's color-matching functions are known there
+  at ["wavelength"]`;
+    const { X, Y, Z } = Tristimulus.scale(Tristimulus.white, rational('1/7'));
 
-    expect(
-      SchemaIssue.makeFormatterStandardSchemaV1()(
-        Option.getOrThrow(Exit.findErrorOption(exit)).issue,
-      ).issues,
-    ).toEqual([
-      {
-        path: ['xBar'],
-        message:
-          'Expected an x̄ of at least 0, as no color-matching function of the CIE 1931 2° observer is negative',
-      },
-    ]);
-  });
-
-  it('refuses a spectral light parallel to the white, at any intensity, with the reason', () => {
-    for (const factor of [Rational.makeUnsafe(1n, 7n), Rational.fromBigInt(2n)]) {
-      const exit = Colorimetry.complementaryWavelength({
-        wavelength: 518,
-        xBar: Rational.multiply(Tristimulus.white.X, factor),
-        yBar: Rational.multiply(Tristimulus.white.Y, factor),
-        zBar: Rational.multiply(Tristimulus.white.Z, factor),
-      });
-
-      expect(
-        SchemaIssue.makeFormatterStandardSchemaV1()(
-          Option.getOrThrow(Exit.findErrorOption(exit)).issue,
-        ).issues,
-      ).toEqual([
-        {
-          path: [],
-          message:
-            'Expected a spectral light not parallel to the white, so that mixing it with the white changes the hue, as no spectral light of the observer has the chromaticity of the white',
-        },
-      ]);
-    }
-  });
-});
-
-describe('dominantWavelength', () => {
-  it('takes the spectral light, as published, as its direction', () => {
-    expect(Colorimetry.dominantWavelength(rows[518])).toEqual(
-      Exit.succeed({
-        spectralLight: { X: rows[518].xBar, Y: rows[518].yBar, Z: rows[518].zBar },
-        direction: { X: rows[518].xBar, Y: rows[518].yBar, Z: rows[518].zBar },
-      }),
+    expect(errorOf(hueOf({ ...rows[518], wavelength: 359 })).message).toBe(range);
+    expect(errorOf(hueOf({ ...rows[518], wavelength: 831, xBar: rational('-1') })).message).toBe(
+      `${range}
+Expected an x̄ of at least 0, as no color-matching function of the CIE 1931 2° observer is negative
+  at ["xBar"]`,
     );
-  });
-
-  it('points opposite to the complementary wavelength of the same row', () => {
-    const dominant = Colorimetry.dominantWavelength(rows[518]);
-    const complementary = Colorimetry.complementaryWavelength(rows[518]);
-
-    expect(
-      Exit.isSuccess(dominant) && Exit.isSuccess(complementary)
-        ? [
-            Rational.sum(dominant.value.direction.X, complementary.value.direction.X),
-            Rational.sum(dominant.value.direction.Y, complementary.value.direction.Y),
-            Rational.sum(dominant.value.direction.Z, complementary.value.direction.Z),
-          ]
-        : undefined,
-    ).toEqual([Rational.fromBigInt(0n), Rational.fromBigInt(0n), Rational.fromBigInt(0n)]);
-  });
-
-  it('refuses a wavelength out of range, with the reason', () => {
-    const exit = Colorimetry.dominantWavelength({ ...rows[518], wavelength: 831 });
-
-    expect(
-      SchemaIssue.makeFormatterStandardSchemaV1()(
-        Option.getOrThrow(Exit.findErrorOption(exit)).issue,
-      ).issues,
-    ).toEqual([
-      {
-        path: ['wavelength'],
-        message:
-          "Expected a dominant wavelength from 360 nm to 830 nm, the range over which ISO/CIE 11664-1 tabulates the CIE 1931 2° observer, so that the observer's color-matching functions are known there",
-      },
-    ]);
-  });
-
-  it('refuses a spectral light parallel to the white, with the reason', () => {
-    const exit = Colorimetry.dominantWavelength({
-      wavelength: 518,
-      xBar: Chromaticity.white.x,
-      yBar: Chromaticity.white.y,
-      zBar: Rational.subtract(
-        Rational.fromBigInt(1n),
-        Rational.sum(Chromaticity.white.x, Chromaticity.white.y),
-      ),
-    });
-
-    expect(
-      SchemaIssue.makeFormatterStandardSchemaV1()(
-        Option.getOrThrow(Exit.findErrorOption(exit)).issue,
-      ).issues,
-    ).toEqual([
-      {
-        path: [],
-        message:
-          'Expected a spectral light not parallel to the white, so that mixing it with the white changes the hue, as no spectral light of the observer has the chromaticity of the white',
-      },
-    ]);
+    expect(errorOf(hueOf({ wavelength: 518, xBar: zero, yBar: zero, zBar: zero })).message).toBe(
+      'Expected x̄, ȳ and z̄ not to be all 0, so that there is a spectral light to mix with the white',
+    );
+    expect(errorOf(hueOf({ wavelength: 518, xBar: X, yBar: Y, zBar: Z })).message).toBe(
+      'Expected a spectral light not parallel to the white, so that mixing it with the white changes the hue, as no spectral light of the observer has the chromaticity of the white',
+    );
   });
 });
 
 describe('media', () => {
-  it('convert between linear channels and tristimulus values with the matrices CSS Color 4 writes, entry for entry', () => {
-    expect([Colorimetry.srgb.linearToXyz, Colorimetry.srgb.xyzToLinear]).toEqual([
+  it.each([
+    [
+      'srgb',
       [
-        [
-          Rational.makeUnsafe(506752n, 1228815n),
-          Rational.makeUnsafe(87881n, 245763n),
-          Rational.makeUnsafe(12673n, 70218n),
-        ],
-        [
-          Rational.makeUnsafe(87098n, 409605n),
-          Rational.makeUnsafe(175762n, 245763n),
-          Rational.makeUnsafe(12673n, 175545n),
-        ],
-        [
-          Rational.makeUnsafe(7918n, 409605n),
-          Rational.makeUnsafe(87881n, 737289n),
-          Rational.makeUnsafe(1001167n, 1053270n),
-        ],
+        '506752/1228815 87881/245763 12673/70218',
+        '87098/409605 175762/245763 12673/175545',
+        '7918/409605 87881/737289 1001167/1053270',
       ],
       [
-        [
-          Rational.makeUnsafe(12831n, 3959n),
-          Rational.makeUnsafe(-329n, 214n),
-          Rational.makeUnsafe(-1974n, 3959n),
-        ],
-        [
-          Rational.makeUnsafe(-851781n, 878810n),
-          Rational.makeUnsafe(1648619n, 878810n),
-          Rational.makeUnsafe(36519n, 878810n),
-        ],
-        [
-          Rational.makeUnsafe(705n, 12673n),
-          Rational.makeUnsafe(-2585n, 12673n),
-          Rational.makeUnsafe(705n, 667n),
-        ],
+        '12831/3959 -329/214 -1974/3959',
+        '-851781/878810 1648619/878810 36519/878810',
+        '705/12673 -2585/12673 705/667',
       ],
-    ]);
-    expect([Colorimetry.displayP3.linearToXyz, Colorimetry.displayP3.xyzToLinear]).toEqual([
+    ],
+    [
+      'displayP3',
       [
-        [
-          Rational.makeUnsafe(608311n, 1250200n),
-          Rational.makeUnsafe(189793n, 714400n),
-          Rational.makeUnsafe(198249n, 1000160n),
-        ],
-        [
-          Rational.makeUnsafe(35783n, 156275n),
-          Rational.makeUnsafe(247089n, 357200n),
-          Rational.makeUnsafe(198249n, 2500400n),
-        ],
-        [
-          Rational.fromBigInt(0n),
-          Rational.makeUnsafe(32229n, 714400n),
-          Rational.makeUnsafe(5220557n, 5000800n),
-        ],
+        '608311/1250200 189793/714400 198249/1000160',
+        '35783/156275 247089/357200 198249/2500400',
+        '0/1 32229/714400 5220557/5000800',
       ],
       [
-        [
-          Rational.makeUnsafe(446124n, 178915n),
-          Rational.makeUnsafe(-333277n, 357830n),
-          Rational.makeUnsafe(-72051n, 178915n),
-        ],
-        [
-          Rational.makeUnsafe(-14852n, 17905n),
-          Rational.makeUnsafe(63121n, 35810n),
-          Rational.makeUnsafe(423n, 17905n),
-        ],
-        [
-          Rational.makeUnsafe(11844n, 330415n),
-          Rational.makeUnsafe(-50337n, 660830n),
-          Rational.makeUnsafe(316169n, 330415n),
-        ],
+        '446124/178915 -333277/357830 -72051/178915',
+        '-14852/17905 63121/35810 423/17905',
+        '11844/330415 -50337/660830 316169/330415',
       ],
-    ]);
-    expect([Colorimetry.rec2020.linearToXyz, Colorimetry.rec2020.xyzToLinear]).toEqual([
+    ],
+    [
+      'rec2020',
       [
-        [
-          Rational.makeUnsafe(63426534n, 99577255n),
-          Rational.makeUnsafe(20160776n, 139408157n),
-          Rational.makeUnsafe(47086771n, 278816314n),
-        ],
-        [
-          Rational.makeUnsafe(26158966n, 99577255n),
-          Rational.makeUnsafe(472592308n, 697040785n),
-          Rational.makeUnsafe(8267143n, 139408157n),
-        ],
-        [
-          Rational.fromBigInt(0n),
-          Rational.makeUnsafe(19567812n, 697040785n),
-          Rational.makeUnsafe(295819943n, 278816314n),
-        ],
+        '63426534/99577255 20160776/139408157 47086771/278816314',
+        '26158966/99577255 472592308/697040785 8267143/139408157',
+        '0/1 19567812/697040785 295819943/278816314',
       ],
       [
-        [
-          Rational.makeUnsafe(30757411n, 17917100n),
-          Rational.makeUnsafe(-6372589n, 17917100n),
-          Rational.makeUnsafe(-4539589n, 17917100n),
-        ],
-        [
-          Rational.makeUnsafe(-19765991n, 29648200n),
-          Rational.makeUnsafe(47925759n, 29648200n),
-          Rational.makeUnsafe(467509n, 29648200n),
-        ],
-        [
-          Rational.makeUnsafe(792561n, 44930125n),
-          Rational.makeUnsafe(-1921689n, 44930125n),
-          Rational.makeUnsafe(42328811n, 44930125n),
-        ],
+        '30757411/17917100 -6372589/17917100 -4539589/17917100',
+        '-19765991/29648200 47925759/29648200 467509/29648200',
+        '792561/44930125 -1921689/44930125 42328811/44930125',
       ],
-    ]);
+    ],
+  ] as const)('convert %s by the matrices of CSS Color 4', (name, linearToXyz, xyzToLinear) => {
+    const write = (matrix: Triple.Triple<Triple.Triple<Rational.Rational>>) =>
+      matrix.map((row) => row.map(Rational.format).join(' '));
+
+    expect(write(Colorimetry.media[name].linearToXyz)).toEqual(linearToXyz);
+    expect(write(Colorimetry.media[name].xyzToLinear)).toEqual(xyzToLinear);
   });
 
-  it('map full channels to the white of each medium, which the inverse maps back', () => {
-    const media = [
-      Colorimetry.srgb,
-      Colorimetry.displayP3,
-      Colorimetry.rec2020,
-      Colorimetry.rec2100Pq,
-      Colorimetry.rec2100Hlg,
-    ].flatMap((medium) => [medium, Colorimetry.onExactWhite(medium)]);
+  it.each(media)('take channels of 1 in %s to its white and back', (_, medium) => {
+    const color = valueOf(Colorimetry.inMedium(Colorimetry.white, medium));
 
-    for (const medium of media) {
-      const xyz = medium.linearToXyz.map((row) => Rational.sumAll(row));
-      const back = medium.xyzToLinear.map((row) =>
-        Rational.sumAll(
-          row.map((entry, index) =>
-            Rational.multiply(entry, xyz[index] ?? Rational.fromBigInt(0n)),
+    expect(color.Y).toEqual(one);
+    expect(Chromaticity.ofTristimulus(color)).toEqual(Option.some(medium.white));
+    expect(channelsOf(medium, color)).toEqual([one, one, one]);
+  });
+
+  it.each(standardMedia.map((medium) => [medium.colorSpace, medium] as const))(
+    'rest %s on the white of its standard or on the exact one',
+    (_, medium) => {
+      expect(medium.white).toEqual({ x: Decimal.read('0.3127'), y: Decimal.read('0.329') });
+      expect(Colorimetry.onExactWhite(medium).white).toEqual(Chromaticity.white);
+    },
+  );
+});
+
+describe('inGamut', () => {
+  it.each([
+    ['srgb', '1', undefined],
+    ['srgb', '100001/100000', 'from 0 to 1; its red channel is 1.00001'],
+    ['srgb', '-1/100000', 'from 0 to 1; its red channel is -0.00001'],
+    // BT.2100 encodes up to 10 000 cd/m², and the white lies at 203 cd/m².
+    ['rec2100Pq', '10000/203', undefined],
+    ['rec2100Pq', '10001/203', 'from 0 to 49.26108; its red channel is 49.26601'],
+    ['rec2100Hlg', '2', 'from 0 to 1; its red channel is 2'],
+  ] as const)('judges in %s a red channel of %s', (name, red, reason) => {
+    const medium: Colorimetry.Medium = Colorimetry.media[name];
+    const color = colorOf(medium, [rational(red), one, zero]);
+
+    expect(Colorimetry.inGamut(medium, color)).toEqual(
+      reason === undefined
+        ? Exit.succeed(color)
+        : Exit.fail(
+            new Colorimetry.OutOfGamut({
+              medium: medium.colorSpace,
+              message: `Expected a color within the gamut of ${medium.colorSpace}, each linear channel ${reason}`,
+            }),
           ),
-        ),
-      );
-
-      expect(
-        [
-          Rational.divideUnsafe(xyz[0] ?? Rational.fromBigInt(0n), Rational.sumAll(xyz)),
-          Rational.divideUnsafe(xyz[1] ?? Rational.fromBigInt(0n), Rational.sumAll(xyz)),
-        ],
-        `${medium.colorSpace} maps full channels to its white`,
-      ).toEqual([medium.white.x, medium.white.y]);
-      expect(xyz[1], `${medium.colorSpace} gives its white a Y of 1`).toEqual(
-        Rational.fromBigInt(1n),
-      );
-      expect(back, `${medium.colorSpace} maps it back with the inverse`).toEqual([
-        Rational.fromBigInt(1n),
-        Rational.fromBigInt(1n),
-        Rational.fromBigInt(1n),
-      ]);
-    }
-  });
-
-  it("use the white the standards write, or, on request, the library's exact white", () => {
-    for (const medium of [
-      Colorimetry.srgb,
-      Colorimetry.displayP3,
-      Colorimetry.rec2020,
-      Colorimetry.rec2100Pq,
-      Colorimetry.rec2100Hlg,
-    ]) {
-      expect(medium.white, medium.colorSpace).toEqual({
-        x: Rational.makeUnsafe(3127n, 10000n),
-        y: Rational.makeUnsafe(3290n, 10000n),
-      });
-      expect(Colorimetry.onExactWhite(medium).white, medium.colorSpace).toEqual(Chromaticity.white);
-    }
-  });
-
-  it('compare by value', () => {
-    expect(
-      Equal.equals(
-        Colorimetry.onExactWhite(Colorimetry.srgb),
-        Colorimetry.onExactWhite(Colorimetry.srgb),
-      ),
-    ).toBe(true);
-    expect(Equal.equals(Colorimetry.srgb, Colorimetry.onExactWhite(Colorimetry.srgb))).toBe(false);
-  });
-
-  it('hold their primaries within their gamut and reject a color beyond it', () => {
-    const red = Tristimulus.makeUnsafe({
-      X: Colorimetry.srgb.linearToXyz[0][0],
-      Y: Colorimetry.srgb.linearToXyz[1][0],
-      Z: Colorimetry.srgb.linearToXyz[2][0],
-    });
-    const greenOfRec2020 = Tristimulus.makeUnsafe({
-      X: Colorimetry.rec2020.linearToXyz[0][1],
-      Y: Colorimetry.rec2020.linearToXyz[1][1],
-      Z: Colorimetry.rec2020.linearToXyz[2][1],
-    });
-
-    expect(Exit.isSuccess(Colorimetry.inGamut(Colorimetry.srgb, red)), 'the red of sRGB').toBe(
-      true,
     );
-    expect(
-      Exit.isSuccess(Colorimetry.inGamut(Colorimetry.rec2020, greenOfRec2020)),
-      'the green of Rec. 2020',
-    ).toBe(true);
-    expect(
-      Exit.isSuccess(Colorimetry.inGamut(Colorimetry.srgb, greenOfRec2020)),
-      'the green of Rec. 2020 lies beyond sRGB',
-    ).toBe(false);
-    expect(
-      Exit.isSuccess(
-        Colorimetry.inGamut(
-          Colorimetry.srgb,
-          Tristimulus.makeUnsafe({
-            X: Rational.multiply(red.X, Rational.fromBigInt(2n)),
-            Y: Rational.multiply(red.Y, Rational.fromBigInt(2n)),
-            Z: Rational.multiply(red.Z, Rational.fromBigInt(2n)),
-          }),
-        ),
-      ),
-      'twice the red of sRGB is brighter than the medium holds',
-    ).toBe(false);
+  });
+});
+
+describe('write', () => {
+  /** The transfer functions as CSS Color 4 and ITU-R BT.2100 print them, in the numbers of JavaScript. */
+  const encode: { readonly [Space in Colorimetry.ColorSpace]: (channel: number) => number } = {
+    srgb: (channel) =>
+      channel <= 0.0031308 ? 12.92 * channel : 1.055 * channel ** (1 / 2.4) - 0.055,
+    'display-p3': (channel) => encode.srgb(channel),
+    rec2020: (channel) => channel ** (1 / 2.4),
+    'rec2100-pq': (channel) => {
+      const power = ((channel * 203) / 10_000) ** 0.1593017578125;
+      return ((0.8359375 + 18.8515625 * power) / (1 + 18.6875 * power)) ** 78.84375;
+    },
+    'rec2100-hlg': (channel) =>
+      channel / 3.7743 <= 1 / 12
+        ? Math.sqrt((3 * channel) / 3.7743)
+        : 0.17883277 * Math.log((12 * channel) / 3.7743 - 0.28466892) + 0.55991073,
+  };
+
+  it.prop(
+    'encodes a channel as the standard of its medium does, to the nearest fifth decimal place',
+    [Schema.Int.check(Schema.isBetween({ minimum: 0, maximum: 1000 }))],
+    ([index]) => {
+      for (const medium of standardMedia) {
+        // The cube draws many channels of the segment near black, which each standard encodes in its own way.
+        const channel = Rational.multiply(
+          Rational.powUnsafe(Rational.makeUnsafe(BigInt(index), 1000n), 3),
+          medium.peak,
+        );
+        const written = writeChannel(medium, channel);
+
+        expect(written).toMatch(/^(?:0|1|0\.\d{1,5})$/);
+        expect(
+          Math.abs(Number(written) - encode[medium.colorSpace](Rational.toNumberUnsafe(channel))),
+          medium.colorSpace,
+        ).toBeLessThan(0.000005 + 1e-12);
+      }
+    },
+  );
+
+  it.each([
+    ['srgb', '0', '0'],
+    // The curve begins at 0.0031308, and the linear segment would give 0.04522.
+    ['srgb', '7/2000', '0.04499'],
+    ['srgb', '1', '1'],
+    ['rec2020', '1', '1'],
+    ['rec2100Pq', '0', '0'],
+    ['rec2100Pq', '1', '0.58069'],
+    ['rec2100Pq', '10000/203', '1'],
+    ['rec2100Hlg', '0', '0'],
+    // CSS Color HDR prints the scale that puts the white at 0.75 to 4 decimal places.
+    ['rec2100Hlg', '1', '0.74999'],
+  ] as const)('gives in %s a channel of %s as %s', (name, channel, written) => {
+    expect(writeChannel(Colorimetry.media[name], rational(channel))).toBe(written);
   });
 
-  it('let BT.2100 with PQ reach above the white up to 10 000 cd/m², with the white at the 203 cd/m² of HDR Reference White', () => {
-    const white = Tristimulus.makeUnsafe({
-      X: Rational.sumAll(Colorimetry.rec2100Pq.linearToXyz[0]),
-      Y: Rational.sumAll(Colorimetry.rec2100Pq.linearToXyz[1]),
-      Z: Rational.sumAll(Colorimetry.rec2100Pq.linearToXyz[2]),
-    });
+  it('rounds a channel however close it lies to halfway, and from halfway up', () => {
+    // On its first segment, HLG encodes this channel as 0.123455.
+    const halfway = Rational.divideUnsafe(
+      Rational.multiply(Rational.powUnsafe(Decimal.read('0.123455'), 2), Colorimetry.hlgScale),
+      rational('3'),
+    );
+    const hairsbreadth = Decimal.read('1e-60');
 
-    expect(Colorimetry.referenceWhiteLuminance).toEqual(Rational.fromBigInt(203n));
-    expect(Colorimetry.rec2100Pq.peak).toEqual(Rational.makeUnsafe(10000n, 203n));
     expect(
-      Exit.isSuccess(
-        Colorimetry.inGamut(
-          Colorimetry.rec2100Pq,
-          Tristimulus.makeUnsafe({
-            X: Rational.multiply(white.X, Rational.makeUnsafe(10000n, 203n)),
-            Y: Rational.multiply(white.Y, Rational.makeUnsafe(10000n, 203n)),
-            Z: Rational.multiply(white.Z, Rational.makeUnsafe(10000n, 203n)),
-          }),
-        ),
+      [Rational.subtract(halfway, hairsbreadth), halfway, Rational.sum(halfway, hairsbreadth)].map(
+        (channel) => writeChannel(Colorimetry.rec2100Hlg, channel),
       ),
-      'the white at 10 000 cd/m²',
-    ).toBe(true);
+    ).toEqual(['0.12345', '0.12346', '0.12346']);
+    // On its first segment, sRGB encodes this channel as 0.000015.
     expect(
-      Exit.isSuccess(
-        Colorimetry.inGamut(
-          Colorimetry.rec2100Pq,
-          Tristimulus.makeUnsafe({
-            X: Rational.multiply(white.X, Rational.makeUnsafe(10001n, 203n)),
-            Y: Rational.multiply(white.Y, Rational.makeUnsafe(10001n, 203n)),
-            Z: Rational.multiply(white.Z, Rational.makeUnsafe(10001n, 203n)),
-          }),
-        ),
+      writeChannel(
+        Colorimetry.srgb,
+        Rational.divideUnsafe(Decimal.read('0.000015'), Decimal.read('12.92')),
       ),
-      'the white above 10 000 cd/m²',
-    ).toBe(false);
-    expect(
-      Exit.isSuccess(
-        Colorimetry.inGamut(
-          Colorimetry.rec2100Hlg,
-          Tristimulus.makeUnsafe({
-            X: Rational.multiply(white.X, Rational.fromBigInt(2n)),
-            Y: Rational.multiply(white.Y, Rational.fromBigInt(2n)),
-            Z: Rational.multiply(white.Z, Rational.fromBigInt(2n)),
-          }),
-        ),
-      ),
-      'HLG holds nothing above the white until the rule for luminance decides it',
-    ).toBe(false);
-  });
-
-  it('write black as 0 and full channels as 1, in the CSS syntax of each medium', () => {
-    const channelsOf = (medium: Colorimetry.Medium, scale: Rational.Rational) =>
-      /^color\((\S+) (\S+) (\S+) (\S+)\)$/
-        .exec(
-          Colorimetry.write(
-            medium,
-            Option.getOrThrow(
-              Exit.getSuccess(
-                Colorimetry.inGamut(
-                  medium,
-                  Tristimulus.makeUnsafe({
-                    X: Rational.multiply(Rational.sumAll(medium.linearToXyz[0]), scale),
-                    Y: Rational.multiply(Rational.sumAll(medium.linearToXyz[1]), scale),
-                    Z: Rational.multiply(Rational.sumAll(medium.linearToXyz[2]), scale),
-                  }),
-                ),
-              ),
-            ),
-          ),
-        )
-        ?.slice(1);
-
-    for (const medium of [Colorimetry.srgb, Colorimetry.displayP3, Colorimetry.rec2020]) {
-      expect(channelsOf(medium, Rational.fromBigInt(0n)), `${medium.colorSpace} black`).toEqual([
-        medium.colorSpace,
-        '0',
-        '0',
-        '0',
-      ]);
-      expect(channelsOf(medium, Rational.fromBigInt(1n)), `${medium.colorSpace} full`).toEqual([
-        medium.colorSpace,
-        '1',
-        '1',
-        '1',
-      ]);
-    }
-    expect(
-      channelsOf(Colorimetry.rec2100Pq, Colorimetry.rec2100Pq.peak),
-      'PQ at 10 000 cd/m²',
-    ).toEqual(['rec2100-pq', '1', '1', '1']);
-  });
-
-  it('write the white of BT.2100 where CSS Color HDR and ITU-R BT.2408-9 place it: PQ at 0.58 and HLG at 0.75', () => {
-    const write = (medium: Colorimetry.Medium) =>
-      Colorimetry.write(
-        medium,
-        Option.getOrThrow(
-          Exit.getSuccess(
-            Colorimetry.inGamut(
-              medium,
-              Tristimulus.makeUnsafe({
-                X: Rational.sumAll(medium.linearToXyz[0]),
-                Y: Rational.sumAll(medium.linearToXyz[1]),
-                Z: Rational.sumAll(medium.linearToXyz[2]),
-              }),
-            ),
-          ),
-        ),
-      )
-        .slice(0, -1)
-        .split(' ')
-        .slice(1)
-        .map(Number);
-
-    expect(write(Colorimetry.rec2100Pq).map((channel) => Math.round(channel * 100) / 100)).toEqual([
-      0.58, 0.58, 0.58,
-    ]);
-    expect(
-      write(Colorimetry.rec2100Hlg).map((channel) => Math.round(channel * 10000) / 10000),
-    ).toEqual([0.75, 0.75, 0.75]);
+    ).toBe('0.00002');
   });
 });
 
 describe('purest', () => {
-  it('gives every medium the purest color of a complementary and a dominant wavelength: a mixture of the white and the direction, on the side it points to, at the edge of the gamut and at the headroom, with nothing purer in the gamut', () => {
-    const media = [
-      Colorimetry.srgb,
-      Colorimetry.displayP3,
-      Colorimetry.rec2020,
-      Colorimetry.rec2100Pq,
-      Colorimetry.rec2100Hlg,
-    ].flatMap((medium) => [medium, Colorimetry.onExactWhite(medium)]);
-    const light = Tristimulus.makeUnsafe({
-      X: rows[518].xBar,
-      Y: rows[518].yBar,
-      Z: rows[518].zBar,
-    });
+  it.each(media)(
+    'mixes the white of %s with the direction of a hue up to the edge of the gamut and the white level',
+    (_, medium) => {
+      const white = Colorimetry.xyzOf(Tristimulus.white);
 
-    for (const hue of [
-      Colorimetry.complementaryWavelength(rows[518]),
-      Colorimetry.dominantWavelength(rows[518]),
-    ]) {
-      for (const medium of media) {
-        const label = `${medium.colorSpace} ${medium.white === Chromaticity.white ? 'on the exact white' : ''}`;
-        const direction = Exit.isSuccess(hue) ? hue.value.direction : undefined;
-        const exit = Exit.isSuccess(hue)
-          ? Colorimetry.inMedium(Colorimetry.purest({ hue: hue.value }), medium)
-          : undefined;
-        const color = exit && Exit.isSuccess(exit) ? exit.value : undefined;
-        // The color is α·W + β·D exactly when it lies in the plane of the two, and then its cross product with D is α·(W × D) and with W is β·(D × W).
-        const alongWhite = color && direction && cross(color, direction);
-        const alongDirection = color && direction && cross(color, Tristimulus.white);
-        const whiteByDirection = direction && cross(Tristimulus.white, direction);
+      for (const hue of [purple, green]) {
+        const color = valueOf(Colorimetry.inMedium(Colorimetry.purest({ hue }), medium));
+        const xyz = Colorimetry.xyzOf(color);
+        const direction = Colorimetry.xyzOf(hue.direction);
+        const plane = Triple.cross(white, direction);
+        const channels = channelsOf(medium, color);
+        const changes = channelsOf(medium, hue.direction);
 
+        // The color αW + βD of the white W and the direction D gives αW × D and βW × D here.
+        expect(isAlong(Triple.cross(xyz, direction), plane)).toBe(true);
+        expect(isAlong(Triple.cross(white, xyz), plane)).toBe(true);
+        // A channel at 0 that falls along the direction keeps every purer color out of the gamut.
         expect(
-          color &&
-            Rational.sumAll([
-              Rational.multiply(color.X, cross(Tristimulus.white, light).X),
-              Rational.multiply(color.Y, cross(Tristimulus.white, light).Y),
-              Rational.multiply(color.Z, cross(Tristimulus.white, light).Z),
-            ]),
-          `${label}: the determinant of the white, the spectral light and the color is 0`,
-        ).toEqual(Rational.fromBigInt(0n));
-        expect(
-          alongWhite &&
-            whiteByDirection &&
-            Rational.isPositive(
-              Rational.sumAll([
-                Rational.multiply(alongWhite.X, whiteByDirection.X),
-                Rational.multiply(alongWhite.Y, whiteByDirection.Y),
-                Rational.multiply(alongWhite.Z, whiteByDirection.Z),
-              ]),
-            ),
-          `${label}: α is positive`,
+          channels.some(
+            (channel, index) =>
+              Rational.isZero(channel) && Rational.isNegative(changes[index] ?? zero),
+          ),
         ).toBe(true);
-        expect(
-          alongDirection &&
-            whiteByDirection &&
-            Rational.isNegative(
-              Rational.sumAll([
-                Rational.multiply(alongDirection.X, whiteByDirection.X),
-                Rational.multiply(alongDirection.Y, whiteByDirection.Y),
-                Rational.multiply(alongDirection.Z, whiteByDirection.Z),
-              ]),
-            ),
-          `${label}: β is positive, as D × W is −(W × D)`,
-        ).toBe(true);
-
-        const view = color && Chromaticity.ofTristimulus(color).pipe(Option.getOrUndefined);
-        const lightView = Chromaticity.ofTristimulus(light).pipe(Option.getOrUndefined);
-        const towardsColor = view && {
-          x: Rational.subtract(view.x, Chromaticity.white.x),
-          y: Rational.subtract(view.y, Chromaticity.white.y),
-        };
-        const towardsLight = lightView && {
-          x: Rational.subtract(lightView.x, Chromaticity.white.x),
-          y: Rational.subtract(lightView.y, Chromaticity.white.y),
-        };
-
-        expect(
-          towardsColor &&
-            towardsLight &&
-            Rational.subtract(
-              Rational.multiply(towardsColor.x, towardsLight.y),
-              Rational.multiply(towardsColor.y, towardsLight.x),
-            ),
-          `${label}: its chromaticity lies on the line of the white and the spectral light`,
-        ).toEqual(Rational.fromBigInt(0n));
-        expect(
-          towardsColor &&
-            towardsLight &&
-            direction &&
-            Rational.isPositive(
-              Rational.sum(
-                Rational.multiply(towardsColor.x, towardsLight.x),
-                Rational.multiply(towardsColor.y, towardsLight.y),
-              ),
-            ) === Rational.isPositive(direction.Y),
-          `${label}: its chromaticity lies on the side of the white the hue points to`,
-        ).toBe(true);
-
-        const channels = color && channelsOf(medium, color);
-
-        expect(
-          color && Exit.isSuccess(Colorimetry.inGamut(medium, color)),
-          `${label}: in gamut`,
-        ).toBe(true);
-        expect(
-          channels?.some((channel) => Rational.isZero(channel)),
-          `${label}: a channel at exactly 0`,
-        ).toBe(true);
-        expect(
-          channels?.reduce((largest, channel) => Rational.max(largest, channel)),
-          `${label}: the largest channel at exactly the headroom`,
-        ).toEqual(Rational.fromBigInt(1n));
-        for (const more of [
-          Rational.makeUnsafe(1n, 1000000000000n),
-          Rational.makeUnsafe(1n, 2n),
-          Rational.fromBigInt(10n),
-        ]) {
-          expect(
-            color &&
-              direction &&
-              Exit.isSuccess(
-                Colorimetry.inGamut(
-                  medium,
-                  Tristimulus.add(color, Tristimulus.scale(direction, more)),
-                ),
-              ),
-            `${label}: more of the direction leaves the gamut`,
-          ).toBe(false);
-        }
+        expect(Colorimetry.inGamut(medium, color)).toEqual(Exit.succeed(color));
+        expect(largest(channels)).toEqual(one);
       }
-    }
-  });
+    },
+  );
 
-  it('gives the spectral light itself where the gamut holds it, as Rec. 2020 and BT.2100 hold 532 nm and 630 nm, rather than a color purer than any light', () => {
-    for (const row of [rows[532], rows[630]]) {
-      const hue = Colorimetry.dominantWavelength(row);
-      const light = Tristimulus.makeUnsafe({ X: row.xBar, Y: row.yBar, Z: row.zBar });
+  it.each([rows[532], rows[630]])(
+    'gives the spectral light of $wavelength nm itself where the gamut holds it',
+    (row) => {
+      const light = lightOf(row);
+      const definition = Colorimetry.purest({ hue: valueOf(Colorimetry.dominantWavelength(row)) });
 
-      for (const medium of [
-        Colorimetry.rec2020,
-        Colorimetry.rec2100Pq,
-        Colorimetry.rec2100Hlg,
-      ].flatMap((medium) => [medium, Colorimetry.onExactWhite(medium)])) {
-        const exit = Exit.isSuccess(hue)
-          ? Colorimetry.inMedium(Colorimetry.purest({ hue: hue.value }), medium)
-          : undefined;
-        const color = exit && Exit.isSuccess(exit) ? exit.value : undefined;
-        const channels = color && channelsOf(medium, color);
+      for (const [name, medium] of media) {
+        const color = valueOf(Colorimetry.inMedium(definition, medium));
 
-        expect(
-          color && cross(color, light),
-          `${medium.colorSpace} at ${row.wavelength} nm: the spectral light alone, α = 0`,
-        ).toEqual(
-          Tristimulus.makeUnsafe({
-            X: Rational.fromBigInt(0n),
-            Y: Rational.fromBigInt(0n),
-            Z: Rational.fromBigInt(0n),
-          }),
+        expect(isAlong(Colorimetry.xyzOf(color), Colorimetry.xyzOf(light)), name).toBe(
+          name.startsWith('rec'),
         );
-        expect(
-          channels?.every((channel) => Rational.isPositive(channel)),
-          `${medium.colorSpace} at ${row.wavelength} nm: within the gamut, no channel at 0`,
-        ).toBe(true);
-        expect(
-          channels?.reduce((largest, channel) => Rational.max(largest, channel)),
-          `${medium.colorSpace} at ${row.wavelength} nm: the largest channel at the headroom`,
-        ).toEqual(Rational.fromBigInt(1n));
+        expect(largest(channelsOf(medium, color)), name).toEqual(one);
       }
+    },
+  );
 
-      const srgb = Exit.isSuccess(hue)
-        ? Colorimetry.inMedium(Colorimetry.purest({ hue: hue.value }), Colorimetry.srgb)
-        : undefined;
-
-      expect(
-        srgb &&
-          Exit.isSuccess(srgb) &&
-          channelsOf(Colorimetry.srgb, srgb.value).some((channel) => Rational.isZero(channel)),
-        `sRGB at ${row.wavelength} nm, which does not hold it, mixes it with the white up to the edge`,
-      ).toBe(true);
-    }
-  });
-
-  it('gives 518 nm in sRGB a red of 1, a green of 0 and a blue between them, written correctly rounded', () => {
-    const hue = Colorimetry.complementaryWavelength({
-      wavelength: 518,
-      xBar: Rational.makeUnsafe(4798504n, 100000000n),
-      yBar: Rational.makeUnsafe(6708752n, 10000000n),
-      zBar: Rational.makeUnsafe(8998272n, 100000000n),
-    });
-    const exit = Exit.isSuccess(hue)
-      ? Colorimetry.inMedium(Colorimetry.purest({ hue: hue.value }), Colorimetry.srgb)
-      : undefined;
-    const color = exit && Exit.isSuccess(exit) ? exit.value : undefined;
-    const [red, green, blue] = Colorimetry.srgb.xyzToLinear.map((row) =>
-      color
-        ? Rational.sumAll([
-            Rational.multiply(row[0], color.X),
-            Rational.multiply(row[1], color.Y),
-            Rational.multiply(row[2], color.Z),
-          ])
-        : Rational.fromBigInt(-1n),
+  const purestAt = (medium: Colorimetry.Medium, headroom: string) =>
+    Colorimetry.inMedium(
+      Colorimetry.purest({
+        hue: purple,
+        headroom: Colorimetry.relativeToWhite(rational(headroom)),
+      }),
+      medium,
     );
-    const written = color
-      ? /^color\(srgb \S+ \S+ (\S+)\)$/.exec(Colorimetry.write(Colorimetry.srgb, color))?.[1]
-      : undefined;
-    const digits = written === undefined ? undefined : /^0\.(\d{1,5})$/.exec(written)?.[1];
-    // The written blue w as an exact fraction, read digit by digit.
-    const w =
-      digits === undefined
-        ? undefined
-        : Rational.makeUnsafe(BigInt(digits), 10n ** BigInt(digits.length));
-    // Half of the fifth decimal place: rounding to the nearest moves a number by at most it.
-    const half = Rational.makeUnsafe(1n, 200000n);
-    // The linear channel B a written number e reads back as is ((e + 0.055) / 1.055)^(12/5), so w − h ≤ 1.055 B^(5/12) − 0.055 < w + h, ties rounding up, holds exactly when ((w − h + 0.055) / 1.055)^12 ≤ B^5 < ((w + h + 0.055) / 1.055)^12.
-    const readBack = (encoded: Rational.Rational) => {
-      const base = Rational.divideUnsafe(
-        Rational.sum(encoded, Rational.makeUnsafe(55n, 1000n)),
-        Rational.makeUnsafe(1055n, 1000n),
-      );
-      return Rational.makeUnsafe(base.numerator ** 12n, base.denominator ** 12n);
-    };
 
-    expect(red).toEqual(Rational.fromBigInt(1n));
-    expect(green).toEqual(Rational.fromBigInt(0n));
+  it('brings the largest channel to the headroom', () => {
     expect(
-      blue && Rational.isPositive(blue) && Rational.isLessThan(blue, Rational.fromBigInt(1n)),
-    ).toBe(true);
-    expect(
-      w !== undefined &&
-        blue !== undefined &&
-        Rational.isLessThanOrEqualTo(
-          readBack(Rational.subtract(w, half)),
-          Rational.makeUnsafe(blue.numerator ** 5n, blue.denominator ** 5n),
-        ) &&
-        Rational.isLessThan(
-          Rational.makeUnsafe(blue.numerator ** 5n, blue.denominator ** 5n),
-          readBack(Rational.sum(w, half)),
-        ),
-      'the written blue is the exact blue rounded to the nearest fifth decimal place',
-    ).toBe(true);
+      largest(
+        channelsOf(Colorimetry.rec2100Pq, valueOf(purestAt(Colorimetry.rec2100Pq, '10000/203'))),
+      ),
+    ).toEqual(rational('10000/203'));
   });
 
-  it('brings the largest channel to a headroom above the white in PQ', () => {
-    const hue = Colorimetry.complementaryWavelength({
-      wavelength: 518,
-      xBar: Rational.makeUnsafe(4798504n, 100000000n),
-      yBar: Rational.makeUnsafe(6708752n, 10000000n),
-      zBar: Rational.makeUnsafe(8998272n, 100000000n),
-    });
-    const exit = Exit.isSuccess(hue)
-      ? Colorimetry.inMedium(
-          Colorimetry.purest({
-            hue: hue.value,
-            headroom: Colorimetry.relativeToWhite(Rational.fromBigInt(2n)),
-          }),
-          Colorimetry.rec2100Pq,
-        )
-      : undefined;
-    const color = exit && Exit.isSuccess(exit) ? exit.value : undefined;
-
-    expect(
-      color &&
-        Colorimetry.rec2100Pq.xyzToLinear
-          .map((row) =>
-            Rational.sumAll([
-              Rational.multiply(row[0], color.X),
-              Rational.multiply(row[1], color.Y),
-              Rational.multiply(row[2], color.Z),
-            ]),
-          )
-          .reduce((largest, channel) => Rational.max(largest, channel)),
-    ).toEqual(Rational.fromBigInt(2n));
-  });
-
-  it('refuses a headroom above the peak of the medium or not positive, with the reason', () => {
-    const hue = Colorimetry.complementaryWavelength({
-      wavelength: 518,
-      xBar: Rational.makeUnsafe(4798504n, 100000000n),
-      yBar: Rational.makeUnsafe(6708752n, 10000000n),
-      zBar: Rational.makeUnsafe(8998272n, 100000000n),
-    });
-    const issues = (medium: Colorimetry.Medium, headroom: Colorimetry.RelativeToWhite) => {
-      const exit = Exit.isSuccess(hue)
-        ? Colorimetry.inMedium(Colorimetry.purest({ hue: hue.value, headroom }), medium)
-        : undefined;
-
-      return exit && Exit.isFailure(exit)
-        ? SchemaIssue.makeFormatterStandardSchemaV1()(
-            Option.getOrThrow(Exit.findErrorOption(exit)).issue,
-          ).issues
-        : undefined;
-    };
-
-    expect(issues(Colorimetry.srgb, Colorimetry.relativeToWhite(Rational.fromBigInt(2n)))).toEqual([
-      {
-        path: ['headroom'],
-        message:
-          'Expected a headroom of at most 1 for srgb, so that the color stays within the medium, as its channels reach no further than its white',
-      },
-    ]);
-    expect(
-      issues(Colorimetry.rec2100Pq, Colorimetry.relativeToWhite(Rational.fromBigInt(50n))),
-    ).toEqual([
-      {
-        path: ['headroom'],
-        message:
-          'Expected a headroom of at most 10000/203 for rec2100-pq, so that the color stays within the medium, as BT.2100 encodes no luminance above 10 000 cd/m²',
-      },
-    ]);
-    expect(
-      issues(Colorimetry.rec2100Hlg, Colorimetry.relativeToWhite(Rational.fromBigInt(2n))),
-    ).toEqual([
-      {
-        path: ['headroom'],
-        message:
-          'Expected a headroom of at most 1 for rec2100-hlg, so that the color stays within the medium, as how far HLG reaches above the white is not decided yet',
-      },
-    ]);
-    expect(issues(Colorimetry.srgb, Colorimetry.relativeToWhite(Rational.fromBigInt(0n)))).toEqual([
-      {
-        path: ['headroom'],
-        message:
-          'Expected a positive headroom, so that the color gives off light, as the purest color of a hue is not black',
-      },
-    ]);
-  });
-});
-
-describe('build time', () => {
-  it('finds the purest color of a hue and writes it in every medium within a second each, the budget of a build that works every value out once', () => {
-    const hue = Colorimetry.complementaryWavelength({
-      wavelength: 518,
-      xBar: Rational.makeUnsafe(4798504n, 100000000n),
-      yBar: Rational.makeUnsafe(6708752n, 10000000n),
-      zBar: Rational.makeUnsafe(8998272n, 100000000n),
-    });
-
-    for (const medium of [
-      Colorimetry.srgb,
-      Colorimetry.displayP3,
-      Colorimetry.rec2020,
-      Colorimetry.rec2100Pq,
-      Colorimetry.rec2100Hlg,
-    ]) {
-      for (const headroom of [Colorimetry.relativeToWhite(Rational.fromBigInt(1n)), medium.peak]) {
-        const start = performance.now();
-        const exit = Exit.isSuccess(hue)
-          ? Colorimetry.inMedium(Colorimetry.purest({ hue: hue.value, headroom }), medium)
-          : undefined;
-        const written = exit && Exit.isSuccess(exit) ? Colorimetry.write(medium, exit.value) : '';
-
-        expect(written, medium.colorSpace).toMatch(/^color\(/);
-        expect(performance.now() - start, medium.colorSpace).toBeLessThan(1000);
-      }
-    }
-  });
-});
-
-describe('types', () => {
-  const hue = Option.getOrThrow(Exit.getSuccess(Colorimetry.complementaryWavelength(rows[518])));
-
-  it('hold the direction of a hue as tristimulus values, as the theory holds a change of a color', () => {
-    expectTypeOf(hue.direction).toEqualTypeOf<Tristimulus.Tristimulus>();
-    expectTypeOf(Chromaticity.ofTristimulus(hue.spectralLight)).toEqualTypeOf<
-      Option.Option<Chromaticity.Chromaticity>
-    >();
-  });
-
-  it('add and scale tristimulus values into tristimulus values', () => {
-    expectTypeOf(
-      Tristimulus.add(Tristimulus.white, hue.direction),
-    ).toEqualTypeOf<Tristimulus.Tristimulus>();
-    expectTypeOf(
-      Tristimulus.scale(hue.direction, Rational.fromBigInt(2n)),
-    ).toEqualTypeOf<Tristimulus.Tristimulus>();
-  });
-
-  it('apply a matrix only to a vector of the space it converts from, and give a vector of the space it converts to', () => {
-    const xyz = Colorimetry.xyzOf(hue.spectralLight);
-    const channels = Colorimetry.transform(Colorimetry.srgb.xyzToLinear, xyz);
-
-    expectTypeOf(channels).toEqualTypeOf<
-      Colorimetry.Vector<Colorimetry.LinearSpace<'srgb', 'standard'>>
-    >();
-    expectTypeOf(Colorimetry.transform(Colorimetry.srgb.linearToXyz, channels)).toEqualTypeOf<
-      Colorimetry.Vector<'XYZ'>
-    >();
-    expectTypeOf(
-      Colorimetry.transform(Colorimetry.srgb.linearToXyz, [
-        Rational.fromBigInt(1n),
-        Rational.fromBigInt(0n),
-        Rational.fromBigInt(0n),
-      ]),
-    ).toEqualTypeOf<Colorimetry.Vector<'XYZ'>>();
-    // @ts-expect-error The matrix to XYZ converts from linear channels, not from XYZ.
-    Colorimetry.transform(Colorimetry.srgb.linearToXyz, xyz);
-    // @ts-expect-error The linear channels of sRGB are not those of Display P3.
-    Colorimetry.transform(Colorimetry.displayP3.linearToXyz, channels);
-    // @ts-expect-error Channels worked out on the white of the standard are not those on the exact white.
-    Colorimetry.transform(Colorimetry.onExactWhite(Colorimetry.srgb).linearToXyz, channels);
-  });
-
-  it('give a medium on the exact white a type of its own, which still fits where any medium is expected', () => {
-    expectTypeOf(Colorimetry.onExactWhite(Colorimetry.srgb)).toEqualTypeOf<
-      Colorimetry.Medium<'srgb', 'exact'>
-    >();
-    expectTypeOf(Colorimetry.onExactWhite(Colorimetry.srgb)).not.toExtend<
-      Colorimetry.Medium<'srgb', 'standard'>
-    >();
-    expectTypeOf(Colorimetry.srgb).toExtend<Colorimetry.Medium>();
-    expectTypeOf(Colorimetry.onExactWhite(Colorimetry.rec2100Pq)).toExtend<Colorimetry.Medium>();
-  });
-
-  it('keep a luminance in cd/m² apart from a value relative to the white', () => {
-    expectTypeOf(Colorimetry.pqPeakLuminance).not.toExtend<Colorimetry.RelativeToWhite>();
-    expectTypeOf(Colorimetry.rec2100Pq.peak).not.toExtend<Colorimetry.Luminance>();
-    expectTypeOf(Colorimetry.purest).toBeCallableWith({
-      hue,
-      headroom: Colorimetry.rec2100Pq.peak,
-    });
-    expectTypeOf(Colorimetry.purest).toBeCallableWith({
-      hue,
-      headroom: Colorimetry.relativeToWhite(Rational.fromBigInt(1n)),
-    });
-    Colorimetry.purest({
-      hue,
-      // @ts-expect-error A luminance in cd/m² is not a headroom relative to the white.
-      headroom: Colorimetry.pqPeakLuminance,
-    });
-    Colorimetry.purest({
-      hue,
-      // @ts-expect-error A number with no unit is not a headroom until it says it is relative to the white.
-      headroom: Rational.fromBigInt(1n),
-    });
+  it.each([
+    [
+      'srgb',
+      '2',
+      'Expected a headroom of at most 1 for srgb, so that the color stays within the medium, as its channels reach no further than its white',
+    ],
+    [
+      'rec2100Pq',
+      '50',
+      'Expected a headroom of at most 10000/203 for rec2100-pq, so that the color stays within the medium, as BT.2100 encodes no luminance above 10 000 cd/m²',
+    ],
+    [
+      'rec2100Hlg',
+      '2',
+      'Expected a headroom of at most 1 for rec2100-hlg, so that the color stays within the medium, as how far HLG reaches above the white is not decided yet',
+    ],
+    [
+      'srgb',
+      '0',
+      'Expected a positive headroom, so that the color gives off light, as the purest color of a hue is not black',
+    ],
+  ] as const)('refuses in %s a headroom of %s, with the reason', (name, headroom, message) => {
+    expect(errorOf(purestAt(Colorimetry.media[name], headroom)).message).toBe(
+      `${message}\n  at ["headroom"]`,
+    );
   });
 });
 
 describe('definitions', () => {
-  const hue = Option.getOrThrow(Exit.getSuccess(Colorimetry.complementaryWavelength(rows[518])));
-  const brand = Colorimetry.purest({ hue });
-  const half = Colorimetry.purest({
-    hue,
-    headroom: Colorimetry.relativeToWhite(Rational.makeUnsafe(1n, 2n)),
+  const brand = Colorimetry.purest({ hue: purple });
+  const dimmed = Colorimetry.purest({
+    hue: purple,
+    headroom: Colorimetry.relativeToWhite(rational('1/2')),
   });
 
-  it('hold the five media of the library in media, by name', () => {
-    expect(Colorimetry.media).toEqual({
-      srgb: Colorimetry.srgb,
-      displayP3: Colorimetry.displayP3,
-      rec2020: Colorimetry.rec2020,
-      rec2100Pq: Colorimetry.rec2100Pq,
-      rec2100Hlg: Colorimetry.rec2100Hlg,
-    });
-  });
+  it('are written in every medium of a record under its name', () => {
+    const exact = Record.map(Colorimetry.media, Colorimetry.onExactWhite);
 
-  it('take the white level, 1, as the default headroom', () => {
-    expect(Colorimetry.whiteLevel).toEqual(Rational.fromBigInt(1n));
-    for (const medium of Object.values(Colorimetry.media)) {
-      expect(Colorimetry.inMedium(brand, medium), medium.colorSpace).toEqual(
-        Colorimetry.inMedium(Colorimetry.purest({ hue, headroom: Colorimetry.whiteLevel }), medium),
-      );
-    }
-  });
-
-  it('write in every medium what write gives for the color of the definition in that medium', () => {
-    const written = Option.getOrThrow(Exit.getSuccess(Colorimetry.writeMedia(brand)));
-
-    for (const name of Record.keys(Colorimetry.media)) {
-      const medium = Colorimetry.media[name];
-
-      expect(written[name], name).toBe(
-        Colorimetry.write(
-          medium,
-          Option.getOrThrow(Exit.getSuccess(Colorimetry.inMedium(brand, medium))),
+    for (const selected of [Colorimetry.media, exact]) {
+      expect(Colorimetry.writeMedia(brand, selected)).toEqual(
+        Exit.succeed(
+          Record.map(selected, (medium: Colorimetry.Medium) =>
+            Colorimetry.write(medium, valueOf(Colorimetry.inMedium(brand, medium))),
+          ),
         ),
       );
     }
+    expect(Colorimetry.writeMedia(brand)).toEqual(Colorimetry.writeMedia(brand, Colorimetry.media));
   });
 
-  it('keep the names of the media they are written in, such as the media on the exact white', () => {
-    const onExactWhite = Record.map(Colorimetry.media, Colorimetry.onExactWhite);
-    const written = Option.getOrThrow(Exit.getSuccess(Colorimetry.writeMedia(brand, onExactWhite)));
+  it('take the exception of byMedium in its medium alone, on either white', () => {
+    const excepted = Colorimetry.byMedium(brand, { displayP3: dimmed });
 
-    expect(Record.keys(written)).toEqual(Record.keys(Colorimetry.media));
-    expect(written.srgb).toBe(
-      Colorimetry.write(
-        onExactWhite.srgb,
-        Option.getOrThrow(Exit.getSuccess(Colorimetry.inMedium(brand, onExactWhite.srgb))),
-      ),
-    );
+    for (const [name, medium] of media) {
+      expect(Colorimetry.inMedium(excepted, medium), name).toEqual(
+        Colorimetry.inMedium(medium.colorSpace === 'display-p3' ? dimmed : brand, medium),
+      );
+    }
   });
 
-  it('change by an exception of byMedium its medium alone, on either white', () => {
-    const excepted = Colorimetry.byMedium(brand, { displayP3: half });
-    const written = Option.getOrThrow(Exit.getSuccess(Colorimetry.writeMedia(excepted)));
-    const plain = Option.getOrThrow(Exit.getSuccess(Colorimetry.writeMedia(brand)));
-    const halved = Option.getOrThrow(Exit.getSuccess(Colorimetry.writeMedia(half)));
-
-    expect(written).toEqual({ ...plain, displayP3: halved.displayP3 });
-    expect(Colorimetry.inMedium(excepted, Colorimetry.onExactWhite(Colorimetry.displayP3))).toEqual(
-      Colorimetry.inMedium(half, Colorimetry.onExactWhite(Colorimetry.displayP3)),
-    );
-  });
-
-  it('fail with the reason of a rule of define that leaves the gamut', () => {
-    const leaving = Colorimetry.define((medium) =>
-      Effect.gen(function* () {
-        const color = yield* Colorimetry.inMedium(brand, medium);
-
-        return yield* Colorimetry.inGamut(
-          medium,
-          Tristimulus.add(color, Tristimulus.scale(hue.direction, Rational.fromBigInt(1n))),
-        );
+  it('fail in every medium that refuses them, with its name and the reason', () => {
+    const exit = Colorimetry.writeMedia(
+      Colorimetry.purest({
+        hue: purple,
+        headroom: Colorimetry.relativeToWhite(rational('2')),
       }),
     );
+    const failures = Exit.isFailure(exit)
+      ? exit.cause.reasons.flatMap((reason) => (reason._tag === 'Fail' ? [reason.error] : []))
+      : [];
 
-    expect(
-      Option.getOrThrow(Exit.findErrorOption(Colorimetry.inMedium(leaving, Colorimetry.srgb))),
-    ).toMatchObject({
+    expect(failures.map(({ medium }) => medium)).toEqual([
+      'srgb',
+      'displayP3',
+      'rec2020',
+      'rec2100Hlg',
+    ]);
+    expect(failures[0]).toMatchObject({
+      _tag: 'FailedInMedium',
+      error: { _tag: 'SchemaError' },
+      message:
+        'In srgb: Expected a headroom of at most 1 for srgb, so that the color stays within the medium, as its channels reach no further than its white\n  at ["headroom"]',
+    });
+  });
+
+  it('fail by the rule that defines them', () => {
+    const leaving = Colorimetry.define((medium) =>
+      Effect.flatMap(Colorimetry.inMedium(brand, medium), (color) =>
+        Colorimetry.inGamut(medium, Tristimulus.add(color, purple.direction)),
+      ),
+    );
+
+    expect(errorOf(Colorimetry.inMedium(leaving, Colorimetry.srgb))).toMatchObject({
       _tag: 'OutOfGamut',
       medium: 'srgb',
       message:
         'Expected a color within the gamut of srgb, each linear channel from 0 to 1; its red channel is 1.92074',
     });
   });
-
-  it('name every medium a definition fails in, with the reason it gives there', () => {
-    const exit = Colorimetry.writeMedia(
-      Colorimetry.purest({ hue, headroom: Colorimetry.relativeToWhite(Rational.fromBigInt(2n)) }),
-    );
-    const failures = Exit.isFailure(exit)
-      ? exit.cause.reasons.flatMap((reason) => (reason._tag === 'Fail' ? [reason.error] : []))
-      : [];
-
-    expect(failures.map((failure) => failure.medium)).toEqual([
-      'srgb',
-      'displayP3',
-      'rec2020',
-      'rec2100Hlg',
-    ]);
-    expect(failures[0]?.message).toBe(
-      'In srgb: Expected a headroom of at most 1 for srgb, so that the color stays within the medium, as its channels reach no further than its white\n  at ["headroom"]',
-    );
-    expect(failures[0]?.error._tag).toBe('SchemaError');
-  });
-
-  it('decide exactly whether a color lies in a gamut, naming the channel that leaves it', () => {
-    expect(Exit.isSuccess(Colorimetry.inGamut(Colorimetry.srgb, Tristimulus.white))).toBe(false);
-    expect(
-      Exit.isSuccess(
-        Colorimetry.inGamut(Colorimetry.onExactWhite(Colorimetry.srgb), Tristimulus.white),
-      ),
-    ).toBe(true);
-  });
 });
 
-describe('types of definitions', () => {
-  const hue = Option.getOrThrow(Exit.getSuccess(Colorimetry.complementaryWavelength(rows[518])));
-  const brand = Colorimetry.purest({ hue });
-  const color = Option.getOrThrow(Exit.getSuccess(Colorimetry.inMedium(brand, Colorimetry.srgb)));
+describe('mix', () => {
+  const tint = Colorimetry.purest({ hue: purple });
+  const mixtureOf = (
+    share: string,
+    luminance: string,
+    colors = { base: Colorimetry.white, tint },
+  ) =>
+    Colorimetry.mix({
+      ...colors,
+      share: rational(share),
+      luminance: Colorimetry.relativeLuminance(rational(luminance)),
+    });
 
-  it('give a color proven to lie in the gamut of the medium it was worked out in', () => {
-    expectTypeOf(color).toEqualTypeOf<Colorimetry.InGamut<typeof Colorimetry.srgb>>();
-    expectTypeOf(color).toExtend<Tristimulus.Tristimulus>();
-    expectTypeOf(Colorimetry.write(Colorimetry.srgb, color)).toBeString();
-    expectTypeOf(Colorimetry.writeMedia(brand)).toEqualTypeOf<
-      Exit.Exit<
-        {
-          readonly srgb: string;
-          readonly displayP3: string;
-          readonly rec2020: string;
-          readonly rec2100Pq: string;
-          readonly rec2100Hlg: string;
-        },
-        Colorimetry.FailedInMedium<Schema.SchemaError>
-      >
-    >();
-  });
+  it.each(['0', '1/20', '1/3', '1'])(
+    'mixes a share of %s of the tint into the base as lights mix, at the luminance given',
+    (share) => {
+      for (const [name, medium] of media) {
+        const xyzOf = (definition: Colorimetry.Definition<unknown>) =>
+          Colorimetry.xyzOf(valueOf(Colorimetry.inMedium(definition, medium)));
+        const [base, tinted, color] = Triple.map(
+          [Colorimetry.white, tint, mixtureOf(share, '1/10')],
+          xyzOf,
+        );
+        const mixture = Triple.zipWith(
+          Triple.scale(base, Rational.subtract(one, rational(share))),
+          Triple.scale(tinted, rational(share)),
+          Rational.sum,
+        );
 
-  it('write a color only in the medium it was proven in, on the same white', () => {
-    // @ts-expect-error A color in the gamut of sRGB is not proven to lie in that of Display P3.
-    Colorimetry.write(Colorimetry.displayP3, color);
-    // @ts-expect-error A color on the white of the standard is not proven on the exact white.
-    Colorimetry.write(Colorimetry.onExactWhite(Colorimetry.srgb), color);
-    // @ts-expect-error A color not proven to lie in any gamut is not written.
-    Colorimetry.write(Colorimetry.srgb, Tristimulus.white);
-  });
-
-  it('take in byMedium only the names of media', () => {
-    expectTypeOf(Colorimetry.byMedium).toBeCallableWith(brand, { displayP3: brand });
-    // @ts-expect-error No medium of the library is named displayp3.
-    Colorimetry.byMedium(brand, { displayp3: brand });
-    const exceptions = { displayP3: brand, cmyk: brand };
-    // @ts-expect-error A name of no medium is refused even when the exceptions come from a variable.
-    Colorimetry.byMedium(brand, exceptions);
-  });
-
-  it('take in define only a rule that gives a color of the medium it is given', () => {
-    expectTypeOf(Colorimetry.define((medium) => Colorimetry.inMedium(brand, medium))).toEqualTypeOf<
-      Colorimetry.Definition<Schema.SchemaError>
-    >();
-    // @ts-expect-error A color proven in sRGB is not one of whichever medium the rule is given.
-    Colorimetry.define(() => Colorimetry.inGamut(Colorimetry.srgb, Tristimulus.white));
-  });
-});
-
-describe('mixtures', () => {
-  const hue = Option.getOrThrow(Exit.getSuccess(Colorimetry.complementaryWavelength(rows[518])));
-  const brand = Colorimetry.purest({ hue });
-  const media = [
-    ...Object.values(Colorimetry.media),
-    ...Object.values(Colorimetry.media).map(Colorimetry.onExactWhite),
-  ];
-  const luminance = Colorimetry.relativeLuminance(Rational.makeUnsafe(19n, 20n));
-  const black = Colorimetry.define((medium) =>
-    Colorimetry.inGamut(
-      medium,
-      Tristimulus.makeUnsafe({
-        X: Rational.fromBigInt(0n),
-        Y: Rational.fromBigInt(0n),
-        Z: Rational.fromBigInt(0n),
-      }),
-    ),
+        expect(isAlong(color, mixture), name).toBe(true);
+        expect(color[1], name).toEqual(rational('1/10'));
+      }
+    },
   );
 
-  it('give white every channel at 1 in every medium, and the library white in a medium on the exact white', () => {
-    for (const medium of media) {
-      const color = Option.getOrThrow(
-        Exit.getSuccess(Colorimetry.inMedium(Colorimetry.white, medium)),
-      );
-
-      expect(channelsOf(medium, color), medium.colorSpace).toEqual([
-        Rational.fromBigInt(1n),
-        Rational.fromBigInt(1n),
-        Rational.fromBigInt(1n),
-      ]);
-    }
-    expect(
-      Colorimetry.inMedium(Colorimetry.white, Colorimetry.onExactWhite(Colorimetry.srgb)),
-    ).toEqual(Exit.succeed(Tristimulus.white));
+  it('fails where the luminance takes the mixture out of the gamut', () => {
+    expect(errorOf(Colorimetry.writeMedia(mixtureOf('1', '1')))).toMatchObject({
+      medium: 'srgb',
+      error: { _tag: 'OutOfGamut', medium: 'srgb' },
+      message:
+        'In srgb: Expected a color within the gamut of srgb, each linear channel from 0 to 1; its red channel is 3.92117',
+    });
   });
 
-  it('give the base at a share of 0 and the tint at a share of 1, each at the luminance given', () => {
-    for (const medium of media) {
-      for (const [share, expected] of [
-        [Rational.fromBigInt(0n), Colorimetry.white],
-        [Rational.fromBigInt(1n), brand],
-      ] as const) {
-        const color = Option.getOrThrow(
-          Exit.getSuccess(
-            Colorimetry.inMedium(
-              Colorimetry.mix({
-                base: Colorimetry.white,
-                tint: brand,
-                share,
-                luminance: Colorimetry.relativeLuminance(Rational.makeUnsafe(1n, 10n)),
-              }),
-              medium,
-            ),
-          ),
-        );
-        const alone = Option.getOrThrow(Exit.getSuccess(Colorimetry.inMedium(expected, medium)));
-
-        expect(
-          cross(color, alone),
-          `${medium.colorSpace} at a share of ${Rational.format(share)}`,
-        ).toEqual({
-          X: Rational.fromBigInt(0n),
-          Y: Rational.fromBigInt(0n),
-          Z: Rational.fromBigInt(0n),
-        });
-        expect(color.Y).toEqual(Rational.makeUnsafe(1n, 10n));
-      }
-    }
-  });
-
-  it('have exactly the luminance given, and a chromaticity on the line between those of the base and the tint, between them', () => {
-    const half = Colorimetry.relativeLuminance(Rational.makeUnsafe(1n, 2n));
-
-    for (const medium of media) {
-      for (const share of [Rational.makeUnsafe(1n, 20n), Rational.makeUnsafe(1n, 3n)]) {
-        const color = Option.getOrThrow(
-          Exit.getSuccess(
-            Colorimetry.inMedium(
-              Colorimetry.mix({ base: Colorimetry.white, tint: brand, share, luminance: half }),
-              medium,
-            ),
-          ),
-        );
-        const base = Option.getOrThrow(
-          Exit.getSuccess(Colorimetry.inMedium(Colorimetry.white, medium)),
-        );
-        const tint = Option.getOrThrow(Exit.getSuccess(Colorimetry.inMedium(brand, medium)));
-        // The color is a·base + b·tint exactly when it lies in their plane; then its cross product with the tint is a·(base × tint) and with the base is b·(tint × base).
-        const baseByTint = cross(base, tint);
-        const alongBase = cross(color, tint);
-        const alongTint = cross(color, base);
-        const label = `${medium.colorSpace} at a share of ${Rational.format(share)}`;
-
-        expect(color.Y, label).toEqual(half);
-        expect(
-          Rational.sumAll([
-            Rational.multiply(color.X, baseByTint.X),
-            Rational.multiply(color.Y, baseByTint.Y),
-            Rational.multiply(color.Z, baseByTint.Z),
-          ]),
-          `${label}: in the plane of the base and the tint, so on the line of their chromaticities`,
-        ).toEqual(Rational.fromBigInt(0n));
-        expect(
-          Rational.isPositive(
-            Rational.sumAll([
-              Rational.multiply(alongBase.X, baseByTint.X),
-              Rational.multiply(alongBase.Y, baseByTint.Y),
-              Rational.multiply(alongBase.Z, baseByTint.Z),
-            ]),
-          ) &&
-            Rational.isNegative(
-              Rational.sumAll([
-                Rational.multiply(alongTint.X, baseByTint.X),
-                Rational.multiply(alongTint.Y, baseByTint.Y),
-                Rational.multiply(alongTint.Z, baseByTint.Z),
-              ]),
-            ),
-          `${label}: some of the base and some of the tint, so between their chromaticities`,
-        ).toBe(true);
-      }
-    }
-  });
-
-  it('fail with the reason in every medium a luminance takes the mixture out of the gamut, and nowhere else', () => {
-    const exit = Colorimetry.writeMedia(
-      Colorimetry.mix({
-        base: Colorimetry.white,
-        tint: brand,
-        share: Rational.fromBigInt(1n),
-        luminance: Colorimetry.relativeLuminance(Rational.fromBigInt(1n)),
-      }),
+  it('fails where the colors mix to black', () => {
+    const black = Colorimetry.define((medium) =>
+      Colorimetry.inGamut(medium, Tristimulus.scale(Tristimulus.white, zero)),
     );
-    const failures = Exit.isFailure(exit)
-      ? exit.cause.reasons.flatMap((reason) => (reason._tag === 'Fail' ? [reason.error] : []))
-      : [];
+    const mixture = Colorimetry.mix({
+      base: black,
+      tint: black,
+      share: rational('1/2'),
+      luminance: Colorimetry.relativeLuminance(one),
+    });
 
-    expect(failures.length).toBeGreaterThan(0);
-    for (const failure of failures) {
-      expect(failure.error).toMatchObject({
-        _tag: 'OutOfGamut',
-        medium: Colorimetry.media[failure.medium].colorSpace,
-      });
-      expect(failure.message).toMatch(
-        new RegExp(`^In ${failure.medium}: Expected a color within the gamut of `),
-      );
-    }
-    expect(failures[0]?.message).toBe(
-      'In srgb: Expected a color within the gamut of srgb, each linear channel from 0 to 1; its red channel is 3.92117',
-    );
-  });
-
-  it('fail where the base and the tint mix to black, which no scale brings to a luminance', () => {
-    expect(
-      Option.getOrThrow(
-        Exit.findErrorOption(
-          Colorimetry.inMedium(
-            Colorimetry.mix({
-              base: black,
-              tint: black,
-              share: Rational.makeUnsafe(1n, 2n),
-              luminance,
-            }),
-            Colorimetry.srgb,
-          ),
-        ),
-      ),
-    ).toMatchObject({
+    expect(errorOf(Colorimetry.inMedium(mixture, Colorimetry.srgb))).toMatchObject({
       _tag: 'BlackMixture',
       medium: 'srgb',
       message:
@@ -1407,88 +512,58 @@ describe('mixtures', () => {
     });
   });
 
-  it('refuse a share outside 0 to 1 and a luminance not above 0 or above 1, with the reason', () => {
-    const issues = (share: Rational.Rational, luminanceGiven: Colorimetry.RelativeLuminance) =>
-      SchemaIssue.makeFormatterStandardSchemaV1()(
-        Option.getOrThrow(
-          Option.filter(
-            Exit.findErrorOption(
-              Colorimetry.inMedium(
-                Colorimetry.mix({
-                  base: Colorimetry.white,
-                  tint: brand,
-                  share,
-                  luminance: luminanceGiven,
-                }),
-                Colorimetry.srgb,
-              ),
-            ),
-            Schema.isSchemaError,
-          ),
-        ).issue,
-      ).issues;
+  it('refuses a share and a luminance that no mixture has, with the reasons', () => {
+    const share =
+      'Expected a share of the tint from 0 to 1, as the percentage of the tint in color-mix() runs from 0% to 100%\n  at ["share"]';
 
-    expect(issues(Rational.makeUnsafe(3n, 2n), luminance)).toEqual([
-      {
-        path: ['share'],
-        message:
-          'Expected a share of the tint from 0 to 1, as the percentage of the tint in color-mix() runs from 0% to 100%',
-      },
-    ]);
-    expect(
-      issues(Rational.makeUnsafe(1n, 2n), Colorimetry.relativeLuminance(Rational.fromBigInt(0n))),
-    ).toEqual([
-      {
-        path: ['luminance'],
-        message: 'Expected a positive luminance, so that the surface gives off light',
-      },
-    ]);
-    expect(
-      issues(
-        Rational.makeUnsafe(1n, 2n),
-        Colorimetry.relativeLuminance(Rational.makeUnsafe(3n, 2n)),
-      ),
-    ).toEqual([
-      {
-        path: ['luminance'],
-        message:
-          'Expected a luminance of at most 1, the luminance of the white, as a surface is no brighter than the white',
-      },
-    ]);
+    expect(errorOf(Colorimetry.inMedium(mixtureOf('3/2', '0'), Colorimetry.srgb)).message).toBe(
+      `${share}\nExpected a positive luminance, so that the surface gives off light\n  at ["luminance"]`,
+    );
+    expect(errorOf(Colorimetry.inMedium(mixtureOf('-1/2', '3/2'), Colorimetry.srgb)).message).toBe(
+      `${share}\nExpected a luminance of at most 1, the luminance of the white, as a surface is no brighter than the white\n  at ["luminance"]`,
+    );
+  });
+});
+
+describe('types', () => {
+  const brand = Colorimetry.purest({ hue: purple });
+  const color = valueOf(Colorimetry.inMedium(brand, Colorimetry.srgb));
+
+  it('keep the spaces of vectors and matrices apart', () => {
+    const channels = Colorimetry.transform(Colorimetry.srgb.xyzToLinear, Colorimetry.xyzOf(color));
+
+    // @ts-expect-error The matrix to XYZ takes linear channels.
+    Colorimetry.transform(Colorimetry.srgb.linearToXyz, Colorimetry.xyzOf(color));
+    // @ts-expect-error The linear channels of sRGB are not those of Display P3.
+    Colorimetry.transform(Colorimetry.displayP3.linearToXyz, channels);
+    // @ts-expect-error The linear channels on the white of the standard are not those on the exact white.
+    Colorimetry.transform(Colorimetry.onExactWhite(Colorimetry.srgb).linearToXyz, channels);
   });
 
-  it('read their amounts from JSON, each written as a fraction', () => {
-    expect(
-      Schema.decodeUnknownExit(Schema.toCodecJson(Colorimetry.MixAmounts))(
-        JSON.parse('{ "share": "1/20", "luminance": "19/20" }'),
-      ),
-    ).toEqual(Exit.succeed({ share: Rational.makeUnsafe(1n, 20n), luminance }));
+  it('write a color only in the medium that is proven to hold it', () => {
+    // @ts-expect-error A color in the gamut of sRGB is not proven to lie in that of Display P3.
+    Colorimetry.write(Colorimetry.displayP3, color);
+    // @ts-expect-error A color on the white of the standard is not proven on the exact white.
+    Colorimetry.write(Colorimetry.onExactWhite(Colorimetry.srgb), color);
+    // @ts-expect-error A color not proven to lie in any gamut is not written.
+    Colorimetry.write(Colorimetry.srgb, Tristimulus.white);
+    // @ts-expect-error A color proven in sRGB is not one of whichever medium the rule is given.
+    Colorimetry.define(() => Colorimetry.inGamut(Colorimetry.srgb, Tristimulus.white));
   });
 
-  it('take a relative luminance, apart from a value relative to the white or a bare number', () => {
-    expectTypeOf(
-      Colorimetry.mix({
-        base: Colorimetry.white,
-        tint: brand,
-        share: Rational.makeUnsafe(1n, 20n),
-        luminance,
-      }),
-    ).toEqualTypeOf<
-      Colorimetry.Definition<Schema.SchemaError | Colorimetry.BlackMixture | Colorimetry.OutOfGamut>
-    >();
-    Colorimetry.mix({
-      base: Colorimetry.white,
-      tint: brand,
-      share: Rational.makeUnsafe(1n, 20n),
-      // @ts-expect-error The white level bounds a linear channel, not the luminance Y.
-      luminance: Colorimetry.whiteLevel,
-    });
-    Colorimetry.mix({
-      base: Colorimetry.white,
-      tint: brand,
-      share: Rational.makeUnsafe(1n, 20n),
-      // @ts-expect-error A number with no unit is not a luminance until it says it is relative.
-      luminance: Rational.makeUnsafe(19n, 20n),
-    });
+  it('keep a luminance, a headroom, and a relative luminance apart', () => {
+    // @ts-expect-error A luminance in cd/m² is not relative to the white.
+    Colorimetry.purest({ hue: purple, headroom: Colorimetry.pqPeakLuminance });
+    // @ts-expect-error A number without a brand is not relative to the white.
+    Colorimetry.purest({ hue: purple, headroom: one });
+    const mixture = { base: Colorimetry.white, tint: brand, share: one };
+    // @ts-expect-error The white level bounds a linear channel, not the luminance.
+    Colorimetry.mix({ ...mixture, luminance: Colorimetry.whiteLevel });
+  });
+
+  it('take exceptions by the names of media alone', () => {
+    const exceptions = { displayP3: brand, cmyk: brand };
+    // @ts-expect-error A name of no medium is refused, even in a variable.
+    Colorimetry.byMedium(brand, exceptions);
   });
 });

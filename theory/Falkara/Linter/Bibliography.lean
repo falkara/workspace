@@ -11,18 +11,13 @@ public import Mathlib.Util.VersoRoles
 /-!
 # Bibliography
 
-The module defines the reading of the bibliography of the theory, {lit}`docs/references.bib`, where
-the role {lit}`cite` of Mathlib finds the work of a citation by its key: a field of the entry of a
-work and the addresses of the work, and the rendering of a citation in Markdown as a link to the
-work, which Lean renders every documentation by where it shows the documentation as Markdown, such
-as in the editor and in every program that reads it.
+The module defines the reading of the bibliography of the theory, {lit}`docs/references.bib`, and the
+rendering of a citation in Markdown as a link to its work.
 
 ## Implementation Notes
 
-The module finds an entry by its key as {lit}`cite` does, by the line that opens the entry, and
-reads a field from the line that names it, as the bibliography gives every field on a line of its
-own. Lean runs the module at the phase of metaprograms alone, where the linter and the renderer of
-Markdown run, as the role {lit}`cite` declares its citations there.
+The module reads a field from the line that names it, as the bibliography gives every field on a
+line of its own.
 
 A citation links to the DOI of its work where the entry gives one, as the DOI is the address that
 stays, and to the address of the work otherwise. A citation that lies in a link to the page of its

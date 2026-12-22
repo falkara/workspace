@@ -20,11 +20,6 @@ name = "mathlib"
 scope = "leanprover-community"
 rev = "v4.37.0"
 
-[[require]]
-name = "importGraph"
-scope = "leanprover-community"
-rev = "v4.37.0"
-
 [[lean_lib]]
 name = "Falkara"
 
@@ -33,12 +28,6 @@ name = "Examples"
 
 [[lean_lib]]
 name = "Catalog"
-
-[[lean_lib]]
-name = "CatalogTest"
-globs = ["CatalogTest.+"]
-# The check of an item is its specification and takes no comment.
-leanOptions = { weak.linter.style.header = false }
 
 [[lean_lib]]
 name = "FalkaraTest"
@@ -99,11 +88,6 @@ text = true
 name = "image"
 path = "../applications/checker/assets/Simulation.export"
 
-[[input_file]]
-name = "package"
-path = "lakefile.toml"
-text = true
-
 [[lean_lib]]
 name = "CorrectnessTest"
 globs = ["CorrectnessTest.+"]
@@ -134,14 +118,6 @@ globs = ["Program.+"]
 name = "TranslatorTest"
 globs = ["TranslatorTest.+"]
 needs = ["cliLibrary", "presentationLibrary", "simulationLibrary"]
-
-[[lean_lib]]
-name = "Audit"
-
-[[lean_lib]]
-name = "AuditTest"
-globs = ["AuditTest.+"]
-needs = ["package"]
 
 [[lean_lib]]
 name = "Fixture"

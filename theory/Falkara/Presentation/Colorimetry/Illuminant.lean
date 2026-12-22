@@ -20,28 +20,14 @@ table gives the column of the distribution.
 
 ## Implementation Notes
 
-The illuminant holds every row of the data table as a monochromatic component, with its wavelength
-as the whole number of nanometers that the data table gives and its distribution as the exact
-rational number that the decimal digits of the value denote.
-
 The illuminant holds its rows as a list rather than an array, as the kernel of Lean folds a list
-row by row, while it reduces a fold of an array through the loop of the fold and the bounds of
-every index, which takes gigabytes of memory over the rows of a data table.
+row by row, while a fold of an array takes gigabytes of memory over the rows of a data table.
 
-The metadata of the data table gives the column of the distribution the wavelengths from 360 nm to
-830 nm, while its rows start at 300 nm. The illuminant holds every row, as the sum of the
-wavelengths among the validation values of the data table counts from 300 nm, and the function of
-the wavelength takes a wavelength from 360 nm to 830 nm, so the theory computes with none of the
-rows below 360 nm, and neither the zero by which the metadata extrapolates nor the line by which it
-interpolates enters the theory.
+The illuminant holds the rows below 360 nm as well, with none of which the theory computes, as the
+sum of the wavelengths among the validation values of the data table counts from 300 nm.
 
 The function of the wavelength takes the row whose index is the wavelength less 300 nm, as the rows
-run from 300 nm in steps of 1 nm, which a check of the illuminant proves, so the kernel of Lean
-reaches the row without comparing the wavelength with every row before it.
-
-A theorem states the distribution at every wavelength as the rows from 360 nm in order, and is
-proved by the theorems on the index of a list rather than by the kernel of Lean, as the kernel
-walks the rows anew for every wavelength, which takes gigabytes of memory over the wavelengths.
+run from 300 nm in steps of 1 nm, which a check of the illuminant proves.
 -/
 
 @[expose] public section
@@ -624,13 +610,8 @@ computes is that of its rows from 360 nm, in order.
 {cite "cie2019d65"}[S\_D65(lambda)] -/
 theorem map_relativeSpectralPowerAt_wavelengths :
     wavelengths.map relativeSpectralPowerAt =
-      (illuminant.drop 60).map (·.relativeSpectralPower) := by
-  apply List.ext_getElem
-  · simp only [wavelengths, List.length_map, List.length_finRange, List.length_drop,
-      length_illuminant]
-  · intro index _ _
-    have place : 360 + index - 300 = 60 + index := by omega
-    simp only [wavelengths, relativeSpectralPowerAt, List.getElem_map, List.getElem_finRange,
-      List.getElem_drop, Fin.cast_mk, place]
+      (illuminant.drop 60).map (·.relativeSpectralPower) :=
+  List.ext_getElem (by simp [wavelengths, length_illuminant]) fun index _ _ ↦ by
+    simp [wavelengths, relativeSpectralPowerAt, show 360 + index - 300 = 60 + index by omega]
 
 end Falkara.Presentation

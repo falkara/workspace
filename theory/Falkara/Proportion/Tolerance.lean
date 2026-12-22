@@ -8,22 +8,14 @@ module
 public import Mathlib.Algebra.Order.Ring.Unbundled.Rat
 public import Mathlib.Order.Interval.Set.Defs
 
-import Mathlib.Algebra.Order.Group.Abs
-import Mathlib.Algebra.Order.Ring.Rat
+import Mathlib.Algebra.Ring.Rat
+import Mathlib.Tactic.Bound.Init
 
 /-!
 # Tolerance
 
 The module defines the conditions that a value lies between two bounds and that a value differs from
-a target by at most a tolerance.
-
-## Implementation Notes
-
-A condition gives a boolean, as a caller decides by it, and a theorem states the proposition that it
-decides.
-
-The condition of a tolerance is that of the two bounds at the tolerance below and above the target,
-so it takes no absolute value, which the theorem of the condition states instead.
+a target by at most a tolerance, each with the proposition that it decides.
 -/
 
 @[expose] public section
@@ -59,7 +51,6 @@ theorem isWithin_iff_mem_Icc (value lower upper : ℚ) :
 at most the tolerance, $`|v - t| ≤ d`. -/
 theorem isWithinTolerance_iff (value target tolerance : ℚ) :
     isWithinTolerance value target tolerance = true ↔ |value - target| ≤ tolerance := by
-  rw [isWithinTolerance, isWithin_iff, abs_le, neg_le_sub_iff_le_add, sub_le_iff_le_add,
-    sub_le_iff_le_add, add_comm target]
+  grind [isWithinTolerance, isWithin]
 
 end Falkara.Proportion

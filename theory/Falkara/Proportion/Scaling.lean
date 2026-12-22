@@ -9,36 +9,15 @@ public import Mathlib.Algebra.Order.Ring.Unbundled.Rat
 public import Mathlib.Algebra.Ring.Rat
 public import Mathlib.LinearAlgebra.AffineSpace.AffineMap
 
+import Mathlib.Analysis.Convex.Segment
 import Mathlib.Data.Rat.Cast.Order
-import Mathlib.Tactic.FieldSimp
-import Mathlib.Tactic.Linarith.Frontend
-import Mathlib.Tactic.NormNum.Abs
-import Mathlib.Tactic.NormNum.DivMod
-import Mathlib.Tactic.NormNum.OfScientific
-import Mathlib.Tactic.Ring.RingNF
 
 /-!
 # Scaling
 
 The module defines the transfer of a size from the scale of a study to an accepted scale, and the
-value at a position between two points, each a position with a value, such as the factors that scale
-a mean size at two neighboring positions of a slider.
-
-## Implementation Notes
-
-A size, a position, and a value are rational numbers, so every result is exact and the unit is that
-of the arguments.
-
-Lean gives a quotient by 0 the value 0, so the functions are defined at every argument, and the
-documentation of each names the arguments that take this value. Each theorem takes the condition
-that its proof needs.
-
-An interpolation takes two points alone, so a table of any number of points takes one interpolation
-for every two neighbors, and the theorem of the shared point states that two of them agree where
-they meet.
-
-The interpolation weights the two values by the position held between 0 and 1 rather than by cases,
-so it is one expression at every position.
+value at a position between two points, each a position with a value. A table of more points takes
+one interpolation for every two neighbors, which agree where they meet.
 -/
 
 @[expose] public section
@@ -69,8 +48,7 @@ def interpolate (lowerPosition lowerValue upperPosition upperValue position : �
 $`t(a, r, s) / a = s / r`. -/
 theorem transfer_div (accepted studyReference studyTarget : ℚ) (accepted_ne : accepted ≠ 0) :
     transfer accepted studyReference studyTarget / accepted = studyTarget / studyReference := by
-  unfold transfer
-  field_simp
+  grind [transfer]
 
 /-- The transfer of the reference of a study gives the accepted size, $`t(a, r, r) = a`. -/
 theorem transfer_self (accepted studyReference : ℚ) (studyReference_ne : studyReference ≠ 0) :
@@ -81,19 +59,15 @@ theorem transfer_self (accepted studyReference : ℚ) (studyReference_ne : study
 theorem interpolate_of_le_lower (lowerPosition lowerValue upperPosition upperValue position : ℚ)
     (lower_le_upper : lowerPosition ≤ upperPosition) (le_lower : position ≤ lowerPosition) :
     interpolate lowerPosition lowerValue upperPosition upperValue position = lowerValue := by
-  have quotient_le : (position - lowerPosition) / (upperPosition - lowerPosition) ≤ 0 :=
-    div_nonpos_of_nonpos_of_nonneg (by linarith) (by linarith)
-  simp only [interpolate, max_eq_left ((min_le_right _ _).trans quotient_le)]
-  ring
+  have := div_nonpos_of_nonpos_of_nonneg (sub_nonpos.2 le_lower) (sub_nonneg.2 lower_le_upper)
+  simp [interpolate, max_eq_left ((min_le_right _ _).trans this)]
 
 /-- The interpolation at the upper position and above is the upper value, $`f(p) = v₁`. -/
 theorem interpolate_of_upper_le (lowerPosition lowerValue upperPosition upperValue position : ℚ)
     (lower_lt_upper : lowerPosition < upperPosition) (upper_le : upperPosition ≤ position) :
     interpolate lowerPosition lowerValue upperPosition upperValue position = upperValue := by
-  have le_quotient : 1 ≤ (position - lowerPosition) / (upperPosition - lowerPosition) :=
-    (one_le_div (by linarith)).mpr (by linarith)
-  simp only [interpolate, min_eq_left le_quotient, max_eq_right zero_le_one]
-  ring
+  have := (one_le_div (sub_pos.2 lower_lt_upper)).2 (sub_le_sub_right upper_le lowerPosition)
+  grind [interpolate]
 
 /-- The interpolation at the lower position is the lower value, $`f(p₀) = v₀`. -/
 theorem interpolate_lower (lowerPosition lowerValue upperPosition upperValue : ℚ) :
@@ -120,30 +94,17 @@ theorem interpolate_eq_lineMap (lowerPosition lowerValue upperPosition upperValu
     interpolate lowerPosition lowerValue upperPosition upperValue position =
       AffineMap.lineMap lowerValue upperValue
         ((position - lowerPosition) / (upperPosition - lowerPosition)) := by
-  have le_quotient : 0 ≤ (position - lowerPosition) / (upperPosition - lowerPosition) :=
-    div_nonneg (by linarith) (by linarith)
-  have quotient_le : (position - lowerPosition) / (upperPosition - lowerPosition) ≤ 1 :=
-    (div_le_one (by linarith)).mpr (by linarith)
-  simp only [interpolate, min_eq_right quotient_le, max_eq_right le_quotient,
-    AffineMap.lineMap_apply_ring]
+  have := div_nonneg (sub_nonneg.2 lower_le) (sub_nonneg.2 lower_lt_upper.le)
+  have := (div_le_one (sub_pos.2 lower_lt_upper)).2 (sub_le_sub_right le_upper lowerPosition)
+  simp only [interpolate, AffineMap.lineMap_apply_ring, min_eq_right, max_eq_right, *]
 
 /-- The interpolation lies between the two values, whichever is the greater,
 $`min(v₀, v₁) ≤ f(p) ≤ max(v₀, v₁)`. -/
 theorem interpolate_mem_uIcc (lowerPosition lowerValue upperPosition upperValue position : ℚ) :
     interpolate lowerPosition lowerValue upperPosition upperValue position ∈
       Set.uIcc lowerValue upperValue := by
-  simp only [interpolate]
-  generalize weight_eq : max 0 (min 1 ((position - lowerPosition) /
-    (upperPosition - lowerPosition))) = weight
-  have le_weight : 0 ≤ weight := weight_eq ▸ le_max_left _ _
-  have weight_le : weight ≤ 1 := weight_eq ▸ max_le zero_le_one (min_le_left _ _)
-  rcases le_total lowerValue upperValue with order | order
-  · rw [Set.uIcc_of_le order]
-    constructor <;> nlinarith [mul_nonneg le_weight (sub_nonneg.mpr order),
-      mul_nonneg (sub_nonneg.mpr weight_le) (sub_nonneg.mpr order)]
-  · rw [Set.uIcc_of_ge order]
-    constructor <;> nlinarith [mul_nonneg le_weight (sub_nonneg.mpr order),
-      mul_nonneg (sub_nonneg.mpr weight_le) (sub_nonneg.mpr order)]
+  rw [← segment_eq_uIcc, segment_eq_image]
+  exact ⟨_, ⟨le_max_left _ _, max_le zero_le_one (min_le_left _ _)⟩, rfl⟩
 
 /-- The interpolations on either side of a point agree at the point, $`f(p₁) = g(p₁)`. -/
 theorem interpolate_upper_eq_interpolate_lower (lowerPosition lowerValue sharedPosition sharedValue

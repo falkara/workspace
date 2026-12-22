@@ -11,18 +11,7 @@ public import Mathlib.Data.Nat.Notation
 # Layout
 
 The module defines the line lengths of the measure tokens of USWDS 3, the longest a column of text
-grows to, in the relative unit ex, the x-height of the font that the column is set in.
-
-## Implementation Notes
-
-The line lengths are whole numbers of ex, as USWDS 3 gives them, so the module holds them as natural
-numbers, from the shortest to the longest, and leaves out the token {lit}`none`, which sets no line
-length.
-
-WCAG 2.2 Visual Presentation asks of a column a mechanism by which a reader brings its lines to 80
-characters or fewer, and its sufficient technique C20 tests for it by column widths in relative
-units, which narrow with the window, without asking the default view to stay under 80 characters,
-so a line length in ex meets it at every length that the tokens give.
+grows to, without the token {lit}`none`, which sets no line length.
 -/
 
 @[expose] public section

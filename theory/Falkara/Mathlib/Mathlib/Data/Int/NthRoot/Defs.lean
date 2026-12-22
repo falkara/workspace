@@ -12,13 +12,7 @@ import Falkara.Linter
 # Root
 
 The module defines the floor of the root of an integer, which Mathlib states for the natural
-numbers alone.
-
-## Implementation Notes
-
-The module states it in the namespace {name}`Int`, as Mathlib would take it, by the natural number
-of an integer, as {lit}`Int.sqrt` of Mathlib takes the floor of the square root: the root of the
-natural number of an integer, which is 0 for an integer below 0.
+numbers alone, as {lit}`Int.sqrt` of Mathlib takes the floor of the square root.
 -/
 
 @[expose] public section

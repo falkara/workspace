@@ -9,29 +9,13 @@ public import Falkara.Simulation.MonadicStream
 public import Mathlib.CategoryTheory.Endofunctor.Algebra
 public import Mathlib.CategoryTheory.Limits.Types.Products
 
-import Mathlib.Data.Seq.Basic
+import Falkara.Mathlib.Mathlib.Data.Seq.Basic
 
 /-!
 # Sequence Coalgebra
 
-The module defines the sequence coalgebras, the coalgebras of the options of the binary products
-with a type of outputs, their behavior, the map into the sequences of outputs, the final coalgebra
-of the functor, their steps, which keep the next state beside every output, and the coalgebra that
-maps every output.
-
-## Implementation Notes
-
-The behavior takes its name from the behavior map of Jacobs, as that of a stream coalgebra does,
-and its sequence from {name}`Stream'.Seq.corec` of Mathlib, whose step gives either nothing or the
-output and the next state, as the coalgebra structure does.
-
-The coalgebra gives its step in a lawful monad, the identity monad {name}`Id` unless a monad is
-given, as {lit}`StreamCoalgebra` does, so that a step may take an effect, and the coalgebras in the
-identity monad are those of the section. The coalgebra that maps every output is stated for every
-lawful monad, and the behavior and the steps in a monad, {lit}`behaviorM` and {lit}`stepsM`, are
-the unfold of the step in the monad until it gives nothing, a stream in the monad by its
-prefixes, which in the identity monad are the prefixes of the behavior and of the steps. Their
-laws hold in every lawful monad as well.
+The module defines the sequence coalgebras, their behavior and their steps, as sequences and as
+streams in a monad, and the coalgebra that maps every output.
 -/
 
 @[expose] public section
@@ -108,30 +92,10 @@ def SequenceCoalgebra.stepsM {Output : Type u} {m : Type u → Type u} [Monad m]
     (fun (step : Option (Output × coalgebra.V)) ↦ step.map fun step ↦ (step, step.2)) <$>
       (coalgebra.str current : m (Option (Output × coalgebra.V)))) state
 
-/-- The sequence that a step gives, with every output mapped by a function, is the sequence that the
-step gives with the function applied to every output it gives. -/
-private theorem map_corec {Output MappedOutput State : Type u}
-    (step : State → Option (Output × State)) (f : Output → MappedOutput) (state : State) :
-    Stream'.Seq.map f (Stream'.Seq.corec step state) =
-      Stream'.Seq.corec (fun current ↦ (step current).map fun some ↦ (f some.1, some.2)) state := by
-  refine Stream'.Seq.eq_of_bisim (fun first second ↦ ∃ current,
-    first = Stream'.Seq.map f (Stream'.Seq.corec step current) ∧
-      second = Stream'.Seq.corec (fun current ↦ (step current).map fun some ↦ (f some.1, some.2))
-        current) ?_ ⟨state, rfl, rfl⟩
-  rintro _ _ ⟨current, rfl, rfl⟩
-  have original := Stream'.Seq.corec_eq step current
-  have mapped := Stream'.Seq.corec_eq
-    (fun current ↦ (step current).map fun some ↦ (f some.1, some.2)) current
-  rcases h : step current with _ | ⟨output, next⟩
-  · simp only [h, Option.map_none, Stream'.Seq.omap] at original mapped
-    rw [Stream'.Seq.destruct_eq_none original, Stream'.Seq.destruct_eq_none mapped,
-      Stream'.Seq.map_nil]
-    exact trivial
-  · simp only [h, Option.map_some, Stream'.Seq.omap] at original mapped
-    rw [Stream'.Seq.destruct_eq_cons original, Stream'.Seq.destruct_eq_cons mapped,
-      Stream'.Seq.map_cons]
-    simp only [Stream'.Seq.destruct_cons, Stream'.Seq.BisimO]
-    exact ⟨trivial, next, rfl, rfl⟩
+/-- The map of a computation of an option by the identity function is the computation. -/
+private theorem map_map_id {m : Type u → Type u} [Monad m] [LawfulMonad m] {α : Type u}
+    (step : m (Option α)) : Option.map id <$> step = step := by
+  simp
 
 namespace SequenceCoalgebra
 
@@ -155,12 +119,9 @@ theorem mapOutput_eq_functorOfNatTrans_obj {Output MappedOutput : Type u} {m : T
 prefix of its behavior. -/
 theorem behaviorM_take {Output : Type u} (coalgebra : SequenceCoalgebra Output)
     (state : coalgebra.V) (count : ℕ) :
-    coalgebra.behaviorM state count = (coalgebra.behavior state).take count := by
-  rw [SequenceCoalgebra.behaviorM, MonadicStream.unfoldOption_id]
-  -- The step maps every pair to the pair of its components, the pair itself.
-  congr 2
-  funext current
-  exact Option.map_id'
+    coalgebra.behaviorM state count = (coalgebra.behavior state).take count :=
+  (MonadicStream.unfoldOption_id _ _ _).trans <|
+    congrArg (Stream'.Seq.take count <| Stream'.Seq.corec · state) (funext fun _ ↦ Option.map_id')
 
 /-- In the identity monad, every prefix of the steps of a sequence coalgebra in a monad is the
 prefix of its steps. -/
@@ -175,19 +136,10 @@ theorem behaviorM_eq_map_stepsM {Output : Type u} {m : Type u → Type u} [Monad
     [LawfulMonad m] (coalgebra : SequenceCoalgebra Output m) (state : coalgebra.V) (count : ℕ) :
     coalgebra.behaviorM state count =
       MonadicStream.map (fun (step : Output × coalgebra.V) ↦ step.1) (coalgebra.stepsM state)
-        count := by
-  -- The two maps meet on the computation of the option, which the step of the coalgebra is.
-  have h (step : m (Option (Output × coalgebra.V))) :
-      (fun (step : Option (Output × coalgebra.V)) ↦ step.map fun step ↦ (step.1, step.2)) <$>
-        step =
-      (fun (result : Option ((Output × coalgebra.V) × coalgebra.V)) ↦
-          result.map fun result ↦ (result.1.1, result.2)) <$>
-        (fun (step : Option (Output × coalgebra.V)) ↦ step.map fun step ↦ (step, step.2)) <$>
-          step := by
-    rw [Functor.map_map]
-    exact congrArg (· <$> step) (funext fun step ↦ by rcases step with _ | step <;> rfl)
-  exact (congrArg (MonadicStream.unfoldOption · state count) (funext fun _ ↦ h _)).trans
-    (MonadicStream.unfoldOption_map _ _ state count)
+        count :=
+  MonadicStream.unfoldOption_map Prod.fst (fun _ ↦ .symm <|
+    (Functor.map_map (Option.map fun (step : Output × coalgebra.V) ↦ (step, step.2)) _ _).trans <|
+      congrArg (· <$> _) <| funext <| Option.map_map _ _) state count
 
 /-- In every lawful monad, the behavior of the coalgebra that maps every output of a sequence
 coalgebra maps every output of the behavior of the coalgebra. -/
@@ -195,21 +147,9 @@ theorem behaviorM_mapOutput {Output MappedOutput : Type u} {m : Type u → Type 
     [LawfulMonad m] (coalgebra : SequenceCoalgebra Output m)
     (f : (output : Output) → MappedOutput) (state : coalgebra.V) (count : ℕ) :
     (coalgebra.mapOutput f).behaviorM state count =
-      MonadicStream.map f (coalgebra.behaviorM state) count := by
-  -- The two maps meet on the computation of the option, which the step of the coalgebra is.
-  have h (step : m (Option (Output × coalgebra.V))) :
-      (fun (step : Option (MappedOutput × coalgebra.V)) ↦
-          step.map fun step ↦ (step.1, step.2)) <$>
-        (fun (step : Option (Output × coalgebra.V)) ↦ step.map fun step ↦ (f step.1, step.2)) <$>
-          step =
-      (fun (result : Option (Output × coalgebra.V)) ↦
-          result.map fun result ↦ (f result.1, result.2)) <$>
-        (fun (step : Option (Output × coalgebra.V)) ↦ step.map fun step ↦ (step.1, step.2)) <$>
-          step := by
-    rw [Functor.map_map, Functor.map_map]
-    exact congrArg (· <$> step) (funext fun step ↦ by rcases step with _ | step <;> rfl)
-  exact (congrArg (MonadicStream.unfoldOption · state count) (funext fun _ ↦ h _)).trans
-    (MonadicStream.unfoldOption_map _ f state count)
+      MonadicStream.map f (coalgebra.behaviorM state) count :=
+  MonadicStream.unfoldOption_map f
+    (fun _ ↦ (map_map_id _).trans (congrArg (_ <$> ·) (map_map_id _).symm)) state count
 
 /-- The behavior of a sequence coalgebra at a state ends where the coalgebra gives nothing from the
 state, and otherwise opens with the output that the coalgebra gives and goes on with the behavior at
@@ -233,15 +173,8 @@ theorem behavior_eq {Output : Type u} (coalgebra : SequenceCoalgebra Output)
     coalgebra.behavior state =
       (step.map fun step ↦ Stream'.Seq.cons step.1 (coalgebra.behavior step.2)).getD
         Stream'.Seq.nil := by
-  intro step
-  have h := coalgebra.behavior_destruct state
-  rcases hs : (coalgebra.str state : Option (Output × coalgebra.V)) with _ | ⟨output, next⟩
-  · rw [hs] at h
-    simp only [step, hs]
-    exact Stream'.Seq.destruct_eq_none h
-  · rw [hs] at h
-    simp only [step, hs]
-    exact Stream'.Seq.destruct_eq_cons h
+  rcases h : (coalgebra.str state : Option (Output × coalgebra.V)) with _ | step
+  exacts [Stream'.Seq.corec_nil _ _ h, Stream'.Seq.corec_cons h]
 
 /-- The steps of a sequence coalgebra at a state end where the coalgebra gives nothing, and
 otherwise open with the step that the coalgebra takes and go on with the steps from the next
@@ -252,43 +185,16 @@ theorem steps_eq {Output : Type u} (coalgebra : SequenceCoalgebra Output)
     coalgebra.steps state =
       (step.map fun step ↦ Stream'.Seq.cons step (coalgebra.steps step.2)).getD
         Stream'.Seq.nil := by
-  intro step
-  have h := Stream'.Seq.corec_eq (fun current ↦
-    let step : Option (Output × coalgebra.V) := coalgebra.str current
-    step.map fun step ↦ (step, step.2)) state
-  rcases hs : (coalgebra.str state : Option (Output × coalgebra.V)) with _ | ⟨output, next⟩
-  · simp only [hs, Stream'.Seq.omap] at h
-    simp only [step, hs]
-    exact Stream'.Seq.destruct_eq_none h
-  · simp only [hs, Stream'.Seq.omap] at h
-    simp only [step, hs]
-    exact Stream'.Seq.destruct_eq_cons h
+  rcases h : (coalgebra.str state : Option (Output × coalgebra.V)) with _ | step
+  exacts [Stream'.Seq.corec_nil _ _ (congrArg (Option.map _) h),
+    Stream'.Seq.corec_cons (congrArg (Option.map _) h)]
 
 /-- The behavior of a sequence coalgebra at a state is the sequence of the outputs of its steps. -/
 theorem behavior_eq_map_steps {Output : Type u}
     (coalgebra : SequenceCoalgebra Output) (state : coalgebra.V) :
-    coalgebra.behavior state = (coalgebra.steps state).map Prod.fst := by
-  refine Stream'.Seq.eq_of_bisim
-    (fun first second ↦ ∃ current, first = coalgebra.behavior current ∧
-      second = (coalgebra.steps current).map Prod.fst) ?_ ⟨state, rfl, rfl⟩
-  rintro _ _ ⟨current, rfl, rfl⟩
-  have behavior := Stream'.Seq.corec_eq coalgebra.str current
-  have steps := Stream'.Seq.corec_eq
-    (fun current ↦ (coalgebra.str current : Option (Output × coalgebra.V)).map
-      fun step ↦ (step, step.2)) current
-  rcases h : (coalgebra.str current : Option (Output × coalgebra.V)) with _ | ⟨output, next⟩
-  · simp only [h, Option.map_none, Stream'.Seq.omap] at behavior steps
-    rw [SequenceCoalgebra.behavior, SequenceCoalgebra.steps, Stream'.Seq.destruct_eq_none behavior,
-      Stream'.Seq.destruct_eq_none steps]
-    -- The steps take their elements as objects of the functor, which `map_nil` reaches only by
-    -- unfolding them into products.
-    erw [Stream'.Seq.map_nil]
-    exact trivial
-  · simp only [h, Stream'.Seq.omap] at behavior steps
-    simp only [SequenceCoalgebra.behavior, SequenceCoalgebra.steps,
-      Stream'.Seq.destruct_eq_cons behavior, Stream'.Seq.destruct_eq_cons steps,
-      Stream'.Seq.destruct_cons, Stream'.Seq.BisimO]
-    exact ⟨rfl, next, rfl, rfl⟩
+    coalgebra.behavior state = (coalgebra.steps state).map Prod.fst :=
+  .symm <| (Stream'.Seq.map_corec _ _ state).trans <| congrArg (Stream'.Seq.corec · state) <|
+    funext fun _ ↦ (Option.map_map _ _ _).trans Option.map_id'
 
 /-- The behavior of the coalgebra that maps every output of a sequence coalgebra maps every output
 of the behavior of the coalgebra. -/
@@ -296,7 +202,7 @@ theorem behavior_mapOutput {Output MappedOutput : Type u}
     (coalgebra : SequenceCoalgebra Output) (f : (output : Output) → MappedOutput)
     (state : coalgebra.V) :
     (coalgebra.mapOutput f).behavior state = (coalgebra.behavior state).map f :=
-  (map_corec (fun current ↦ (coalgebra.str current : Option (Output × coalgebra.V))) f state).symm
+  (Stream'.Seq.map_corec _ f state).symm
 
 end SequenceCoalgebra
 

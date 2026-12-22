@@ -45,7 +45,7 @@ jobs:
         run: npx vp test
       - name: Open the Version Packages pull request or publish the packages
         id: changesets
-        uses: changesets/action@ae32849d5ba541f9ae29e40e22a623bc13562f51 # v2.1.2
+        uses: changesets/action@8e7ff653316c02f4d48119ea3c54515d9625d65a # v2.2.0
         with:
           # The action runs the script without a shell, so the shell joins the versioning, the adoption of the versions and the changelogs of the libraries made from designs into their designs, the lockfile update and the formatting of what they write, as changesets indents the blank lines of a changeset of several paragraphs with spaces that the check refuses.
           version-script: sh -c "npx changeset version && node scripts/adopt-versions.ts && npm install --package-lock-only && npx vp fmt"

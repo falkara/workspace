@@ -12,33 +12,16 @@ public import Falkara.Simulation.MonadicResumption
 /-!
 # Resumption Coalgebra
 
-The module defines the resumption coalgebras, the coalgebras of the binary coproducts of a type of
-results with the binary products of a type of outputs, which give from every state either a result
-or an output and the next state, the sequence coalgebra that a resumption coalgebra runs as once it
-leaves its result out, their behavior and their steps, which the sequence coalgebra gives, and
-their channel, the resumption of the outputs and of the result. The outputs of the channel are the
-behavior, and so they are in every lawful monad.
+The module defines the resumption coalgebras, the sequence coalgebra that a resumption coalgebra
+runs as once it leaves its result out, their behavior and their steps, which the sequence coalgebra
+gives, and their channel, the resumption of the outputs and of the result, whose outputs are the
+behavior.
 
 ## Implementation Notes
 
 Jacobs gives the functor no name. The coalgebra cites the section of the sequence coalgebras, whose
-functor $`1 + (A \times X)` is the case of the type with one value as the type of results, as
-Section 2.2.2 replaces that type by another type $`B` only for trees, whose behavior trees end in
-values of $`B`. The module names the coalgebras after the resumptions, {lit}`Resumption`, the final
-coalgebras of the functors $`X \mapsto B + F X`, of which the functor of the binary products with
-the outputs gives the finite and the infinite sequences of outputs that end in a result where
-they end.
-
-The channel is the map into the final coalgebra of the functor, the resumptions. The behavior and
-the steps leave the result out, as most users take the outputs alone, and are those of the sequence
-coalgebra that the transformation of the coproducts into the options gives, which keeps every value
-that goes on and forgets every result.
-
-The coalgebra gives its step in a lawful monad, the identity monad {name}`Id` unless a monad is
-given, as {lit}`StreamCoalgebra` does, so that a step may take an effect. The sequence coalgebra
-that a coalgebra runs as is stated for every lawful monad, and so are the behavior and the steps in
-a monad, {lit}`behaviorM` and {lit}`stepsM`, those of the sequence coalgebra, and the channel in a
-monad, {lit}`channelM`, a resumption in the monad.
+functor $`1 + (A \times X)` is the case of the type with one value as the type of results, and is
+named after the resumptions, {lit}`Resumption`, the final coalgebra of its functor.
 -/
 
 @[expose] public section
@@ -167,22 +150,11 @@ theorem channelM_take {Output Done : Type u} (coalgebra : ResumptionCoalgebra Ou
 theorem channelM_outputs {Output Done : Type u} {m : Type u → Type u} [Monad m] [LawfulMonad m]
     (coalgebra : ResumptionCoalgebra Output Done m) (state : coalgebra.V) (count : ℕ) :
     (coalgebra.channelM state).outputs count = coalgebra.behaviorM state count := by
-  rw [channelM, MonadicResumption.outputs_unfold]
-  simp only [behaviorM, SequenceCoalgebra.behaviorM, toSequenceCoalgebra]
-  congr 1
-  funext current
-  -- The two maps meet on the computation of the sum, which the step of the coalgebra is.
-  have h (step : m (Done ⊕ (Output × coalgebra.V))) :
-      (fun (result : Done ⊕ (Output × coalgebra.V)) ↦ result.getRight?) <$>
-        (fun (step : Done ⊕ (Output × coalgebra.V)) ↦
-          (fun (step : Output × coalgebra.V) ↦ (step.1, step.2)) <$> step) <$> step =
-      (fun (step : Option (Output × coalgebra.V)) ↦ step.map fun step ↦ (step.1, step.2)) <$>
-        (fun (result : Done ⊕ (Output × coalgebra.V)) ↦ result.getRight?) <$> step := by
-    rw [Functor.map_map, Functor.map_map]
-    congr 1
-    funext result
-    rcases result with result | result <;> rfl
-  exact h _
+  refine (MonadicResumption.outputs_unfold _ _ _).trans <|
+    congrArg (MonadicStream.unfoldOption · state count) <| funext fun _ ↦
+      (Functor.map_map _ _ _).trans <| .trans (congrArg (· <$> _) <| funext fun result ↦ ?_)
+        (Functor.map_map _ _ _).symm
+  cases result <;> rfl
 
 /-- In the identity monad, every prefix of the behavior of a resumption coalgebra in a monad is the
 prefix of its behavior. -/
@@ -202,16 +174,11 @@ theorem stepsM_take {Output Done : Type u} (coalgebra : ResumptionCoalgebra Outp
 theorem channel_outputs {Output Done : Type u} (coalgebra : ResumptionCoalgebra Output Done)
     (state : coalgebra.V) :
     (coalgebra.channel state).outputs = coalgebra.behavior state := by
-  rw [channel, Resumption.outputs_corec]
-  simp only [behavior, SequenceCoalgebra.behavior, toSequenceCoalgebra]
-  congr 1
-  funext current
-  -- The map of the pair of a step is the identity, which the right summand keeps.
-  have h (step : Done ⊕ (Output × coalgebra.V)) :
-      ((fun (step : Output × coalgebra.V) ↦ (step.1, step.2)) <$> step).getRight? =
-        step.getRight? := by
-    rcases step with result | result <;> rfl
-  exact h _
+  refine (Resumption.outputs_corec _ _).trans <|
+    congrArg (Stream'.Seq.corec · state) <| funext fun current ↦ ?_
+  change Sum.getRight? (_ <$> (coalgebra.str current : Done ⊕ (Output × coalgebra.V))) =
+    Sum.getRight? _
+  cases (coalgebra.str current : Done ⊕ (Output × coalgebra.V)) <;> rfl
 
 /-- The behavior of a resumption coalgebra at a state is the sequence of the outputs of its steps.
 -/

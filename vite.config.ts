@@ -1,4 +1,4 @@
-import { globSync, readFileSync } from 'node:fs';
+import { readFileSync } from 'node:fs';
 
 import { Result, Schema } from 'effect';
 import { Toml } from 'effect/encoding';
@@ -7,10 +7,8 @@ import { defineConfig, mergeConfig } from 'vite-plus';
 // The configuration that every project of Falkara Workspace starts from, read from its source, as the repository checks itself before it packs the library.
 import { workspace } from './libraries/workspace/src/Vite';
 
-// What the tasks read of the package of the theory: its default targets, its test driver, its libraries, of which the checks and the programs alone take globs, as they have no root module, and its programs.
+// What the tasks read of the package of the theory. A library with globs holds checks or programs and has no root module.
 const Lakefile = Schema.Struct({
-  defaultTargets: Schema.Array(Schema.String),
-  testDriver: Schema.String,
   lean_lib: Schema.Array(
     Schema.Struct({ name: Schema.String, globs: Schema.optionalKey(Schema.Array(Schema.String)) }),
   ),
@@ -32,10 +30,10 @@ const libraries = lakefile.lean_lib
 // The programs of the theory.
 const programs = lakefile.lean_exe.map((program) => program.name);
 
-// The root modules of the programs, each of which declares a `main`, which one environment holds once, so the linters take each in a process of its own.
+// The root modules of the programs. Each declares a `main`, so no environment holds two of them.
 const programModules = lakefile.lean_exe.map((program) => program.root);
 
-// The libraries of the checks, which take every module under their directories, save the library that holds the root modules of the programs.
+// The libraries of the checks: those with globs, save the one that holds the programs.
 const checks = lakefile.lean_lib
   .filter(
     (library) =>
@@ -43,14 +41,6 @@ const checks = lakefile.lean_lib
       !programModules.some((module) => module.split('.')[0] === library.name),
   )
   .map((library) => library.name);
-
-// Every module of the checks, which no root module imports, so the linters take each by name.
-const checkModules = checks
-  .flatMap((library) =>
-    globSync(`${library}/**/*.lean`, { cwd: new URL('theory', import.meta.url) }),
-  )
-  .map((file) => file.replace(/\.lean$/, '').replaceAll('/', '.'))
-  .toSorted();
 
 export default defineConfig(
   mergeConfig(workspace, {
@@ -64,11 +54,8 @@ export default defineConfig(
           cache: { output: [] },
         },
         'theory:test': {
-          // At most four modules built at once by Lake, as each holds Mathlib in memory.
-          command: [
-            'LEAN_NUM_THREADS=4 lake test --wfail',
-            `LEAN_NUM_THREADS=4 lake build --wfail ${checks.filter((library) => library !== lakefile.testDriver).join(' ')}`,
-          ],
+          // A check fails its build. At most four modules built at once by Lake, as each holds Mathlib in memory.
+          command: `LEAN_NUM_THREADS=4 lake build --wfail ${checks.join(' ')}`,
           cwd: 'theory',
           dependsOn: ['theory:build'],
           // Built files kept by Lake under `theory/.lake` instead.
@@ -76,19 +63,13 @@ export default defineConfig(
         },
         'theory:lint': {
           command: [
-            // The linters of the environment on the default targets, which the lint driver lints, on every other library, and on every program.
-            'lake lint',
-            ...libraries
-              .filter((library) => !lakefile.defaultTargets.includes(library))
-              .map((library) => `lake exe runLinter ${library}`),
-            ...programModules.map((module) => `lake exe runLinter ${module}`),
-            // The root module of every library that has one, by one run of the generator of Mathlib, which takes the libraries apart by commas.
+            // The linters of the declarations. One process for all would take 5 GB of memory in place of 2. The checks have no API to judge.
+            ...[...libraries, ...programModules].map((module) => `lake lint -- ${module}`),
+            // The root module of a library imports every module of it.
             `lake exe mk_all --check --lib ${libraries.join(',')}`,
-            // Every program takes a run of its own, as each declares a `main`, which one environment holds once.
+            // No module has an import that it does not need.
             `lake shake ${libraries.join(' ')}`,
             ...programModules.map((module) => `lake shake ${module}`),
-            // Each module of the checks is linted in a process of its own, as the environments that one process imports add up past the memory of the runner.
-            ...checkModules.map((module) => `lake exe runLinter ${module}`),
           ],
           cwd: 'theory',
           dependsOn: ['theory:build'],
@@ -106,7 +87,9 @@ export default defineConfig(
         'theory:translate': {
           // The modules of the published libraries written by the program `elaborator` beside their packages in `theory:designs` instead.
           command: [
-            'lake exe translator ../libraries/cli/Cli.library.json ../libraries/cli/src',
+            // Written apart, as the program writes an entry point too, whose place in `falkara` is taken by the command line.
+            'lake exe translator ../libraries/cli/Cli.library.json .lake/typescript/cli',
+            'cp .lake/typescript/cli/Filename.ts .lake/typescript/cli/Filename.test.ts ../libraries/falkara/src',
             'lake exe translator python ../libraries/proportion/Proportion.library.json ../libraries/proportion/python',
             'lake exe translator conformance ../libraries/conformance ../libraries/presentation/Presentation.library.json ../libraries/simulation/Simulation.library.json ../libraries/cli/Cli.library.json',
           ],
@@ -129,7 +112,8 @@ export default defineConfig(
         },
         'theory:check': {
           // The type check and the lint of the TypeScript of the packages whose modules the translator writes, after `generate` writes and formats it.
-          command: 'vp check libraries/cli/src libraries/presentation/src',
+          command:
+            'vp check libraries/falkara/src/Filename.ts libraries/falkara/src/Filename.test.ts libraries/presentation/src',
           dependsOn: ['generate'],
           // Nothing written, as the command checks alone.
           cache: false,
@@ -139,7 +123,7 @@ export default defineConfig(
           command: [
             'lake exe translator javascript ../libraries/cli/Cli.library.json .lake/javascript/cli',
             'lake exe translator javascript ../libraries/presentation/Presentation.library.json .lake/javascript/presentation',
-            'node ../scripts/compare-erasure.ts ../libraries/cli/src .lake/javascript/cli',
+            'node ../scripts/compare-erasure.ts .lake/typescript/cli .lake/javascript/cli',
             'node ../scripts/compare-erasure.ts ../libraries/presentation/src .lake/javascript/presentation',
           ],
           cwd: 'theory',
@@ -200,7 +184,7 @@ export default defineConfig(
         },
         generate: {
           command:
-            'vp fmt libraries/simulation libraries/cli/src libraries/presentation libraries/conformance/Translation.test.ts libraries/conformance/ASSUMPTIONS.md applications/editor/src/Palette.theory.ts applications/editor/src/Design.theory.ts applications/editor/src/Diagnostics.theory.ts applications/editor/src/Value.theory.ts applications/editor/designs',
+            'vp fmt libraries/simulation libraries/falkara/src/Filename.ts libraries/falkara/src/Filename.test.ts libraries/presentation libraries/conformance/Translation.test.ts libraries/conformance/ASSUMPTIONS.md applications/editor/src/Palette.theory.ts applications/editor/src/Design.theory.ts applications/editor/src/Diagnostics.theory.ts applications/editor/src/Value.theory.ts applications/editor/designs',
           dependsOn: ['theory:translate', 'theory:palette', 'theory:designs'],
           // Run every time, as the command rewrites the files it reads.
           cache: false,
