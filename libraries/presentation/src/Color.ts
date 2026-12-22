@@ -20,9 +20,10 @@ import {
   roundedContrast,
   roundedLuminanceOf,
 } from '#src/Contrast';
+import type { Oklch } from '#src/Coordinates';
 import * as Decimal from '#src/Decimal';
 import * as Length from '#src/Length';
-import { directionOf, isNearSrgb, linearSrgbOf, type Oklch } from '#src/Oklch';
+import { directionOf, isNearSrgb, linearSrgbOf } from '#src/Oklch';
 import * as RationalCheck from '#src/RationalCheck';
 import * as Real from '#src/Real';
 import { closestShade } from '#src/Shade';
