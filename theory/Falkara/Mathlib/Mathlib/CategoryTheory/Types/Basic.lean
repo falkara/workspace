@@ -12,14 +12,8 @@ public import Mathlib.Control.Basic
 # Types
 
 The module defines the functor of binary coproducts with a summand, which maps every type $`Y` to
-the binary coproduct $`B + Y`, as the functor of the type constructor {lit}`Sum B` gives it.
-
-## Implementation Notes
-
-Mathlib states the binary coproducts of types as colimits and gives no functor of them on types, so
-the module takes the functor of the type constructor {lit}`Sum B` in the namespace
-{lit}`CategoryTheory`, as Mathlib would take it beside {name}`CategoryTheory.ofTypeFunctor`. Its
-objects are the coproducts of Jacobs, a value of the summand or a value of the type.
+the binary coproduct $`B + Y`. Mathlib states the binary coproducts of types as colimits and gives
+no functor of them on types.
 -/
 
 public section

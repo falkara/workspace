@@ -18,10 +18,8 @@ and the number of vw units in the viewport width.
 
 ## Implementation Notes
 
-The layout units are those that the browsers implement and that no specification states, so their
-definitions cite no work, and the units of CSS are those that CSS Values 4 states. Every length is
-a rational number of CSS pixels, save the finest layout unit, which counts rendered pixels, as
-WebKit and Chromium lay out the page zoomed.
+Every length is a rational number of CSS pixels, save the finest layout unit, which counts rendered
+pixels, as WebKit and Chromium lay out the page zoomed.
 -/
 
 @[expose] public section
@@ -65,14 +63,5 @@ def point : ℚ :=
 [{cite "w3c2024css"}[Viewport-relative lengths]](https://www.w3.org/TR/2024/WD-css-values-4-20240312/#viewport-relative-lengths) -/
 def viewportWidthUnits : ℚ :=
   100
-
-/-- The coarsest layout unit is at least the finest, so lengths apart by it are apart on the layout
-grid of every Baseline core browser. -/
-theorem finestLayoutUnit_le_coarsestLayoutUnit : finestLayoutUnit ≤ coarsestLayoutUnit := by
-  decide +kernel
-
-/-- A CSS point is positive. -/
-theorem point_pos : 0 < point := by
-  decide +kernel
 
 end Falkara.Presentation

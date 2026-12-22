@@ -8,56 +8,36 @@ module
 public import Falkara.Presentation.Colorimetry.Illuminant
 public import Falkara.Presentation.Colorimetry.Observer
 
-import Mathlib.Algebra.BigOperators.Ring.List
-import Mathlib.Algebra.Ring.Rat
+import Mathlib.Tactic.Attr.Core
+import Mathlib.Tactic.ToAdditive
 
 /-!
 # Tristimulus
 
-The module defines the tristimulus values of a color stimulus as the amounts $`X`, $`Y`, and $`Z`
-that match the color of the stimulus by the reference color stimuli $`[X]`, $`[Y]`, and $`[Z]` of
-the CIE 1931 standard colorimetric system. The tristimulus values of a color stimulus function
-$`\varphi_\lambda(\lambda)` are the sums of the products of the function and the color-matching
-functions of the observer at wavelengths from 360 nm to 830 nm in steps of 1 nm. Tristimulus values
-add and scale by a factor as the coordinates of a vector do, as a color equation represents a color
-stimulus as a vector, so the tristimulus values of the additive mixture of two color stimulus
-functions are the sums of their tristimulus values, as Grassmann's laws state. The white is the
-color stimulus to which the tristimulus values of a color are normalized, those of CIE standard
-illuminant D65 scaled so that their luminance factor $`Y` is 1, as that of an adapted white is.
+The module defines the tristimulus values of a color stimulus, those of a color stimulus function
+by the observer, and the white, CIE standard illuminant D65 scaled so that its luminance factor
+$`Y` is 1.
 
 ## Implementation Notes
 
-The tristimulus values are rational numbers of either sign, as a color equation writes a reference
-color stimulus added to the side of the matched stimulus as a negative amount, and as the observer
-and the illuminant hold exact rational numbers.
+The tristimulus values are of either sign, as a color equation writes a reference color stimulus
+added to the side of the matched stimulus as a negative amount.
 
-The sums rest on the abstract of ISO/CIE 11664-3, as the text of the standard is sold. The sums
-take no factor of normalization, so the tristimulus values of a sum of color stimulus functions are
-the sum of their tristimulus values.
-
-The multiple of tristimulus values by a factor rests on the color equation, which takes an amount
-as units of a reference color stimulus in a vector representation, as the vocabulary states no law
-of proportionality, and the multiple of the tristimulus values of a color stimulus function rests
-on the sums of the standard.
+The sums rest on the abstract of ISO/CIE 11664-3, as the text of the standard is sold. They take no
+factor of normalization.
 
 The sums pair every wavelength with the row of the observer in the same place, which a check of the
 observer proves to be the row at that wavelength, as the kernel of Lean walks two lists zipped in
 step, while it reaches a row by its index by walking every row before it.
-
-Each tristimulus value is the sum of a list of products, one list for each color-matching function,
-so the theorems of addition and of scaling follow from the theorems of Mathlib on the sum of a
-list, {name}`List.sum_map_add` and {name}`List.sum_map_mul_left`.
 
 The white follows the sums of ISO/CIE 11664-3 rather than Table 9.1 of CIE 015, which gives D65 as
 $`X = 95.04`, $`Y = 100.00`, and $`Z = 108.88` with the chromaticity coordinates $`x = 0.312\,71`
 and $`y = 0.329\,03`, while the sums at 1 nm from 360 nm to 830 nm, rounded to the same places, give
 $`X = 95.05`, $`Z = 108.88`, $`x = 0.312\,73`, and $`y = 0.329\,02`.
 
-The tristimulus values of the white in lowest terms are a theorem that the kernel of Lean checks
-once, as the theory builds, as the sums take the kernel seconds for every field. The theorem first
-rewrites the white to the sums over the rows of the illuminant from 360 nm, as the kernel of Lean
-otherwise walks the rows of the illuminant anew for every wavelength, which takes gigabytes of
-memory, and every later theorem on the white rests on that theorem rather than on the sums.
+The theorem of the white in lowest terms first rewrites it to the sums over the rows of the
+illuminant from 360 nm, as the kernel of Lean otherwise walks the rows anew for every wavelength,
+which takes gigabytes of memory.
 -/
 
 @[expose] public section
@@ -154,8 +134,7 @@ $`X_1 + X_2 = X_2 + X_1` and likewise for $`Y` and $`Z`.
 
 [{cite "cie2020ilv"}[17-23-040]](https://cie.co.at/eilvterm/17-23-040) -/
 theorem add_comm (first second : Tristimulus) : first.add second = second.add first := by
-  simp only [Tristimulus.add, Tristimulus.mk.injEq]
-  refine ⟨?_, ?_, ?_⟩ <;> grind
+  grind [Tristimulus.add]
 
 /-- The additive mixture of three color stimuli is the same in either grouping,
 $`(X_1 + X_2) + X_3 = X_1 + (X_2 + X_3)` and likewise for $`Y` and $`Z`.
@@ -163,8 +142,7 @@ $`(X_1 + X_2) + X_3 = X_1 + (X_2 + X_3)` and likewise for $`Y` and $`Z`.
 [{cite "cie2020ilv"}[17-23-040]](https://cie.co.at/eilvterm/17-23-040) -/
 theorem add_assoc (first second third : Tristimulus) :
     (first.add second).add third = first.add (second.add third) := by
-  simp only [Tristimulus.add, Tristimulus.mk.injEq]
-  refine ⟨?_, ?_, ?_⟩ <;> grind
+  grind [Tristimulus.add]
 
 /-- A factor of units of the additive mixture of two color stimuli is the mixture of that factor of
 units of each, $`c\,(X_1 + X_2) = c\,X_1 + c\,X_2` and likewise for $`Y` and $`Z`.
@@ -172,8 +150,7 @@ units of each, $`c\,(X_1 + X_2) = c\,X_1 + c\,X_2` and likewise for $`Y` and $`Z
 [{cite "cie2020ilv"}[17-23-040]](https://cie.co.at/eilvterm/17-23-040) -/
 theorem scale_add (first second : Tristimulus) (factor : ℚ) :
     (first.add second).scale factor = (first.scale factor).add (second.scale factor) := by
-  simp only [Tristimulus.add, Tristimulus.scale, Tristimulus.mk.injEq]
-  refine ⟨?_, ?_, ?_⟩ <;> grind
+  grind [Tristimulus.add, Tristimulus.scale]
 
 /-- The additive mixture of a color stimulus and $`-1` units of it has the tristimulus values of
 black, $`X + (-1)\,X = 0` and likewise for $`Y` and $`Z`.
@@ -181,32 +158,7 @@ black, $`X + (-1)\,X = 0` and likewise for $`Y` and $`Z`.
 [{cite "cie2020ilv"}[17-23-040]](https://cie.co.at/eilvterm/17-23-040) -/
 theorem add_scale_neg_one (tristimulus : Tristimulus) :
     tristimulus.add (tristimulus.scale (-1)) = ⟨0, 0, 0⟩ := by
-  simp only [Tristimulus.add, Tristimulus.scale, Tristimulus.mk.injEq]
-  refine ⟨?_, ?_, ?_⟩ <;> grind
-
-/-- The tristimulus values of the additive mixture of two color stimulus functions are the sums of
-their tristimulus values, $`X(\varphi_1 + \varphi_2) = X(\varphi_1) + X(\varphi_2)` and likewise for
-$`Y` and $`Z`.
-
-[{cite "cie2020ilv"}[17-23-033]](https://cie.co.at/eilvterm/17-23-033) -/
-theorem ofColorStimulusFunction_add (first second : (wavelength : Wavelength) → ℚ) :
-    Tristimulus.ofColorStimulusFunction (fun wavelength ↦ first wavelength + second wavelength) =
-      (Tristimulus.ofColorStimulusFunction first).add
-        (Tristimulus.ofColorStimulusFunction second) := by
-  simp only [Tristimulus.ofColorStimulusFunction, Tristimulus.add, add_mul, List.sum_map_add]
-
-/-- The tristimulus values of a color stimulus function multiplied by a factor $`c` are the products
-of the factor and its tristimulus values, $`X(c\,\varphi) = c\,X(\varphi)` and likewise for $`Y` and
-$`Z`.
-
-{cite "cie2019tristimulus"}[Abstract] -/
-theorem ofColorStimulusFunction_scale
-    (colorStimulusFunction : (wavelength : Wavelength) → ℚ) (factor : ℚ) :
-    Tristimulus.ofColorStimulusFunction
-        (fun wavelength ↦ factor * colorStimulusFunction wavelength) =
-      (Tristimulus.ofColorStimulusFunction colorStimulusFunction).scale factor := by
-  simp only [Tristimulus.ofColorStimulusFunction, Tristimulus.scale, mul_assoc,
-    List.sum_map_mul_left]
+  grind [Tristimulus.add, Tristimulus.scale]
 
 end Tristimulus
 

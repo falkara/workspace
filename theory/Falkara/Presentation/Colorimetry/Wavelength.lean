@@ -11,16 +11,8 @@ public import Mathlib.Data.Nat.Notation
 # Wavelength
 
 The module defines the wavelength at which the theory computes, a whole number of nanometers from
-360 nm to 830 nm, as the standard method sums at 1 nm from 360 nm to 830 nm, and every such
-wavelength in order.
-
-## Implementation Notes
-
-The wavelength bounds the functions of the theory alone, while the data tables hold the wavelength
-of every row as the whole number that the data table gives, as a data table may hold rows beyond
-360 nm to 830 nm, such as the rows of CIE standard illuminant D65 from 300 nm. A function of the
-wavelength thus gives a value at every wavelength, and a wavelength beyond the range has no value to
-give.
+360 nm to 830 nm, and every such wavelength in order. A data table may hold rows beyond that range,
+such as those of CIE standard illuminant D65 from 300 nm.
 -/
 
 @[expose] public section

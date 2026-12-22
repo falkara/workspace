@@ -6,6 +6,7 @@ Authors: Filip Falcon
 module
 
 public import Falkara.Mathlib.Init.Data.Rat.Basic
+public import Falkara.Mathlib.Mathlib.Control.Applicative
 public import Falkara.Mathlib.Mathlib.Data.Int.Bitwise
 public import Falkara.Mathlib.Mathlib.Data.Rat.NthRoot.Defs
 public import Falkara.Simulation.MonadicResumption

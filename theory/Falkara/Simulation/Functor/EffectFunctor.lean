@@ -15,18 +15,10 @@ computation means in every runtime of the target JavaScript.
 
 ## Implementation Notes
 
-The effect functor states what the translator assumes that a computation does in the code that it
-writes: it reads its requirements, and it fails or succeeds. It leaves out what an effect of Effect
-does beyond that, by decision rather than by oversight, as its comment lists it, so the register of
-the assumptions, which the translator writes from the comment, lists it as well. A computation of
-the effect functor runs at once as a function of its requirements, whereas an effect of Effect may
-also wait, as the laws of the monad hold alike.
-
-No definition and no theorem of the theory names the effect functor, as every function on the
-systems is stated for every lawful monad, and the translator finds it by its shape, a declaration
-whose value is {lit}`ReaderT R (Except E)`, rather than by its name. The action of the functor on a
-morphism, which the translator reads as the body of its instance, lies among the equations of
-{lit}`Translation.Instances`.
+The register of the assumptions, which the translator writes from the comment, lists what the effect
+functor leaves out of an effect of Effect. No definition and no theorem of the theory names the
+effect functor, as every function on the systems is stated for every lawful monad, and the
+translator finds it by its shape, a declaration whose value is {lit}`ReaderT R (Except E)`.
 -/
 
 public section

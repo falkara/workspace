@@ -15,22 +15,6 @@ public import Mathlib.Data.Option.NAry
 The module defines the chromaticity of a color stimulus by the chromaticity coordinates $`x`, $`y`,
 and $`z`, the quotients of the tristimulus values $`X`, $`Y`, and $`Z` and their sum $`X + Y + Z`.
 The three coordinates sum to 1, so the coordinates $`x` and $`y` define the chromaticity.
-
-## Implementation Notes
-
-The chromaticity holds the coordinates $`x` and $`y` alone and gives $`z` as $`1 - x - y`, so every
-pair of rational numbers is a chromaticity, and the three coordinates of every chromaticity sum
-to 1.
-
-The chromaticity of tristimulus values that sum to 0 is {name}`none`, as a quotient by 0 is
-undefined. The quotient that gives none there is {name}`Rat.div?`, and the chromaticity of both
-quotients is their binary map, {name}`Option.map₂`, so the chromaticity holds no condition, and a
-theorem states it as the condition on the sum.
-
-The chromaticity coordinates of the white in lowest terms are a theorem that the kernel of Lean
-checks once, as the theory builds, from the tristimulus values of the white in lowest terms, as the
-sums behind them take the kernel seconds for every field, and the white is the chromaticity of the
-tristimulus values of the white.
 -/
 
 @[expose] public section
@@ -114,15 +98,7 @@ theorem ofTristimulus_scale (tristimulus : Tristimulus) (factor : ℚ)
     (nonzero : factor ≠ 0) :
     Chromaticity.ofTristimulus (tristimulus.scale factor) =
       Chromaticity.ofTristimulus tristimulus := by
-  rw [Chromaticity.ofTristimulus_eq, Chromaticity.ofTristimulus_eq]
-  unfold Tristimulus.scale
-  simp only
-  split <;> split
-  · rfl
-  · grind
-  · grind
-  · simp only [Option.some.injEq, Chromaticity.mk.injEq]
-    constructor <;> grind
+  grind [Chromaticity.ofTristimulus_eq, Tristimulus.scale]
 
 end Chromaticity
 

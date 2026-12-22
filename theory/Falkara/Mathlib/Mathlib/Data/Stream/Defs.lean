@@ -13,27 +13,10 @@ import Mathlib.Data.Stream.Init
 /-!
 # Stream
 
-The module defines the accumulating map and the scan of a stream, which a step takes through the
-elements of the stream one after another from a state, and states their prefixes upon a stream that
-opens with a list: the scan opens with the scan of the list, {name}`List.scanl`, and the
-accumulating map opens with as many outputs as the list, whatever follows the list.
-
-## Implementation Notes
-
-Mathlib, Batteries, and the core of Lean state neither on {name}`Stream'`, so the module states both
-in its namespace, as Mathlib would take them, each by {name}`Stream'.corec'` over the pair of the
-state and the rest of the stream, and both are candidates for a contribution to Mathlib. The scan
-takes the name of the scans from the left of Lean, Batteries, and Mathlib, {name}`List.scanl`,
-{name}`Array.scanl`, and `Stream'.WSeq.scanl`. The step is curried, as `List.mapAccumr` takes its
-own, and gives the output before the state, as {name}`Stream'.corec'` and the functor of the binary
-products take them, whereas `List.mapAccumr` gives the state first.
-
-The behaviors of the systems that take inputs are an accumulating map and the map of a scan.
-
-A stream never ends, so a run upon inputs that end is stated by its prefix upon every stream that
-opens with them, {name}`Stream'.appendStream'` (`++ₛ`), whatever follows: the scan of a list is the
-iterated transition of Jacobs, (2.22) of Section 2.2.3, at every prefix of the list, and the
-accumulating map reads no more of its inputs than its prefix is long.
+The module defines the accumulating map and the scan of a stream, which Mathlib states for lists
+alone, and states their prefixes upon a stream that opens with a list, whatever follows the list.
+The step gives the output before the state, as {name}`Stream'.corec'` takes them, whereas
+`List.mapAccumr` gives the state first.
 -/
 
 @[expose] public section
@@ -75,10 +58,8 @@ theorem take_scanl_append {σ α : Type u} (step : σ → α → σ) (state : σ
     (rest : Stream' α) :
     (scanl step state (inputs ++ₛ rest)).take (inputs.length + 1) = inputs.scanl step state := by
   induction inputs generalizing state with
-  | nil => rw [scanl_eq, List.length_nil, take_succ_cons, take_zero, List.scanl_nil]
-  | cons input inputs ih =>
-    rw [scanl_eq, List.length_cons, take_succ_cons, List.scanl_cons]
-    exact congrArg (List.cons state) (ih (step state input))
+  | nil => rw [scanl_eq, List.scanl_nil]; rfl
+  | cons input inputs ih => rw [scanl_eq, List.scanl_cons]; exact congrArg (List.cons _) (ih _)
 
 /-- The prefix of an accumulating map upon inputs that open with a list, as long as the list, is
 the same whatever follows the list. -/
@@ -89,8 +70,7 @@ theorem take_mapAccum_append {σ α β : Type u} (step : σ → α → β × σ)
   induction inputs generalizing state with
   | nil => rfl
   | cons input inputs ih =>
-    rw [mapAccum_eq, mapAccum_eq step state (_ ++ₛ other), List.length_cons, take_succ_cons,
-      take_succ_cons]
-    exact congrArg (List.cons (step state input).1) (ih (step state input).2)
+    rw [mapAccum_eq, mapAccum_eq step state (_ ++ₛ other)]
+    exact congrArg (List.cons _) (ih _)
 
 end Stream'

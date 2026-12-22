@@ -12,23 +12,9 @@ import Falkara.Linter
 
 The module defines the catch of every error of a computation of a family of monads indexed by the
 type of their errors, whose handler may fail with errors of another type, and the laws that relate
-the failure and the catch of such a family to the laws of a monad: a failure skips every
-computation that it is bound to, the catch of a failure runs the handler at its error, and the
-catch of a value gives the value, for the catch that keeps the type of the errors and for the catch
-of every error alike. The module proves that the monads that read an environment and may fail with
-an error meet the laws.
-
-## Implementation Notes
-
-The core of Lean, Batteries, and Mathlib state the laws of a monad, {name}`LawfulMonad`, and the
-failure and the catch of a monad with errors, {name}`MonadExceptOf`, but no law that relates the
-two, beyond the run of a failure and of a catch in each monad transformer, such as
-{name}`ExceptT.run_throw`, so the module states the laws in the root namespace, as the core of Lean
-would take them.
-
-The catch of {name}`MonadExceptOf` keeps the type of the errors, so a catch whose handler fails with
-errors of another type relates two monads, and the laws speak of a family of monads indexed by the
-type of their errors, which holds the monad of every type of errors at once.
+the failure and the catch of such a family to the laws of a monad, which neither the core of Lean
+nor Mathlib states. The module proves that the monads that read an environment and may fail with an
+error meet the laws.
 -/
 
 @[expose] public section

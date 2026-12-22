@@ -30,19 +30,15 @@ library, which imports every module of the library, so the root module imports t
 module that takes {lit}`nolint` for a linter of this module imports it as well, as the attribute
 finds the linter by the linters it imports.
 
-The documentation of a definition gives its source as its last paragraph, so a program that reads
-the sources reads that paragraph alone, and the text above it reads as it does without the source.
-A citation of a work takes the address of the work from {lit}`docs/references.bib`, so the
-bibliography stays the one record of the works, and a citation lies in a link only where its item
-has a page of its own, whose address extends the DOI or the address of the work.
-A name counts as a source only where the code takes it, so a name that the documentation mentions
-for a comparison alone is no source. A name of the theory itself counts as no source, as the theory
-would cite itself.
+A citation of a work takes the address of the work from {lit}`docs/references.bib`, and lies in a
+link only where its item has a page of its own, whose address extends the DOI or the address of the
+work. A name that the documentation mentions for a comparison alone is no source, and neither is a
+name of the theory itself.
 
-The linter leaves out what a person never writes or no other module reads: a private declaration,
-a declaration that Lean generates, an instance with the functions that it declares, and every
-theorem, as a theorem rests on the cited definitions that it names. A field of a structure that takes {lit}`nolint` for the linter is left
-out with the structure.
+The linter leaves out a private declaration, a declaration that Lean generates, an instance with the
+functions that it declares, and every theorem, as a theorem rests on the cited definitions that it
+names. A field of a structure that takes {lit}`nolint` for the linter is left out with the
+structure.
 -/
 
 public meta section

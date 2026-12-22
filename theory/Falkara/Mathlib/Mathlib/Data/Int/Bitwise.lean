@@ -13,12 +13,6 @@ import Falkara.Linter
 
 The module defines the number of the bits of an integer, which Mathlib states for the natural
 numbers alone.
-
-## Implementation Notes
-
-The module states it in the namespace {name}`Int`, as Mathlib would take it, by the natural number
-of an integer, as {lit}`Int.sqrt` of Mathlib takes the floor of the square root: the number of the
-bits of the absolute value.
 -/
 
 @[expose] public section

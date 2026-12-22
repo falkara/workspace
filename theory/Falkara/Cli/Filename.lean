@@ -17,27 +17,14 @@ directory it starts at, as such a filename is neither dot nor dot-dot.
 
 ## Implementation Notes
 
-A filename is a subtype of a string by a condition that gives a boolean, as the kernel of Lean
-computes the condition. The condition joins four conditions, each of which states the item of a
-single work, so a theorem of a filename rests on the condition it needs alone.
-
-The conditions read a name as a list of characters, as the kernel of Lean reduces a list and gets
-stuck on the functions of a string that walk its bytes, such as {name}`String.all`. The portable
-filename character set is the list of its characters, as the standard lists it.
+The conditions read a name as a list of characters, as the kernel of Lean gets stuck on the
+functions of a string that walk its bytes, such as {name}`String.all`.
 
 A portable filename counts its length in characters, which equals its length in bytes, as every
 portable filename character takes one byte in UTF-8.
 
-A filename starts with no hyphen-minus, which the definition of a portable filename recommends in a
-note alone, as a filename that the library writes is passed as an argument to programs on the
-command line, which take it as an option, such as {lit}`-rf`.
-
-A filename excludes dot and dot-dot by the period they end with, so the theorems that a filename is
-neither follow from the condition as the kernel of Lean computes it at the two names.
-
-A reserved name takes a name of a device followed by an extension, such as `NUL.txt`, as the name
-of the device, and compares the name in uppercase, as Windows takes the name of a device in either
-case.
+A filename starts with no hyphen-minus, which the standard recommends in a note alone, as a program
+on the command line takes such a filename as an option.
 
 Two filenames that differ in case alone name one file on Windows, which a single filename cannot
 tell, so the plan of the files holds that condition.
@@ -168,52 +155,5 @@ theorem hasLeadingHyphenMinus_option : hasLeadingHyphenMinus "-rf" = true := by 
 
 {cite "ieee2024posix"}[3.146] -/
 theorem isFilename_portable : isFilename "README.md" = true := by decide +kernel
-
-namespace Filename
-
-/-- A filename $`f` is a portable filename, $`\mathrm{isPortableFilename}(f)`.
-
-{cite "ieee2024posix"}[3.264] -/
-theorem isPortableFilename_val (filename : Filename) : isPortableFilename filename.val = true :=
-  ((isFilename_iff filename.val).mp filename.property).1
-
-/-- A filename $`f` never starts with a hyphen-minus, $`\neg\,\mathrm{hasLeadingHyphenMinus}(f)`.
-
-{cite "ieee2024posix"}[3.264] -/
-theorem hasLeadingHyphenMinus_val (filename : Filename) :
-    hasLeadingHyphenMinus filename.val = false :=
-  ((isFilename_iff filename.val).mp filename.property).2.1
-
-/-- A filename $`f` never ends with a period, $`\neg\,\mathrm{hasTrailingPeriod}(f)`.
-
-[{cite "microsoft2024naming"}[naming-conventions]](https://learn.microsoft.com/en-us/windows/win32/fileio/naming-a-file#naming-conventions) -/
-theorem hasTrailingPeriod_val (filename : Filename) : hasTrailingPeriod filename.val = false :=
-  ((isFilename_iff filename.val).mp filename.property).2.2.1
-
-/-- A filename $`f` is never a name that Windows reserves, $`\neg\,\mathrm{isReservedName}(f)`.
-
-[{cite "microsoft2024naming"}[naming-conventions]](https://learn.microsoft.com/en-us/windows/win32/fileio/naming-a-file#naming-conventions) -/
-theorem isReservedName_val (filename : Filename) : isReservedName filename.val = false :=
-  ((isFilename_iff filename.val).mp filename.property).2.2.2
-
-/-- A filename $`f` is never dot, $`f \neq \mathtt{.}`.
-
-{cite "ieee2024posix"}[3.110] -/
-theorem val_ne_dot (filename : Filename) : filename.val ≠ "." := by
-  intro equal
-  have condition := filename.property
-  rw [equal, isFilename_dot] at condition
-  exact Bool.false_ne_true condition
-
-/-- A filename $`f` is never dot-dot, $`f \neq \mathtt{..}`.
-
-{cite "ieee2024posix"}[3.111] -/
-theorem val_ne_dotDot (filename : Filename) : filename.val ≠ ".." := by
-  intro equal
-  have condition := filename.property
-  rw [equal, isFilename_dotDot] at condition
-  exact Bool.false_ne_true condition
-
-end Filename
 
 end Falkara.Cli
