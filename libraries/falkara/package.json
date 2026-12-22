@@ -33,10 +33,10 @@
     "prepack": "vp pack"
   },
   "devDependencies": {
-    "@effect/platform-node": "4.2.0",
+    "@effect/platform-node": "4.2.1",
     "@falkara/cli-core": "*",
     "@falkara/cli-workspace": "*",
-    "effect": "4.2.0"
+    "effect": "4.2.1"
   },
   "engines": {
     "node": "^22.11.0 || ^24.11.0 || ^26.13.0"

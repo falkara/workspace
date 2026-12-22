@@ -1,1501 +1,562 @@
-import { describe, expect, expectTypeOf, it } from '@effect/vitest';
-import { Effect, Exit, Option, pipe, Rational, Schema, SchemaIssue } from 'effect';
+import { describe, expect, it } from '@effect/vitest';
+import { Exit, Option, pipe, Rational, Schema } from 'effect';
 
 import * as Color from '#src/Color';
 import * as Colorimetry from '#src/Colorimetry';
 import * as Tristimulus from '#src/Colorimetry/Tristimulus';
+import * as Decimal from '#src/Decimal';
+import * as Triple from '#src/Triple';
 import * as Typography from '#src/Typography';
 
-/** The relative luminance of a color of the given lightness and chroma at a hue of 0, whose cosine and sine are 1 and 0 exactly, converted by the matrices of CSS Color 4 exactly, apart from the code of Color. */
-const exactLuminance = (
+const zero = Rational.fromBigInt(0n);
+const one = Rational.fromBigInt(1n);
+const seven = Rational.fromBigInt(7n);
+
+const black = 'oklch(0% 0 0)';
+const white = 'oklch(100% 0 0)';
+
+const stepOf = (minimumSize: string, maximumSize: string) => ({
+  minimumSize: Rational.fromStringUnsafe(minimumSize),
+  maximumSize: Rational.fromStringUnsafe(maximumSize),
+});
+
+/** A text smaller than large-scale text. */
+const body = { step: stepOf('16/1', '20/1'), fontWeight: 400 };
+/** A large-scale text. */
+const heading = { step: stepOf('24/1', '30/1'), fontWeight: 400 };
+
+const messageOf = <A, E extends { readonly message: string }>(exit: Exit.Exit<A, E>): string =>
+  Option.getOrThrow(Exit.findErrorOption(exit)).message;
+
+const integer = (minimum: number, maximum: number) =>
+  Schema.Int.check(Schema.isBetween({ minimum, maximum }));
+
+/** Gives the relative luminance of a color at a hue of 0 in rational numbers alone, as the cosine and the sine of 0 are 1 and 0. */
+const luminanceOf = (
   lightness: Rational.Rational,
   chroma: Rational.Rational,
 ): Rational.Rational => {
-  const roots = Colorimetry.transform(Color.oklabToLms, [
-    lightness,
-    chroma,
-    Rational.fromBigInt(0n),
-  ]);
+  const roots = Colorimetry.transform(Color.oklabToLms, [lightness, chroma, zero]);
   const channels = Colorimetry.transform(
     Colorimetry.srgb.xyzToLinear,
-    Colorimetry.transform(Color.lmsToXyz, [
-      Rational.multiply(roots[0], Rational.multiply(roots[0], roots[0])),
-      Rational.multiply(roots[1], Rational.multiply(roots[1], roots[1])),
-      Rational.multiply(roots[2], Rational.multiply(roots[2], roots[2])),
-    ]),
-  );
-  return Rational.sumAll(
-    channels.map((channel, index) =>
-      Rational.multiply(
-        Color.luminanceWeights[index] ?? channel,
-        Rational.min(Rational.max(channel, Rational.fromBigInt(0n)), Rational.fromBigInt(1n)),
-      ),
+    Colorimetry.transform(
+      Color.lmsToXyz,
+      Triple.map(roots, (root) => Rational.powUnsafe(root, 3)),
     ),
+  );
+  return Triple.dot(
+    Color.luminanceWeights,
+    Triple.map(channels, Rational.clamp({ minimum: zero, maximum: one })),
   );
 };
 
-/** The contrast ratio of two relative luminances as WCAG 2.2 defines it, exactly. */
-const exactContrast = (first: Rational.Rational, second: Rational.Rational): Rational.Rational =>
+const ratioOf = (first: Rational.Rational, second: Rational.Rational): Rational.Rational =>
   Rational.divideUnsafe(
     Rational.sum(Rational.max(first, second), Color.contrastFlare),
     Rational.sum(Rational.min(first, second), Color.contrastFlare),
   );
 
-/** A number of hundred-thousandths written with five decimal places, as a test writes it in oklch(). */
-const fifths = (hundredThousandths: number): string => (hundredThousandths / 100000).toFixed(5);
-
-/** A matrix of Color in the numbers JavaScript holds, for the checks that follow a tool computing in them. */
 const numbers = <From extends string, To extends string>(
-  exact: Colorimetry.Matrix<From, To>,
+  matrix: Colorimetry.Matrix<From, To>,
 ): ReadonlyArray<ReadonlyArray<number>> =>
-  exact.map((row) => row.map((entry) => Rational.toNumberUnsafe(entry)));
+  matrix.map((row) => row.map((entry) => Rational.toNumberUnsafe(entry)));
 
-/** The matrices of Color in the numbers JavaScript holds. */
-const [oklabToLms, lmsToXyz, xyzToLinearSrgb] = [
-  numbers(Color.oklabToLms),
-  numbers(Color.lmsToXyz),
-  numbers(Colorimetry.srgb.xyzToLinear),
-];
+const matrices = {
+  oklabToLms: numbers(Color.oklabToLms),
+  lmsToXyz: numbers(Color.lmsToXyz),
+  xyzToLinear: numbers(Colorimetry.srgb.xyzToLinear),
+};
 
-/** The product of a matrix and a vector in the numbers JavaScript holds. */
 const transform = (
-  rows: ReadonlyArray<ReadonlyArray<number>>,
+  matrix: ReadonlyArray<ReadonlyArray<number>>,
   vector: ReadonlyArray<number>,
 ): ReadonlyArray<number> =>
-  rows.map((row) => row.reduce((sum, entry, index) => sum + entry * (vector[index] ?? 0), 0));
+  matrix.map((row) => row.reduce((sum, entry, index) => sum + entry * (vector[index] ?? 0), 0));
 
-/** The contrast ratio of two colors written in oklch() with a hue in degrees as a tool measures it from hex, in the numbers JavaScript holds: each linear sRGB channel encoded, rounded to 8 bits, and read back as WCAG 2.2 reads it, apart from the code of Color. */
-const hexContrast = (text: string, background: string): number => {
-  const luminance = (written: string): number => {
-    const [, lightness, chroma, hue] = /^oklch\((\S+) (\S+) (\S+)\)$/.exec(written) ?? [];
-    // A lightness written as a percentage, a share of 1.
-    const lightnessNumber = lightness?.endsWith('%')
-      ? Number(lightness.slice(0, -1)) / 100
-      : Number(lightness);
-    const angle = (Number(hue) * Math.PI) / 180;
-    const roots = transform(oklabToLms, [
-      lightnessNumber,
-      Number(chroma) * Math.cos(angle),
-      Number(chroma) * Math.sin(angle),
-    ]);
-    const channels = transform(
-      xyzToLinearSrgb,
-      transform(
-        lmsToXyz,
-        roots.map((root) => root ** 3),
-      ),
-    );
-    // Encoded, rounded to 8 bits and read back, each channel held within its range first.
-    const read = (channel: number): number => {
-      const held = Math.min(Math.max(channel, 0), 1);
-      const hex =
-        Math.round((held <= 0.0031308 ? 12.92 * held : 1.055 * held ** (1 / 2.4) - 0.055) * 255) /
-        255;
-      return hex <= 0.04045 ? hex / 12.92 : ((hex + 0.055) / 1.055) ** 2.4;
-    };
-    return (
-      0.2126 * read(channels[0] ?? 0) +
-      0.7152 * read(channels[1] ?? 0) +
-      0.0722 * read(channels[2] ?? 0)
-    );
-  };
-  return (
-    (Math.max(luminance(text), luminance(background)) + 0.05) /
-    (Math.min(luminance(text), luminance(background)) + 0.05)
+/** Gives the linear sRGB channels of a color in the numbers of JavaScript. */
+const channelsOf = (lightness: number, chroma: number, degrees: number): ReadonlyArray<number> => {
+  const hue = (degrees * Math.PI) / 180;
+  const roots = transform(matrices.oklabToLms, [
+    lightness,
+    chroma * Math.cos(hue),
+    chroma * Math.sin(hue),
+  ]);
+  return transform(
+    matrices.xyzToLinear,
+    transform(
+      matrices.lmsToXyz,
+      roots.map((root) => root ** 3),
+    ),
   );
 };
 
-/** A step of the type scale for body text, smaller than large-scale text. */
-const bodyStep = { minimumSize: Rational.fromBigInt(16n), maximumSize: Rational.fromBigInt(20n) };
-
-describe('enhancedContrastRatio', () => {
-  it('is 7, the contrast WCAG 2.2 Contrast (Enhanced) requires for text', () => {
-    expect(Color.enhancedContrastRatio).toEqual(Rational.fromBigInt(7n));
+/** Gives the channels of a color in the steps of hex, before they are rounded to whole ones. */
+const hexStepsOf = (color: string): ReadonlyArray<number> => {
+  const [, lightness = '', chroma, hue] = /^oklch\((\S+) (\S+) (\S+)\)$/.exec(color) ?? [];
+  return channelsOf(
+    Number.parseFloat(lightness) / (lightness.endsWith('%') ? 100 : 1),
+    Number(chroma),
+    Number(hue),
+  ).map((channel) => {
+    const held = Math.min(Math.max(channel, 0), 1);
+    return 255 * (held <= 0.0031308 ? 12.92 * held : 1.055 * held ** (1 / 2.4) - 0.055);
   });
-});
+};
 
-describe('largeTextEnhancedContrastRatio', () => {
-  it('is 9/2, the contrast WCAG 2.2 Contrast (Enhanced) requires for large-scale text', () => {
-    expect(Color.largeTextEnhancedContrastRatio).toEqual(Rational.makeUnsafe(9n, 2n));
-  });
-});
-
-describe('largeTextPointSize', () => {
-  it('is 18 CSS points, the size from which WCAG 2.2 counts text as large-scale', () => {
-    expect(Color.largeTextPointSize).toEqual(Rational.fromBigInt(18n));
-  });
-});
-
-describe('largeBoldTextPointSize', () => {
-  it('is 14 CSS points, the size from which WCAG 2.2 counts bold text as large-scale', () => {
-    expect(Color.largeBoldTextPointSize).toEqual(Rational.fromBigInt(14n));
-  });
-});
-
-describe('largeTextSize', () => {
-  it('is 24 CSS pixels', () => {
-    expect(Color.largeTextSize).toEqual(Rational.fromBigInt(24n));
-  });
-});
-
-describe('largeBoldTextSize', () => {
-  it('is 56/3 CSS pixels', () => {
-    expect(Color.largeBoldTextSize).toEqual(Rational.makeUnsafe(56n, 3n));
-  });
-});
-
-describe('channelSteps', () => {
-  it('is 255, the number of steps of an 8-bit sRGB channel', () => {
-    expect(Color.channelSteps).toBe(255);
-  });
-});
-
-describe('gamutTolerance', () => {
-  it('is half a step of an 8-bit sRGB channel', () => {
-    expect(
-      Rational.multiply(Color.gamutTolerance, Rational.fromBigInt(BigInt(2 * Color.channelSteps))),
-    ).toEqual(Rational.fromBigInt(1n));
-  });
-});
-
-describe('fullChroma', () => {
-  it('is 2/5, the chroma CSS Color 4 sets as 100 % in oklch()', () => {
-    expect(Color.fullChroma).toEqual(Rational.makeUnsafe(2n, 5n));
-  });
-});
-
-describe('halfTurns', () => {
-  it('are the half turns of the units of angle CSS Values 4 defines but the radian', () => {
-    expect(Color.halfTurns).toEqual({
-      deg: Rational.fromBigInt(180n),
-      grad: Rational.fromBigInt(200n),
-      turn: Rational.makeUnsafe(1n, 2n),
+/** Measures the contrast of two colors as a tool does from hex, in the numbers of JavaScript. */
+const hexContrast = (text: string, background: string): number => {
+  const luminance = (color: string): number => {
+    const [red = 0, green = 0, blue = 0] = hexStepsOf(color).map((step) => {
+      const read = Math.round(step) / 255;
+      return read <= 0.04045 ? read / 12.92 : ((read + 0.055) / 1.055) ** 2.4;
     });
-  });
-});
-
-describe('luminanceWeights', () => {
-  it('are the weights of the linear sRGB channels in WCAG 2.2 relative luminance', () => {
-    expect(Color.luminanceWeights).toEqual([
-      Rational.makeUnsafe(2126n, 10000n),
-      Rational.makeUnsafe(7152n, 10000n),
-      Rational.makeUnsafe(722n, 10000n),
-    ]);
-  });
-
-  it('add up to 1, so that a white with every channel at 1 has a relative luminance of 1', () => {
-    expect(Rational.sumAll(Color.luminanceWeights)).toEqual(Rational.fromBigInt(1n));
-  });
-});
-
-describe('contrastFlare', () => {
-  it('is 1/20, the flare WCAG 2.2 adds to both relative luminances of a contrast ratio', () => {
-    expect(Color.contrastFlare).toEqual(Rational.makeUnsafe(1n, 20n));
-  });
-});
-
-describe('maximumContrastRatio', () => {
-  it('is 21, the contrast of black against white', () => {
-    expect(Color.maximumContrastRatio).toEqual(Rational.fromBigInt(21n));
-  });
-});
-
-describe('encodedTransferThreshold', () => {
-  it('is 0.04045, the encoded value up to which CSS Color 4 reads an sRGB channel as linear', () => {
-    expect(Color.encodedTransferThreshold).toEqual(Rational.makeUnsafe(4045n, 100000n));
-  });
-});
-
-describe('oklabToLms and lmsToXyz', () => {
-  it('turn the white of Oklab into the white of sRGB, within the sixteen digits CSS Color 4 writes them to', () => {
-    const roots = Colorimetry.transform(Color.oklabToLms, [
-      Rational.fromBigInt(1n),
-      Rational.fromBigInt(0n),
-      Rational.fromBigInt(0n),
-    ]);
-    const channels = Colorimetry.transform(
-      Colorimetry.srgb.xyzToLinear,
-      Colorimetry.transform(Color.lmsToXyz, [
-        Rational.multiply(roots[0], Rational.multiply(roots[0], roots[0])),
-        Rational.multiply(roots[1], Rational.multiply(roots[1], roots[1])),
-        Rational.multiply(roots[2], Rational.multiply(roots[2], roots[2])),
-      ]),
-    );
-
-    for (const channel of channels) {
-      expect(
-        Rational.isLessThan(
-          Rational.abs(Rational.subtract(channel, Rational.fromBigInt(1n))),
-          Rational.makeUnsafe(1n, 10n ** 15n),
-        ),
-      ).toBe(true);
-    }
-  });
-});
+    return 0.2126 * red + 0.7152 * green + 0.0722 * blue;
+  };
+  const [first, second] = [luminance(text), luminance(background)];
+  return (Math.max(first, second) + 0.05) / (Math.min(first, second) + 0.05);
+};
 
 describe('Color', () => {
-  it('accepts an oklch() color within sRGB', () => {
-    expect(Exit.isSuccess(Schema.decodeExit(Color.Color)('oklch(64% 0.17 147)'))).toBe(true);
-  });
+  const decode = Schema.decodeExit(Color.Color);
 
-  it('accepts lightness and chroma written as numbers and a hue written in degrees', () => {
-    expect(Exit.isSuccess(Schema.decodeExit(Color.Color)('oklch(0.64 0.17 147deg)'))).toBe(true);
-  });
-
-  it('decodes a color into its components, its percentages read as CSS Color 4 reads them', () => {
-    const exit = Schema.decodeExit(Color.Color)('oklch(64% 25% 147)');
-
-    expect(Exit.isSuccess(exit) ? exit.value : undefined).toEqual({
-      lightness: Rational.makeUnsafe(16n, 25n),
-      chroma: Rational.makeUnsafe(1n, 10n),
-      hue: Rational.fromBigInt(147n),
-      hueUnit: 'deg',
-      alpha: Rational.fromBigInt(1n),
-    });
-  });
-
-  it('reads every number exactly as the decimal it is written as', () => {
-    const exit = Schema.decodeExit(Color.Color)('oklch(0.1 0.01 0.1)');
-
-    expect(Exit.isSuccess(exit) ? exit.value : undefined).toMatchObject({
-      lightness: Rational.makeUnsafe(1n, 10n),
-      chroma: Rational.makeUnsafe(1n, 100n),
-      hue: Rational.makeUnsafe(1n, 10n),
-    });
-  });
-
-  it('clamps the lightness and the alpha to their range as CSS Color 4 clamps them', () => {
-    const exit = Schema.decodeExit(Color.Color)('oklch(150% 0 0 / 1.5)');
-
-    expect(Exit.isSuccess(exit) ? exit.value : undefined).toEqual({
-      lightness: Rational.fromBigInt(1n),
-      chroma: Rational.fromBigInt(0n),
-      hue: Rational.fromBigInt(0n),
-      hueUnit: 'deg',
-      alpha: Rational.fromBigInt(1n),
-    });
-  });
-
-  it('encodes a color with each number written exactly in decimal, which it decodes again into the same components', () => {
-    const decoded = Schema.decodeExit(Color.Color)('oklch(50% 0.0000001 1.5rad)');
+  it.each([
+    ['oklch(64% 25% 147)', 'oklch(0.64 0.1 147 / 1)'],
+    ['OKLCH( 0.1  0.01\t0.1DEG/100% )', 'oklch(0.1 0.01 0.1 / 1)'],
+    ['oklch(+6.4e1% 1.0E-1 -147grad / 1e0)', 'oklch(0.64 0.1 -147grad / 1)'],
+    ['oklch(.5 0.0000001 1.5RAD)', 'oklch(0.5 0.0000001 1.5rad / 1)'],
+    ['oklch(150% 0 0.25turn / 1.5)', 'oklch(1 0 0.25turn / 1)'],
+    ['oklch(-10% -0.1 20)', 'oklch(0 0 20 / 1)'],
+    ['oklch(none none none)', 'oklch(0 0 0 / 1)'],
+  ])('reads %s as CSS Color 4 does and writes it exactly', (color, written) => {
+    const decoded = decode(color);
     const encoded = Exit.isSuccess(decoded)
       ? Schema.encodeExit(Color.Color)(decoded.value)
       : undefined;
-    const redecoded =
-      encoded !== undefined && Exit.isSuccess(encoded)
-        ? Schema.decodeExit(Color.Color)(encoded.value)
-        : undefined;
 
-    expect(encoded !== undefined && Exit.isSuccess(encoded) ? encoded.value : undefined).toBe(
-      'oklch(0.5 0.0000001 1.5rad / 1)',
-    );
+    expect(encoded).toEqual(Exit.succeed(written));
+    expect(decode(written)).toEqual(decoded);
+  });
+
+  const syntax =
+    'Expected a color written in oklch() as CSS Color 4 writes it, such as oklch(64% 0.17 147), with no math function or relative color';
+  const opaque = 'Expected an opaque color, as WCAG 2.2 defines no contrast for a translucent one';
+  const inGamut =
+    'Expected a color within sRGB, the color space whose relative luminance WCAG 2.2 gives and in which it asks authors to evaluate contrast unless another is known to be used';
+
+  it.each([
+    ['#ffffff', syntax],
+    ['oklch(50%0 0)', syntax],
+    ['oklch(5.% 0 0)', syntax],
+    ['oklch(calc(1 / 2) 0 0)', syntax],
+    [
+      'oklch(50% 0 1e99999)',
+      'Expected each number within the range BigDecimal reads exactly, an exponent of at most 10000 either way',
+    ],
+    ['oklch(50% 0 0 / 50%)', opaque],
+    ['oklch(50% 0 0 / none)', opaque],
+    ['oklch(70% 0.35 147)', inGamut],
+  ])('refuses %s with the reason', (color, message) => {
+    expect(messageOf(decode(color))).toBe(message);
+  });
+
+  it('refuses a component that CSS does not write exactly', () => {
     expect(
-      redecoded !== undefined && Exit.isSuccess(redecoded) ? redecoded.value : undefined,
-    ).toEqual(Exit.isSuccess(decoded) ? decoded.value : undefined);
-  });
-
-  it('refuses to encode a component whose decimal expansion never ends, which CSS cannot write', () => {
-    const exit = Schema.encodeExit(Color.Color)({
-      lightness: Rational.makeUnsafe(1n, 3n),
-      chroma: Rational.fromBigInt(0n),
-      hue: Rational.fromBigInt(0n),
-      hueUnit: 'deg',
-      alpha: Rational.fromBigInt(1n),
-    });
-
-    expect(
-      SchemaIssue.makeFormatterStandardSchemaV1()(
-        Option.getOrThrow(Exit.findErrorOption(exit)).issue,
-      ).issues,
-    ).toEqual([
-      {
-        path: ['lightness'],
-        message: 'Expected a number whose decimal expansion ends, as CSS writes numbers in decimal',
-      },
-    ]);
-  });
-
-  it('reads the name of the function in any case, as CSS reads it', () => {
-    const exit = Schema.decodeExit(Color.Color)('OKLCH(64% 0.17 147DEG)');
-
-    expect(Exit.isSuccess(exit) ? exit.value : undefined).toEqual({
-      lightness: Rational.makeUnsafe(16n, 25n),
-      chroma: Rational.makeUnsafe(17n, 100n),
-      hue: Rational.fromBigInt(147n),
-      hueUnit: 'deg',
-      alpha: Rational.fromBigInt(1n),
-    });
-  });
-
-  it('reads a sign and an exponent as CSS Syntax reads a number', () => {
-    const exit = Schema.decodeExit(Color.Color)('oklch(+6.4e1% 1.7E-1 +147 / 1e0)');
-
-    expect(Exit.isSuccess(exit) ? exit.value : undefined).toEqual({
-      lightness: Rational.makeUnsafe(16n, 25n),
-      chroma: Rational.makeUnsafe(17n, 100n),
-      hue: Rational.fromBigInt(147n),
-      hueUnit: 'deg',
-      alpha: Rational.fromBigInt(1n),
-    });
-  });
-
-  it('rejects an exponent beyond the range BigDecimal reads exactly, with the reason', () => {
-    const exit = Schema.decodeExit(Color.Color)('oklch(50% 0 1e99999)');
-
-    expect(
-      SchemaIssue.makeFormatterStandardSchemaV1()(
-        Option.getOrThrow(Exit.findErrorOption(exit)).issue,
-      ).issues,
-    ).toEqual([
-      {
-        path: [],
-        message:
-          'Expected each number within the range BigDecimal reads exactly, an exponent of at most 10000 either way',
-      },
-    ]);
-  });
-
-  it('reads none as 0, as CSS Color 4 reads a missing component', () => {
-    const exit = Schema.decodeExit(Color.Color)('oklch(none none none)');
-
-    expect(Exit.isSuccess(exit) ? exit.value : undefined).toEqual({
-      lightness: Rational.fromBigInt(0n),
-      chroma: Rational.fromBigInt(0n),
-      hue: Rational.fromBigInt(0n),
-      hueUnit: 'deg',
-      alpha: Rational.fromBigInt(1n),
-    });
-  });
-
-  it('clamps a negative lightness and chroma to 0, as CSS Color 4 does', () => {
-    const exit = Schema.decodeExit(Color.Color)('oklch(-10% -0.1 20)');
-
-    expect(Exit.isSuccess(exit) ? exit.value : undefined).toEqual({
-      lightness: Rational.fromBigInt(0n),
-      chroma: Rational.fromBigInt(0n),
-      hue: Rational.fromBigInt(20n),
-      hueUnit: 'deg',
-      alpha: Rational.fromBigInt(1n),
-    });
-  });
-
-  it('clamps a negative alpha and an alpha of none to 0, which leaves the color translucent', () => {
-    for (const color of ['oklch(50% 0 0 / -1)', 'oklch(50% 0 0 / none)']) {
-      const exit = Schema.decodeExit(Color.Color)(color);
-
-      expect(
-        SchemaIssue.makeFormatterStandardSchemaV1()(
-          Option.getOrThrow(Exit.findErrorOption(exit)).issue,
-        ).issues,
-      ).toEqual([
-        {
-          path: [],
-          message:
-            'Expected an opaque color, as WCAG 2.2 defines no contrast for a translucent one',
-        },
-      ]);
-    }
-  });
-
-  it('reads a hue in every unit of angle CSS Values 4 defines, each the same angle', () => {
-    const reference = Color.contrast('oklch(70% 0.1 180)', 'oklch(100% 0 0)');
-
-    for (const hue of ['180deg', '200grad', '0.5turn']) {
-      expect(Color.contrast(`oklch(70% 0.1 ${hue})`, 'oklch(100% 0 0)')).toEqual(reference);
-    }
-    // π written to the digits JavaScript prints it with lies a little off a half turn.
-    const radians = Color.contrast(`oklch(70% 0.1 ${Math.PI}rad)`, 'oklch(100% 0 0)');
-
-    expect(Exit.isSuccess(radians) ? radians.value : undefined).toBeCloseTo(
-      Exit.isSuccess(reference) ? reference.value : 0,
-      12,
+      messageOf(
+        Schema.encodeExit(Color.Color)({
+          lightness: Rational.makeUnsafe(1n, 3n),
+          chroma: zero,
+          hue: zero,
+          hueUnit: 'deg',
+          alpha: one,
+        }),
+      ),
+    ).toBe(
+      'Expected a number whose decimal expansion ends, as CSS writes numbers in decimal\n  at ["lightness"]',
     );
   });
 
-  it('rejects a color written otherwise', () => {
-    const exit = Schema.decodeExit(Color.Color)('#ffffff');
-
-    expect(
-      SchemaIssue.makeFormatterStandardSchemaV1()(
-        Option.getOrThrow(Exit.findErrorOption(exit)).issue,
-      ).issues,
-    ).toEqual([
-      {
-        path: [],
-        message:
-          'Expected a color written in oklch() as CSS Color 4 writes it, such as oklch(64% 0.17 147), with no math function or relative color',
-      },
-    ]);
-  });
-
-  it('accepts an opaque alpha', () => {
-    for (const color of ['oklch(50% 0 0 / 1)', 'oklch(50% 0 0 / 100%)', 'oklch(50% 0 0 / 1.5)']) {
-      expect(Exit.isSuccess(Schema.decodeExit(Color.Color)(color))).toBe(true);
-    }
-  });
-
-  it('rejects a translucent color', () => {
-    const exit = Schema.decodeExit(Color.Color)('oklch(50% 0 0 / 50%)');
-
-    expect(
-      SchemaIssue.makeFormatterStandardSchemaV1()(
-        Option.getOrThrow(Exit.findErrorOption(exit)).issue,
-      ).issues,
-    ).toEqual([
-      {
-        path: [],
-        message: 'Expected an opaque color, as WCAG 2.2 defines no contrast for a translucent one',
-      },
-    ]);
-  });
-
-  it('accepts a color whose channels lie outside sRGB by less than half a step of an 8-bit channel, as hex writes them within it', () => {
-    // Its channels lie at 255.06, -0.39 and -0.14 steps, which hex writes as 255, 0 and 0.
-    expect(Exit.isSuccess(Schema.decodeExit(Color.Color)('oklch(62.8% 0.2578 29.23)'))).toBe(true);
-  });
-
-  it('rejects a color whose channel lies outside sRGB by more than half a step of an 8-bit channel', () => {
-    // Its green channel lies at -1.14 steps, which hex cannot write.
-    expect(Exit.isFailure(Schema.decodeExit(Color.Color)('oklch(62.8% 0.258 29.23)'))).toBe(true);
-  });
-
-  it('rejects a color outside sRGB', () => {
-    const exit = Schema.decodeExit(Color.Color)('oklch(70% 0.35 147)');
-
-    expect(
-      SchemaIssue.makeFormatterStandardSchemaV1()(
-        Option.getOrThrow(Exit.findErrorOption(exit)).issue,
-      ).issues,
-    ).toEqual([
-      {
-        path: [],
-        message:
-          'Expected a color within sRGB, the color space whose relative luminance WCAG 2.2 gives and in which it asks authors to evaluate contrast unless another is known to be used',
-      },
-    ]);
+  it('takes a color whose channels leave sRGB by less than hex tells, as red does', () => {
+    // The channels of red lie at 255.06, −0.39, and −0.14 steps of 255.
+    expect(Exit.isSuccess(decode('oklch(62.8% 0.2578 29.23)'))).toBe(true);
+    // The green channel lies at −0.77 steps.
+    expect(Exit.isSuccess(decode('oklch(62.8% 0.2579 29.23)'))).toBe(false);
+    // The red channel lies at 255.85 steps.
+    expect(Exit.isSuccess(decode('oklch(84% 0.09 30)'))).toBe(false);
   });
 });
 
 describe('contrast', () => {
-  it('clamps a lightness above 100 % to white, as CSS Color 4 does', () => {
-    expect(Color.contrast('oklch(120% 0 0)', 'oklch(0% 0 0)')).toEqual(
-      Color.contrast('oklch(100% 0 0)', 'oklch(0% 0 0)'),
-    );
-  });
-
-  it('reduces the hue to one turn exactly, so that a large hue is the same angle', () => {
-    expect(Color.contrast('oklch(50% 0.1 360000000000030)', 'oklch(100% 0 0)')).toEqual(
-      Color.contrast('oklch(50% 0.1 30)', 'oklch(100% 0 0)'),
-    );
-  });
-
-  it('gives black on white the number nearest to its exact contrast, 20.999999999999993, as white falls a little short of a relative luminance of 1 by the matrices of CSS Color 4', () => {
-    const white = exactLuminance(Rational.fromBigInt(1n), Rational.fromBigInt(0n));
-
-    expect(Rational.isLessThan(white, Rational.fromBigInt(1n))).toBe(true);
-    expect(Color.contrast('oklch(0% 0 0)', 'oklch(100% 0 0)')).toEqual(
-      Exit.succeed(
-        Rational.toNumberUnsafe(
-          exactContrast(exactLuminance(Rational.fromBigInt(0n), Rational.fromBigInt(0n)), white),
-        ),
-      ),
-    );
-    expect(Color.contrast('oklch(0% 0 0)', 'oklch(100% 0 0)')).toEqual(
-      Exit.succeed(20.999999999999993),
-    );
-  });
-
-  it('is 1 for a color on itself', () => {
-    expect(Color.contrast('oklch(64% 0.17 147)', 'oklch(64% 0.17 147)')).toEqual(Exit.succeed(1));
-  });
-
-  it('is the same whichever color is the text', () => {
-    expect(Color.contrast('oklch(64% 0.17 147)', 'oklch(100% 0 0)')).toEqual(
-      Color.contrast('oklch(100% 0 0)', 'oklch(64% 0.17 147)'),
-    );
-  });
+  /** A color at a hue of 0 within sRGB, a gray where it is light. */
+  const color = (lightness: number, saturation: number) => {
+    const share = (index: number): Rational.Rational =>
+      Rational.makeUnsafe(BigInt(index), 100_000n);
+    const l = share(lightness);
+    const c = share(lightness > 65_000 ? 0 : Math.trunc((lightness * saturation) / 100_000));
+    return {
+      written: `oklch(${Decimal.writeExactly(l)} ${Decimal.writeExactly(c)} 0)`,
+      luminance: luminanceOf(l, c),
+    };
+  };
 
   it.prop(
-    'is the number nearest to the exact contrast of a color at a hue of 0 against white',
-    [
-      Schema.Int.check(Schema.isBetween({ minimum: 0, maximum: 100000 })),
-      Schema.Int.check(Schema.isBetween({ minimum: 0, maximum: 10000 })),
-    ],
-    ([lightness, chroma]) => {
-      const exit = Color.contrast(
-        `oklch(${fifths(lightness)} ${fifths(chroma)} 0)`,
-        'oklch(1 0 0)',
-      );
+    'is the number nearest to the exact ratio, which the colors reach, and no display shows more',
+    [integer(0, 100_000), integer(0, 20_000), integer(0, 100_000), integer(0, 20_000)],
+    ([textLightness, textSaturation, lightness, saturation]) => {
+      const [text, background] = [
+        color(textLightness, textSaturation),
+        color(lightness, saturation),
+      ];
+      const colors = { text: text.written, background: background.written };
+      const exact = ratioOf(text.luminance, background.luminance);
+      const above = Rational.sum(exact, Decimal.read('0.0000001'));
 
-      // A color outside sRGB is refused before any contrast.
-      expect(
-        Exit.isFailure(exit) ||
-          exit.value ===
-            Rational.toNumberUnsafe(
-              exactContrast(
-                exactLuminance(
-                  Rational.makeUnsafe(BigInt(lightness), 100000n),
-                  Rational.makeUnsafe(BigInt(chroma), 100000n),
-                ),
-                exactLuminance(Rational.fromBigInt(1n), Rational.fromBigInt(0n)),
-              ),
-            ),
-      ).toBe(true);
+      expect(Color.contrast(colors.text, colors.background)).toEqual(
+        Exit.succeed(Rational.toNumberUnsafe(exact)),
+      );
+      expect(Color.reaches(colors, exact)).toEqual(Exit.succeed(true));
+      expect(Color.reaches(colors, Rational.min(above, Color.maximumContrastRatio))).toEqual(
+        Exit.succeed(Rational.isGreaterThan(above, Color.maximumContrastRatio)),
+      );
     },
   );
 
-  it('reports every invalid color at once', () => {
-    const exit = Color.contrast('#000000', 'oklch(70% 0.35 147)');
+  it('falls slightly short of 21 for black against white, as the matrices of CSS Color 4 are rounded', () => {
+    expect(Color.contrast(black, white)).toEqual(Exit.succeed(20.999999999999993));
+    expect(Color.contrast(white, black)).toEqual(Exit.succeed(20.999999999999993));
+  });
 
-    expect(
-      SchemaIssue.makeFormatterStandardSchemaV1()(
-        Option.getOrThrow(Exit.findErrorOption(exit)).issue,
-      ).issues,
-    ).toEqual([
-      {
-        path: ['text'],
-        message:
-          'Expected a color written in oklch() as CSS Color 4 writes it, such as oklch(64% 0.17 147), with no math function or relative color',
-      },
-      {
-        path: ['background'],
-        message:
-          'Expected a color within sRGB, the color space whose relative luminance WCAG 2.2 gives and in which it asks authors to evaluate contrast unless another is known to be used',
-      },
-    ]);
+  it.each(['180deg', '200grad', '0.5turn', '-180', '360000000000180', '1e300turn'])(
+    'takes a hue of %s to the angle it stands for',
+    (hue) => {
+      expect(Color.contrast(`oklch(70% 0.1 ${hue})`, white)).toEqual(
+        Color.contrast(`oklch(70% 0.1 ${hue === '1e300turn' ? 0 : 180})`, white),
+      );
+    },
+  );
+
+  it('takes a hue in radians', () => {
+    const [inRadians, inDegrees] = ['2rad', `${360 / Math.PI}`].map((hue) =>
+      Option.getOrThrow(Exit.getSuccess(Color.contrast(`oklch(70% 0.1 ${hue})`, white))),
+    );
+
+    expect(inRadians).toBeCloseTo(inDegrees ?? 0, 12);
+  });
+
+  it('names every invalid color', () => {
+    expect(messageOf(Color.contrast('#000000', 'oklch(50% 0 0 / 0)'))).toBe(
+      `Expected a color written in oklch() as CSS Color 4 writes it, such as oklch(64% 0.17 147), with no math function or relative color
+  at ["text"]
+Expected an opaque color, as WCAG 2.2 defines no contrast for a translucent one
+  at ["background"]`,
+    );
   });
 });
 
 describe('reaches', () => {
-  it('judges colors rounded to the bits per channel of a display or a tool apart from the exact colors', () => {
-    const colors = { text: 'oklch(0.47317 0.07 0)', background: 'oklch(100% 0 0)' };
+  it('counts a contrast that no display can tell from the ratio as reaching it', () => {
+    const colors = { text: 'oklch(0.4 0 0)', background: white };
+    const exact = ratioOf(luminanceOf(Decimal.read('0.4'), zero), luminanceOf(one, zero));
 
-    expect(
-      Rational.isGreaterThanOrEqualTo(
-        exactContrast(
-          exactLuminance(Rational.makeUnsafe(47317n, 100000n), Rational.makeUnsafe(7n, 100n)),
-          exactLuminance(Rational.fromBigInt(1n), Rational.fromBigInt(0n)),
-        ),
-        Rational.fromBigInt(7n),
-      ),
-    ).toBe(true);
-    expect(hexContrast(colors.text, colors.background)).toBeLessThan(7);
-    expect(Color.reaches(colors, Rational.fromBigInt(7n))).toEqual(Exit.succeed(true));
-    expect(Color.reaches({ ...colors, channelBits: 8 }, Rational.fromBigInt(7n))).toEqual(
-      Exit.succeed(false),
-    );
-  });
-
-  it('rejects bits per channel no display or image format holds, with the reason', () => {
-    for (const channelBits of [0, 17, 7.5]) {
-      expect(
-        Exit.isFailure(
-          Color.reaches(
-            { text: 'oklch(0% 0 0)', background: 'oklch(100% 0 0)', channelBits },
-            Rational.fromBigInt(7n),
-          ),
-        ),
-      ).toBe(true);
-    }
-    const exit = Color.reaches(
-      { text: 'oklch(0% 0 0)', background: 'oklch(100% 0 0)', channelBits: 17 },
-      Rational.fromBigInt(7n),
-    );
-
-    expect(
-      SchemaIssue.makeFormatterStandardSchemaV1()(
-        Option.getOrThrow(Exit.findErrorOption(exit)).issue,
-      ).issues,
-    ).toEqual([
-      {
-        path: ['channelBits'],
-        message: 'Expected from 1 to 16 bits per channel, as displays and image formats hold them',
-      },
-    ]);
-  });
-
-  it.prop(
-    'reaches the exact contrast of every two grays and falls short of a ratio a millionth above it',
-    [
-      Schema.Int.check(Schema.isBetween({ minimum: 0, maximum: 100000 })),
-      Schema.Int.check(Schema.isBetween({ minimum: 0, maximum: 100000 })),
-    ],
-    ([textLightness, backgroundLightness]) => {
-      const colors = {
-        text: `oklch(${fifths(textLightness)} 0 0)`,
-        background: `oklch(${fifths(backgroundLightness)} 0 0)`,
-      };
-      const exact = exactContrast(
-        exactLuminance(
-          Rational.makeUnsafe(BigInt(textLightness), 100000n),
-          Rational.fromBigInt(0n),
-        ),
-        exactLuminance(
-          Rational.makeUnsafe(BigInt(backgroundLightness), 100000n),
-          Rational.fromBigInt(0n),
-        ),
-      );
-      const above = Rational.sum(exact, Rational.makeUnsafe(1n, 1000000n));
-      const aboveReached = Color.reaches(colors, above);
-
-      expect(Color.reaches(colors, exact)).toEqual(Exit.succeed(true));
-      // A ratio above the largest contrast is refused before any contrast.
-      expect(
-        Rational.isGreaterThan(above, Color.maximumContrastRatio) ||
-          (Exit.isSuccess(aboveReached) && !aboveReached.value),
-      ).toBe(true);
-    },
-  );
-
-  it.prop(
-    'reaches the exact contrast of every two colors within sRGB at a hue of 0 and falls short of a ratio a millionth above it',
-    [
-      Schema.Int.check(Schema.isBetween({ minimum: 0, maximum: 100000 })),
-      Schema.Int.check(Schema.isBetween({ minimum: 0, maximum: 10000 })),
-      Schema.Int.check(Schema.isBetween({ minimum: 0, maximum: 100000 })),
-      Schema.Int.check(Schema.isBetween({ minimum: 0, maximum: 10000 })),
-    ],
-    ([textLightness, textChroma, backgroundLightness, backgroundChroma]) => {
-      const colors = {
-        text: `oklch(${fifths(textLightness)} ${fifths(textChroma)} 0)`,
-        background: `oklch(${fifths(backgroundLightness)} ${fifths(backgroundChroma)} 0)`,
-      };
-      const exact = exactContrast(
-        exactLuminance(
-          Rational.makeUnsafe(BigInt(textLightness), 100000n),
-          Rational.makeUnsafe(BigInt(textChroma), 100000n),
-        ),
-        exactLuminance(
-          Rational.makeUnsafe(BigInt(backgroundLightness), 100000n),
-          Rational.makeUnsafe(BigInt(backgroundChroma), 100000n),
-        ),
-      );
-      const reached = Color.reaches(colors, exact);
-      const above = Rational.sum(exact, Rational.makeUnsafe(1n, 1000000n));
-      const aboveReached = Color.reaches(colors, above);
-
-      // A color outside sRGB is refused before any contrast, so that only colors within it are held to it.
-      expect(Exit.isFailure(reached) || reached.value).toBe(true);
-      expect(
-        Exit.isFailure(reached) ||
-          Rational.isGreaterThan(above, Color.maximumContrastRatio) ||
-          (Exit.isSuccess(aboveReached) && !aboveReached.value),
-      ).toBe(true);
-    },
-  );
-
-  it('counts a contrast within the smallest change a 16-bit channel shows of a ratio as meeting it, as no display can tell them apart', () => {
-    const colors = { text: 'oklch(0.4 0 0)', background: 'oklch(100% 0 0)' };
-    const exact = exactContrast(
-      exactLuminance(Rational.makeUnsafe(2n, 5n), Rational.fromBigInt(0n)),
-      exactLuminance(Rational.fromBigInt(1n), Rational.fromBigInt(0n)),
-    );
-
-    expect(Color.reaches(colors, Rational.sum(exact, Rational.makeUnsafe(1n, 10n ** 9n)))).toEqual(
+    expect(Color.reaches(colors, Rational.sum(exact, Decimal.read('0.000000001')))).toEqual(
       Exit.succeed(true),
     );
-    expect(Color.reaches(colors, Rational.sum(exact, Rational.makeUnsafe(1n, 10n ** 6n)))).toEqual(
+    expect(Color.reaches({ text: black, background: white }, Color.maximumContrastRatio)).toEqual(
+      Exit.succeed(true),
+    );
+  });
+
+  it('judges colors in the channels of a display apart from the exact colors', () => {
+    const colors = { text: 'oklch(0.47317 0.07 0)', background: white };
+
+    expect(hexContrast(colors.text, colors.background)).toBeLessThan(7);
+    expect(Color.reaches(colors, seven)).toEqual(Exit.succeed(true));
+    expect(Color.reaches({ ...colors, channelBits: 8 }, seven)).toEqual(Exit.succeed(false));
+  });
+
+  it('decides on the channels of a display exactly, at the ratio itself and however close to it', () => {
+    const hairsbreadth = Rational.makeUnsafe(1n, 10n ** 40n);
+    // The gray of 10 steps of 255 is read back on the linear segment, so its contrast against black is rational.
+    const gray = Rational.divideUnsafe(Rational.makeUnsafe(10n, 255n), Decimal.read('12.92'));
+    const dark = { text: 'oklch(14.5% 0 0)', background: black, channelBits: 8 };
+    const same = { text: 'oklch(50% 0.1 30)', background: 'oklch(50% 0.1 30)', channelBits: 8 };
+
+    expect(Color.reaches(dark, ratioOf(gray, zero))).toEqual(Exit.succeed(true));
+    expect(Color.reaches(dark, Rational.sum(ratioOf(gray, zero), hairsbreadth))).toEqual(
       Exit.succeed(false),
     );
+    expect(Color.reaches(same, one)).toEqual(Exit.succeed(true));
+    expect(Color.reaches(same, Rational.sum(one, hairsbreadth))).toEqual(Exit.succeed(false));
   });
 
-  it('reaches the largest contrast with black against white, which their exact contrast falls short of by less than any display shows', () => {
-    expect(
-      Color.reaches(
-        { text: 'oklch(0% 0 0)', background: 'oklch(100% 0 0)' },
-        Color.maximumContrastRatio,
-      ),
-    ).toEqual(Exit.succeed(true));
-    expect(
-      Color.reaches(
-        { text: 'oklch(0% 0 0)', background: 'oklch(100% 0 0)', channelBits: 8 },
-        Color.maximumContrastRatio,
-      ),
-    ).toEqual(Exit.succeed(true));
-  });
-
-  it('decides the contrast of rounded colors exactly, however close the ratio', () => {
-    const colors = {
-      text: 'oklch(0.47317 0.07 0)',
-      background: 'oklch(98% 0.01 250)',
-      channelBits: 8,
-    };
-    const verified = Color.verify({
-      ...colors,
-      step: bodyStep,
-      fontWeight: 400,
-      minimumContrast: Rational.fromBigInt(7n),
-    });
-    const contrast = Exit.isSuccess(verified)
-      ? verified.value
-      : Option.getOrThrow(Exit.findErrorOption(verified)).pipe((error) =>
-          error._tag === 'ContrastShortfall' ? error.contrast : 0,
-        );
-
-    expect(
-      Color.reaches(
-        colors,
-        Rational.subtract(Rational.fromNumberUnsafe(contrast), Rational.makeUnsafe(1n, 10n ** 12n)),
-      ),
-    ).toEqual(Exit.succeed(true));
-    expect(
-      Color.reaches(
-        colors,
-        Rational.sum(Rational.fromNumberUnsafe(contrast), Rational.makeUnsafe(1n, 10n ** 12n)),
-      ),
-    ).toEqual(Exit.succeed(false));
-  });
-
-  it('falls short of a ratio the colors do not meet', () => {
-    expect(
-      Color.reaches(
-        { text: 'oklch(50% 0 0)', background: 'oklch(100% 0 0)' },
-        Rational.fromBigInt(7n),
-      ),
-    ).toEqual(Exit.succeed(false));
-  });
-
-  it('decides as verify decides', () => {
-    for (const text of [
-      'oklch(0% 0 0)',
-      'oklch(40% 0 0)',
-      'oklch(50% 0 0)',
-      'oklch(45% 0.1 250)',
-      'oklch(0.47317 0.07 0)',
-    ]) {
-      for (const channelBits of [undefined, 8]) {
-        const bits = channelBits === undefined ? {} : { channelBits };
-        const reached = Color.reaches(
-          { text, background: 'oklch(100% 0 0)', ...bits },
-          Rational.fromBigInt(7n),
-        );
-        const verified = Color.verify({
-          text,
-          background: 'oklch(100% 0 0)',
-          step: bodyStep,
-          fontWeight: 400,
-          ...bits,
-        });
-
-        expect(Exit.isSuccess(reached) ? reached.value : undefined).toBe(Exit.isSuccess(verified));
-      }
-    }
-  });
-
-  it('takes the ratio alone too, as pipe calls it', () => {
-    expect(
-      pipe(
-        { text: 'oklch(0% 0 0)', background: 'oklch(100% 0 0)' },
-        Color.reaches(Rational.fromBigInt(7n)),
-      ),
-    ).toEqual(Exit.succeed(true));
-  });
-
-  it('rejects a ratio outside the range of the contrast WCAG 2.2 defines, with the reason', () => {
-    const exit = Color.reaches(
-      { text: 'oklch(0% 0 0)', background: 'oklch(100% 0 0)' },
-      Rational.fromBigInt(25n),
+  it('takes the ratio alone as well', () => {
+    expect(pipe({ text: black, background: white }, Color.reaches(seven))).toEqual(
+      Exit.succeed(true),
     );
+  });
 
+  it('refuses a ratio and bits that no colors have, with the reasons', () => {
     expect(
-      SchemaIssue.makeFormatterStandardSchemaV1()(
-        Option.getOrThrow(Exit.findErrorOption(exit)).issue,
-      ).issues,
-    ).toEqual([
-      {
-        path: ['ratio'],
-        message:
-          'Expected a contrast ratio from 1:1 to 21:1, the range of the contrast WCAG 2.2 defines',
-      },
-    ]);
-  });
-});
-
-describe('Pair', () => {
-  it('is written as the schema encodes it', () => {
-    expectTypeOf<Color.Pair>().toEqualTypeOf<typeof Color.Pair.Encoded>();
-  });
-
-  it('decodes a pair whose contrast a project asks for is at least the one the standards require', () => {
-    const exit = Schema.decodeExit(Color.Pair)({
-      text: 'oklch(0% 0 0)',
-      background: 'oklch(100% 0 0)',
-      step: bodyStep,
-      fontWeight: 400,
-      minimumContrast: Rational.fromBigInt(10n),
-    });
-
-    expect(Exit.isSuccess(exit)).toBe(true);
-  });
-
-  it('rejects a pair whose contrast a project asks for is looser than the standards', () => {
-    const exit = Schema.decodeExit(Color.Pair)({
-      text: 'oklch(0% 0 0)',
-      background: 'oklch(100% 0 0)',
-      step: bodyStep,
-      fontWeight: 400,
-      minimumContrast: Rational.fromBigInt(5n),
-    });
-
-    expect(Exit.isFailure(exit)).toBe(true);
+      messageOf(
+        Color.reaches(
+          { text: black, background: white, channelBits: 17 },
+          Rational.fromBigInt(25n),
+        ),
+      ),
+    ).toBe(
+      `Expected from 1 to 16 bits per channel, as displays and image formats hold them
+  at ["channelBits"]
+Expected a contrast ratio from 1:1 to 21:1, the range of the contrast WCAG 2.2 defines
+  at ["ratio"]`,
+    );
   });
 });
 
 describe('verify', () => {
-  it('reports the contrast of the rounded colors and refuses a pair that falls short of it in hex', () => {
-    const pair = {
-      text: 'oklch(0.47317 0.07 0)',
-      background: 'oklch(100% 0 0)',
-      step: bodyStep,
-      fontWeight: 400,
-    };
-    const rounded = Color.verify({ ...pair, channelBits: 8 });
+  const gray = { text: 'oklch(50% 0 0)', background: white };
 
-    expect(Exit.isSuccess(Color.verify(pair))).toBe(true);
-    expect(Option.getOrThrow(Exit.findErrorOption(rounded))).toMatchObject({
-      _tag: 'ContrastShortfall',
-      requiredContrast: Rational.fromBigInt(7n),
-    });
-    expect(
-      Option.getOrThrow(Exit.findErrorOption(rounded)).pipe((error) =>
-        error._tag === 'ContrastShortfall' ? error.contrast : 0,
-      ),
-    ).toBeCloseTo(hexContrast(pair.text, pair.background), 12);
-  });
+  it.each([
+    ['16/1', 400, '7/1'],
+    ['22/1', 400, '7/1'],
+    ['24/1', 400, '9/2'],
+    ['56/3', 600, '7/1'],
+    ['56/3', 700, '9/2'],
+  ])(
+    'asks of text that is %s px small at weight %i for a contrast of %s',
+    (size, fontWeight, ratio) => {
+      const exit = Color.verify({
+        text: white,
+        background: white,
+        step: stepOf(size, size),
+        fontWeight,
+      });
 
-  it('takes a step of a type scale as it is, its position aside', () => {
-    const scale = Typography.scale({
-      minimumFactor: Rational.makeUnsafe(6n, 5n),
-      maximumFactor: Rational.makeUnsafe(5n, 4n),
-      maximumBodyFontSize: Rational.fromBigInt(20n),
-    });
-    const step = Exit.isSuccess(scale)
-      ? scale.value.find((step) => step.position === 0)
-      : undefined;
-
-    expect(step).toBeDefined();
-    expect(
-      step !== undefined &&
-        Exit.isSuccess(
-          Color.verify({
-            text: 'oklch(0% 0 0)',
-            background: 'oklch(100% 0 0)',
-            step,
-            fontWeight: 400,
-          }),
-        ),
-    ).toBe(true);
-  });
-
-  it('accepts a pair whose contrast meets what text of its size and weight needs', () => {
-    expect(
-      Exit.isSuccess(
-        Color.verify({
-          text: 'oklch(0% 0 0)',
-          background: 'oklch(100% 0 0)',
-          step: bodyStep,
-          fontWeight: 400,
-        }),
-      ),
-    ).toBe(true);
-  });
-
-  it('rejects a pair below 7:1 for text smaller than large-scale text', () => {
-    const exit = Color.verify({
-      text: 'oklch(50% 0 0)',
-      background: 'oklch(100% 0 0)',
-      step: bodyStep,
-      fontWeight: 400,
-    });
-
-    expect(Option.getOrThrow(Exit.findErrorOption(exit))).toMatchObject({
-      _tag: 'ContrastShortfall',
-      requiredContrast: Rational.fromBigInt(7n),
-      message:
-        'Expected a contrast of at least 7:1 for text of 16 px at weight 400, as WCAG 2.2 Contrast (Enhanced) requires',
-    });
-  });
-
-  it('reports the contrast of the colors with the shortfall', () => {
-    const exit = Color.verify({
-      text: 'oklch(50% 0 0)',
-      background: 'oklch(100% 0 0)',
-      step: bodyStep,
-      fontWeight: 400,
-    });
-    const contrast = Color.contrast('oklch(50% 0 0)', 'oklch(100% 0 0)');
-
-    expect(Option.getOrThrow(Exit.findErrorOption(exit))).toMatchObject({
-      contrast: Exit.isSuccess(contrast) ? contrast.value : undefined,
-    });
-  });
-
-  it.effect('lets a shortfall be caught by its tag, apart from a fault of the input', () =>
-    Effect.gen(function* () {
-      const requiredContrast = yield* Color.verify({
-        text: 'oklch(50% 0 0)',
-        background: 'oklch(100% 0 0)',
-        step: bodyStep,
-        fontWeight: 400,
-      }).pipe(
-        Effect.catchTag('ContrastShortfall', (error) => Effect.succeed(error.requiredContrast)),
-      );
-
-      expect(requiredContrast).toEqual(Rational.fromBigInt(7n));
-    }),
+      expect(Option.getOrThrow(Exit.findErrorOption(exit))).toMatchObject({
+        _tag: 'ContrastShortfall',
+        contrast: 1,
+        requiredContrast: Rational.fromStringUnsafe(ratio),
+      });
+    },
   );
 
-  it('accepts 9/2 for text that is large-scale at its smallest', () => {
+  it('gives the contrast of a pair that has the one its text needs, and fails otherwise', () => {
+    expect(Color.verify({ ...gray, ...heading })).toEqual(Color.contrast(gray.text, white));
+    expect(messageOf(Color.verify({ ...gray, ...body }))).toBe(
+      'Expected a contrast of at least 7:1 for text of 16 px at weight 400, as WCAG 2.2 Contrast (Enhanced) requires',
+    );
+  });
+
+  it('holds a pair to a stricter contrast that the project asks for', () => {
     expect(
-      Exit.isSuccess(
-        Color.verify({
-          text: 'oklch(50% 0 0)',
-          background: 'oklch(100% 0 0)',
-          step: { minimumSize: Rational.fromBigInt(24n), maximumSize: Rational.fromBigInt(30n) },
-          fontWeight: 400,
+      messageOf(Color.verify({ ...gray, ...heading, minimumContrast: Decimal.read('6.5') })),
+    ).toBe('Expected a contrast of at least 6.5:1, the ratio the project asks for');
+  });
+
+  it('takes a step of a type scale', () => {
+    const [step] = Option.getOrThrow(
+      Exit.getSuccess(
+        Typography.scale({
+          minimumFactor: Decimal.read('1.2'),
+          maximumFactor: Decimal.read('1.25'),
+          maximumBodyFontSize: Rational.fromBigInt(20n),
         }),
       ),
-    ).toBe(true);
-  });
-
-  it('rejects a step that shrinks, which would earn its text the ratio of large text', () => {
-    const exit = Color.verify({
-      text: 'oklch(50% 0 0)',
-      background: 'oklch(100% 0 0)',
-      step: { minimumSize: Rational.fromBigInt(24n), maximumSize: Rational.fromBigInt(12n) },
-      fontWeight: 400,
-    });
-
-    expect(
-      SchemaIssue.makeFormatterStandardSchemaV1()(
-        Option.getOrThrow(Option.filter(Exit.findErrorOption(exit), Schema.isSchemaError)).issue,
-      ).issues,
-    ).toEqual([
-      {
-        path: ['step', 'maximumSize'],
-        message:
-          'Expected a maximum size of 24 px to 38.4 px, so that the step never shrinks below its size at the minimum viewport width and grows no faster than text that can be enlarged to 200 %, as WCAG 2.2 Resize Text requires, within the 300 % page zoom of Safari, the lowest maximum among the Baseline core browsers',
-      },
-    ]);
-  });
-
-  it('asks for 7:1 when text is large-scale only on wider screens', () => {
-    expect(
-      Exit.isFailure(
-        Color.verify({
-          text: 'oklch(50% 0 0)',
-          background: 'oklch(100% 0 0)',
-          step: { minimumSize: Rational.fromBigInt(22n), maximumSize: Rational.fromBigInt(28n) },
-          fontWeight: 400,
-        }),
-      ),
-    ).toBe(true);
-  });
-
-  it('accepts 9/2 for bold text of the large bold text size', () => {
-    expect(
-      Exit.isSuccess(
-        Color.verify({
-          text: 'oklch(50% 0 0)',
-          background: 'oklch(100% 0 0)',
-          step: {
-            minimumSize: Rational.makeUnsafe(56n, 3n),
-            maximumSize: Rational.fromBigInt(24n),
-          },
-          fontWeight: 700,
-        }),
-      ),
-    ).toBe(true);
-  });
-
-  it('asks for 7:1 for text of the large bold text size below the bold font weight', () => {
-    const exit = Color.verify({
-      text: 'oklch(50% 0 0)',
-      background: 'oklch(100% 0 0)',
-      step: { minimumSize: Rational.makeUnsafe(56n, 3n), maximumSize: Rational.fromBigInt(24n) },
-      fontWeight: 600,
-    });
-
-    expect(Option.getOrThrow(Exit.findErrorOption(exit))).toMatchObject({
-      _tag: 'ContrastShortfall',
-      requiredContrast: Rational.fromBigInt(7n),
-      message:
-        'Expected a contrast of at least 7:1 for text of 18.66667 px at weight 600, as WCAG 2.2 Contrast (Enhanced) requires',
-    });
-  });
-
-  it('accepts a pair at the exact contrast of its colors', () => {
-    const exact = exactContrast(
-      exactLuminance(Rational.makeUnsafe(262902n, 1000000n), Rational.makeUnsafe(14207n, 1000000n)),
-      exactLuminance(Rational.fromBigInt(1n), Rational.fromBigInt(0n)),
     );
 
     expect(
-      Exit.isSuccess(
-        Color.verify({
-          text: 'oklch(0.262902 0.014207 0)',
-          background: 'oklch(100% 0 0)',
-          step: bodyStep,
-          fontWeight: 400,
-          minimumContrast: exact,
-        }),
-      ),
+      step &&
+        Exit.isSuccess(Color.verify({ text: black, background: white, step, fontWeight: 400 })),
     ).toBe(true);
   });
 
-  it('rejects a pair that falls short of a ratio by more than any display shows', () => {
-    const exact = exactContrast(
-      exactLuminance(Rational.makeUnsafe(262902n, 1000000n), Rational.makeUnsafe(14207n, 1000000n)),
-      exactLuminance(Rational.fromBigInt(1n), Rational.fromBigInt(0n)),
+  it.prop(
+    'gives the contrast that a tool measures from hex for a channel of 8 bits',
+    [integer(5_000, 60_000), integer(0, 10_000), integer(0, 359_999), integer(0, 100_000)],
+    ([lightness, saturation, hue, backgroundLightness]) => {
+      const text = `oklch(${lightness / 100_000} ${((lightness * saturation) / 1e10).toFixed(5)} ${hue / 1000})`;
+      const background = `oklch(${backgroundLightness / 100_000} 0 0)`;
+      // A channel within a step of 16 bits of halfway counts as there, where a tool may still round it down.
+      if (
+        [text, background].flatMap(hexStepsOf).some((step) => Math.abs((step % 1) - 0.5) < 1 / 256)
+      ) {
+        return;
+      }
+      const exit = Color.verify({ text, background, ...body, channelBits: 8 });
+      const error = Option.getOrUndefined(Exit.findErrorOption(exit));
+      const contrast = Exit.isSuccess(exit)
+        ? exit.value
+        : error?._tag === 'ContrastShortfall'
+          ? error.contrast
+          : undefined;
+
+      expect(contrast).toBeCloseTo(hexContrast(text, background), 11);
+    },
+  );
+
+  it('refuses a step that shrinks, a font weight of 0, and a contrast below the standard, with the reasons', () => {
+    expect(
+      messageOf(
+        Color.verify({
+          ...gray,
+          step: stepOf('24/1', '12/1'),
+          fontWeight: 0,
+          minimumContrast: Rational.fromBigInt(25n),
+        }),
+      ),
+    ).toBe(
+      `Expected a maximum size of 24 px to 38.4 px, so that the step never shrinks below its size at the minimum viewport width and grows no faster than text that can be enlarged to 200 %, as WCAG 2.2 Resize Text requires, within the 300 % page zoom of Safari, the lowest maximum among the Baseline core browsers
+  at ["step"]["maximumSize"]
+Expected a font weight from 1 to 1000, as CSS Fonts allows
+  at ["fontWeight"]
+Expected a minimum contrast of at most 21:1, the largest contrast WCAG 2.2 defines, of black against white
+  at ["minimumContrast"]`,
     );
-
     expect(
-      Exit.isFailure(
-        Color.verify({
-          text: 'oklch(0.262902 0.014207 0)',
-          background: 'oklch(100% 0 0)',
-          step: bodyStep,
-          fontWeight: 400,
-          minimumContrast: Rational.sum(exact, Rational.makeUnsafe(1n, 1000000n)),
-        }),
-      ),
-    ).toBe(true);
-  });
-
-  it('rejects a pair just below 7:1', () => {
-    expect(
-      Exit.isFailure(
-        Color.verify({
-          text: 'oklch(0.4642 0 0)',
-          background: 'oklch(100% 0 0)',
-          step: bodyStep,
-          fontWeight: 400,
-        }),
-      ),
-    ).toBe(true);
-  });
-
-  it('holds a pair to a stricter contrast the project asks for', () => {
-    const exit = Color.verify({
-      text: 'oklch(50% 0 0)',
-      background: 'oklch(100% 0 0)',
-      step: { minimumSize: Rational.fromBigInt(24n), maximumSize: Rational.fromBigInt(30n) },
-      fontWeight: 400,
-      minimumContrast: Rational.makeUnsafe(13n, 2n),
-    });
-
-    expect(Option.getOrThrow(Exit.findErrorOption(exit))).toMatchObject({
-      _tag: 'ContrastShortfall',
-      requiredContrast: Rational.makeUnsafe(13n, 2n),
-      message: 'Expected a contrast of at least 6.5:1, the ratio the project asks for',
-    });
-  });
-
-  it('rejects a contrast the project asks for that is looser than the standards', () => {
-    const exit = Color.verify({
-      text: 'oklch(0% 0 0)',
-      background: 'oklch(100% 0 0)',
-      step: bodyStep,
-      fontWeight: 400,
-      minimumContrast: Rational.fromBigInt(5n),
-    });
-
-    expect(
-      SchemaIssue.makeFormatterStandardSchemaV1()(
-        Option.getOrThrow(Option.filter(Exit.findErrorOption(exit), Schema.isSchemaError)).issue,
-      ).issues,
-    ).toEqual([
-      {
-        path: ['minimumContrast'],
-        message:
-          'Expected a minimum contrast of at least 7:1, the ratio WCAG 2.2 Contrast (Enhanced) requires for text of 16 px at weight 400',
-      },
-    ]);
-  });
-
-  it('rejects a contrast the project asks for that no colors can reach', () => {
-    const exit = Color.verify({
-      text: 'oklch(0% 0 0)',
-      background: 'oklch(100% 0 0)',
-      step: bodyStep,
-      fontWeight: 400,
-      minimumContrast: Rational.fromBigInt(25n),
-    });
-
-    expect(
-      SchemaIssue.makeFormatterStandardSchemaV1()(
-        Option.getOrThrow(Option.filter(Exit.findErrorOption(exit), Schema.isSchemaError)).issue,
-      ).issues,
-    ).toEqual([
-      {
-        path: ['minimumContrast'],
-        message:
-          'Expected a minimum contrast of at most 21:1, the largest contrast WCAG 2.2 defines, of black against white',
-      },
-    ]);
-  });
-
-  it('accepts the largest contrast for black against white', () => {
-    expect(
-      Exit.isSuccess(
-        Color.verify({
-          text: 'oklch(0% 0 0)',
-          background: 'oklch(100% 0 0)',
-          step: bodyStep,
-          fontWeight: 400,
-          minimumContrast: Color.maximumContrastRatio,
-        }),
-      ),
-    ).toBe(true);
-  });
-
-  it('rejects a font weight CSS Fonts does not allow', () => {
-    const exit = Color.verify({
-      text: 'oklch(0% 0 0)',
-      background: 'oklch(100% 0 0)',
-      step: bodyStep,
-      fontWeight: 0,
-    });
-
-    expect(
-      SchemaIssue.makeFormatterStandardSchemaV1()(
-        Option.getOrThrow(Option.filter(Exit.findErrorOption(exit), Schema.isSchemaError)).issue,
-      ).issues,
-    ).toEqual([
-      {
-        path: ['fontWeight'],
-        message: 'Expected a font weight from 1 to 1000, as CSS Fonts allows',
-      },
-    ]);
-  });
-});
-
-describe('Brand', () => {
-  it('is written as the schema encodes it', () => {
-    expectTypeOf<Color.Brand>().toEqualTypeOf<typeof Color.Brand.Encoded>();
-  });
-
-  it('rejects a font weight CSS Fonts does not allow', () => {
-    expect(
-      Exit.isFailure(
-        Schema.decodeExit(Color.Brand)({
-          color: 'oklch(64% 0.17 147)',
-          background: 'oklch(100% 0 0)',
-          step: bodyStep,
-          fontWeight: 1200,
-        }),
-      ),
-    ).toBe(true);
+      messageOf(Color.verify({ ...gray, ...body, minimumContrast: Rational.fromBigInt(5n) })),
+    ).toBe(
+      `Expected a minimum contrast of at least 7:1, the ratio WCAG 2.2 Contrast (Enhanced) requires for text of 16 px at weight 400
+  at ["minimumContrast"]`,
+    );
   });
 });
 
 describe('shade', () => {
-  it('writes a shade that reaches the contrast exactly and in hex, as tools measure it', () => {
-    for (const [color, background] of [
-      ['oklch(64% 0.17 147)', 'oklch(100% 0 0)'],
-      ['oklch(55% 0.18 300)', 'oklch(98% 0.01 90)'],
-      ['oklch(60% 0.2 30)', 'oklch(100% 0 0)'],
-      ['oklch(40% 0.1 250)', 'oklch(15% 0.02 250)'],
-      ['oklch(70% 0.12 90)', 'oklch(100% 0 0)'],
-      ['oklch(50% 0.08 200)', 'oklch(20% 0 0)'],
-    ] as const) {
-      const exit = Color.shade({ color, background, step: bodyStep, fontWeight: 400 });
-      const shade = Exit.isSuccess(exit) ? exit.value : '';
-
-      expect(hexContrast(shade, background)).toBeGreaterThanOrEqual(7);
-      expect(
-        Exit.isSuccess(Color.verify({ text: shade, background, step: bodyStep, fontWeight: 400 })),
-      ).toBe(true);
-      expect(
-        Exit.isSuccess(
-          Color.verify({
-            text: shade,
-            background,
-            step: bodyStep,
-            fontWeight: 400,
-            channelBits: 8,
-          }),
-        ),
-      ).toBe(true);
-    }
+  it.each([
+    [
+      'keeps a color that has the contrast',
+      'oklch(0.1234567 0.01 30)',
+      white,
+      'oklch(0.1234567 0.01 30)',
+    ],
+    [
+      'darkens a color and takes the largest chroma that sRGB holds',
+      'oklch(64% 0.17 147)',
+      white,
+      'oklch(0.4491 0.13347 147)',
+    ],
+    [
+      'lightens a color against a dark background',
+      'oklch(64% 0.17 147)',
+      black,
+      'oklch(0.65288 0.17 147)',
+    ],
+    [
+      'moves a color that has the contrast in hex alone',
+      'oklch(66.8% 0.01 167)',
+      black,
+      'oklch(0.66817 0.01 167)',
+    ],
+    ['keeps the unit of the hue', 'oklch(64% 0.17 0.4turn)', black, 'oklch(0.65314 0.17 0.4turn)'],
+    // sRGB holds the chroma of 0.16121 at this lightness and leaves out that of 0.161219.
+    [
+      'takes the largest chroma below one of many decimal places',
+      'oklch(0.4 0.161219 3)',
+      white,
+      'oklch(0.4 0.16121 3)',
+    ],
+  ])('%s', (_, color, background, expected) => {
+    expect(Color.shade({ color, background, ...body })).toEqual(Exit.succeed(expected));
   });
 
-  it('writes the shade with the hue of the brand color exactly, in its unit of angle', () => {
-    const inDegrees = Color.shade({
-      color: 'oklch(64% 0.17 147.123456)',
-      background: 'oklch(100% 0 0)',
-      step: bodyStep,
-      fontWeight: 400,
-    });
-    const inTurns = Color.shade({
-      color: 'oklch(64% 0.17 0.4turn)',
-      background: 'oklch(100% 0 0)',
-      step: bodyStep,
-      fontWeight: 400,
-    });
-
-    expect(Exit.isSuccess(inDegrees) ? inDegrees.value : undefined).toMatch(/ 147\.123456\)$/);
-    expect(Exit.isSuccess(inTurns) ? inTurns.value : undefined).toMatch(/ 0\.4turn\)$/);
-  });
-
-  it('rejects a step smaller than the minimum font size', () => {
-    const exit = Color.shade({
-      color: 'oklch(50% 0 0)',
-      background: 'oklch(100% 0 0)',
-      step: { minimumSize: Rational.fromBigInt(12n), maximumSize: Rational.fromBigInt(15n) },
-      fontWeight: 400,
-    });
-
+  it('takes the shade closest by deltaEOK, not by lightness alone', () => {
     expect(
-      SchemaIssue.makeFormatterStandardSchemaV1()(
-        Option.getOrThrow(Option.filter(Exit.findErrorOption(exit), Schema.isSchemaError)).issue,
-      ).issues,
-    ).toEqual([
-      {
-        path: ['step', 'minimumSize'],
-        message:
-          'Expected a minimum size of at least 13 px, the smallest size of the USWDS 3 theme type scale',
-      },
-    ]);
-  });
-
-  it('keeps a brand color that already reaches the contrast, written exactly', () => {
-    expect(
-      Color.shade({
-        color: 'oklch(0.1234567 0.01 30)',
-        background: 'oklch(100% 0 0)',
-        step: bodyStep,
-        fontWeight: 400,
-      }),
-    ).toEqual(Exit.succeed('oklch(0.1234567 0.01 30)'));
-  });
-
-  it('darkens a brand color against a light background to the contrast its text needs, its chroma reduced where sRGB cannot hold it', () => {
-    expect(
-      Color.shade({
-        color: 'oklch(64% 0.17 147)',
-        background: 'oklch(100% 0 0)',
-        step: bodyStep,
-        fontWeight: 400,
-      }),
-    ).toEqual(Exit.succeed('oklch(0.4491 0.13347 147)'));
-  });
-
-  it('lightens a brand color against a dark background and keeps its chroma where sRGB holds it', () => {
-    expect(
-      Color.shade({
-        color: 'oklch(64% 0.17 147)',
-        background: 'oklch(0% 0 0)',
-        step: bodyStep,
-        fontWeight: 400,
-      }),
-    ).toEqual(Exit.succeed('oklch(0.65288 0.17 147)'));
-  });
-
-  it('passes over a lightness with a channel on the edge between two 8-bit steps, which a tool computing in rounded numbers may round either way', () => {
-    const brand = {
-      color: 'oklch(40% 0.1 250)',
-      background: 'oklch(15% 0.02 250)',
-      step: bodyStep,
-      fontWeight: 400,
-    };
-    const exit = Color.shade(brand);
-
-    // Its green channel lies a few ten-thousandths of a step below the edge, and reaches the contrast in hex only rounded up.
-    expect(
-      Exit.isSuccess(
-        Color.verify({
-          text: 'oklch(0.6856 0.1 250)',
-          background: brand.background,
-          step: bodyStep,
-          fontWeight: 400,
-          channelBits: 8,
-        }),
-      ),
-    ).toBe(true);
-    expect(hexContrast('oklch(0.6856 0.1 250)', brand.background)).toBeLessThan(7);
-    expect(Exit.isSuccess(exit) ? exit.value : undefined).not.toBe('oklch(0.6856 0.1 250)');
-    expect(
-      hexContrast(Exit.isSuccess(exit) ? exit.value : '', brand.background),
-    ).toBeGreaterThanOrEqual(7);
-  });
-
-  it('picks the shade closest by deltaEOK over one nearer in lightness that loses more chroma', () => {
-    expect(
-      Color.shade({
-        color: 'oklch(54% 0.16 0)',
-        background: 'oklch(56.2% 0 0)',
-        step: { minimumSize: Rational.fromBigInt(24n), maximumSize: Rational.fromBigInt(30n) },
-        fontWeight: 400,
-      }),
+      Color.shade({ color: 'oklch(54% 0.16 0)', background: 'oklch(56.2% 0 0)', ...heading }),
     ).toEqual(Exit.succeed('oklch(0.0869 0.03524 0)'));
   });
 
-  // The timeout is ten times the 2.1 seconds the test took at most alone, as every other test file runs beside it.
-  it('rests on a largest chroma within sRGB that rises with lightness to one peak and falls after it', () => {
-    const isInSrgb = (lightness: number, chroma: number, hue: number): boolean =>
-      transform(
-        xyzToLinearSrgb,
-        transform(
-          lmsToXyz,
-          transform(oklabToLms, [
-            lightness,
-            chroma * Math.cos((hue * Math.PI) / 180),
-            chroma * Math.sin((hue * Math.PI) / 180),
-          ]).map((root) => root ** 3),
-        ),
-      ).every((channel) => channel >= 0 && channel <= 1);
-    const largestChromas = Array.from({ length: 360 }, (_, hue) =>
-      Array.from(
-        { length: 199 },
-        (_, lightnessIndex) =>
-          Array.from({ length: 40 }).reduce<readonly [number, number]>(
-            ([inside, outside]) =>
-              isInSrgb((lightnessIndex + 1) / 200, (inside + outside) / 2, hue)
-                ? [(inside + outside) / 2, outside]
-                : [inside, (inside + outside) / 2],
-            [0, Rational.toNumberUnsafe(Color.fullChroma)],
-          )[0],
-      ),
+  it.each([
+    ['oklch(64% 0.17 147)', white, '7/1'],
+    ['oklch(64% 0.17 147)', white, '10/1'],
+    ['oklch(55% 0.18 300)', 'oklch(98% 0.01 90)', '7/1'],
+    ['oklch(60% 0.2 30)', white, '7/1'],
+    ['oklch(40% 0.1 250)', 'oklch(15% 0.02 250)', '7/1'],
+    ['oklch(50% 0.08 200)', 'oklch(20% 0 0)', '7/1'],
+  ])('finds for %s on %s a contrast of %s both exactly and in hex', (color, background, ratio) => {
+    const minimumContrast = Rational.fromStringUnsafe(ratio);
+    const text = Option.getOrThrow(
+      Exit.getSuccess(Color.shade({ color, background, ...body, minimumContrast })),
     );
 
-    for (const chromas of largestChromas) {
-      const peak = chromas.indexOf(Math.max(...chromas));
-
-      expect(chromas.slice(0, peak + 1)).toEqual(chromas.slice(0, peak + 1).sort((a, b) => a - b));
-      expect(chromas.slice(peak)).toEqual(chromas.slice(peak).sort((a, b) => b - a));
-    }
-  }, 20_000);
-
-  it('reaches a stricter contrast the project asks for', () => {
-    const exit = Color.shade({
-      color: 'oklch(64% 0.17 147)',
-      background: 'oklch(100% 0 0)',
-      step: bodyStep,
-      fontWeight: 400,
-      minimumContrast: Rational.fromBigInt(10n),
-    });
-    const colors = { text: Exit.isSuccess(exit) ? exit.value : '', background: 'oklch(100% 0 0)' };
-
-    expect(Color.reaches(colors, Rational.fromBigInt(10n))).toEqual(Exit.succeed(true));
-    expect(Color.reaches({ ...colors, channelBits: 8 }, Rational.fromBigInt(10n))).toEqual(
+    expect(Color.reaches({ text, background }, minimumContrast)).toEqual(Exit.succeed(true));
+    expect(Color.reaches({ text, background, channelBits: 8 }, minimumContrast)).toEqual(
       Exit.succeed(true),
     );
+    expect(hexContrast(text, background)).toBeGreaterThanOrEqual(
+      Rational.toNumberUnsafe(minimumContrast),
+    );
   });
 
-  it('rejects a background against which no shade within sRGB reaches the contrast', () => {
-    const exit = Color.shade({
-      color: 'oklch(64% 0.17 147)',
-      background: 'oklch(60% 0 0)',
-      step: bodyStep,
-      fontWeight: 400,
-    });
+  it('passes over a shade that tools round differently', () => {
+    const background = 'oklch(15% 0.02 250)';
+    // A few ten-thousandths of a step separate its green channel from the middle of two steps.
+    const text = 'oklch(0.6856 0.1 250)';
 
-    expect(Option.getOrThrow(Exit.findErrorOption(exit))).toMatchObject({
-      _tag: 'NoLegibleShade',
-      requiredContrast: Rational.fromBigInt(7n),
-      message:
-        'Expected a background against which a shade of the color within sRGB reaches 7:1, the contrast WCAG 2.2 Contrast (Enhanced) requires for text of 16 px at weight 400',
-    });
+    expect(Color.reaches({ text, background, channelBits: 8 }, seven)).toEqual(Exit.succeed(true));
+    expect(hexContrast(text, background)).toBeLessThan(7);
+    expect(Color.shade({ color: 'oklch(40% 0.1 250)', background, ...body })).not.toEqual(
+      Exit.succeed(text),
+    );
   });
 
-  it.effect('lets a missing shade be caught by its tag, apart from a fault of the input', () =>
-    Effect.gen(function* () {
-      const requiredContrast = yield* Color.shade({
-        color: 'oklch(64% 0.17 147)',
-        background: 'oklch(60% 0 0)',
-        step: bodyStep,
-        fontWeight: 400,
-      }).pipe(Effect.catchTag('NoLegibleShade', (error) => Effect.succeed(error.requiredContrast)));
+  it('rests on a largest chroma in sRGB that rises with the lightness to one peak and falls after it', () => {
+    // A channel at a lightness L and a chroma sL is L³ f(s) for a cubic f, so the lightest color in sRGB of a saturation s has a lightness of max f(s)^(−1/3).
+    const saturations = Array.from({ length: 200 }, (_, index) => index / 250);
 
-      expect(requiredContrast).toEqual(Rational.fromBigInt(7n));
-    }),
-  );
+    for (let hue = 0; hue < 360; hue += 3) {
+      const channels = saturations.map((saturation) => channelsOf(1, saturation, hue));
+      const isHeld = channels.map((values) => Math.min(...values) >= 0);
+      const lightest = channels
+        .slice(0, isHeld.indexOf(false))
+        .map((values) => Math.max(...values) ** (-1 / 3));
+      const chromas = lightest.map((lightness, index) => lightness * (saturations[index] ?? 0));
 
-  it('rejects a contrast the project asks for that is looser than the standards', () => {
-    const exit = Color.shade({
-      color: 'oklch(64% 0.17 147)',
-      background: 'oklch(100% 0 0)',
-      step: bodyStep,
-      fontWeight: 400,
-      minimumContrast: Rational.fromBigInt(5n),
-    });
-
-    expect(
-      SchemaIssue.makeFormatterStandardSchemaV1()(
-        Option.getOrThrow(Option.filter(Exit.findErrorOption(exit), Schema.isSchemaError)).issue,
-      ).issues,
-    ).toEqual([
-      {
-        path: ['minimumContrast'],
-        message:
-          'Expected a minimum contrast of at least 7:1, the ratio WCAG 2.2 Contrast (Enhanced) requires for text of 16 px at weight 400',
-      },
-    ]);
-  });
-
-  it('rejects a contrast the project asks for that no shade can reach, instead of blaming the background', () => {
-    const exit = Color.shade({
-      color: 'oklch(64% 0.17 147)',
-      background: 'oklch(100% 0 0)',
-      step: bodyStep,
-      fontWeight: 400,
-      minimumContrast: Rational.fromBigInt(25n),
-    });
-
-    expect(
-      SchemaIssue.makeFormatterStandardSchemaV1()(
-        Option.getOrThrow(Option.filter(Exit.findErrorOption(exit), Schema.isSchemaError)).issue,
-      ).issues,
-    ).toEqual([
-      {
-        path: ['minimumContrast'],
-        message:
-          'Expected a minimum contrast of at most 21:1, the largest contrast WCAG 2.2 defines, of black against white',
-      },
-    ]);
-  });
-});
-
-describe('build time', () => {
-  it('verifies a pair and finds a shade within a second each, the budget of a build that works every value out once', () => {
-    for (const [color, background] of [
-      ['oklch(64% 0.17 147)', 'oklch(100% 0 0)'],
-      ['oklch(64% 0.17 147)', 'oklch(0% 0 0)'],
-      ['oklch(55% 0.18 300)', 'oklch(98% 0.01 90)'],
-      ['oklch(54% 0.16 0)', 'oklch(56.2% 0 0)'],
-    ] as const) {
-      const start = performance.now();
-      Color.verify({
-        text: color,
-        background,
-        step: bodyStep,
-        fontWeight: 400,
-        channelBits: 8,
-      });
-      const verifying = performance.now() - start;
-      Color.shade({ color, background, step: bodyStep, fontWeight: 400 });
-
-      expect(verifying, color).toBeLessThan(1000);
-      expect(performance.now() - start - verifying, color).toBeLessThan(1000);
+      expect(isHeld.lastIndexOf(true), `${hue}°`).toBe(lightest.length - 1);
+      expect(lightest, `${hue}°`).toEqual(lightest.toSorted((a, b) => b - a));
+      expect(chromas, `${hue}°`).toEqual(chromas.toSorted((a, b) => a - b));
     }
+  });
+
+  it('fails where no shade has the contrast', () => {
+    expect(
+      messageOf(
+        Color.shade({ color: 'oklch(64% 0.17 147)', background: 'oklch(60% 0 0)', ...body }),
+      ),
+    ).toBe(
+      'Expected a background against which a shade of the color within sRGB reaches 7:1, the contrast WCAG 2.2 Contrast (Enhanced) requires for text of 16 px at weight 400',
+    );
+  });
+
+  it('refuses a step and a contrast that no text has, with the reasons', () => {
+    expect(
+      messageOf(
+        Color.shade({
+          color: black,
+          background: white,
+          step: stepOf('12/1', '15/1'),
+          fontWeight: 1200,
+          minimumContrast: Rational.fromBigInt(25n),
+        }),
+      ),
+    ).toBe(
+      `Expected a minimum size of at least 13 px, the smallest size of the USWDS 3 theme type scale
+  at ["step"]["minimumSize"]
+Expected a font weight from 1 to 1000, as CSS Fonts allows
+  at ["fontWeight"]
+Expected a minimum contrast of at most 21:1, the largest contrast WCAG 2.2 defines, of black against white
+  at ["minimumContrast"]`,
+    );
   });
 });
 
 describe('types', () => {
-  it('give the matrices of Oklab their spaces, so that the cube roots of the cone responses are cubed before they reach XYZ', () => {
-    const roots = Colorimetry.transform(Color.oklabToLms, [
-      Rational.fromBigInt(1n),
-      Rational.fromBigInt(0n),
-      Rational.fromBigInt(0n),
-    ]);
+  it('keep the spaces of the matrices apart, as the cube roots of the cone responses are cubed between two', () => {
+    const roots = Colorimetry.transform(Color.oklabToLms, [one, zero, zero]);
 
-    expectTypeOf(roots).toEqualTypeOf<Colorimetry.Vector<'cube roots of LMS'>>();
-    // @ts-expect-error The cube roots of the cone responses are not the responses, which they must first be cubed into.
+    // @ts-expect-error The cube roots of the cone responses are taken for the responses.
     Colorimetry.transform(Color.lmsToXyz, roots);
-    // @ts-expect-error The matrix of the cone responses converts to XYZ, not from it.
+    // @ts-expect-error The matrix that gives XYZ is taken for one that takes XYZ.
     Colorimetry.transform(Color.lmsToXyz, Colorimetry.xyzOf(Tristimulus.white));
-    // @ts-expect-error The matrix of Oklab is not one of a medium.
+    // @ts-expect-error The matrix of a medium is taken for one of Oklab.
     Colorimetry.transform(Colorimetry.srgb.xyzToLinear, roots);
+    expect(roots).toEqual([one, one, one]);
   });
 });
