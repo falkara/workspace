@@ -179,7 +179,7 @@ export * as Module from '#src/Module';
 /--
 info: Simulation.library.diagnostics.json, package.json, jsr.json, src/Entrypoint.ts, provenance.test.ts, vite.config.ts, package.test.ts, tsconfig.json, tsconfig.app.json, tsconfig.node.json, tsconfig.test.json, README.md, LICENSE, CHANGELOG.md
     "./package.json": "./package.json"
-    "@effect/platform-node": "4.2.0",
+    "@effect/platform-node": "4.2.1",
   resolve: { tsconfigPaths: true },
     "paths": {
 -/

@@ -6,7 +6,7 @@
     "plugins": [
       {
         "name": "@effect/language-service",
-        // The modules Effect still marks unstable that the tests of the editor rest on by choice: the rational numbers the values of the design language are worked out in, a value of a parameter holds and the program of a sample design computes in, with their schema, the HTTP client and response the design is checked over, the clipboard of the browser the design file is copied to, the key-value store the chosen color scheme is kept in, the test runner and test services every test is written with, and Effect UI with its kit and their test harnesses.
+        // The modules Effect still marks unstable that the tests of the editor rest on by choice: the rational numbers the values of the design language are worked out in, a value of a parameter holds and the program of a sample design computes in, with their schema, the HTTP client and response the design is checked over, the clipboard of the browser the design file is copied to, the key-value store the chosen color scheme is kept in, and the test runner and test services every test is written with.
         "allowedUnstableApis": [
           "effect/Rational",
           "effect/Schema#Rational",
@@ -14,9 +14,10 @@
           "@effect/platform-browser",
           "effect/persistence",
           "@effect/vitest",
-          "effect/testing",
-          "effect/ui"
-        ]
+          "effect/testing"
+        ],
+        // The module marked experimental that the tests of the editor rest on: Effect UI with its kit and their test harnesses.
+        "allowedExperimentalApis": ["effect/ui"]
       }
     ], // Effect rules checked by the Effect language service on top of TypeScript.
     "types": ["vite-plus/client"] // Host API of the tests checked against the client of Vite+.

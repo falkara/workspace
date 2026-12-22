@@ -373,9 +373,11 @@ describe('view', () => {
         scene
           .subscription('capabilities', answered(development))
           .subscription('capabilities', placed('MealyMachine.series'))
-          .expect(HtmlLocator.role('group', { name: 'Definition of Series in Lean' }))
+          .expect(HtmlLocator.role('group', { name: 'Definition of Series in Lean', hidden: true }))
           .toHaveText(/^def MealyMachine\.series \{Input Middle Output : Type u\}/)
-          .expect(HtmlLocator.role('group', { name: 'Signature of Series in Effect' }))
+          .expect(
+            HtmlLocator.role('group', { name: 'Signature of Series in Effect', hidden: true }),
+          )
           .toHaveText(/^export interface Series \{/)
           .expect(Locator.inside(inspector, Locator.text('Not checked yet.')))
           .toHaveCount(1);
@@ -508,9 +510,19 @@ describe('view', () => {
           .click(HtmlLocator.role('group', { name: 'Map output 2' }))
           .expect(Locator.inside(inspector, Locator.text('Type: MealyMachine Rat Rat')))
           .toExist()
-          .expect(HtmlLocator.role('group', { name: 'Checked term of Map output 2 in Lean' }))
+          .expect(
+            HtmlLocator.role('group', {
+              name: 'Checked term of Map output 2 in Lean',
+              hidden: true,
+            }),
+          )
           .toHaveText('MealyMachine.mapOutput box1 fun total => total * 2')
-          .expect(HtmlLocator.role('group', { name: 'Expression of Map output 2 in Effect' }))
+          .expect(
+            HtmlLocator.role('group', {
+              name: 'Expression of Map output 2 in Effect',
+              hidden: true,
+            }),
+          )
           .toHaveText(
             'MealyMachine.mapOutput(box1, (total: Rational.Rational) => Rational.multiply(total, Rational.fromBigInt(2n)))',
           );
@@ -539,7 +551,12 @@ describe('view', () => {
           .keydown(HtmlLocator.role('group', { name: 'Mealy machine 1' }), 'ArrowRight')
           .expect(canvasStatus)
           .toHaveText('Lean accepts the design.')
-          .expect(HtmlLocator.role('group', { name: 'Checked term of Mealy machine 1 in Lean' }))
+          .expect(
+            HtmlLocator.role('group', {
+              name: 'Checked term of Mealy machine 1 in Lean',
+              hidden: true,
+            }),
+          )
           .toExist()
           .type(HtmlLocator.role('textbox', { name: 'structure' }), 'fun x => x')
           // The text written is no change of the design until Enter takes it.
@@ -550,7 +567,12 @@ describe('view', () => {
           .toHaveText('Changed since the last check.')
           .expect(Locator.inside(inspector, Locator.text('Changed since the last check.')))
           .toHaveCount(1)
-          .expect(HtmlLocator.role('group', { name: 'Checked term of Mealy machine 1 in Lean' }))
+          .expect(
+            HtmlLocator.role('group', {
+              name: 'Checked term of Mealy machine 1 in Lean',
+              hidden: true,
+            }),
+          )
           .toBeAbsent();
       }),
   );
