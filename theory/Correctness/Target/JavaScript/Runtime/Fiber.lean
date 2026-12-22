@@ -26,7 +26,7 @@ fail that its operation gives at what its parts run to.
 
 ## Implementation Notes
 
-The model mirrors the fiber of Effect 4.2.0, {lit}`FiberImpl.runLoop` and {lit}`FiberImpl.getCont`
+The model mirrors the fiber of Effect 4.2.1, {lit}`FiberImpl.runLoop` and {lit}`FiberImpl.getCont`
 of {lit}`internal/effect.ts`, with the nodes {lit}`exitSucceed`, {lit}`exitFail`, and
 {lit}`exitFailCause` of {lit}`internal/core.ts`, {lit}`ContImpl` with {lit}`mapCont`,
 {lit}`andThenCont`, and {lit}`returnPayload`, {lit}`OnFailureImpl`, and the primitive

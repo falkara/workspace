@@ -6,16 +6,17 @@
     "plugins": [
       {
         "name": "@effect/language-service",
-        // The modules Effect still marks unstable that the editor builds on by choice: the rational numbers the values of the design language are worked out in and a value of a parameter holds, with their schema, the integer roots the root of the palette is taken with, the HTTP router and response the prerendered document is answered with and the HTTP client the design is posted to the translator with, the clipboard of the browser the design file is copied to, the key-value store the chosen color scheme is kept in, and Effect UI with its kit, which the editor is built with.
+        // The modules Effect still marks unstable that the editor builds on by choice: the rational numbers the values of the design language are worked out in and a value of a parameter holds, with their schema, the integer roots the root of the palette is taken with, the HTTP router and response the prerendered document is answered with and the HTTP client the design is posted to the translator with, the clipboard of the browser the design file is copied to, and the key-value store the chosen color scheme is kept in.
         "allowedUnstableApis": [
           "effect/Rational",
           "effect/BigInt#nthRootUnsafe",
           "effect/Schema#Rational",
           "effect/http",
           "@effect/platform-browser",
-          "effect/persistence",
-          "effect/ui"
-        ]
+          "effect/persistence"
+        ],
+        // The module marked experimental that the editor is built with: Effect UI with its kit.
+        "allowedExperimentalApis": ["effect/ui"]
       }
     ], // Effect rules checked by the Effect language service on top of TypeScript.
     "types": ["vite-plus/client", "effect/ui/html/HtmlServerViteDocument"] // Host API checked against the client of Vite+ and the document module of the Vite plugin of Effect UI.

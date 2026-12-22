@@ -13,12 +13,12 @@
   "dependencies": {
     "@falkara/cli-core": "*",
     "@falkara/kernel": "*",
-    "effect": "4.2.0"
+    "effect": "4.2.1"
   },
   "devDependencies": {
-    "@effect/platform-node": "4.2.0",
+    "@effect/platform-node": "4.2.1",
     "@effect/tsgo": "0.79.0",
-    "@effect/vitest": "4.2.0",
+    "@effect/vitest": "4.2.1",
     "@falkara/simulation": "*",
     "@falkara/workspace": "*",
     "@types/node": "22.20.8",

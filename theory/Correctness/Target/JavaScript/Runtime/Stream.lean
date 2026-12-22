@@ -30,7 +30,7 @@ reads of a source represent the first elements of what the source represents.
 
 The model mirrors {lit}`Stream.unfold`, {lit}`Stream.map`, {lit}`Stream.mapAccum`,
 {lit}`Stream.scan`, {lit}`Stream.mapAccumEffect`, {lit}`Stream.scanEffect`, and
-{lit}`Stream.paginate` of Effect 4.2.0. The pull of an unfold holds the state in a variable, runs
+{lit}`Stream.paginate` of Effect 4.2.1. The pull of an unfold holds the state in a variable, runs
 the effect of the step at the state, ends where the effect gives {lit}`undefined`, and otherwise
 gives the chunk of the first component of the pair and holds the second as the next state. The pull
 of a map calls its function upon every element of a chunk with the index of the element in the
