@@ -32,7 +32,7 @@ export interface Project {
 }
 
 // The versions a new project takes are those this package declares, so the bot that moves the dependencies of the repository moves those of every new project with them.
-const effect = packageJson.dependencies.effect;
+const effect = packageJson.devDependencies.effect;
 const platformNode = packageJson.devDependencies['@effect/platform-node'];
 const workspace = `^${workspacePackage.version}`;
 

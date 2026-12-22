@@ -1,8 +1,9 @@
 #!/usr/bin/env node
 import { NodeRuntime } from '@effect/platform-node';
-import { Binary } from '@falkara/cli-core';
 
 import manifest from '#package.json' with { type: 'json' };
-import * as Surface from '#src/Surface';
+import * as CreateFalkara from '#src/CreateFalkara';
 
-NodeRuntime.runMain(Binary.make(Surface.tree, manifest));
+import * as Binary from '../../falkara/src/Binary';
+
+NodeRuntime.runMain(Binary.run(manifest, CreateFalkara.command(manifest)));

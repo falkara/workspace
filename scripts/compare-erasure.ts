@@ -7,7 +7,7 @@ import { format } from 'vite-plus/fmt';
 /**
  * Compares the JavaScript that the translator erases from its TypeScript with what the type stripper of Node.js gives of the same TypeScript, after formatting both, and exits with 1 at the first file that differs.
  *
- * @param typedDirectory The directory of the TypeScript that the translator writes, such as `libraries/cli/src`.
+ * @param typedDirectory The directory of the TypeScript that the translator writes, such as `libraries/presentation/src`.
  * @param javascriptDirectory The directory of the JavaScript that the translator erases from it.
  */
 const compare = async (typedDirectory: string, javascriptDirectory: string): Promise<void> => {
