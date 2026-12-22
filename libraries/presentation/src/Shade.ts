@@ -23,7 +23,7 @@ const floor = ({ numerator, denominator }: Rational.Rational): bigint =>
   (numerator * units) / denominator;
 
 const ceiling = ({ numerator, denominator }: Rational.Rational): bigint =>
-  -((-numerator * units) / denominator);
+  (numerator * units + denominator - 1n) / denominator;
 
 /** Finds the last index at which a condition holds, on the way from one at which it does to one at which it fails. */
 const lastHolding = (

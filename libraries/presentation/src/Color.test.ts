@@ -446,6 +446,13 @@ describe('shade', () => {
       'oklch(0.66817 0.01 167)',
     ],
     ['keeps the unit of the hue', 'oklch(64% 0.17 0.4turn)', black, 'oklch(0.65314 0.17 0.4turn)'],
+    // sRGB holds the chroma of 0.16121 at this lightness and leaves out that of 0.161219.
+    [
+      'takes the largest chroma below one of many decimal places',
+      'oklch(0.4 0.161219 3)',
+      white,
+      'oklch(0.4 0.16121 3)',
+    ],
   ])('%s', (_, color, background, expected) => {
     expect(Color.shade({ color, background, ...body })).toEqual(Exit.succeed(expected));
   });
