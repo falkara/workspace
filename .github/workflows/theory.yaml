@@ -9,6 +9,7 @@ on:
       - libraries/presentation/**
       - libraries/simulation/**
       - libraries/cli/**
+      - libraries/falkara/src/Filename*
       - libraries/proportion/**
       - libraries/conformance/Translation.test.ts
       - libraries/conformance/ASSUMPTIONS.md
@@ -26,6 +27,7 @@ on:
       - libraries/presentation/**
       - libraries/simulation/**
       - libraries/cli/**
+      - libraries/falkara/src/Filename*
       - libraries/proportion/**
       - libraries/conformance/Translation.test.ts
       - libraries/conformance/ASSUMPTIONS.md
@@ -97,6 +99,6 @@ jobs:
       - name: Check that the generated files match the theory
         # A file that the translator, the palette, or the design changes or writes anew means the theory changed without its files.
         run: |
-          git status --porcelain -- libraries/presentation libraries/simulation libraries/cli/src libraries/proportion libraries/conformance 'applications/editor/src/*.theory.ts' applications/editor/designs applications/checker/assets
-          git diff --exit-code -- libraries/presentation libraries/simulation libraries/cli/src libraries/proportion libraries/conformance 'applications/editor/src/*.theory.ts' applications/editor/designs applications/checker/assets
-          test -z "$(git status --porcelain -- libraries/presentation libraries/simulation libraries/cli/src libraries/proportion libraries/conformance 'applications/editor/src/*.theory.ts' applications/editor/designs applications/checker/assets)"
+          git status --porcelain -- libraries/presentation libraries/simulation 'libraries/falkara/src/Filename*' libraries/proportion libraries/conformance 'applications/editor/src/*.theory.ts' applications/editor/designs applications/checker/assets
+          git diff --exit-code -- libraries/presentation libraries/simulation 'libraries/falkara/src/Filename*' libraries/proportion libraries/conformance 'applications/editor/src/*.theory.ts' applications/editor/designs applications/checker/assets
+          test -z "$(git status --porcelain -- libraries/presentation libraries/simulation 'libraries/falkara/src/Filename*' libraries/proportion libraries/conformance 'applications/editor/src/*.theory.ts' applications/editor/designs applications/checker/assets)"

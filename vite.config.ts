@@ -106,7 +106,9 @@ export default defineConfig(
         'theory:translate': {
           // The modules of the published libraries written by the program `elaborator` beside their packages in `theory:designs` instead.
           command: [
-            'lake exe translator ../libraries/cli/Cli.library.json ../libraries/cli/src',
+            // Written apart, as the program writes an entry point too, whose place in `falkara` is taken by the command line.
+            'lake exe translator ../libraries/cli/Cli.library.json .lake/typescript/cli',
+            'cp .lake/typescript/cli/Filename.ts .lake/typescript/cli/Filename.test.ts ../libraries/falkara/src',
             'lake exe translator python ../libraries/proportion/Proportion.library.json ../libraries/proportion/python',
             'lake exe translator conformance ../libraries/conformance ../libraries/presentation/Presentation.library.json ../libraries/simulation/Simulation.library.json ../libraries/cli/Cli.library.json',
           ],
@@ -129,7 +131,8 @@ export default defineConfig(
         },
         'theory:check': {
           // The type check and the lint of the TypeScript of the packages whose modules the translator writes, after `generate` writes and formats it.
-          command: 'vp check libraries/cli/src libraries/presentation/src',
+          command:
+            'vp check libraries/falkara/src/Filename.ts libraries/falkara/src/Filename.test.ts libraries/presentation/src',
           dependsOn: ['generate'],
           // Nothing written, as the command checks alone.
           cache: false,
@@ -139,7 +142,7 @@ export default defineConfig(
           command: [
             'lake exe translator javascript ../libraries/cli/Cli.library.json .lake/javascript/cli',
             'lake exe translator javascript ../libraries/presentation/Presentation.library.json .lake/javascript/presentation',
-            'node ../scripts/compare-erasure.ts ../libraries/cli/src .lake/javascript/cli',
+            'node ../scripts/compare-erasure.ts .lake/typescript/cli .lake/javascript/cli',
             'node ../scripts/compare-erasure.ts ../libraries/presentation/src .lake/javascript/presentation',
           ],
           cwd: 'theory',
@@ -200,7 +203,7 @@ export default defineConfig(
         },
         generate: {
           command:
-            'vp fmt libraries/simulation libraries/cli/src libraries/presentation libraries/conformance/Translation.test.ts libraries/conformance/ASSUMPTIONS.md applications/editor/src/Palette.theory.ts applications/editor/src/Design.theory.ts applications/editor/src/Diagnostics.theory.ts applications/editor/src/Value.theory.ts applications/editor/designs',
+            'vp fmt libraries/simulation libraries/falkara/src/Filename.ts libraries/falkara/src/Filename.test.ts libraries/presentation libraries/conformance/Translation.test.ts libraries/conformance/ASSUMPTIONS.md applications/editor/src/Palette.theory.ts applications/editor/src/Design.theory.ts applications/editor/src/Diagnostics.theory.ts applications/editor/src/Value.theory.ts applications/editor/designs',
           dependsOn: ['theory:translate', 'theory:palette', 'theory:designs'],
           // Run every time, as the command rewrites the files it reads.
           cache: false,
