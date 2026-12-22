@@ -20,18 +20,13 @@ Tables of the CIE, each written in Lean with every value unchanged:
 Validation values from the metadata of the same data sets, each written in
 Lean with every value unchanged:
 
-- FalkaraTest/Presentation/Colorimetry/Observer.lean: the validation values
-  of CIE 2019, Colour-matching functions of CIE 1931 standard colorimetric
-  observer, International Commission on Illumination (CIE), Vienna, AT,
+- FalkaraTest/Colorimetry.lean: the validation values of CIE 2019,
+  Colour-matching functions of CIE 1931 standard colorimetric observer,
+  International Commission on Illumination (CIE), Vienna, AT,
   https://doi.org/10.25039/CIE.DS.xvudnb9b, licensed under CC BY-SA 4.0.
-- FalkaraTest/Presentation/Colorimetry/Illuminant.lean: the validation values
-  of CIE 2019, CIE standard illuminant D65, International Commission on
-  Illumination (CIE), Vienna, AT, https://doi.org/10.25039/CIE.DS.hjfjmt59,
-  licensed under CC BY-SA 4.0.
-- FalkaraTest/Presentation/Colorimetry/Tristimulus.lean: the validation
-  values of CIE 2019, Colour-matching functions of CIE 1931 standard
-  colorimetric observer, International Commission on Illumination (CIE),
-  Vienna, AT, https://doi.org/10.25039/CIE.DS.xvudnb9b, licensed under
+- FalkaraTest/Colorimetry.lean: the validation values of CIE 2019, CIE
+  standard illuminant D65, International Commission on Illumination (CIE),
+  Vienna, AT, https://doi.org/10.25039/CIE.DS.hjfjmt59, licensed under
   CC BY-SA 4.0.
 
 =======================================================================
