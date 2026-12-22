@@ -1,6 +1,7 @@
 import { Rational } from 'effect';
 
 import * as Colorimetry from '#src/Colorimetry';
+import type { LinearSrgb, Oklch, Vector } from '#src/Coordinates';
 import * as Decimal from '#src/Decimal';
 import * as Real from '#src/Real';
 import { curveBase, srgbTransfer } from '#src/Transfer';
@@ -82,20 +83,6 @@ export const indistinguishableChannel = Rational.divideUnsafe(
   deepestChannelStep,
   srgbTransfer.slope,
 );
-
-/** A vector of three real numbers in a space. */
-type Vector<Space extends string> = Triple.Triple<Real.Real> & { readonly '~space'?: Space };
-
-/** The linear channels of a color in sRGB, on the white of its standard. */
-export type LinearSrgb = Vector<Colorimetry.LinearSpace<'srgb', 'standard'>>;
-
-/** The lightness, the chroma, and the hue of a color, the hue in its unit of angle. */
-export interface Oklch {
-  readonly lightness: Rational.Rational;
-  readonly chroma: Rational.Rational;
-  readonly hue: Rational.Rational;
-  readonly hueUnit: keyof typeof halfTurns | 'rad';
-}
 
 const { transform } = Triple.over(Real.multiply, Real.add);
 

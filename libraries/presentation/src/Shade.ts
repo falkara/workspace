@@ -2,6 +2,7 @@ import { Array, BigInt as Integer, Order, Predicate, Rational } from 'effect';
 
 import * as Colorimetry from '#src/Colorimetry';
 import * as Contrast from '#src/Contrast';
+import type * as Coordinates from '#src/Coordinates';
 import * as Oklch from '#src/Oklch';
 import { once } from '#src/Once';
 import * as Real from '#src/Real';
@@ -10,7 +11,7 @@ import * as Real from '#src/Real';
 interface Shade {
   readonly lightness: Rational.Rational;
   readonly chroma: Rational.Rational;
-  readonly channels: Oklch.LinearSrgb;
+  readonly channels: Coordinates.LinearSrgb;
   readonly luminance: Real.Real;
 }
 
@@ -46,19 +47,19 @@ const stride = units / 4096n;
 const shifts = [Rational.negate(Oklch.deepestChannelStep), Oklch.deepestChannelStep];
 
 const roundedLuminancesOf = (
-  channels: Oklch.LinearSrgb,
+  channels: Coordinates.LinearSrgb,
 ): ReadonlyArray<Contrast.RoundedLuminance> =>
   shifts.map((shift) => Contrast.roundedLuminanceOf(channels, BigInt(Oklch.channelSteps), shift));
 
 /** Finds the shade of a color closest to it by deltaEOK whose contrast against a background is at least a limit, both exactly and once 8-bit channels hold the two. */
 export const closestShade = (
-  color: Oklch.Oklch,
-  background: Oklch.LinearSrgb,
+  color: Coordinates.Oklch,
+  background: Coordinates.LinearSrgb,
   limit: Rational.Rational,
 ): Shade | undefined => {
   const direction = Oklch.directionOf(color);
   const shadeOf = (lightness: Rational.Rational): Shade => {
-    const channelsOf = (chroma: Rational.Rational): Oklch.LinearSrgb =>
+    const channelsOf = (chroma: Rational.Rational): Coordinates.LinearSrgb =>
       Oklch.linearSrgbOf(lightness, chroma, direction);
     const isHeld = (chroma: Rational.Rational): boolean => Oklch.isInSrgb(channelsOf(chroma));
     const chroma = isHeld(color.chroma)

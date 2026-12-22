@@ -1,6 +1,7 @@
 import { Function, Option, Rational } from 'effect';
 
-import { deepestChannelStep, indistinguishableChannel, type LinearSrgb } from '#src/Oklch';
+import type { LinearSrgb } from '#src/Coordinates';
+import { deepestChannelStep, indistinguishableChannel } from '#src/Oklch';
 import * as Real from '#src/Real';
 import { curveBase, encodeCurve, srgbTransfer } from '#src/Transfer';
 import * as Triple from '#src/Triple';
