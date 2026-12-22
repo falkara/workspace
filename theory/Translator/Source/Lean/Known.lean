@@ -19,10 +19,10 @@ unfolds.
 
 ## Implementation Notes
 
-A declaration that a rule of the translator reads as a type or as a primitive of the core is no
-reference, as the rule reads it wherever it stands, so the known declarations leave it out even
-where a library chooses it. The known declarations follow from the theory and the rules alone,
-never from what a library chooses, so the core of a declaration is the same in every library.
+A declaration that a rule of the translator reads as a type, as a primitive of the core, or by an
+equation is no reference, as the rule reads it wherever it stands, so the known declarations leave
+it out even where a library chooses it. The known declarations follow from the theory and the rules
+alone, never from what a library chooses, so the core of a declaration is the same in every library.
 
 A program records the known declarations before it reads the theory, as the rules lie in the entries
 of every imported module, and a check that records none computes them.
@@ -37,7 +37,7 @@ the exports that the theory describes and the rules of the translator. -/
 def computedOf (environment : Lean.Environment) : List Export :=
   let read := (Rule.rulesOf environment).foldl (init := ({} : Lean.NameSet)) fun read rule ↦
     match rule.action with
-    | .type _ | .primitive _ | .erase _ => read.insert rule.constant
+    | .type _ | .primitive _ | .erase _ | .equation _ => read.insert rule.constant
     | .structural _ | .combinator _ => read
   (Export.describedOf environment).filter fun exported ↦ !read.contains exported.declaration
 

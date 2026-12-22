@@ -6,6 +6,7 @@ public import Translation.Instances
 public import Translation.Names.Effect
 public import Translation.Rules
 public import Translation.Rules.Combinator
+public import Translation.Rules.Equation
 public import Translation.Rules.Primitive
 public import Translation.Rules.Structural
 public import Translation.Rules.Type

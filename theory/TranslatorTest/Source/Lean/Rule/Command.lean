@@ -11,11 +11,12 @@ The module defines the checks of the commands {lit}`translation_rule`, {lit}`tra
 {lit}`translation_sample`, and {lit}`translation_value`. The
 command records a rule with its constant, as Lean resolves it, its number of arguments, where it
 holds, at every first argument, at one that a constant names, or at one that is a parameter, and
-its action, a former, a structural part, a primitive, a combinator, or an erasure, and a rule at
-one domain comes before a rule at every first argument, while a combinator is never the rule of an
-application. It refuses a name that names no constant, a number of
+its action, a former, a structural part, a primitive, a combinator, an erasure, or an equation, and
+a rule at one domain comes before a rule at every first argument, while neither a combinator nor an
+equation is ever the rule of an application. It refuses a name that names no constant, a number of
 arguments beyond the binders of the type of the constant, an erasure beyond the arguments, a word
-that names no former, and a second rule of one constant at one number of arguments and one domain.
+that names no former, an equation that is no theorem or states another constant, and a second rule
+of one constant at one number of arguments and one domain.
 The command {lit}`translation_vector` records a vector of a primitive, and of a function by its
 whole name, and refuses an identifier that names neither and a vector of a function whose value
 never names the function. The command {lit}`translation_sample`
@@ -64,6 +65,10 @@ def doubled (value : Nat) : Nat :=
 def successor (value : Nat) : Nat :=
   value + 1
 
+/-- The successor of a number is its sum with 1, $`s(n) = n + 1`. -/
+theorem successor_eq (value : Nat) : successor value = value + 1 := by
+  rw [successor]
+
 end Checks
 
 translation_rule Checks.scale 2 primitive rationalMultiply
@@ -73,6 +78,24 @@ translation_rule Checks.scale 1 structural pair
 translation_vector rationalMultiply Checks.doubledThree
 translation_value Checks.doubledThree Checks.doubledThree_eq
 translation_sample Checks.scale Checks.doubled
+translation_rule Checks.successor 1 equation Checks.successor_eq
+
+/-- info: ([Translator.Source.Lean.Rule.Action.equation `Checks.successor_eq], true) -/
+#guard_msgs in
+#eval show Lean.CoreM (List Translator.Source.Lean.Rule.Action × Bool) from do
+  let rules := Translator.Source.Lean.Rule.rulesOf (← Lean.getEnv)
+  return ((rules.filter (·.constant == ``Checks.successor)).map (·.action),
+    (Translator.Source.Lean.Rule.ruleOf? rules ``Checks.successor 1 .every).isNone)
+
+/-- error: `Checks.scale` is no theorem. -/
+#guard_msgs in
+translation_rule Checks.doubled 1 equation Checks.scale
+
+/--
+error: `Checks.successor_eq` is no equation of `Checks.doubled`, as its left side never applies `Checks.doubled` to 1 arguments.
+-/
+#guard_msgs in
+translation_rule Checks.doubled 1 equation Checks.successor_eq
 
 /-- info: [some `Checks.doubled, none] -/
 #guard_msgs in

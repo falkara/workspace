@@ -336,7 +336,15 @@ describe('update', () => {
   it.effect('offers the catalog alone, in one list, whatever the checker does', () =>
     Effect.gen(function* () {
       const story = yield* Story.make(Editor, {});
-      const groups = ['interface', 'field', 'order', 'relation', 'booleanAlgebra', 'conditional'];
+      const groups = [
+        'interface',
+        'field',
+        'affine',
+        'order',
+        'relation',
+        'booleanAlgebra',
+        'conditional',
+      ];
       expect(groupsOf(story.model).map(({ group }) => group)).toStrictEqual(groups);
 
       story.send(development);

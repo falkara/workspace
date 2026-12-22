@@ -12,6 +12,11 @@ import all Falkara.Simulation.Functor.EffectFunctor
 import all Falkara.Simulation.Coalgebra.MealyMachine
 -- The boxes, which the palette names and a program brings into its environment, whole, as this
 -- check runs the design in its own environment and the operation of every box reads its comment.
+import all Catalog.Affine.Homothety
+import all Catalog.Affine.LineMap
+import all Catalog.Affine.Midpoint
+import all Catalog.Affine.PointReflection
+import all Catalog.Arithmetic.Abs
 import all Catalog.Arithmetic.Add
 import all Catalog.Arithmetic.Divide
 import all Catalog.Arithmetic.Logarithm
@@ -291,6 +296,16 @@ modulo: export const box2 = MealyMachine.ofFunction((operands: readonly [bigint,
 modulo: the same program of both: true
 cases: export const box2 = MealyMachine.ofFunction((operands: readonly [Ordering.Ordering, readonly [Rational.Rational, readonly [Rational.Rational, Rational.Rational]]]) => operands[0] === -1 ? operands[1][0] : (operands[0] === 0 ? operands[1][1][0] : operands[1][1][1]));
 cases: the same program of both: true
+abs: export const box2 = MealyMachine.ofFunction((operands: Rational.Rational) => Rational.max(operands, Rational.negate(operands)));
+abs: the same program of both: true
+lineMap: export const box2 = MealyMachine.ofFunction((operands: readonly [Rational.Rational, readonly [Rational.Rational, Rational.Rational]]) => Rational.sum(Rational.multiply(operands[1][1], Rational.subtract(operands[1][0], operands[0])), operands[0]));
+lineMap: the same program of both: true
+midpoint: export const box2 = MealyMachine.ofFunction((operands: readonly [Rational.Rational, Rational.Rational]) => Option.getOrElse(Rational.divide(Rational.sum(operands[0], operands[1]), Rational.fromBigInt(2n)), Function.constant(Rational.fromBigInt(0n))));
+midpoint: the same program of both: true
+pointReflection: export const box2 = MealyMachine.ofFunction((operands: readonly [Rational.Rational, Rational.Rational]) => Rational.sum(Rational.subtract(operands[0], operands[1]), operands[0]));
+pointReflection: the same program of both: true
+homothety: export const box2 = MealyMachine.ofFunction((operands: readonly [Rational.Rational, readonly [Rational.Rational, Rational.Rational]]) => Rational.sum(Rational.multiply(operands[1][0], Rational.subtract(operands[1][1], operands[0])), operands[0]));
+homothety: the same program of both: true
 equalTo: export const box2 = MealyMachine.ofFunction((operands: readonly [Rational.Rational, Rational.Rational]) => Rational.equals(operands[0], operands[1]));
 equalTo: the same program of both: true
 notEqualTo: export const box2 = MealyMachine.ofFunction((operands: readonly [Rational.Rational, Rational.Rational]) => !Rational.equals(operands[0], operands[1]));
@@ -345,7 +360,20 @@ compare: the same program of both: true
       ("cases", diagramOf "Operation.cases"
         [("ordering", "-1", "1"), ("less", rational "1" "1", rational "1" "1"),
           ("equal", rational "2" "1", rational "2" "1"),
-          ("greater", rational "3" "1", rational "3" "1")])] ++
+          ("greater", rational "3" "1", rational "3" "1")]),
+      ("abs", diagramOf "Operation.abs" [("value", rational "-1" "2", rational "2" "1")]),
+      ("lineMap", diagramOf "Operation.lineMap" [("first", rational "1" "1", rational "2" "1"),
+        ("second", rational "3" "1", rational "4" "1"),
+        ("ratio", rational "1" "4", rational "1" "2")]),
+      ("midpoint", diagramOf "Operation.midpoint"
+        [("first", rational "1" "1", rational "2" "1"),
+          ("second", rational "4" "1", rational "4" "1")]),
+      ("pointReflection", diagramOf "Operation.pointReflection"
+        [("center", rational "1" "1", rational "0" "1"),
+          ("point", rational "3" "1", rational "5" "1")]),
+      ("homothety", diagramOf "Operation.homothety" [("center", rational "1" "1", rational "0" "1"),
+        ("ratio", rational "3" "1", rational "1" "2"),
+        ("point", rational "2" "1", rational "5" "1")])] ++
       ["equalTo", "notEqualTo", "lessThan", "lessThanOrEqualTo", "greaterThan",
         "greaterThanOrEqualTo", "compare"].map fun (relation : String) ↦
           (relation, diagramOf s!"Operation.{relation}"

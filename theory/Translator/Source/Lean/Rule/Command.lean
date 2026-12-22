@@ -24,6 +24,7 @@ translation_rule HAdd.hAdd 6 at Rat primitive rationalAdd
 translation_rule Prod.mk 4 structural pair
 translation_rule Functor.map 6 at parameter primitive monadMap
 translation_rule Falkara.Simulation.MealyMachine.series 8 combinator series
+translation_rule midpoint 10 at Rat equation Checks.midpoint_eq
 translation_vector rationalAdd Checks.sumOfHalves
 translation_vector Falkara.Simulation.MealyMachine.series Checks.doubleThenAccumulate
 ```
@@ -32,14 +33,15 @@ with the constant, the number of arguments that an application of it takes, afte
 constant that its first argument names, or {lit}`parameter` for a first argument that is a
 parameter, where the rule holds there alone, and the action of the rule: {lit}`type` with the word
 of a former, {lit}`structural` with the word of a structural part, {lit}`primitive` with the word
-of a primitive, {lit}`combinator` with the word of a combinator, or {lit}`erase` with the index of
-the argument that the application stands for. A vector takes the word of its primitive, or a
-function of the theory, and a closed declaration of the theory, which applies the function, the
-equation of an instance, {lit}`translation_instance`, a functor and the theorem that states its
-action on a morphism at a value, the sample of a functor that takes functors,
-{lit}`translation_sample`, the functor and a declaration that applies it to functors with
-instances, and the equation of a value, {lit}`translation_value`, a closed declaration and the
-theorem that states it equal to a closed term.
+of a primitive, {lit}`combinator` with the word of a combinator, {lit}`erase` with the index of
+the argument that the application stands for, or {lit}`equation` with the theorem whose right side
+the application is read as. A vector takes the word of its primitive, or a function of the theory,
+and a closed declaration of the theory, which applies the function, the equation of an instance,
+{lit}`translation_instance`, a functor and the theorem that states its action on a morphism at a
+value, the sample of a functor that takes functors, {lit}`translation_sample`, the functor and a
+declaration that applies it to functors with instances, and the equation of a value,
+{lit}`translation_value`, a closed declaration and the theorem that states it equal to a closed
+term.
 
 ## Implementation Notes
 
@@ -49,6 +51,11 @@ elaborate rather than leave a rule that no application ever meets.
 A rule refuses a number of arguments beyond the binders of the type of its constant, and an erasure
 of an argument beyond the number of arguments, so an application that the rule names can take the
 arguments it reads.
+
+An equation refuses a constant that is no theorem and a theorem whose left side applies the constant
+of the rule nowhere at its number of arguments, so the equation states the function of the rule. A
+module that gives an equation holds its theorem or imports it with its proof, as a theorem without
+its proof is an axiom there.
 
 A vector reads its first identifier as the word of a primitive where it is one and as a constant
 otherwise, as a word names no constant of the theory and a function is named by its whole name, and
@@ -64,9 +71,10 @@ public meta section
 namespace Translator.Source.Lean.Rule.Command
 
 /-- The syntax of the action of a rule: a former, a structural part, a primitive, or a combinator by
-its word, or the erasure of an application to the argument at an index. -/
+its word, the erasure of an application to the argument at an index, or the theorem that states the
+function of an application. -/
 syntax translationAction := (&"type" ident) <|> (&"structural" ident) <|> (&"primitive" ident) <|>
-  (&"combinator" ident) <|> (&"erase" num)
+  (&"combinator" ident) <|> (&"erase" num) <|> (&"equation" ident)
 
 /-- The syntax of where a rule holds: at a first argument that is a parameter, or at one that a
 constant names. -/
@@ -130,12 +138,14 @@ def actionOf (action : Lean.TSyntax ``translationAction) :
     .combinator <$>
       wordOf "combinator" Translator.Core.Combinator.all Translator.Core.Combinator.word ⟨argument⟩
   | "erase", _, some kept => pure (.erase kept)
+  | "equation", true, _ => .equation <$> constantOf ⟨argument⟩
   | _, _, _ => Lean.throwErrorAt action "An action is a former, a structural part, a primitive, \
-      a combinator, or an erasure."
+      a combinator, an erasure, or an equation."
 
 /-- The command that gives a constant a rule of a translator, refusing a name that names no
 constant, a number of arguments beyond the binders of the type of the constant, an erasure of an
-argument beyond the number of arguments, and a second rule of one constant at one number of
+argument beyond the number of arguments, an equation that is no theorem or whose left side never
+applies the constant to the number of arguments, and a second rule of one constant at one number of
 arguments and one type. -/
 @[command_elab translationRule]
 def elaborateRule : Lean.Elab.Command.CommandElab := fun command ↦ do
@@ -161,6 +171,13 @@ def elaborateRule : Lean.Elab.Command.CommandElab := fun command ↦ do
     unless kept < arity.getNat do
       Lean.throwErrorAt command m!"An erasure keeps one of the {arity.getNat} arguments of the \
         application, so its index lies below {arity.getNat}."
+  if let .equation statement := action then
+    let some (.thmInfo theorem_) := (← Lean.getEnv).find? statement
+      | Lean.throwErrorAt command m!"`{statement}` is no theorem."
+    unless theorem_.type.getForallBody.eq?.any fun (_, left, _) ↦
+        (left.find? (·.isAppOfArity name arity.getNat)).isSome do
+      Lean.throwErrorAt command m!"`{statement}` is no equation of `{name}`, as its left side \
+        never applies `{name}` to {arity.getNat} arguments."
   let rule : Translator.Source.Lean.Rule :=
     { constant := name, arity := arity.getNat, domain, action }
   if (Rule.rulesOf (← Lean.getEnv)).any fun other ↦

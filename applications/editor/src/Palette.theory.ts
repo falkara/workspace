@@ -737,6 +737,24 @@ export const plumbing: ReadonlyArray<Palette.Primitive> = [
 export const operations: ReadonlyArray<Palette.Operation> = [
   {
     primitive: {
+      name: 'Operation.abs',
+      declaration: 'Catalog.Arithmetic.abs',
+      title: 'Abs',
+      description: 'The absolute value of a rational number.',
+      typeParameters: [],
+      inputs: [{ name: 'value', type: { _tag: 'Rational' } }],
+      outputs: [{ name: 'output', type: { _tag: 'Rational' } }],
+      parameters: [],
+      leaf: false,
+      delay: false,
+      source: { lean: `|value|`, effect: `Rational.max(value, Rational.negate(value))` },
+    },
+    category: 'field',
+    operate: (value: Rational.Rational): Rational.Rational =>
+      Rational.max(value, Rational.negate(value)),
+  },
+  {
+    primitive: {
       name: 'Operation.add',
       declaration: 'Catalog.Arithmetic.add',
       title: 'Add',
@@ -966,6 +984,118 @@ export const operations: ReadonlyArray<Palette.Operation> = [
     category: 'field',
     operate: (first: Rational.Rational, second: Rational.Rational): Rational.Rational =>
       Rational.subtract(first, second),
+  },
+  {
+    primitive: {
+      name: 'Operation.homothety',
+      declaration: 'Catalog.Affine.homothety',
+      title: 'Homothety',
+      description:
+        'The image of a rational number by the homothety of a center and a ratio, which scales its distance from the center by the ratio.',
+      typeParameters: [],
+      inputs: [
+        { name: 'center', type: { _tag: 'Rational' } },
+        { name: 'ratio', type: { _tag: 'Rational' } },
+        { name: 'point', type: { _tag: 'Rational' } },
+      ],
+      outputs: [{ name: 'output', type: { _tag: 'Rational' } }],
+      parameters: [],
+      leaf: false,
+      delay: false,
+      source: {
+        lean: `(AffineMap.homothety center ratio) point`,
+        effect: `Rational.sum(Rational.multiply(ratio, Rational.subtract(point, center)), center)`,
+      },
+    },
+    category: 'affine',
+    operate: (
+      center: Rational.Rational,
+      ratio: Rational.Rational,
+      point: Rational.Rational,
+    ): Rational.Rational =>
+      Rational.sum(Rational.multiply(ratio, Rational.subtract(point, center)), center),
+  },
+  {
+    primitive: {
+      name: 'Operation.lineMap',
+      declaration: 'Catalog.Affine.lineMap',
+      title: 'Line map',
+      description:
+        'The point at a ratio of the way from a first rational number to a second, which is the first at the ratio 0 and the second at the ratio 1.',
+      typeParameters: [],
+      inputs: [
+        { name: 'first', type: { _tag: 'Rational' } },
+        { name: 'second', type: { _tag: 'Rational' } },
+        { name: 'ratio', type: { _tag: 'Rational' } },
+      ],
+      outputs: [{ name: 'output', type: { _tag: 'Rational' } }],
+      parameters: [],
+      leaf: false,
+      delay: false,
+      source: {
+        lean: `(AffineMap.lineMap first second) ratio`,
+        effect: `Rational.sum(Rational.multiply(ratio, Rational.subtract(second, first)), first)`,
+      },
+    },
+    category: 'affine',
+    operate: (
+      first: Rational.Rational,
+      second: Rational.Rational,
+      ratio: Rational.Rational,
+    ): Rational.Rational =>
+      Rational.sum(Rational.multiply(ratio, Rational.subtract(second, first)), first),
+  },
+  {
+    primitive: {
+      name: 'Operation.midpoint',
+      declaration: 'Catalog.Affine.midpoint',
+      title: 'Midpoint',
+      description: 'The midpoint of two rational numbers.',
+      typeParameters: [],
+      inputs: [
+        { name: 'first', type: { _tag: 'Rational' } },
+        { name: 'second', type: { _tag: 'Rational' } },
+      ],
+      outputs: [{ name: 'output', type: { _tag: 'Rational' } }],
+      parameters: [],
+      leaf: false,
+      delay: false,
+      source: {
+        lean: `midpoint ℚ first second`,
+        effect: `Option.getOrElse(Rational.divide(Rational.sum(first, second), Rational.fromBigInt(2n)), Function.constant(Rational.fromBigInt(0n)))`,
+      },
+    },
+    category: 'affine',
+    operate: (first: Rational.Rational, second: Rational.Rational): Rational.Rational =>
+      Option.getOrElse(
+        Rational.divide(Rational.sum(first, second), Rational.fromBigInt(2n)),
+        Function.constant(Rational.fromBigInt(0n)),
+      ),
+  },
+  {
+    primitive: {
+      name: 'Operation.pointReflection',
+      declaration: 'Catalog.Affine.pointReflection',
+      title: 'Point reflection',
+      description:
+        'The reflection of a rational number in a center, which lies as far from the center on its other side.',
+      typeParameters: [],
+      inputs: [
+        { name: 'center', type: { _tag: 'Rational' } },
+        { name: 'point', type: { _tag: 'Rational' } },
+      ],
+      outputs: [{ name: 'output', type: { _tag: 'Rational' } }],
+      parameters: [],
+      leaf: false,
+      delay: false,
+      source: {
+        lean: `(Equiv.pointReflection center) point`,
+        effect: `Rational.sum(Rational.subtract(center, point), center)`,
+      },
+    },
+    category: 'affine',
+    operate: (center: Rational.Rational, point: Rational.Rational): Rational.Rational =>
+      Rational.sum(Rational.subtract(center, point), center),
   },
   {
     primitive: {
@@ -3353,4 +3483,4 @@ export const declarations: ReadonlyArray<Palette.Declaration> = [
 ];
 
 /** The identity of the image of the checker that the primitives go with, which the checker gives on `/design/capabilities`. */
-export const image = '6b4464f275f70028';
+export const image = '1f238841b380c6a0';
