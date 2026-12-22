@@ -107,7 +107,7 @@ Light means what CIE colorimetry says it means. CIE 1931 lends the observer and 
 
 Viewport, Length and Colorimetry hold the facts the rest stands on, and Fluid writes the values as CSS lengths that grow with the viewport.
 
-Every module works exactly, with no floating point: in the `Rational` numbers of Effect, and for an irrational number such as a root, a logarithm or a cosine, in bounds that narrow until each decision is certain. Exactness costs time, milliseconds where floating point takes microseconds, so the library is meant for build time, working each value out once and writing it as CSS, not for the browser.
+Every module works exactly, with no floating point: in the `Rational` numbers of Effect, and for an irrational number such as a root, a logarithm or a cosine, in bounds that narrow until each decision is certain. Exactness costs time, up to milliseconds where floating point takes microseconds, so the library is meant for build time, working each value out once and writing it as CSS, not for the browser.
 
 ## Groundwork
 

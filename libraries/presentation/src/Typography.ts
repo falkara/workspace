@@ -1,7 +1,8 @@
 import { Array, Exit, Option, Rational, Schema } from 'effect';
 
+import * as Decimal from '#src/Decimal';
 import * as Length from '#src/Length';
-import * as Real from '#src/Real';
+import * as RationalCheck from '#src/RationalCheck';
 import * as Viewport from '#src/Viewport';
 
 /** The default font size that the Baseline core browsers implement for the root element until a reader sets their own. Measured in CSS pixels. */
@@ -177,38 +178,29 @@ export const ScaleOptions = Schema.Struct({
   /** The ratio between consecutive steps at the minimum viewport width, at least the minimum step factor so that every step is larger than the one below and no two steps lay out alike. */
   minimumFactor: Schema.Rational.pipe(
     Schema.check(
-      Schema.makeIsGreaterThanOrEqualTo({ order: Rational.Order, formatter: Rational.format })(
-        minimumStepFactor,
-        {
-          message: `Expected a minimum factor of at least ${Rational.format(minimumStepFactor)}, so that every step is larger than the one below and lengths of at least 1 em in consecutive steps never fall on the same point of the layout grid of a browser`,
-        },
-      ),
+      RationalCheck.isGreaterThanOrEqualTo(minimumStepFactor, {
+        message: `Expected a minimum factor of at least ${Rational.format(minimumStepFactor)}, so that every step is larger than the one below and lengths of at least 1 em in consecutive steps never fall on the same point of the layout grid of a browser`,
+      }),
     ),
   ),
   /** The ratio between consecutive steps at the maximum viewport width, at least the minimum step factor so that every step is larger than the one below and no two steps lay out alike. */
   maximumFactor: Schema.Rational.pipe(
     Schema.check(
-      Schema.makeIsGreaterThanOrEqualTo({ order: Rational.Order, formatter: Rational.format })(
-        minimumStepFactor,
-        {
-          message: `Expected a maximum factor of at least ${Rational.format(minimumStepFactor)}, so that every step is larger than the one below and lengths of at least 1 em in consecutive steps never fall on the same point of the layout grid of a browser`,
-        },
-      ),
+      RationalCheck.isGreaterThanOrEqualTo(minimumStepFactor, {
+        message: `Expected a maximum factor of at least ${Rational.format(minimumStepFactor)}, so that every step is larger than the one below and lengths of at least 1 em in consecutive steps never fall on the same point of the layout grid of a browser`,
+      }),
     ),
   ),
   /** The font size of body text at the maximum viewport width, from the default font size, so that body text never shrinks, to the size the maximum text growth factor allows. Measured in CSS pixels. */
   maximumBodyFontSize: Schema.Rational.pipe(
     Schema.check(
-      Schema.makeIsGreaterThanOrEqualTo({ order: Rational.Order, formatter: Rational.format })(
-        defaultFontSize,
-        {
-          message: `Expected a body font size of at least ${Real.writeDecimals(defaultFontSize, decimalPlaces)} px, so that body text never shrinks below the default font size of browsers`,
-        },
-      ),
-      Schema.makeIsLessThanOrEqualTo({ order: Rational.Order, formatter: Rational.format })(
+      RationalCheck.isGreaterThanOrEqualTo(defaultFontSize, {
+        message: `Expected a body font size of at least ${Decimal.write(defaultFontSize, decimalPlaces)} px, so that body text never shrinks below the default font size of browsers`,
+      }),
+      RationalCheck.isLessThanOrEqualTo(
         Rational.multiply(defaultFontSize, maximumTextGrowthFactor),
         {
-          message: `Expected a body font size of at most ${Real.writeDecimals(Rational.multiply(defaultFontSize, maximumTextGrowthFactor), decimalPlaces)} px, so that text can be enlarged to ${Real.writeDecimals(Rational.multiply(textScaleFactor, Rational.fromBigInt(100n)), decimalPlaces)} %, as WCAG 2.2 Resize Text requires, within the ${Real.writeDecimals(Rational.multiply(Viewport.lowestMaximumPageZoomFactor, Rational.fromBigInt(100n)), decimalPlaces)} % page zoom of Safari, the lowest maximum among the Baseline core browsers`,
+          message: `Expected a body font size of at most ${Decimal.write(Rational.multiply(defaultFontSize, maximumTextGrowthFactor), decimalPlaces)} px, so that text can be enlarged to ${Decimal.write(Rational.multiply(textScaleFactor, Rational.fromBigInt(100n)), decimalPlaces)} %, as WCAG 2.2 Resize Text requires, within the ${Decimal.write(Rational.multiply(Viewport.lowestMaximumPageZoomFactor, Rational.fromBigInt(100n)), decimalPlaces)} % page zoom of Safari, the lowest maximum among the Baseline core browsers`,
         },
       ),
     ),
@@ -225,18 +217,12 @@ export const Step = Schema.Struct({
   /** The size at the minimum viewport width, its smallest, from the minimum to the maximum font size. Measured in CSS pixels. */
   minimumSize: Schema.Rational.pipe(
     Schema.check(
-      Schema.makeIsGreaterThanOrEqualTo({ order: Rational.Order, formatter: Rational.format })(
-        minimumFontSize,
-        {
-          message: `Expected a minimum size of at least ${Real.writeDecimals(minimumFontSize, decimalPlaces)} px, the smallest size of the USWDS 3 theme type scale`,
-        },
-      ),
-      Schema.makeIsLessThanOrEqualTo({ order: Rational.Order, formatter: Rational.format })(
-        maximumFontSize,
-        {
-          message: `Expected a minimum size of at most ${Real.writeDecimals(maximumFontSize, decimalPlaces)} px, so that a full-width character fits the minimum viewport width of ${Real.writeDecimals(Viewport.minimumViewportWidth, decimalPlaces)} px at a font size of ${Real.writeDecimals(Rational.multiply(highestMaximumFontSizeFactor, Rational.fromBigInt(100n)), decimalPlaces)} %, as WCAG 2.2 Reflow requires`,
-        },
-      ),
+      RationalCheck.isGreaterThanOrEqualTo(minimumFontSize, {
+        message: `Expected a minimum size of at least ${Decimal.write(minimumFontSize, decimalPlaces)} px, the smallest size of the USWDS 3 theme type scale`,
+      }),
+      RationalCheck.isLessThanOrEqualTo(maximumFontSize, {
+        message: `Expected a minimum size of at most ${Decimal.write(maximumFontSize, decimalPlaces)} px, so that a full-width character fits the minimum viewport width of ${Decimal.write(Viewport.minimumViewportWidth, decimalPlaces)} px at a font size of ${Decimal.write(Rational.multiply(highestMaximumFontSizeFactor, Rational.fromBigInt(100n)), decimalPlaces)} %, as WCAG 2.2 Reflow requires`,
+      }),
     ),
   ),
   /** The size at the maximum viewport width. Measured in CSS pixels. */
@@ -252,7 +238,7 @@ export const Step = Schema.Struct({
             Rational.multiply(step.minimumSize, maximumTextGrowthFactor),
           )) || {
           path: ['maximumSize'],
-          issue: `Expected a maximum size of ${Real.writeDecimals(step.minimumSize, decimalPlaces)} px to ${Real.writeDecimals(Rational.multiply(step.minimumSize, maximumTextGrowthFactor), decimalPlaces)} px, so that the step never shrinks below its size at the minimum viewport width and grows no faster than text that can be enlarged to ${Real.writeDecimals(Rational.multiply(textScaleFactor, Rational.fromBigInt(100n)), decimalPlaces)} %, as WCAG 2.2 Resize Text requires, within the ${Real.writeDecimals(Rational.multiply(Viewport.lowestMaximumPageZoomFactor, Rational.fromBigInt(100n)), decimalPlaces)} % page zoom of Safari, the lowest maximum among the Baseline core browsers`,
+          issue: `Expected a maximum size of ${Decimal.write(step.minimumSize, decimalPlaces)} px to ${Decimal.write(Rational.multiply(step.minimumSize, maximumTextGrowthFactor), decimalPlaces)} px, so that the step never shrinks below its size at the minimum viewport width and grows no faster than text that can be enlarged to ${Decimal.write(Rational.multiply(textScaleFactor, Rational.fromBigInt(100n)), decimalPlaces)} %, as WCAG 2.2 Resize Text requires, within the ${Decimal.write(Rational.multiply(Viewport.lowestMaximumPageZoomFactor, Rational.fromBigInt(100n)), decimalPlaces)} % page zoom of Safari, the lowest maximum among the Baseline core browsers`,
         },
     ),
   ),

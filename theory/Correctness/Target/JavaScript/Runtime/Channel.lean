@@ -21,7 +21,7 @@ step represents what {name}`Falkara.Simulation.Resumption.corec` and
 ## Implementation Notes
 
 The model mirrors {lit}`Stream.toChannel`, {lit}`Channel.flattenArray`, and
-{lit}`Channel.flattenTake` of Effect 4.2.0. The channel of a stream gives the chunks of the stream
+{lit}`Channel.flattenTake` of Effect 4.2.1. The channel of a stream gives the chunks of the stream
 as arrays, the flattening of arrays gives the elements of an array one by one, so its source holds
 those that it did not give yet, and the flattening of takes reads a {lit}`Take`, which is a chunk
 or an exit: a chunk is an element, an exit that succeeds ends the channel with its value, and an
