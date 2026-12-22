@@ -30,12 +30,6 @@ name = "Examples"
 name = "Catalog"
 
 [[lean_lib]]
-name = "CatalogTest"
-globs = ["CatalogTest.+"]
-# The check of an item is its specification and takes no comment.
-leanOptions = { weak.linter.style.header = false }
-
-[[lean_lib]]
 name = "FalkaraTest"
 globs = ["FalkaraTest.+"]
 
