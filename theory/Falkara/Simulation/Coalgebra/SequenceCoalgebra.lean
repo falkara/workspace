@@ -151,6 +151,17 @@ theorem behaviorM_mapOutput {Output MappedOutput : Type u} {m : Type u → Type 
   MonadicStream.unfoldOption_map f
     (fun _ ↦ (map_map_id _).trans (congrArg (_ <$> ·) (map_map_id _).symm)) state count
 
+/-- The behavior of a sequence coalgebra at a state ends where the coalgebra gives nothing from the
+state, and otherwise opens with the output that the coalgebra gives and goes on with the behavior at
+the next state.
+
+{cite "jacobs2017introduction"}[Proposition 1.2.1] -/
+theorem behavior_destruct {Output : Type u}
+    (coalgebra : SequenceCoalgebra Output) (state : coalgebra.V) :
+    (coalgebra.behavior state).destruct =
+      Stream'.Seq.omap coalgebra.behavior (coalgebra.str state) :=
+  Stream'.Seq.corec_eq _ _
+
 /-- The behavior of a sequence coalgebra at a state ends where the coalgebra gives nothing, and
 otherwise opens with the output that the coalgebra gives and goes on with the behavior at the next
 state.
