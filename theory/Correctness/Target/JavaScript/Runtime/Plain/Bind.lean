@@ -50,8 +50,9 @@ theorem assumption_monadBind (hypothesis : Hypothesis host representation) :
   refine ⟨_, evaluates_callArrow (.cons firstEvaluates (.cons secondEvaluates .nil)) rfl
     (.expression .arrow), ?_⟩
   change representation.monadic _ _ (letI := interpretation.monadInstance; c >>= f)
-  rw [hypothesis.monadic_iff, hypothesis.run_bind (α := domain.Denotation interpretation.types)
-    (β := codomain.Denotation interpretation.types) c f]
+  rw [hypothesis.monadic_iff,
+    hypothesis.isMonadHom.map_bind (α := domain.Denotation interpretation.types)
+      (β := codomain.Denotation interpretation.types) c f]
   have firstRuns := (hypothesis.monadic_iff (α := domain.Denotation interpretation.types) _ _
     c).mp firstRepresents
   intro this argument r rest environmentRepresents

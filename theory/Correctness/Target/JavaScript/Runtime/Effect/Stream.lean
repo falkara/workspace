@@ -112,7 +112,7 @@ theorem assumption_monadicStreamMap (hypothesis : Hypothesis host representation
   have images := Stream.representsMonadic_map
     (output := Represents host representation codomain) (f := f)
     (fun taken a index represents ↦ firstRepresents .undefined taken a _ represents) reads
-  exact images.congr fun count ↦ hypothesis.run_map
+  exact images.congr fun count ↦ hypothesis.isMonadHom.map_map
     (α := List (domain.Denotation interpretation.types))
     (β := List (codomain.Denotation interpretation.types)) (List.map f) (s count)
 

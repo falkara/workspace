@@ -51,8 +51,9 @@ theorem assumption_monadSeq (hypothesis : Hypothesis host representation) :
   refine ⟨_, evaluates_callArrow (.cons firstEvaluates (.cons secondEvaluates .nil)) rfl
     (.expression .arrow), ?_⟩
   change representation.monadic _ _ (letI := interpretation.monadInstance; f <*> t ())
-  rw [hypothesis.monadic_iff, hypothesis.run_seq (α := domain.Denotation interpretation.types)
-    (β := codomain.Denotation interpretation.types) f (t ())]
+  rw [hypothesis.monadic_iff,
+    hypothesis.isMonadHom.map_seq (α := domain.Denotation interpretation.types)
+      (β := codomain.Denotation interpretation.types) f fun _ ↦ t ()]
   have firstRuns := (hypothesis.monadic_iff (α := domain.Denotation interpretation.types →
     codomain.Denotation interpretation.types) _ _ f).mp firstRepresents
   obtain ⟨next, nextCalls, nextRepresents⟩ := calls_thunk host representation hypothesis.omits

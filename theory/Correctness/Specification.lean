@@ -5,6 +5,7 @@ Authors: Filip Falcon
 -/
 module
 
+public import Cslib.Foundations.Control.Monad.IsMonadHom
 public import Translator.Core.Semantics.Term
 
 /-!
@@ -31,6 +32,8 @@ namespace Translator.Correctness
 
 open Core
 
+attribute [scoped instance] Interpretation.monadInstance
+
 /-- The specification of a runtime for an interpretation: a morphism of monads from the
 computations of the interpretation to the computations that read an environment and may fail. -/
 structure Specification (interpretation : Interpretation) where
@@ -40,29 +43,10 @@ structure Specification (interpretation : Interpretation) where
   Error : Type
   /-- The image of a computation of the interpretation. -/
   run {α : Type} : interpretation.types.monad α → ReaderT Environment (Except Error) α
-  /-- The image of a value is the value. -/
-  run_pure {α : Type} (a : α) : run (letI := interpretation.monadInstance; pure a) = pure a
-  /-- The image of a map is the map of the image. -/
-  run_map {α β : Type} (f : α → β) (c : interpretation.types.monad α) :
-    run (letI := interpretation.monadInstance; f <$> c) = f <$> run c
-  /-- The image of an application is the application of the images. -/
-  run_seq {α β : Type} (f : interpretation.types.monad (α → β))
-    (c : interpretation.types.monad α) :
-    run (letI := interpretation.monadInstance; f <*> c) = run f <*> run c
-  /-- The image of a bind is the bind of the images. -/
-  run_bind {α β : Type} (c : interpretation.types.monad α) (f : α → interpretation.types.monad β) :
-    run (letI := interpretation.monadInstance; c >>= f) = run c >>= fun a ↦ run (f a)
-  /-- The image of a map to a constant value is the map of the image to the value. -/
-  run_mapConst {α β : Type} (a : α) (c : interpretation.types.monad β) :
-    run (letI := interpretation.monadInstance; Functor.mapConst a c) = Functor.mapConst a (run c)
-  /-- The image of two computations that give the value of the first are the images that give the
-  value of the first. -/
-  run_seqLeft {α β : Type} (c : interpretation.types.monad α) (d : interpretation.types.monad β) :
-    run (letI := interpretation.monadInstance; c <* d) = run c <* run d
-  /-- The image of two computations that give the value of the second are the images that give the
-  value of the second. -/
-  run_seqRight {α β : Type} (c : interpretation.types.monad α) (d : interpretation.types.monad β) :
-    run (letI := interpretation.monadInstance; c *> d) = run c *> run d
+  /-- The image is a morphism of monads.
+
+  {name}`Cslib.IsMonadHom` -/
+  isMonadHom : Cslib.IsMonadHom interpretation.types.monad (ReaderT Environment (Except Error)) run
 
 variable {interpretation : Interpretation}
 
@@ -72,7 +56,7 @@ theorem Specification.run_map₂ (specification : Specification interpretation) 
     specification.run (letI := interpretation.monadInstance; Applicative.map₂ f x y) =
       Applicative.map₂ f (specification.run x) (specification.run y) := by
   change specification.run (letI := interpretation.monadInstance; f <$> x <*> y) = _
-  rw [specification.run_seq, specification.run_map]
+  rw [specification.isMonadHom.map_seq, specification.isMonadHom.map_map]
   rfl
 
 open Falkara.Simulation
@@ -84,10 +68,10 @@ theorem Specification.run_unfold (specification : Specification interpretation) 
         (letI := interpretation.monadInstance; MonadicStream.unfold step state count) =
       MonadicStream.unfold (fun state ↦ specification.run (step state)) state count := by
   induction count generalizing state with
-  | zero => exact specification.run_pure []
+  | zero => exact specification.isMonadHom.map_pure []
   | succ count inductionHypothesis =>
-    simp only [MonadicStream.unfold, specification.run_bind, specification.run_map,
-      inductionHypothesis]
+    simp only [MonadicStream.unfold, specification.isMonadHom.map_bind,
+      specification.isMonadHom.map_map, inductionHypothesis]
 
 /-- The image of a prefix of an unfold in the monad until the step gives none is the prefix of the
 unfold of the images. -/
@@ -98,14 +82,14 @@ theorem Specification.run_unfoldOption (specification : Specification interpreta
         (letI := interpretation.monadInstance; MonadicStream.unfoldOption step state count) =
       MonadicStream.unfoldOption (fun state ↦ specification.run (step state)) state count := by
   induction count generalizing state with
-  | zero => exact specification.run_pure []
+  | zero => exact specification.isMonadHom.map_pure []
   | succ count inductionHypothesis =>
-    simp only [MonadicStream.unfoldOption, specification.run_bind]
+    simp only [MonadicStream.unfoldOption, specification.isMonadHom.map_bind]
     congr 1
     funext given
     cases given with
-    | none => exact specification.run_pure []
-    | some pair => simp only [specification.run_map, inductionHypothesis]
+    | none => exact specification.isMonadHom.map_pure []
+    | some pair => simp only [specification.isMonadHom.map_map, inductionHypothesis]
 
 /-- The image of a prefix of an accumulating map in the monad is the prefix of the accumulating map
 of the images. -/
@@ -116,7 +100,7 @@ theorem Specification.run_mapAccum (specification : Specification interpretation
         (letI := interpretation.monadInstance; MonadicStream.mapAccum step state inputs count) =
       MonadicStream.mapAccum (fun state input ↦ specification.run (step state input)) state inputs
         count := by
-  simp only [MonadicStream.mapAccum, specification.run_unfold, specification.run_map]
+  simp only [MonadicStream.mapAccum, specification.run_unfold, specification.isMonadHom.map_map]
 
 /-- The image of a prefix of a scan in the monad is the prefix of the scan of the images. -/
 theorem Specification.run_scan (specification : Specification interpretation) {σ α : Type}
@@ -126,13 +110,13 @@ theorem Specification.run_scan (specification : Specification interpretation) {�
       MonadicStream.scan (fun state input ↦ specification.run (step state input)) state inputs
         count := by
   induction count generalizing state inputs with
-  | zero => exact specification.run_pure []
+  | zero => exact specification.isMonadHom.map_pure []
   | succ count inductionHypothesis =>
     cases count with
-    | zero => exact specification.run_pure [state]
+    | zero => exact specification.isMonadHom.map_pure [state]
     | succ count =>
-      simp only [MonadicStream.scan, specification.run_bind, specification.run_map,
-        inductionHypothesis]
+      simp only [MonadicStream.scan, specification.isMonadHom.map_bind,
+        specification.isMonadHom.map_map, inductionHypothesis]
 
 /-- The image of a prefix of an unfold of a resumption in the monad is the prefix of the unfold of
 the images. -/
@@ -143,13 +127,13 @@ theorem Specification.run_unfoldResumption (specification : Specification interp
         (letI := interpretation.monadInstance; MonadicResumption.unfold step state count) =
       MonadicResumption.unfold (fun state ↦ specification.run (step state)) state count := by
   induction count generalizing state with
-  | zero => exact specification.run_pure ([], none)
+  | zero => exact specification.isMonadHom.map_pure ([], none)
   | succ count inductionHypothesis =>
-    simp only [MonadicResumption.unfold, specification.run_bind]
+    simp only [MonadicResumption.unfold, specification.isMonadHom.map_bind]
     congr 1
     funext given
     cases given with
-    | inl result => exact specification.run_pure ([], some result)
-    | inr next => simp only [specification.run_map, inductionHypothesis]
+    | inl result => exact specification.isMonadHom.map_pure ([], some result)
+    | inr next => simp only [specification.isMonadHom.map_map, inductionHypothesis]
 
 end Translator.Correctness

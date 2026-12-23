@@ -56,8 +56,8 @@ theorem assumption_monadSeqRight (hypothesis : Hypothesis host representation) :
     (.cons .arrow .nil))) calls, ?_⟩
   refine (hypothesis.monadic_iff (α := item.Denotation interpretation.types) _ _
     (letI := interpretation.monadInstance; x *> t ())).mpr ?_
-  rw [hypothesis.run_seqRight (α := discarded.Denotation interpretation.types)
-    (β := item.Denotation interpretation.types) x (t ())]
+  rw [hypothesis.isMonadHom.map_seqRight (α := discarded.Denotation interpretation.types)
+    (β := item.Denotation interpretation.types) x fun _ ↦ t ()]
   obtain ⟨next, nextCalls, nextRepresents⟩ := calls_thunk host representation hypothesis.omits
     secondRepresents
   have kept : hypothesis.run x *> hypothesis.run (t ()) =
