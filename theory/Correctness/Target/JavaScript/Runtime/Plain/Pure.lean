@@ -46,7 +46,7 @@ theorem assumption_monadPure (hypothesis : Hypothesis host representation) :
   cases instantiated
   refine ⟨_, evaluates_callArrow (.cons evaluated .nil) rfl (.expression .arrow), ?_⟩
   change representation.monadic _ _ (letI := interpretation.monadInstance; pure x)
-  rw [hypothesis.monadic_iff, hypothesis.run_pure]
+  rw [hypothesis.monadic_iff, hypothesis.isMonadHom.map_pure]
   intro this argument r rest _
   obtain ⟨outcome, evaluates, isOutcome⟩ := outcome_successOf (error := hypothesis.error)
     (Evaluates.identifier rfl : Evaluates host (("environment", argument) :: ("value", held) ::

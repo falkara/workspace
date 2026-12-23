@@ -51,7 +51,7 @@ theorem assumption_monadMap (hypothesis : Hypothesis host representation) :
     (.cons secondEvaluates (.cons firstEvaluates .nil)) calls, ?_⟩
   refine (hypothesis.monadic_iff (α := codomain.Denotation interpretation.types) _ _
     (letI := interpretation.monadInstance; f <$> c)).mpr ?_
-  rw [hypothesis.run_map (α := domain.Denotation interpretation.types)
+  rw [hypothesis.isMonadHom.map_map (α := domain.Denotation interpretation.types)
     (β := codomain.Denotation interpretation.types) f c]
   exact Fiber.agrees_map found
     ((hypothesis.monadic_iff (α := domain.Denotation interpretation.types) _ _ c).mp

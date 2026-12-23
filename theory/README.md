@@ -50,7 +50,7 @@ Every declaration that a package publishes is one of two kinds, and only the sec
 
 ## Verification
 
-Elan installs Lean at the version that `lean-toolchain` pins, the theory rests on Mathlib at the release of the same version, and one command of Lake and three tasks of Vite+ check the theory. The root `vite.config.ts` states every task with the commands of Lake that it runs in this directory and the tasks that it runs first, and `vp run <task>` runs it from any directory of the repository and skips it where no source of the theory changed since its last run:
+Elan installs Lean at the version that `lean-toolchain` pins, the theory rests on Mathlib and CSLib at their releases of the same version, and one command of Lake and three tasks of Vite+ check the theory. The root `vite.config.ts` states every task with the commands of Lake that it runs in this directory and the tasks that it runs first, and `vp run <task>` runs it from any directory of the repository and skips it where no source of the theory changed since its last run:
 
 1. `lake exe cache get` in this directory downloads the built files of Mathlib, which take hours to build.
 2. `vp run theory:build` builds every library that has a root module and every program, the default targets, the theory, the boxes, and the translator with the translation, the semantics, and the certificate, among them, and checks every proof and the standard set of the linters of Mathlib.
