@@ -1,6 +1,6 @@
 {
   "name": "@falkara/workspace",
-  "version": "0.0.0",
+  "version": "0.1.0",
   "description": "The shared configuration of every project of Falkara Workspace, so that a project takes each change of the toolchain with a new version of the package.",
   "keywords": [
     "effect",
