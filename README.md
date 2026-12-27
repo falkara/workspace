@@ -36,6 +36,17 @@ The theory takes every notion from the lowest layer that states it in the form t
 2. **CSLib** builds on Mathlib and adds the notions of computer science that Mathlib lacks. The theory takes the [morphism of monads](https://github.com/leanprover/cslib/blob/main/Cslib/Foundations/Control/Monad/IsMonadHom.lean) from CSLib, by which it [specifies every runtime](theory/Correctness/Specification.lean).
 3. **Falkara** defines from published works what both libraries lack and proves its laws, such as the [Mealy machine](theory/Falkara/Simulation/Coalgebra/MealyMachine.lean), a coalgebra of Mathlib. This layer also holds the translator that generates the code.
 
+## Code Generation
+
+One design leads to two kinds of target, and the kinds differ in what writes the code.
+
+![One design leads to two kinds of target. The compiler of Lean compiles it to C, as a native program, WebAssembly, or a library. The rules of Falkara translate it to readable JavaScript or Python.](.github/assets/targets.svg)
+
+↗ [de Moura and Ullrich, 2021](https://doi.org/10.1007/978-3-030-79876-5_37)
+
+- **Translated** targets are written by the rules of Falkara as readable code. The target [JavaScript](theory/Translator/Target/JavaScript) writes TypeScript with its types, and the target [Python](theory/Translator/Target/Python) covers functions over booleans and numbers.
+- **Compiled** targets are planned. The compiler of Lean turns a whole program into C, which becomes a native program, WebAssembly, or a library.
+
 ## License
 
 Falkara Workspace is licensed under [the Apache License 2.0](LICENSE). Certain components may be subject to additional terms, as set out in the LICENSE file of their directory.
