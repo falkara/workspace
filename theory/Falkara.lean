@@ -23,6 +23,7 @@ public import Falkara.Proportion.Scaling
 public import Falkara.Proportion.Tolerance
 public import Falkara.Simulation.Coalgebra.DeterministicAutomaton
 public import Falkara.Simulation.Coalgebra.MealyMachine
+public import Falkara.Simulation.Coalgebra.PointedMealyMachine
 public import Falkara.Simulation.Coalgebra.ResumptionCoalgebra
 public import Falkara.Simulation.Coalgebra.SequenceCoalgebra
 public import Falkara.Simulation.Coalgebra.StreamCoalgebra
