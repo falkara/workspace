@@ -57,7 +57,7 @@ def lowerTerm (definitions : Definitions) : Core.Term → Except Refusal Express
   | .primitive primitive arguments =>
     match lowerTerms definitions arguments with
     | .error refusal => .error refusal
-    | .ok written => match write? primitive written with
+    | .ok written => match (Language.python.rule primitive).write? written with
       | none => .error (.unwrittenPrimitive primitive.word)
       | some expression => .ok expression
   | _ => .error .unwrittenTerm
