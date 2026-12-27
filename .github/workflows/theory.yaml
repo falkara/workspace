@@ -1,24 +1,10 @@
 name: Theory
 on:
-  # Only a change to the theory, to the files that the translator and the design write from it or read, among them the manifest of the repository, whose versions a library made from a design takes, or to the workflow runs it, as a run takes minutes and the theory changes rarely.
+  # Every pull request starts it, as a pull request merges only once the job Theory reports, and the job Changes compares the paths instead.
   pull_request:
-    paths:
-      - theory/**
-      - package.json
-      - vite.config.ts
-      - libraries/presentation/**
-      - libraries/simulation/**
-      - libraries/cli/**
-      - libraries/proportion/**
-      - libraries/conformance/Translation.test.ts
-      - libraries/conformance/ASSUMPTIONS.md
-      - applications/editor/src/*.theory.ts
-      - applications/editor/designs/**
-      - applications/checker/assets/**
-      - applications/checker/nanoda.json
-      - .github/workflows/theory.yaml
   push:
     branches: [main]
+    # Only a change to the theory, to the files that the translator and the design write from it or read, among them the manifest of the repository, whose versions a library made from a design takes, or to the workflow runs it, as a run takes minutes and the theory changes rarely. The job Changes names the same paths.
     paths:
       - theory/**
       - package.json
@@ -41,7 +27,46 @@ concurrency:
 permissions:
   contents: read
 jobs:
+  Changes:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      found: ${{ steps.changes.outputs.found }}
+    steps:
+      - name: Check out the merge of the pull request and its parents
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 2
+      - name: Look for a change to the paths of the theory
+        # Compares the merge of the pull request with `main`, its first parent. Git answers 0 for no change and 1 for a change, and any other answer fails the job.
+        id: changes
+        run: |
+          status=0
+          git diff --quiet HEAD^1 HEAD -- \
+            theory \
+            package.json \
+            vite.config.ts \
+            libraries/presentation \
+            libraries/simulation \
+            libraries/cli \
+            libraries/proportion \
+            libraries/conformance/Translation.test.ts \
+            libraries/conformance/ASSUMPTIONS.md \
+            'applications/editor/src/*.theory.ts' \
+            applications/editor/designs \
+            applications/checker/assets \
+            applications/checker/nanoda.json \
+            .github/workflows/theory.yaml || status=$?
+          case "$status" in
+            0) echo "found=false" >> "$GITHUB_OUTPUT" ;;
+            1) echo "found=true" >> "$GITHUB_OUTPUT" ;;
+            *) exit "$status" ;;
+          esac
   Theory:
+    needs: Changes
+    # Skipped only where Changes finds no change, as GitHub counts a skipped job as passed, so a failure of Changes runs it.
+    if: ${{ !cancelled() && needs.Changes.outputs.found != 'false' }}
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
