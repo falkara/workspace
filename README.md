@@ -38,4 +38,4 @@ The theory takes every notion from the lowest layer that states it in the form t
 
 ## License
 
-Falkara Workspace is licensed under [the MIT License](LICENSE). Certain components may be subject to additional terms, as set out in the LICENSE file of their directory.
+Falkara Workspace is licensed under [the Apache License 2.0](LICENSE). Certain components may be subject to additional terms, as set out in the LICENSE file of their directory.

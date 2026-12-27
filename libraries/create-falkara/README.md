@@ -31,4 +31,4 @@ npm create falkara workspace -- --name my-project --kind library
 
 ## License
 
-The `create-falkara` package is licensed under [MIT](LICENSE).
+The `create-falkara` package is licensed under [Apache 2.0](LICENSE).
