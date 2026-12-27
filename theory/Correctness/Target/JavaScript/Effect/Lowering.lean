@@ -11,6 +11,7 @@ public import Translator.Target.JavaScript.Lowering.Term
 import all Translator.Target.JavaScript.Lowering.Block
 import all Translator.Target.JavaScript.Lowering.Naming
 import all Translator.Target.JavaScript.Lowering.Term
+import all Translator.Target.JavaScript.Runtime.Realization
 
 /-!
 # Lowering
@@ -2017,14 +2018,16 @@ theorem sound_of_lowerBody {lowering : JavaScript.TermContext} (readers : loweri
           body = .expression expression := by
       cases ruled : lowering.runtime.rule primitive with
       | unavailable _ =>
-        simp only [ruled] at lowered
+        simp only [ruled, Realization.rule] at lowered
         cases lowered
       | implemented template trust =>
         cases instantiated : template.instantiate expressions with
         | error failure =>
-          cases failure <;> simp only [ruled, instantiated] at lowered <;> cases lowered
+          cases failure <;> simp only [ruled, Realization.rule, instantiated] at lowered <;>
+            cases lowered
         | ok expression =>
-          simp only [ruled, instantiated, pure, Except.pure, Except.ok.injEq] at lowered
+          simp only [ruled, Realization.rule, instantiated, pure, Except.pure,
+            Except.ok.injEq] at lowered
           exact ⟨expression, ⟨template, trust, ruled, instantiated⟩, lowered.symm⟩
     intro primitives globals names environment primitivesSub globalsSub namesSub assumed named
       structured context values represented unbound type meaning denoted

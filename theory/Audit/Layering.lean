@@ -13,18 +13,18 @@ import ImportGraph.Imports.ImportGraph
 # Layering
 
 The module defines the layers of the package and what each may import: the table of the layers of
-the core, the theory, the catalog, the translation, the syntax of JavaScript and its
-semantics, the syntax of Python, its semantics, its rules, and its lowering, the checker, the
-translator, the runtimes of JavaScript, the design and its palette, the export, the semantics, the
-correctness of the lowering, the audit, and the sample theory, each with the layers whose modules a
-module of it may import, and the violations of a table in an environment, which the checks of
-{lit}`AuditTest/Layering` hold empty for the table of the package: every module of a library of the
-package lies in a layer, which its longest prefix in the table names; a module imports a module of
-its own layer or of a layer that the table lists for its layer, and no other; no module imports the
-root module of a library; a module imports the whole of a module, its private declarations and
-proofs included, by {lit}`import all`, within its own layer alone or along an edge that the table of
-the whole imports allows; and a layer lists no layer that no module of it imports, so the table
-states the imports of the package and nothing beside them.
+the core, the theory, the catalog, the translation, the syntax of JavaScript and its semantics, the
+language that both targets give, the syntax of Python, its semantics, its rules, and its lowering,
+the checker, the translator, the runtimes of JavaScript, the design and its palette, the export, the
+semantics, the correctness of the lowering, the audit, and the sample theory, each with the layers
+whose modules a module of it may import, and the violations of a table in an environment, which the
+checks of {lit}`AuditTest/Layering` hold empty for the table of the package: every module of a
+library of the package lies in a layer, which its longest prefix in the table names; a module
+imports a module of its own layer or of a layer that the table lists for its layer, and no other; no
+module imports the root module of a library; a module imports the whole of a module, its private
+declarations and proofs included, by {lit}`import all`, within its own layer alone or along an edge
+that the table of the whole imports allows; and a layer lists no layer that no module of it imports,
+so the table states the imports of the package and nothing beside them.
 
 ## Implementation Notes
 
@@ -106,7 +106,8 @@ def layers : List Layer := [
   ⟨"Checker", [`Design.Check], ["Design", "ImageLayout"]⟩,
   ⟨"Path", [`Translator.Target.JavaScript.Path], []⟩,
   ⟨"SourceRefusal", [`Translator.Source.Lean.Refusal], []⟩,
-  ⟨"Runtime", [`Translator.Target.JavaScript.Runtime], ["Core", "JavaScript"]⟩,
+  ⟨"Language", [`Translator.Target.Language], ["Core"]⟩,
+  ⟨"Runtime", [`Translator.Target.JavaScript.Runtime], ["Core", "JavaScript", "Language"]⟩,
   ⟨"Known", [`Translator.Source.Lean.Known], ["Export", "Rule"]⟩,
   ⟨"Reading", [`Translator.Source.Lean], ["Core", "Export", "Known", "Rule", "SourceRefusal"]⟩,
   ⟨"Lowering", [`Translator.Target.JavaScript.Lowering],
@@ -117,7 +118,7 @@ def layers : List Layer := [
     ["JavaScript", "Lowering", "Runtime"]⟩,
   ⟨"Python", [`Translator.Target.Python], []⟩,
   ⟨"PythonSemantics", [`Translator.Target.Python.Semantics], ["Python"]⟩,
-  ⟨"PythonRule", [`Translator.Target.Python.Rule], ["Core", "Python"]⟩,
+  ⟨"PythonRule", [`Translator.Target.Python.Rule], ["Language", "Python"]⟩,
   ⟨"PythonLowering", [`Translator.Target.Python.Lowering, `Translator.Target.Python.Module,
       `Translator.Target.Python.Vector],
     ["Core", "Python", "PythonRule"]⟩,

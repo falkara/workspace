@@ -187,9 +187,9 @@ def lowerBody (context : TermContext) : Core.Term → Except Refusal JavaScript.
           else .call (theoryMemberOf context.theory module naming name) arguments)
   | .primitive primitive arguments => do
     let arguments ← lowerTerms context arguments
-    match context.runtime.rule primitive with
-    | .implemented template _ =>
-      match template.instantiate arguments with
+    match context.runtime.language.rule primitive with
+    | .implemented write =>
+      match write arguments with
       | .ok expression => return .expression expression
       | .error .missingArgument => throw (.templateArity primitive.word)
       | .error (.uncurriedArgument index) => throw (.uncurriedArgument primitive.word index)
