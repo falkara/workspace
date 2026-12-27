@@ -482,6 +482,11 @@ const styles = stylex.create({
   quoteParagraph: {
     display: 'block',
   },
+  // That no package can hold it yet, in ink under what it is, as a person reads it before the row is chosen; its box in the frame of a library says it as a problem.
+  untranslated: {
+    marginBlockStart: stylex.env.space.half,
+    color: stylex.env.color.text,
+  },
   // The notation of Mathlib in its docstring, upright in the mono and in ink, as the code it is written as, until the host makes the elements of MathML that would typeset it.
   notation: {
     color: stylex.env.color.text,
@@ -548,6 +553,7 @@ const paletteCard = EditorDef.fragment(
       readonly text: string;
       readonly source: 'Mathlib' | 'Falkara' | null;
       readonly quote: string | undefined;
+      readonly translated: boolean;
       readonly detail: string;
       readonly hidden: boolean;
     },
@@ -591,6 +597,11 @@ const paletteCard = EditorDef.fragment(
                     ),
                 ),
               ],
+          card.translated
+            ? []
+            : styled(h.span.key('untranslated'), styles.untranslated).children(
+                Palette.untranslatedText,
+              ),
         ),
         // The fine print of the card, one quiet band along its foot: the name in Lean of a declaration, or the ports of a box, on the left, and the source of a declaration on the right, Mathlib or Falkara.
         styled(h.span, styles.cardSource).children(
@@ -727,6 +738,7 @@ export const palette = EditorDef.fragment((h, model: EditorModel) => {
           // Where it comes from, as the theory gives it by the module that declares it, as a declaration of the theory may lie in a namespace of Mathlib.
           source: declaration.source,
           quote: declaration.mathlib,
+          translated: declaration.translated,
           detail: declaration.declaration,
           hidden: model.placing !== null,
         }),
@@ -991,6 +1003,7 @@ export const palette = EditorDef.fragment((h, model: EditorModel) => {
                         text: primitive.description,
                         source: null,
                         quote: undefined,
+                        translated: true,
                         detail: `${primitive.inputs.map(({ name }) => name).join(', ')} → ${primitive.outputs.map(({ name }) => name).join(', ')}`,
                         hidden: model.placing !== null,
                       }),

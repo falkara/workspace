@@ -630,15 +630,19 @@ export const nodes = EditorDef.fragment((h, model: EditorModel, layout: Distribu
           .key(`declaration:${card.declaration}`)
           .attr(
             'title',
-            card.missing.length === 0
-              ? card.title
-              : `${card.title}\nNeeds ${card.missing.join(', ')}, which the library exports no box of.`,
+            [
+              card.title,
+              ...(card.missing.length === 0
+                ? []
+                : [`Needs ${card.missing.join(', ')}, which the library exports no box of.`]),
+              ...(card.translated ? [] : [Palette.untranslatedText]),
+            ].join('\n'),
           ),
         styles.card(card.bounds.x, card.bounds.y, card.bounds.width, card.bounds.height),
         kinded !== undefined && [kindColors[kinded], styles.kinded],
         card.members.length > 0 && styles.membered,
         card.theorem && styles.theorem,
-        card.missing.length > 0 && styles.needs,
+        (card.missing.length > 0 || !card.translated) && styles.needs,
         selectedDeclarationOf(model) === card.declaration && styles.chosen,
         carried && styles.carried,
       )

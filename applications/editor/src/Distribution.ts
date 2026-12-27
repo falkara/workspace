@@ -61,6 +61,8 @@ export interface Card {
   readonly bounds: Geometry.Bounds;
   /** The titles of the declarations the declaration needs first, as the palette gives them, that the library exports no box of, which the box warns of. */
   readonly missing: ReadonlyArray<string>;
+  /** Whether a package can hold the declaration, as the palette gives it, which the box warns of where none can. */
+  readonly translated: boolean;
   /** The members that come with the declaration, `Palette.membersOf`, but those the design states a box of, in the order of the theory, which the box lists under its name; none for most declarations. */
   readonly members: ReadonlyArray<Member>;
 }
@@ -69,7 +71,7 @@ export interface Card {
 export interface Member {
   /** The name of the member in Lean. */
   readonly declaration: string;
-  /** The name the box shows: the first name of its counterpart in the target shown where the diagnostics give one, else the name its package gives it there, `nameOf`. */
+  /** The name the box shows: the first name of its counterpart in the target shown where the diagnostics give one, else the name its package gives it there, `nameOf`, or the title of the palette, its name under its item, where no package can hold it. */
   readonly name: string;
 }
 
@@ -300,7 +302,7 @@ const groupOf = (
               declaration: member.declaration,
               name:
                 counterpartIn(member.design, checked ?? [], target)?.names[0] ??
-                nameOf(member.design, target),
+                (member.translated ? nameOf(member.design, target) : member.title),
             },
           ],
     ),
@@ -346,6 +348,11 @@ const groupOf = (
               x: at.x + each.declaration.position.x,
               y: at.y + each.declaration.position.y,
             },
+      // A declaration the palette lacks is the checker's alone to refuse.
+      translated: Option.match(Palette.findDeclaration(each.declaration.declaration), {
+        onNone: () => true,
+        onSome: (offered) => offered.translated,
+      }),
       missing: Option.match(Palette.findDeclaration(each.declaration.declaration), {
         onNone: () => [],
         onSome: (offered) =>

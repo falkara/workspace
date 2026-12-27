@@ -148,12 +148,12 @@ export const Primitive = Schema.Struct({
 /** A primitive of the theory as the editor offers it. */
 export type Primitive = typeof Primitive.Type;
 
-/** A schema of a declaration of the theory that a library may export, as the palette offers it: its name in Lean, the module of the package that the library places it in, its title, its comment, whether it is a theorem, and the declarations among those the palette offers that it needs first, which its box in the frame of the library takes a wire from. */
+/** A schema of a declaration of the theory that a library may export, one that the catalog of the theory holds or that Falkara Simulation exports beside it: its name in Lean, the module that Falkara Simulation places it in, its title, its comment, whether it is a theorem, whether a package can hold it yet, and the declarations among those the palette offers that it needs first, which its box in the frame of the library takes a wire from. */
 export const Declaration = Schema.Struct({
   /** The name of the declaration in Lean, such as `CategoryTheory.Endofunctor.Coalgebra`. */
   declaration: Schema.String,
-  /** The path of the module of the package that the library places the declaration in, such as `Coalgebra/MealyMachine`. */
-  module: Schema.String,
+  /** The path of the module of its package that Falkara Simulation places the declaration in, such as `Coalgebra/MealyMachine`, and none for a declaration of the catalog that Falkara Simulation exports not. */
+  module: Schema.optionalKey(Schema.String),
   /** The place of the declaration in the catalog of the theory, the namespace of its item, such as `System`, for a declaration an item of the catalog forwards, and none for a member of an item, which comes with the box of its item. */
   catalog: Schema.optionalKey(Schema.String),
   /** The declaration of the item of the catalog that the declaration is a member of, such as `CategoryTheory.Functor` for `CategoryTheory.Functor.id`, which a library exports wherever it exports the item. */
@@ -182,6 +182,8 @@ export const Declaration = Schema.Struct({
       'typeConstructor',
     ]),
   ),
+  /** Whether the translator writes a counterpart of the declaration, so that a package can hold it; a package holds an item without the members that have none. */
+  translated: Schema.Boolean,
   /** The declarations the palette offers that the declaration needs first, by their names in Lean. */
   references: Schema.Array(Schema.String),
   /** The declaration as a module of a design exports it, with the comments of its binders and of the functions derived from it, which the editor shows of a box that names the declaration alone. */
@@ -256,9 +258,9 @@ export type Derived = {
 export { derived } from '#src/Palette.theory';
 
 /**
- * The declarations of the theory that a library may export, in the order of the design of Falkara Simulation, which the palette offers while the design is a library.
+ * The declarations of the theory that a library may export: first those of the catalog of the theory, each item with its members, whether a package can hold them yet or not, and then every other declaration that Falkara Simulation exports, in the order of its design.
  *
- * The program `elaborator` writes them from the theory, `Design.Exportable.declarationsOf`, with the declarations each needs first, and gives a declaration that the catalog of the theory holds the name and the place of its item.
+ * The program `elaborator` writes them from the theory, `Design.Exportable.declarationsOf`, with the declarations each needs first, and gives a declaration that the catalog holds the name and the place of its item.
  */
 export { declarations } from '#src/Palette.theory';
 
@@ -280,11 +282,17 @@ export const subkindOf = (subkind: NonNullable<Declaration['subkind']>): string 
     functorClass: 'Type class',
   })[subkind];
 
+/** What the editor says of a declaration that the translator writes no counterpart of, `translated`, on its card, on its box, and in the inspector. */
+export const untranslatedText = 'No package can hold it yet, as the translator cannot write it.';
+
+/** What the inspector says of a member that the translator writes no counterpart of, where a package can hold its item. */
+export const leftOutText = 'The package leaves it out, as the translator cannot write it yet.';
+
 /** The declaration of the palette of a name in Lean, if the palette offers it. */
 export const findDeclaration = (name: string): Option.Option<Declaration> =>
   Array.findFirst(Theory.declarations, (declaration) => declaration.declaration === name);
 
-/** The members of an item of the catalog by the name in Lean of its declaration, in the order of the theory, which a library exports wherever it exports the item; none for any other declaration. */
+/** The members of an item of the catalog by the name in Lean of its declaration, in the order of the theory, which a library exports wherever it exports the item, save those that are not `translated`; none for any other declaration. */
 export const membersOf = (name: string): ReadonlyArray<Declaration> =>
   Theory.declarations.filter(({ owner }) => owner === name);
 

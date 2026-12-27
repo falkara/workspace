@@ -10,6 +10,7 @@ import Design.Elaborate.Check
 import Design.Elaborate.Image
 import Design.Elaborate.Refusal
 import Design.Emit.Exports
+import Design.Emit.Exports.Written
 import Design.Emit.Library
 import Design.Emit.Program
 import Design.Format.Schema
@@ -100,10 +101,10 @@ def writeLibrary (directory : System.FilePath) (files : Design.LibraryFiles) : I
       (files.sources.map fun (path, text) ↦ (directory / path, text))
 
 /-- Gives the name of the library whose design lies at a path and the environment that the palette
-and the designs of the library take: the modules of the whole theory, the rules of the translator,
-and the catalog, with the exports that the design places in its modules. It fails where the path
-names no design of a library, the text at the path is no design, or a declaration of the design
-takes no export. -/
+and the designs of the library take: the modules of the whole theory, the rules of the translator
+with the equations of the instances and of the values, and the catalog, with the exports that the
+design places in its modules. It fails where the path names no design of a library, the text at the
+path is no design, or a declaration of the design takes no export. -/
 def libraryEnvironmentOf (library : String) : IO (String × Lean.Environment) := do
   let some (name, "library") :=
       Design.Elaborate.designFileOf? ((System.FilePath.mk library).fileName.getD "")
@@ -114,13 +115,14 @@ def libraryEnvironmentOf (library : String) : IO (String × Lean.Environment) :=
   Translator.Source.Lean.Source.enableInitializers
   let environment ← Lean.importModules
     -- The whole theory, as the design alone tells where a declaration lies in the package, and the
-    -- catalog, whose items the operations of the palette name.
+    -- catalog, whose items the operations of the palette name. The equations of the instances and
+    -- of the values tell the palette which declarations the translator writes a body of.
     (((← Translator.Source.Lean.Source.modulesOf name) ++ [`Falkara, `Translation.Descriptions,
         `Translation.Comments.Effect, `Translation.Names.Effect, `Translation.Rules,
-        `Catalog]).map ({ module := · })).toArray {}
+        `Translation.Instances, `Translation.Values, `Catalog]).map ({ module := · })).toArray {}
     (loadExts := true)
   let offered ← Translator.Source.Lean.Export.offeredOf environment
-  match Design.exportsOf offered name text with
+  match ← Design.writtenExportsOf environment offered name text with
   | .ok exports => return (name, Design.withExports environment offered exports)
   | .error reason => throw (IO.userError s!"{reason}.")
 
@@ -213,7 +215,7 @@ public def main (arguments : List String) : IO Unit := do
     -- The declarations that the design of the library states in its modules, which are its
     -- exports where it states any, each with the comments of its item or of the theory.
     let offered ← Translator.Source.Lean.Export.offeredOf environment
-    let converted := Design.exportsOf offered name text
+    let converted ← Design.writtenExportsOf environment offered name text
     if let .error reason := converted then
       refused s!"{reason}."
       return
