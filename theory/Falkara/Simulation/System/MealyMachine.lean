@@ -9,8 +9,6 @@ public import Falkara.Simulation.Coalgebra.MealyMachine
 public import Falkara.Simulation.Functor.PolynomialFunctor
 public import Falkara.Simulation.System
 
-import Falkara.Linter
-
 /-!
 # Mealy Machine
 

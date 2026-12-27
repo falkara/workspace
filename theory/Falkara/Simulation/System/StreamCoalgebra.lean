@@ -9,8 +9,6 @@ public import Falkara.Simulation.Coalgebra.StreamCoalgebra
 public import Falkara.Simulation.Functor.PolynomialFunctor
 public import Falkara.Simulation.System
 
-import Falkara.Linter
-
 /-!
 # Stream Coalgebra
 

@@ -6,10 +6,7 @@ Authors: Filip Falcon
 module
 
 public import Mathlib.CategoryTheory.Endofunctor.Algebra
-public import Mathlib.CategoryTheory.Types.Basic
 public import Mathlib.Data.PFunctor.Univariate.M
-
-import Falkara.Linter
 
 /-!
 # System

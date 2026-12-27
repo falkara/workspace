@@ -9,9 +9,6 @@ public import Cslib.Foundations.Data.PFunctor.Basic
 public import Falkara.Mathlib.Mathlib.CategoryTheory.Types.Basic
 public import Falkara.Simulation.Resumption
 public import Mathlib.CategoryTheory.Limits.Types.Products
-public import Mathlib.CategoryTheory.Yoneda
-
-import Falkara.Linter
 
 /-!
 # Polynomial Functor
