@@ -29,11 +29,20 @@ jobs:
     steps:
       - name: Check out the repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Restore the built files of the theory
+        # Takes the newest files that the workflow Theory saved at the same versions of Lean and of the packages, and leaves saving them to Theory, which builds every library.
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: theory/.lake
+          key: theory-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('theory/lean-toolchain', 'theory/lake-manifest.json') }}-${{ github.sha }}
+          restore-keys: theory-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('theory/lean-toolchain', 'theory/lake-manifest.json') }}-
       - name: Build the checker in Lean
         # Installs Lean at the version that lean-toolchain pins, downloads the built files of Mathlib, and builds the executable of the checker with every module that it imports, whose C the recipe compiles for WebAssembly.
         uses: leanprover/lean-action@841eaf6e2f0625d0822542fb7d8c2ebde453927c # v1.8.0
         with:
           lake-package-directory: theory
+          # Built files restored by the step above instead.
+          use-github-cache: false
           # Fails the build on every warning that remains, as the builds of Mathlib do.
           build-args: --wfail checker
           test: false
@@ -44,6 +53,15 @@ jobs:
         with:
           path: applications/checker/build/wasm/library
           key: checker-library-c-${{ hashFiles('theory/lean-toolchain') }}
+      - name: Restore the library of Lean compiled for WebAssembly
+        # The objects depend on the version of Lean, its patch, and the recipe, which fixes the version of Emscripten and the flags. The C lies beside them and replaces the C of the step above, as Make compiles anew every object older than its C.
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            applications/checker/build/wasm/library
+            applications/checker/build/wasm/obj/stdlib
+            applications/checker/build/wasm/emscripten
+          key: checker-library-wasm-${{ hashFiles('theory/lean-toolchain', 'applications/checker/wasm/Makefile', 'applications/checker/wasm/lean4-wasm.patch') }}
       - name: Set up Emscripten
         # Installs Emscripten at the version the recipe asks for, and keeps the SDK in the cache of the workflow.
         uses: emscripten-core/setup-emsdk@4528d102f7230f0e7b276855c01ea1159be0e984 # v16
@@ -58,7 +76,7 @@ jobs:
           run-install: |
             - args: ['--frozen-lockfile']
       - name: Build the checker for WebAssembly
-        # Fetches the sources of Lean and of libuv at their tags, compiles what the C of the library lacks, and links the checker into applications/checker/build.
+        # Fetches the sources of Lean and of libuv at their tags, compiles what the restored library lacks, and links the checker into applications/checker/build.
         run: npx vp run checker:wasm -j"$(nproc)"
       - name: Hold the checker to its budget of bytes
         # Fails where checker.wasm grows past 16 MiB, against the 10 MB after compression that Workers Paid allows a script with its image, and records its size.

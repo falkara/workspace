@@ -47,11 +47,22 @@ jobs:
     steps:
       - name: Check out the repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Restore the built files of the theory
+        # Takes the newest files that this workflow saved at the same versions of Lean and of the packages, of which Lake builds anew only what a change reaches.
+        id: lake
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: theory/.lake
+          key: theory-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('theory/lean-toolchain', 'theory/lake-manifest.json') }}-${{ github.sha }}
+          restore-keys: theory-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('theory/lean-toolchain', 'theory/lake-manifest.json') }}-
       - name: Build the theory
         # Installs Lean at the version that lean-toolchain pins, downloads the built files of Mathlib, and builds the default targets of the theory, which checks every proof and the style. The tasks below run its checks and its linters.
+        id: build
         uses: leanprover/lean-action@841eaf6e2f0625d0822542fb7d8c2ebde453927c # v1.8.0
         with:
           lake-package-directory: theory
+          # Built files saved by the step below instead, once the checks are built as well.
+          use-github-cache: false
           # Fails the build on every warning that remains, as the builds of Mathlib do.
           build-args: --wfail
           test: false
@@ -72,6 +83,13 @@ jobs:
       - name: Lint the libraries and the programs
         # Fails as well where a root module misses a module of its library and where a module has an import that it does not need.
         run: npx vp run theory:lint
+      - name: Save the built files of the theory
+        # Runs after a failed check or linter as well, so that the next run builds only what the fix reaches.
+        if: ${{ !cancelled() && steps.build.outcome == 'success' && steps.lake.outputs.cache-hit != 'true' }}
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: theory/.lake
+          key: ${{ steps.lake.outputs.cache-primary-key }}
       - name: Check that the theories read every rule of the translator and that a vector checks every exported function
         # Fails for every rule of the translator that no expression that it reads of the theories of the packages and of the vectors meets, and for every word of a vocabulary of the core that no rule gives a constant, as a rule that nothing reads is deleted rather than kept, and, by the audit, for every rule of Effect that assumes a statement no vector checks and every function that a library exports and no vector checks, naming it.
         run: npx vp run theory:audit
