@@ -27,6 +27,13 @@ public import Falkara.Simulation.Coalgebra.ResumptionCoalgebra
 public import Falkara.Simulation.Coalgebra.SequenceCoalgebra
 public import Falkara.Simulation.Coalgebra.StreamCoalgebra
 public import Falkara.Simulation.Functor.EffectFunctor
+public import Falkara.Simulation.Functor.PolynomialFunctor
 public import Falkara.Simulation.MonadicResumption
 public import Falkara.Simulation.MonadicStream
 public import Falkara.Simulation.Resumption
+public import Falkara.Simulation.System
+public import Falkara.Simulation.System.DeterministicAutomaton
+public import Falkara.Simulation.System.MealyMachine
+public import Falkara.Simulation.System.ResumptionCoalgebra
+public import Falkara.Simulation.System.SequenceCoalgebra
+public import Falkara.Simulation.System.StreamCoalgebra
