@@ -123,6 +123,7 @@ meta partial def primitivesOf : Core.Term → List Core.Primitive
       | .function _ _ _ _ _ _ (some body) => primitivesOf body.term
       | _ => []
   let isWritten := fun primitive ↦ (List.range 4).any fun count ↦
-    (Target.Python.write? primitive (List.replicate count (.identifier "a"))).isSome
+    ((Target.Language.python.rule primitive).write?
+      (List.replicate count (.identifier "a"))).isSome
   return (Core.Primitive.all.filter fun primitive ↦
     isWritten primitive && !applied.contains primitive).map (·.word)

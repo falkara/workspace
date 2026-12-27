@@ -133,6 +133,7 @@ public import Translator.Target.JavaScript.Runtime.Type
 public import Translator.Target.JavaScript.Semantics
 public import Translator.Target.JavaScript.Syntax
 public import Translator.Target.JavaScript.Template
+public import Translator.Target.Language
 public import Translator.Target.Python.Lowering
 public import Translator.Target.Python.Module
 public import Translator.Target.Python.Name
