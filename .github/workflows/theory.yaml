@@ -108,9 +108,16 @@ jobs:
       - name: Lint the libraries and the programs
         # Fails as well where a root module misses a module of its library and where a module has an import that it does not need.
         run: npx vp run theory:lint
+      - name: Look for files of the theory that Lake built anew
+        # Lake writes a trace beside everything that it builds, and every restored trace is older than the checkout, whose time `lean-toolchain` carries.
+        id: built
+        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
+        run: |
+          trace="$(find theory/.lake/build -name '*.trace' -newer theory/lean-toolchain -print -quit)"
+          echo "found=$(test -n "$trace" && echo true || echo false)" >> "$GITHUB_OUTPUT"
       - name: Save the built files of the theory
-        # Runs after a failed check or linter as well, so that the next run builds only what the fix reaches.
-        if: ${{ !cancelled() && steps.build.outcome == 'success' && steps.lake.outputs.cache-hit != 'true' }}
+        # Runs only where Lake built something, as a save takes minutes, and after a failed check or linter as well, so that the next run builds only what the fix reaches.
+        if: ${{ !cancelled() && steps.built.outputs.found == 'true' && steps.lake.outputs.cache-hit != 'true' }}
         uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: theory/.lake
