@@ -6,6 +6,7 @@ Authors: Filip Falcon
 module
 
 import Design.Emit.Exports
+import Design.Emit.Exports.Written
 import Translator.Driver.Conformance
 import Translator.Source.Lean.Export.Item
 import Translator.Source.Lean.Coverage
@@ -102,7 +103,7 @@ def withLibraries (environment : Lean.Environment) (libraries : List String) :
     let name ← libraryNameOf library
     let text ← IO.FS.readFile library
     if let .error refusal := Design.read name text then throw (IO.userError refusal.render)
-    match Design.exportsOf offered name text with
+    match ← Design.writtenExportsOf environment offered name text with
     | .ok exports => return exports
     | .error reason => throw (IO.userError s!"{reason}.")
   return Design.withExports environment offered stated
@@ -162,13 +163,16 @@ public def main (arguments : List String) : IO Unit := do
     return
   if let "conformance" :: directory :: libraries := arguments then
     Lean.initSearchPath (← Lean.findSysroot)
-    -- The rules and their vectors lie in modules of their own, which the theory never imports, and
-    -- the register finds the model among the exports. A vector reads the matchers of the patterns of
-    -- its steps and the instances of its monads, which extensions of the environment hold.
+    -- The rules, their vectors, and the equations of the instances and of the values, which tell
+    -- the members that a library takes, lie in modules of their own, which the theory never
+    -- imports, and the register finds the model among the exports. A vector reads the matchers of
+    -- the patterns of its steps and the instances of its monads, which extensions of the
+    -- environment hold.
     Translator.Source.Lean.Source.enableInitializers
     let environment ← Lean.importModules
       ([`Falkara, `Translation.Descriptions, `Translation.Comments.Effect,
-          `Translation.Names.Effect, `Translation.Rules, `Translation.Vectors, `Catalog].map ({ module := · })).toArray {}
+          `Translation.Names.Effect, `Translation.Rules, `Translation.Vectors,
+          `Translation.Instances, `Translation.Values, `Catalog].map ({ module := · })).toArray {}
       (loadExts := true)
     let environment ← withLibraries environment libraries
     let some mathlib := Translator.Driver.mathlibOf? (← IO.FS.readFile "lake-manifest.json")
@@ -200,7 +204,8 @@ public def main (arguments : List String) : IO Unit := do
   Translator.Source.Lean.Source.enableInitializers
   let environment ← Lean.importModules
     ((modules ++ [`Translation.Descriptions, `Translation.Comments.Effect,
-        `Translation.Names.Effect, `Translation.Rules, `Translation.Instances, `Translation.Values, `Catalog]).map ({ module := · })).toArray {}
+        `Translation.Names.Effect, `Translation.Rules, `Translation.Instances,
+        `Translation.Values, `Catalog]).map ({ module := · })).toArray {}
     (loadExts := true)
   let environment ← withLibraries environment [library]
   let directory := System.FilePath.mk directory

@@ -30,6 +30,21 @@ describe('declarations', () => {
     ]);
   });
 
+  it('offers what the catalog of the theory holds, whether Falkara Simulation exports it and a package can hold it or not', () => {
+    const functor = Option.getOrThrow(Palette.findDeclaration('CategoryTheory.Functor'));
+    const polynomial = Option.getOrThrow(Palette.findDeclaration('PFunctor'));
+
+    expect(Palette.offeredDeclarations).toContain(functor);
+    expect(functor.translated).toBe(true);
+    expect(Palette.offeredDeclarations).toContain(polynomial);
+    expect(polynomial.module).toBe(undefined);
+    expect(polynomial.translated).toBe(false);
+    // A package can hold every declaration that Falkara Simulation exports, as its package holds it.
+    expect(
+      Palette.declarations.filter(({ module, translated }) => module !== undefined && !translated),
+    ).toStrictEqual([]);
+  });
+
   it('gives every declaration that the design of Falkara Simulation exports, from the same module', () => {
     const simulation = Schema.decodeSync(Design.DesignJson)(simulationText);
     // Each declaration with its module, in the order of its name, as the design orders its modules by its own hand; the position of a box is the design's alone, and the palette states every export in full.
@@ -50,10 +65,13 @@ describe('declarations', () => {
         }))
         .sort((one, other) => one.design.declaration.localeCompare(other.design.declaration));
     // A member of an item of the catalog comes with the item, so the design names the item alone and the member lies in its module.
-    const [boxes, members] = Array.partition(Palette.declarations, (declaration) =>
-      declaration.owner === undefined
-        ? Result.succeed(declaration)
-        : Result.fail({ module: declaration.module, owner: declaration.owner }),
+    // A declaration of the catalog that the design exports not has no module.
+    const [boxes, members] = Array.partition(
+      Palette.declarations.flatMap(({ module, owner, design }) =>
+        module === undefined ? [] : [{ module, owner, design }],
+      ),
+      ({ module, owner, design }) =>
+        owner === undefined ? Result.succeed({ module, design }) : Result.fail({ module, owner }),
     );
     expect(members.length).toBeGreaterThan(0);
     members.forEach(({ module, owner }) => {

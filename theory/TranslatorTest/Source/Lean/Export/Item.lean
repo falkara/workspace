@@ -1,6 +1,7 @@
 module
 
 import Catalog.Category.Functor
+import Catalog.Category.PFunctor
 import Catalog.System.Coalgebra
 import Falkara.Simulation.Coalgebra.StreamCoalgebra
 meta import Lean.Environment
@@ -32,7 +33,8 @@ info: [(`CategoryTheory.Endofunctor.Coalgebra,
 #eval show IO (List (Lean.Name × String)) from do
   let exports ← Export.itemExportsOf
     (← Lean.importModules #[{ module := `Catalog.System.Coalgebra }] {})
-  return exports.flatMap fun exported ↦
+  -- The item alone, which stands before its members.
+  return (exports.take 1).flatMap fun exported ↦
     (exported.declaration, exported.comment) :: exported.clauses.map fun clause ↦
       (clause.binder, clause.comment.getD "")
 
@@ -46,6 +48,14 @@ info: [(`CategoryTheory.Functor, none), (`CategoryTheory.Functor.id, some `Categ
   let exports ← Export.itemExportsOf
     (← Lean.importModules #[{ module := `Catalog.Category.Functor }] {})
   return exports.map fun exported ↦ (exported.declaration, exported.owner?)
+
+/-- info: (12, [some `PFunctor]) -/
+#guard_msgs in
+#eval show IO (Nat × List (Option Lean.Name)) from do
+  -- The item owns every member, one that lies under another member included.
+  let exports ← Export.itemExportsOf
+    (← Lean.importModules #[{ module := `Catalog.Category.PFunctor }] {})
+  return (exports.length, ((exports.drop 1).map (·.owner?)).eraseDups)
 
 /--
 info: some "A stream coalgebra, which gives from every state an output and the next state in a monad."

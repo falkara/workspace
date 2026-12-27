@@ -1516,6 +1516,44 @@ describe('view', () => {
     );
   });
 
+  it.effect(
+    'offers a declaration that no package can hold yet, and says so on its card, on its box, and in the inspector',
+    () =>
+      Effect.gen(function* () {
+        const polynomial = Option.getOrThrow(Palette.findDeclaration('PFunctor'));
+        const row = HtmlLocator.role('button', {
+          name: `${polynomial.declaration}: ${polynomial.description}`,
+        });
+        const box = Locator.attr('title', `${polynomial.declaration}\n${Palette.untranslatedText}`);
+        const scene = (yield* HtmlScene.make(Editor, {}))
+          .click(
+            HtmlLocator.role('button', {
+              name: 'Package: A library or an application to publish, with one module to fill',
+            }),
+          )
+          .resolve(NamePackage, named(true))
+          .resolve(HtmlCommand.Focus, { found: true });
+
+        // Its card alone says it before it is chosen, and no card of a declaration that a package can hold.
+        scene
+          .expect(Locator.text(Palette.untranslatedText))
+          .toHaveCount(Palette.offeredDeclarations.filter(({ translated }) => !translated).length)
+          .expect(box)
+          .toHaveCount(0)
+          .click(row)
+          .expect(box)
+          .toHaveCount(1)
+          .click(box)
+          .expect(
+            Locator.inside(
+              HtmlLocator.role('complementary', { name: 'Inspector' }),
+              Locator.text(Palette.untranslatedText),
+            ),
+          )
+          .toHaveCount(1);
+      }),
+  );
+
   it.effect('shows the members of a declaration in its box and in the inspector', () =>
     Effect.gen(function* () {
       const functor = Option.getOrThrow(Palette.findDeclaration('CategoryTheory.Functor'));
@@ -1538,6 +1576,45 @@ describe('view', () => {
         .toExist();
       for (const member of Palette.membersOf(functor.declaration))
         scene.expect(Locator.text(member.description)).toExist();
+      scene.expect(Locator.text(Palette.leftOutText)).toHaveCount(0);
+    }),
+  );
+
+  it.effect('says in the inspector which members the package of a declaration leaves out', () =>
+    Effect.gen(function* () {
+      const coalgebra = Option.getOrThrow(
+        Palette.findDeclaration('CategoryTheory.Endofunctor.Coalgebra'),
+      );
+      // The declaration needs the functor first, which the box would warn of.
+      const functor = Option.getOrThrow(Palette.findDeclaration('CategoryTheory.Functor'));
+      const leftOut = Palette.membersOf(coalgebra.declaration).filter(
+        ({ translated }) => !translated,
+      );
+      const scene = (yield* HtmlScene.make(Editor, {}))
+        .click(
+          HtmlLocator.role('button', {
+            name: 'Package: A library or an application to publish, with one module to fill',
+          }),
+        )
+        .resolve(NamePackage, named(true))
+        .resolve(HtmlCommand.Focus, { found: true })
+        .click(
+          HtmlLocator.role('button', { name: `${functor.declaration}: ${functor.description}` }),
+        )
+        .click(
+          HtmlLocator.role('button', {
+            name: `${coalgebra.declaration}: ${coalgebra.description}`,
+          }),
+        )
+        // The box names a member that lies under another by its name under the item, as the inspector does.
+        .expect(Locator.attr('title', `${coalgebra.declaration}.Hom.id`))
+        .toHaveText('Hom.id')
+        // The box takes no warning, as a package can hold the declaration without them.
+        .click(Locator.attr('title', coalgebra.declaration));
+
+      expect(leftOut.length).toBeGreaterThan(0);
+      for (const member of leftOut)
+        scene.expect(Locator.text(`${member.description} ${Palette.leftOutText}`)).toExist();
     }),
   );
 

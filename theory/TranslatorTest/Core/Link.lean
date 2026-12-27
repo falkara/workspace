@@ -1,6 +1,7 @@
 module
 
 meta import Design.Emit.Exports
+meta import Design.Emit.Exports.Written
 meta import Design.Emit.Link
 meta import Translator.Driver.Compile
 meta import Translator.Core.Link
@@ -117,23 +118,30 @@ info: (true,
   let alone : Linking := { theory := linking.theory, compiled, choices := [behavior] }
   return (same, ← (alone.refusalsOf [home]).mapM (·.render.toString))
 
-/-- info: (true, 4) -/
-#guard_msgs in
-#eval show Lean.MetaM (Bool × Nat) from do
+/--
+info: (true, [`CategoryTheory.Functor, `CategoryTheory.Functor.id, `CategoryTheory.Functor.comp,
+    `CategoryTheory.Functor.const, `CategoryTheory.Endofunctor.Coalgebra])
+-/
+#guard_msgs (whitespace := lax) in
+#eval show Lean.MetaM (Bool × List Lean.Name) from do
   -- A design takes the members of an item in the same order from the compiled theory as from the
-  -- theory.
+  -- theory, and leaves out those without a counterpart, as those of the coalgebra are.
   let design := "{\"boxes\":[],\"wires\":[],\
     \"package\":{\"name\":\"library\",\"kind\":\"library\",\"version\":\"0.0.0\",\
     \"description\":\"\",\"license\":\"UNLICENSED\",\"author\":\"\",\"repository\":\"\",\
     \"directory\":\"\",\"readme\":\"# library\\n\",\"licenseText\":\"\",\"changelog\":\"\",\
     \"modules\":[{\"path\":\"Functor\",\
-      \"declarations\":[{\"declaration\":\"CategoryTheory.Functor\"}]}]}}"
-  let offered ← Export.offeredOf (← Lean.getEnv)
-  let compiled ← Lean.withEnv (Export.withOffered (← Lean.getEnv) offered [])
-    (compiledOf (fun _ ↦ false) offered)
-  let .ok exports := Design.exportsOf offered "Library" design | return (false, 0)
-  let .ok linking := Design.linkingOf compiled "Library" design | return (false, 0)
-  return (linking.choices.map (·.declaration) == exports.map (·.declaration), exports.length)
+      \"declarations\":[{\"declaration\":\"CategoryTheory.Functor\"},\
+        {\"declaration\":\"CategoryTheory.Endofunctor.Coalgebra\"}]}]}}"
+  let environment ← Lean.getEnv
+  let offered ← Export.offeredOf environment
+  let compiled ← Lean.withEnv (Export.withOffered environment offered [])
+    (compiledOf (fun name ↦ (`CategoryTheory).isPrefixOf name) offered)
+  let .ok exports ← Design.writtenExportsOf environment offered "Library" design
+    | return (false, [])
+  let .ok linking := Design.linkingOf compiled "Library" design | return (false, [])
+  let chosen := linking.choices.map (·.declaration)
+  return (chosen == exports.map (·.declaration), chosen)
 
 /-- info: (1, 0) -/
 #guard_msgs in

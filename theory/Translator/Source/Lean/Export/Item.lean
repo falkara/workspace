@@ -76,7 +76,9 @@ def itemExportsOf (environment : Lean.Environment) (catalog : Lean.Name := `Cata
         comment := paragraphOf documentation
         clauses := ← documentedFieldsOf environment declaration
         derived := []
-        owner? := (forwards.find? fun (item, _) ↦ item != name && item.isPrefixOf name).map
+        -- The item stands above its members, so it comes first among the names that a name opens
+        -- with, as `PFunctor` before `PFunctor.Obj` for `PFunctor.Obj.mk`.
+        owner? := (ordered.find? fun (item, _) ↦ item != name && item.isPrefixOf name).map
           (·.2) }
 
 /-- Gives the export of every definition and theorem of the theory, given the namespace of the theory,
