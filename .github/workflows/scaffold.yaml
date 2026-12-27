@@ -1,4 +1,4 @@
-name: Workspace
+name: Scaffold
 on:
   # Only a change to what a new project is made of runs it: the configuration of Workspace, the scaffolder and the command line it runs in, their dependencies, or the workflow, as a run installs a project of every kind from npm.
   pull_request:
@@ -9,7 +9,7 @@ on:
       - libraries/create-falkara/**
       - package-lock.json
       - tsconfig.base.json
-      - .github/workflows/workspace.yaml
+      - .github/workflows/scaffold.yaml
   push:
     branches: [main]
     paths:
@@ -19,7 +19,7 @@ on:
       - libraries/create-falkara/**
       - package-lock.json
       - tsconfig.base.json
-      - .github/workflows/workspace.yaml
+      - .github/workflows/scaffold.yaml
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
   # A newer push makes the checks of an older one moot.
@@ -27,7 +27,7 @@ concurrency:
 permissions:
   contents: read
 jobs:
-  Workspace:
+  Scaffold:
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
