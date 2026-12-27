@@ -267,4 +267,4 @@ The definitions build on the Lean library [Mathlib](https://leanprover-community
 
 ## License
 
-Falkara Simulation is licensed under [MIT](LICENSE).
+Falkara Simulation is licensed under [Apache 2.0](LICENSE).

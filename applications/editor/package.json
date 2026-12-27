@@ -3,7 +3,7 @@
   "version": "0.0.0",
   "private": true,
   "description": "The editor of Falkara Workspace, where an application is built from boxes of the theory wired on a canvas.",
-  "license": "MIT",
+  "license": "Apache-2.0",
   "author": "Filip Falcon",
   "type": "module",
   "imports": {

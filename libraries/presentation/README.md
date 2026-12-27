@@ -140,6 +140,6 @@ Good models make hard things simple. Values follow Utopia for fluid type and spa
 
 ## License
 
-Falkara Presentation is licensed under [MIT](LICENSE).
+Falkara Presentation is licensed under [Apache 2.0](LICENSE).
 
 Baseline logos by Google, licensed under [CC BY-ND 4.0](https://creativecommons.org/licenses/by-nd/4.0/).

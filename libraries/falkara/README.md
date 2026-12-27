@@ -37,4 +37,4 @@ A diagram that names a package, a library or a private one, is exported as that 
 
 ## License
 
-The `falkara` package is licensed under [MIT](LICENSE).
+The `falkara` package is licensed under [Apache 2.0](LICENSE).

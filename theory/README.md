@@ -133,4 +133,4 @@ The test of a design compares the first elements that the program gives for ever
 
 ## Licensing
 
-Every file of the theory is licensed under the MIT License, except the files that hold data of the CIE, which are licensed under CC BY-SA 4.0, as [LICENSE](LICENSE) sets out.
+Every file of the theory is licensed under the Apache License 2.0, except the files that hold data of the CIE, which are licensed under CC BY-SA 4.0, as [LICENSE](LICENSE) sets out.
