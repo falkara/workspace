@@ -6,8 +6,8 @@ const designed = ['./vite.config.ts', './package.test.ts', './src/Entrypoint.ts'
 // The modules that the translator writes from the theory, by their paths from the package without their extension.
 const translated = [
   './src/Coalgebra',
-  './src/Coalgebra/DeterministicAutomaton',
   './src/Coalgebra/MealyMachine',
+  './src/Coalgebra/MooreMachine',
   './src/Coalgebra/ResumptionCoalgebra',
   './src/Coalgebra/SequenceCoalgebra',
   './src/Coalgebra/StreamCoalgebra',

@@ -5,7 +5,7 @@ Authors: Filip Falcon
 -/
 module
 
-import Falkara.Simulation.Coalgebra.DeterministicAutomaton
+import Falkara.Simulation.Coalgebra.MooreMachine
 import Falkara.Simulation.Coalgebra.ResumptionCoalgebra
 import Falkara.Simulation.Coalgebra.StreamCoalgebra
 import Translator.Source.Lean.Export.Command
@@ -65,13 +65,13 @@ name_api Falkara.Simulation.StreamCoalgebra for effect
 name_api Falkara.Simulation.StreamCoalgebra.toMealyMachine for effect
   (m → "Monad")
 
-name_api Falkara.Simulation.DeterministicAutomaton for effect
+name_api Falkara.Simulation.MooreMachine for effect
   (m → "Monad")
 
-name_api Falkara.Simulation.DeterministicAutomaton.mapOutput for effect
+name_api Falkara.Simulation.MooreMachine.mapOutput for effect
   (m → "Monad")
 
-name_api Falkara.Simulation.DeterministicAutomaton.mapInput for effect
+name_api Falkara.Simulation.MooreMachine.mapInput for effect
   (m → "Monad")
 
 name_api Falkara.Simulation.MealyMachine for effect

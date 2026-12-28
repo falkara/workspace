@@ -3,9 +3,9 @@ import { assertEquals } from '@effect/vitest/utils';
 import {
   BinaryCoproductFunctor,
   Coalgebra,
-  DeterministicAutomaton,
   Functor,
   MealyMachine,
+  MooreMachine,
   ResumptionCoalgebra,
   SequenceCoalgebra,
   StreamCoalgebra,
@@ -138,7 +138,7 @@ describe('Coalgebra', () => {
       ResumptionCoalgebra.make({
         structure: (state: number) => Result.succeed({ output: state, next: state + 1 }),
       }),
-      DeterministicAutomaton.make({
+      MooreMachine.make({
         structure: (state: number) => ({ output: state, next: (input: number) => state + input }),
       }),
       MealyMachine.make({

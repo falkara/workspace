@@ -1,7 +1,7 @@
 // Written by the elaborator from the design `Simulation`, so every change by hand is lost when the elaborator runs.
 export * as Coalgebra from '#src/Coalgebra';
-export * as DeterministicAutomaton from '#src/Coalgebra/DeterministicAutomaton';
 export * as MealyMachine from '#src/Coalgebra/MealyMachine';
+export * as MooreMachine from '#src/Coalgebra/MooreMachine';
 export * as ResumptionCoalgebra from '#src/Coalgebra/ResumptionCoalgebra';
 export * as SequenceCoalgebra from '#src/Coalgebra/SequenceCoalgebra';
 export * as StreamCoalgebra from '#src/Coalgebra/StreamCoalgebra';
