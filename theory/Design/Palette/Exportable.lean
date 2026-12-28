@@ -17,13 +17,12 @@ import Translator.Source.Lean.Export.Item
 # Exportable
 
 The module defines the declarations of the theory that a library may export, which the palette
-offers it: every declaration that the catalog holds and every other declaration that the design of a
-library exports, by its name in Lean, the path of the module of the package that the library places
-it in, where it does, its title, its comment, whether it is a type, a function or a theorem, which
-the editor draws it in the color of, whether the translator writes a counterpart of it, the
-declarations among them that it names, which the editor draws a wire from to its box in the frame of
-the library, and the declaration as a design exports it, its export in full; and the expression of
-TypeScript that each takes in the palette of the editor.
+offers it: every declaration that the catalog holds, by its name in Lean, its title, its comment,
+whether it is a type, a function or a theorem, which the editor draws it in the color of, whether
+the translator writes a counterpart of it, the declarations among them that it names, which the
+editor draws a wire from to its box in the frame of the library, and the declaration as a design
+exports it, its export in full; and the expression of TypeScript that each takes in the palette of
+the editor.
 
 ## Implementation Notes
 
@@ -34,17 +33,17 @@ keeps the transitive reduction, those that no other of them needs, through the d
 names in turn, so that a function of a kind of system names the kind alone and not the functors
 that the kind applies.
 
-The catalog alone decides what the editor offers, whatever a library exports and whatever the
+The catalog alone decides what the palette holds, whatever a library exports and whatever the
 translator can write, as a design is to state every theory that the catalog holds. The editor says
 of a declaration that the translator writes no counterpart of that no package can hold it yet, and
 the declaration names no other, as only a counterpart tells what it names. The palette holds no
 reason, as the checker gives the reason once a library exports the declaration.
 
-The catalog names and places the declarations that it holds: the editor offers such a declaration
-under the namespace of its item, by the name of the item. Every other declaration keeps the module
-and the name that the library gives it until its item moves into the catalog, and the editor finds
-it for the designs that name it and offers it not. The palette finds the items in the environment
-that it runs in and imports no module of the catalog.
+The catalog names and places the declarations that it holds: the editor offers a declaration under
+the namespace of its item, by the name of the item. A library may export a declaration that the
+catalog holds not, such as one of its own theory, which the palette holds nothing of, so the editor
+shows the box of such a declaration by what the design states alone. The palette finds the items in
+the environment that it runs in and imports no module of the catalog.
 -/
 
 public section
@@ -116,20 +115,14 @@ in the frame of the library takes it. -/
 structure Exportable where
   /-- The name of the declaration in Lean. -/
   name : Lean.Name
-  /-- The path of the module of the package that the library places the declaration in, such as
-  {lit}`Coalgebra/MealyMachine`, and none for a declaration of the catalog that the library exports
-  not. -/
-  module : Option String
   /-- The path of the namespace of the item of the catalog that forwards the declaration, such as
-  {lit}`System`, for a declaration that an item of the catalog forwards, and none for a member of an
-  item, which the editor offers with its item alone. -/
+  {lit}`System`, and none for a member of an item, which the editor offers with its item alone. -/
   catalog : Option String
   /-- The declaration of the item of the catalog that the declaration is a member of, such as
   {lit}`CategoryTheory.Functor` for {lit}`CategoryTheory.Functor.id`. -/
   owner : Option Lean.Name
-  /-- The title of the declaration, the name of its item where the catalog holds it, else the name
-  that its package gives it where the design gives one, and else the last part of its name in
-  Lean. -/
+  /-- The title of the declaration, the name that the catalog gives it, such as {lit}`Coalgebra`, and
+  {lit}`Hom.id` for a member. -/
   title : String
   /-- The comment that the declaration takes in its package, on one line. -/
   description : String
@@ -222,41 +215,26 @@ def typeReferencesOf (environment : Lean.Environment) (declaration : Lean.Name) 
   | none => []
 
 /-- Gives every declaration that a library may export, as the palette offers it: those that the
-catalog of the environment holds, each item with its members in the order of the catalog, and after
-them every other declaration that a library exports, in the order of its exports, given the
-namespace of the theory of the library, such as {lit}`Falkara.Simulation`, under which the design
-of the library names the modules that it places them in, what gives the word of the subkind of a
-type as the translator reads it, what gives the declarations that the counterpart of a declaration
-names in the core of the translator, and what tells whether the translator writes a counterpart of
-a declaration. -/
-def declarationsOf (theory : Lean.Name)
-    (subkindWordOf? : Lean.Name → Lean.MetaM (Option String))
+catalog of the environment holds, each item with its members in the order of the catalog, given what
+gives the word of the subkind of a type as the translator reads it, what gives the declarations that
+the counterpart of a declaration names in the core of the translator, what tells whether the
+translator writes a counterpart of a declaration, and the namespace of the catalog. -/
+def declarationsOf (subkindWordOf? : Lean.Name → Lean.MetaM (Option String))
     (referencesOf : Lean.Name → Lean.MetaM (List Lean.Name))
-    (isTranslated : Translator.Source.Lean.Export → Lean.MetaM Bool) :
-    Lean.MetaM (List Exportable) := do
+    (isTranslated : Translator.Source.Lean.Export → Lean.MetaM Bool)
+    (catalog : Lean.Name := `Catalog) : Lean.MetaM (List Exportable) := do
   let environment ← Lean.getEnv
-  let placed := (Translator.Source.Lean.Export.exportsOf environment).filterMap fun declared ↦ do
-    let module ← Translator.Source.Lean.Export.exportingModuleOf? environment declared.declaration
-    if theory.isPrefixOf module && module != theory then
-      some (some ("/".intercalate ((module.components.drop theory.getNumParts).map (·.toString))),
-        declared)
-    else none
-  -- A declaration of the catalog is offered whether the library exports it or not, and as the
-  -- library exports it where it does.
-  let held := (← Translator.Source.Lean.Export.itemExportsOf environment).map fun item ↦
-    (placed.find? (·.2.declaration == item.declaration)).getD (none, item)
-  let exported := held ++ placed.filter fun (_, declared) ↦
-    !held.any (·.2.declaration == declared.declaration)
+  let exported ← Translator.Source.Lean.Export.itemExportsOf environment catalog
   -- The declarations that the translator writes no counterpart of.
-  let untranslated := (← exported.filterM fun (_, declared) ↦
-    return !(← isTranslated declared)).map (·.2.declaration)
-  let offered := exported.map (·.2.declaration)
+  let untranslated := (← exported.filterM fun declared ↦
+    return !(← isTranslated declared)).map (·.declaration)
+  let offered := exported.map (·.declaration)
   -- What every declaration needs among those that the palette offers, as its counterpart names
   -- them, or its type where it has none, and of those, what no other of them needs already.
   -- A member has no box of its own, so what needs it needs its item, and its item needs what it
   -- needs, unless a package holds the item without it.
   let boxOf := fun (declaration : Lean.Name) ↦
-    ((exported.find? (·.2.declaration == declaration)).bind (·.2.owner?)).getD declaration
+    ((exported.find? (·.declaration == declaration)).bind (·.owner?)).getD declaration
   let named ← offered.mapM fun declaration ↦ return (declaration,
     ← if untranslated.contains declaration then pure (typeReferencesOf environment declaration)
       else referencesOf declaration)
@@ -266,17 +244,15 @@ def declarationsOf (theory : Lean.Name)
         (untranslated.contains declaration || !untranslated.contains member)
     let needed := ((own ++ members.flatMap (·.2)).map boxOf)
     (declaration, offered.filter fun other ↦ other != declaration && needed.contains other))
-  let items := itemsOf environment
-  exported.mapM fun (module, declared) ↦ do
-    let item? := items.find? (·.declaration == declared.declaration)
+  let items := itemsOf environment catalog
+  exported.filterMapM fun declared ↦ do
+    let some item := items.find? (·.declaration == declared.declaration) | return none
     let kind ← kindOf declared.declaration
-    return {
+    return some {
       name := declared.declaration
-      module
-      catalog := if declared.owner?.isSome then none else item?.map (·.place)
+      catalog := if declared.owner?.isSome then none else some item.place
       owner := declared.owner?
-      title := (item?.map (·.title)).getD (declared.exportedName.getD
-        (declared.declaration.componentsRev.headD .anonymous).toString)
+      title := item.title
       description := flatOf declared.comment
       mathlib := ← mathlibDocOf declared.declaration
       source := ← sourceOf declared.declaration
@@ -327,9 +303,7 @@ exports it. -/
 def declarationExpressionOf (declaration : Exportable) : Translator.Target.JavaScript.Expression :=
   .object ([
     .mk none "declaration" (.literal (.string declaration.name.toString))] ++
-    -- The module of the library, where the library exports the declaration.
-    (declaration.module.map fun path ↦ [.mk none "module" (.literal (.string path))]).getD [] ++
-    -- The place of its item, where the catalog holds the declaration.
+    -- The place of its item, where the declaration is no member of another.
     (declaration.catalog.map fun place ↦ [.mk none "catalog" (.literal (.string place))]).getD []
     ++ (declaration.owner.map fun name ↦
       [.mk none "owner" (.literal (.string name.toString))]).getD [] ++ [

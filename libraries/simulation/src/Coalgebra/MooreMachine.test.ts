@@ -1,20 +1,20 @@
-// Written by the translator from `Falkara.Simulation.Coalgebra.DeterministicAutomaton`, so every change by hand is lost when the translator runs.
+// Written by the translator from `Falkara.Simulation.Coalgebra.MooreMachine`, so every change by hand is lost when the translator runs.
 import { describe, expect, it } from '@effect/vitest';
 import { Effect, Function, Option, Rational, Result, Schema, Stream } from 'effect';
 
-import * as DeterministicAutomaton from '#src/Coalgebra/DeterministicAutomaton';
 import * as MealyMachine from '#src/Coalgebra/MealyMachine';
+import * as MooreMachine from '#src/Coalgebra/MooreMachine';
 
-describe('Coalgebra/DeterministicAutomaton', () => {
+describe('Coalgebra/MooreMachine', () => {
   /** A schema of the table of a function from three values, its value at each of them. */
   const tableOf = <Value extends Schema.Constraint>(value: Value) =>
     Schema.Tuple([value, value, value]);
 
-  /** In every lawful monad, the behavior of the automaton that maps every output of a deterministic automaton maps every output of the behavior of the automaton. */
+  /** In every lawful monad, the behavior of the machine that maps every output of a Moore machine maps every output of the behavior of the machine. */
   it.prop(
-    'DeterministicAutomaton.behaviorM_mapOutput',
+    'MooreMachine.behaviorM_mapOutput',
     {
-      automatonTable: tableOf(
+      machineTable: tableOf(
         Schema.Struct({
           output: Schema.Literals([0, 1, 2]),
           next: tableOf(Schema.Result(Schema.Literals([0, 1, 2]), Schema.Literals([0, 1, 2]))),
@@ -25,11 +25,11 @@ describe('Coalgebra/DeterministicAutomaton', () => {
       inputs: Schema.Array(Schema.Literals([0, 1, 2])),
       count: Schema.Literals([0, 1, 2, 3, 4]),
     },
-    ({ automatonTable, f, state, inputs, count }) => {
-      const automaton = DeterministicAutomaton.makeEffect({
+    ({ machineTable, f, state, inputs, count }) => {
+      const machine = MooreMachine.makeEffect({
         structure: (state: 0 | 1 | 2) => ({
-          output: automatonTable[state].output,
-          next: (input: 0 | 1 | 2) => Effect.fromResult(automatonTable[state].next[input]),
+          output: machineTable[state].output,
+          next: (input: 0 | 1 | 2) => Effect.fromResult(machineTable[state].next[input]),
         }),
       });
       const actual = Effect.runSync(
@@ -37,8 +37,8 @@ describe('Coalgebra/DeterministicAutomaton', () => {
           Stream.runCollect(
             Stream.take(
               Stream.take(
-                DeterministicAutomaton.behaviorEffect(
-                  DeterministicAutomaton.mapOutput(automaton, (output: 0 | 1 | 2) => f[output]),
+                MooreMachine.behaviorEffect(
+                  MooreMachine.mapOutput(machine, (output: 0 | 1 | 2) => f[output]),
                   state,
                   Stream.fromIterable(inputs),
                 ),
@@ -55,11 +55,7 @@ describe('Coalgebra/DeterministicAutomaton', () => {
             Stream.take(
               Stream.take(
                 Stream.map(
-                  DeterministicAutomaton.behaviorEffect(
-                    automaton,
-                    state,
-                    Stream.fromIterable(inputs),
-                  ),
+                  MooreMachine.behaviorEffect(machine, state, Stream.fromIterable(inputs)),
                   (output: 0 | 1 | 2) => f[output],
                 ),
                 count,
@@ -73,11 +69,11 @@ describe('Coalgebra/DeterministicAutomaton', () => {
     },
   );
 
-  /** In every lawful monad, the behavior of the automaton that maps every input of a deterministic automaton is the behavior of the automaton upon the mapped inputs. */
+  /** In every lawful monad, the behavior of the machine that maps every input of a Moore machine is the behavior of the machine upon the mapped inputs. */
   it.prop(
-    'DeterministicAutomaton.behaviorM_mapInput',
+    'MooreMachine.behaviorM_mapInput',
     {
-      automatonTable: tableOf(
+      machineTable: tableOf(
         Schema.Struct({
           output: Schema.Literals([0, 1, 2]),
           next: tableOf(Schema.Result(Schema.Literals([0, 1, 2]), Schema.Literals([0, 1, 2]))),
@@ -88,11 +84,11 @@ describe('Coalgebra/DeterministicAutomaton', () => {
       inputs: Schema.Array(Schema.Literals([0, 1, 2])),
       count: Schema.Literals([0, 1, 2, 3, 4]),
     },
-    ({ automatonTable, f, state, inputs, count }) => {
-      const automaton = DeterministicAutomaton.makeEffect({
+    ({ machineTable, f, state, inputs, count }) => {
+      const machine = MooreMachine.makeEffect({
         structure: (state: 0 | 1 | 2) => ({
-          output: automatonTable[state].output,
-          next: (input: 0 | 1 | 2) => Effect.fromResult(automatonTable[state].next[input]),
+          output: machineTable[state].output,
+          next: (input: 0 | 1 | 2) => Effect.fromResult(machineTable[state].next[input]),
         }),
       });
       const actual = Effect.runSync(
@@ -100,8 +96,8 @@ describe('Coalgebra/DeterministicAutomaton', () => {
           Stream.runCollect(
             Stream.take(
               Stream.take(
-                DeterministicAutomaton.behaviorEffect(
-                  DeterministicAutomaton.mapInput(automaton, (input: 0 | 1 | 2) => f[input]),
+                MooreMachine.behaviorEffect(
+                  MooreMachine.mapInput(machine, (input: 0 | 1 | 2) => f[input]),
                   state,
                   Stream.fromIterable(inputs),
                 ),
@@ -117,8 +113,8 @@ describe('Coalgebra/DeterministicAutomaton', () => {
           Stream.runCollect(
             Stream.take(
               Stream.take(
-                DeterministicAutomaton.behaviorEffect(
-                  automaton,
+                MooreMachine.behaviorEffect(
+                  machine,
                   state,
                   Stream.map(Stream.fromIterable(inputs), (input: 0 | 1 | 2) => f[input]),
                 ),
@@ -134,14 +130,14 @@ describe('Coalgebra/DeterministicAutomaton', () => {
   );
 
   /**
-   * The behavior of a deterministic automaton at a state upon a stream of inputs opens with the output of the state and goes on with the behavior at the state that the first input leads to upon the rest of the inputs.
+   * The behavior of a Moore machine at a state upon a stream of inputs opens with the output of the state and goes on with the behavior at the state that the first input leads to upon the rest of the inputs.
    *
    * @see https://doi.org/10.1017/CBO9781316823187 Exercise 2.2.8.1 on streams rather than lists
    */
   it.prop(
-    'DeterministicAutomaton.behavior_eq',
+    'MooreMachine.behavior_eq',
     {
-      automatonTable: tableOf(
+      machineTable: tableOf(
         Schema.Struct({
           output: Schema.Literals([0, 1, 2]),
           next: tableOf(Schema.Literals([0, 1, 2])),
@@ -150,18 +146,18 @@ describe('Coalgebra/DeterministicAutomaton', () => {
       state: Schema.Literals([0, 1, 2]),
       inputs: Schema.NonEmptyArray(Schema.Literals([0, 1, 2])),
     },
-    ({ automatonTable, state, inputs }) => {
-      const automaton = DeterministicAutomaton.make({
+    ({ machineTable, state, inputs }) => {
+      const machine = MooreMachine.make({
         structure: (state: 0 | 1 | 2) => ({
-          output: automatonTable[state].output,
-          next: (input: 0 | 1 | 2) => automatonTable[state].next[input],
+          output: machineTable[state].output,
+          next: (input: 0 | 1 | 2) => machineTable[state].next[input],
         }),
       });
-      const step = automaton.structure(state);
+      const step = machine.structure(state);
       const actual = Effect.runSync(
         Stream.runCollect(
           Stream.take(
-            DeterministicAutomaton.behavior(automaton, state, Stream.fromIterable(inputs)),
+            MooreMachine.behavior(machine, state, Stream.fromIterable(inputs)),
             inputs.length,
           ),
         ),
@@ -170,8 +166,8 @@ describe('Coalgebra/DeterministicAutomaton', () => {
         Stream.runCollect(
           Stream.take(
             Stream.prepend(
-              DeterministicAutomaton.behavior(
-                automaton,
+              MooreMachine.behavior(
+                machine,
                 step.next(inputs[0]),
                 Stream.drop(Stream.fromIterable(inputs), 1),
               ),
@@ -186,11 +182,11 @@ describe('Coalgebra/DeterministicAutomaton', () => {
     },
   );
 
-  /** The behavior of the automaton that maps every output of a deterministic automaton maps every output of the behavior of the automaton. */
+  /** The behavior of the machine that maps every output of a Moore machine maps every output of the behavior of the machine. */
   it.prop(
-    'DeterministicAutomaton.behavior_mapOutput',
+    'MooreMachine.behavior_mapOutput',
     {
-      automatonTable: tableOf(
+      machineTable: tableOf(
         Schema.Struct({
           output: Schema.Literals([0, 1, 2]),
           next: tableOf(Schema.Literals([0, 1, 2])),
@@ -200,18 +196,18 @@ describe('Coalgebra/DeterministicAutomaton', () => {
       state: Schema.Literals([0, 1, 2]),
       inputs: Schema.Array(Schema.Literals([0, 1, 2])),
     },
-    ({ automatonTable, f, state, inputs }) => {
-      const automaton = DeterministicAutomaton.make({
+    ({ machineTable, f, state, inputs }) => {
+      const machine = MooreMachine.make({
         structure: (state: 0 | 1 | 2) => ({
-          output: automatonTable[state].output,
-          next: (input: 0 | 1 | 2) => automatonTable[state].next[input],
+          output: machineTable[state].output,
+          next: (input: 0 | 1 | 2) => machineTable[state].next[input],
         }),
       });
       const actual = Effect.runSync(
         Stream.runCollect(
           Stream.take(
-            DeterministicAutomaton.behavior(
-              DeterministicAutomaton.mapOutput(automaton, (output: 0 | 1 | 2) => f[output]),
+            MooreMachine.behavior(
+              MooreMachine.mapOutput(machine, (output: 0 | 1 | 2) => f[output]),
               state,
               Stream.fromIterable(inputs),
             ),
@@ -223,7 +219,7 @@ describe('Coalgebra/DeterministicAutomaton', () => {
         Stream.runCollect(
           Stream.take(
             Stream.map(
-              DeterministicAutomaton.behavior(automaton, state, Stream.fromIterable(inputs)),
+              MooreMachine.behavior(machine, state, Stream.fromIterable(inputs)),
               (output: 0 | 1 | 2) => f[output],
             ),
             inputs.length,
@@ -235,11 +231,11 @@ describe('Coalgebra/DeterministicAutomaton', () => {
     },
   );
 
-  /** The behavior of the automaton that maps every input before a deterministic automaton takes it is the behavior of the automaton upon the mapped inputs. */
+  /** The behavior of the machine that maps every input before a Moore machine takes it is the behavior of the machine upon the mapped inputs. */
   it.prop(
-    'DeterministicAutomaton.behavior_mapInput',
+    'MooreMachine.behavior_mapInput',
     {
-      automatonTable: tableOf(
+      machineTable: tableOf(
         Schema.Struct({
           output: Schema.Literals([0, 1, 2]),
           next: tableOf(Schema.Literals([0, 1, 2])),
@@ -249,18 +245,18 @@ describe('Coalgebra/DeterministicAutomaton', () => {
       state: Schema.Literals([0, 1, 2]),
       inputs: Schema.Array(Schema.Literals([0, 1, 2])),
     },
-    ({ automatonTable, f, state, inputs }) => {
-      const automaton = DeterministicAutomaton.make({
+    ({ machineTable, f, state, inputs }) => {
+      const machine = MooreMachine.make({
         structure: (state: 0 | 1 | 2) => ({
-          output: automatonTable[state].output,
-          next: (input: 0 | 1 | 2) => automatonTable[state].next[input],
+          output: machineTable[state].output,
+          next: (input: 0 | 1 | 2) => machineTable[state].next[input],
         }),
       });
       const actual = Effect.runSync(
         Stream.runCollect(
           Stream.take(
-            DeterministicAutomaton.behavior(
-              DeterministicAutomaton.mapInput(automaton, (input: 0 | 1 | 2) => f[input]),
+            MooreMachine.behavior(
+              MooreMachine.mapInput(machine, (input: 0 | 1 | 2) => f[input]),
               state,
               Stream.fromIterable(inputs),
             ),
@@ -271,8 +267,8 @@ describe('Coalgebra/DeterministicAutomaton', () => {
       const expected = Effect.runSync(
         Stream.runCollect(
           Stream.take(
-            DeterministicAutomaton.behavior(
-              automaton,
+            MooreMachine.behavior(
+              machine,
               state,
               Stream.map(Stream.fromIterable(inputs), (input: 0 | 1 | 2) => f[input]),
             ),
@@ -285,11 +281,11 @@ describe('Coalgebra/DeterministicAutomaton', () => {
     },
   );
 
-  /** The Mealy machine of a deterministic automaton behaves upon every stream of inputs as the automaton. */
+  /** The Mealy machine of a Moore machine behaves upon every stream of inputs as the Moore machine. */
   it.prop(
-    'DeterministicAutomaton.behavior_toMealyMachine',
+    'MooreMachine.behavior_toMealyMachine',
     {
-      automatonTable: tableOf(
+      machineTable: tableOf(
         Schema.Struct({
           output: Schema.Literals([0, 1, 2]),
           next: tableOf(Schema.Literals([0, 1, 2])),
@@ -298,18 +294,18 @@ describe('Coalgebra/DeterministicAutomaton', () => {
       state: Schema.Literals([0, 1, 2]),
       inputs: Schema.Array(Schema.Literals([0, 1, 2])),
     },
-    ({ automatonTable, state, inputs }) => {
-      const automaton = DeterministicAutomaton.make({
+    ({ machineTable, state, inputs }) => {
+      const machine = MooreMachine.make({
         structure: (state: 0 | 1 | 2) => ({
-          output: automatonTable[state].output,
-          next: (input: 0 | 1 | 2) => automatonTable[state].next[input],
+          output: machineTable[state].output,
+          next: (input: 0 | 1 | 2) => machineTable[state].next[input],
         }),
       });
       const actual = Effect.runSync(
         Stream.runCollect(
           Stream.take(
             MealyMachine.behavior(
-              DeterministicAutomaton.toMealyMachine(automaton),
+              MooreMachine.toMealyMachine(machine),
               state,
               Stream.fromIterable(inputs),
             ),
@@ -320,7 +316,7 @@ describe('Coalgebra/DeterministicAutomaton', () => {
       const expected = Effect.runSync(
         Stream.runCollect(
           Stream.take(
-            DeterministicAutomaton.behavior(automaton, state, Stream.fromIterable(inputs)),
+            MooreMachine.behavior(machine, state, Stream.fromIterable(inputs)),
             inputs.length,
           ),
         ),
@@ -330,13 +326,13 @@ describe('Coalgebra/DeterministicAutomaton', () => {
     },
   );
 
-  /** Checks the value that the kernel of Lean computes for the outputs of the automaton of doubled sums from 1 upon 1, 2, and then 3 without end. */
+  /** Checks the value that the kernel of Lean computes for the outputs of the machine of doubled sums from 1 upon 1, 2, and then 3 without end. */
   it('behavior', () => {
     const actual = Effect.runSync(
       Stream.runCollect(
         Stream.take(
-          DeterministicAutomaton.behavior(
-            DeterministicAutomaton.make({
+          MooreMachine.behavior(
+            MooreMachine.make({
               structure: (state: Rational.Rational) => ({
                 output: Rational.multiply(state, Rational.fromBigInt(2n)),
                 next: (input: Rational.Rational) => Rational.sum(state, input),
@@ -358,14 +354,14 @@ describe('Coalgebra/DeterministicAutomaton', () => {
     expect(actual).toEqual(expected);
   });
 
-  /** Checks the value that the kernel of Lean computes for the outputs of the automaton of doubled sums from 1, each less 1, upon 1, 2, and then 3 without end. */
+  /** Checks the value that the kernel of Lean computes for the outputs of the machine of doubled sums from 1, each less 1, upon 1, 2, and then 3 without end. */
   it('mapOutput', () => {
     const actual = Effect.runSync(
       Stream.runCollect(
         Stream.take(
-          DeterministicAutomaton.behavior(
-            DeterministicAutomaton.mapOutput(
-              DeterministicAutomaton.make({
+          MooreMachine.behavior(
+            MooreMachine.mapOutput(
+              MooreMachine.make({
                 structure: (state: Rational.Rational) => ({
                   output: Rational.multiply(state, Rational.fromBigInt(2n)),
                   next: (input: Rational.Rational) => Rational.sum(state, input),
@@ -389,14 +385,14 @@ describe('Coalgebra/DeterministicAutomaton', () => {
     expect(actual).toEqual(expected);
   });
 
-  /** Checks the value that the kernel of Lean computes for the outputs of the automaton of doubled sums from 1 upon 1, 2, and then 3 without end, each tripled before the automaton takes it. */
+  /** Checks the value that the kernel of Lean computes for the outputs of the machine of doubled sums from 1 upon 1, 2, and then 3 without end, each tripled before the machine takes it. */
   it('mapInput', () => {
     const actual = Effect.runSync(
       Stream.runCollect(
         Stream.take(
-          DeterministicAutomaton.behavior(
-            DeterministicAutomaton.mapInput(
-              DeterministicAutomaton.make({
+          MooreMachine.behavior(
+            MooreMachine.mapInput(
+              MooreMachine.make({
                 structure: (state: Rational.Rational) => ({
                   output: Rational.multiply(state, Rational.fromBigInt(2n)),
                   next: (input: Rational.Rational) => Rational.sum(state, input),
@@ -420,14 +416,14 @@ describe('Coalgebra/DeterministicAutomaton', () => {
     expect(actual).toEqual(expected);
   });
 
-  /** Checks the value that the kernel of Lean computes for the outputs of the machine of the automaton of doubled sums from 1 upon 1, 2, and then 3 without end. */
+  /** Checks the value that the kernel of Lean computes for the outputs of the Mealy machine of the machine of doubled sums from 1 upon 1, 2, and then 3 without end. */
   it('toMealyMachine', () => {
     const actual = Effect.runSync(
       Stream.runCollect(
         Stream.take(
           MealyMachine.behavior(
-            DeterministicAutomaton.toMealyMachine(
-              DeterministicAutomaton.make({
+            MooreMachine.toMealyMachine(
+              MooreMachine.make({
                 structure: (state: Rational.Rational) => ({
                   output: Rational.multiply(state, Rational.fromBigInt(2n)),
                   next: (input: Rational.Rational) => Rational.sum(state, input),
@@ -450,7 +446,7 @@ describe('Coalgebra/DeterministicAutomaton', () => {
     expect(actual).toEqual(expected);
   });
 
-  /** Checks the value that the kernel of Lean computes for the outputs of the machine of the automaton of doubled sums from 1 whose every transition is a computation upon 1, 2, and then none, which fails with its state upon none. */
+  /** Checks the value that the kernel of Lean computes for the outputs of the Mealy machine of the machine of doubled sums from 1 whose every transition is a computation upon 1, 2, and then none, which fails with its state upon none. */
   it('toMealyMachineEffect', () => {
     const actual = [0, 1, 2, 3, 4].map((count) =>
       Effect.runSync(
@@ -458,8 +454,8 @@ describe('Coalgebra/DeterministicAutomaton', () => {
           Stream.runCollect(
             Stream.take(
               MealyMachine.behaviorEffect(
-                DeterministicAutomaton.toMealyMachineEffect(
-                  DeterministicAutomaton.makeEffect({
+                MooreMachine.toMealyMachineEffect(
+                  MooreMachine.makeEffect({
                     structure: (state: Rational.Rational) => ({
                       output: Rational.multiply(state, Rational.fromBigInt(2n)),
                       next: (input: Option.Option<Rational.Rational>) =>
@@ -496,15 +492,15 @@ describe('Coalgebra/DeterministicAutomaton', () => {
     expect(actual).toEqual(expected);
   });
 
-  /** Checks the value that the kernel of Lean computes for the outputs of the automaton of doubled sums from 1 whose every transition is a computation upon 1, 2, and then none, which fails with its state upon none. */
+  /** Checks the value that the kernel of Lean computes for the outputs of the machine of doubled sums from 1 whose every transition is a computation upon 1, 2, and then none, which fails with its state upon none. */
   it('behaviorM', () => {
     const actual = [0, 1, 2, 3, 4].map((count) =>
       Effect.runSync(
         Effect.result(
           Stream.runCollect(
             Stream.take(
-              DeterministicAutomaton.behaviorEffect(
-                DeterministicAutomaton.makeEffect({
+              MooreMachine.behaviorEffect(
+                MooreMachine.makeEffect({
                   structure: (state: Rational.Rational) => ({
                     output: Rational.multiply(state, Rational.fromBigInt(2n)),
                     next: (input: Option.Option<Rational.Rational>) =>

@@ -1281,24 +1281,22 @@ describe('view', () => {
         story
           .send(EditorMessage.OpenedDesign({ name: 'Systems.library.json', design }))
           // With nothing selected, the first module takes it, and a second click adds nothing.
-          .send(chose('Falkara.Simulation.MealyMachine'))
-          .send(chose('Falkara.Simulation.MealyMachine'))
+          .send(chose('CategoryTheory.Functor'))
+          .send(chose('CategoryTheory.Functor'))
           // With a module selected, that module takes it.
           .send(EditorMessage.ClickedModule({ module: 'Systems' }))
           .send(chose('CategoryTheory.Endofunctor.Coalgebra'));
 
         expect(declarationsOf()).toStrictEqual([
-          ['Machines', ['Falkara.Simulation.MealyMachine']],
+          ['Machines', ['CategoryTheory.Functor']],
           ['Systems', ['CategoryTheory.Endofunctor.Coalgebra']],
         ]);
         // The box names the declaration alone, and the editor shows it as the palette states it: its comment, and the names of its binders.
         expect(story.model.design.package?.modules?.[0]?.declarations?.[0]).toStrictEqual({
-          declaration: 'Falkara.Simulation.MealyMachine',
+          declaration: 'CategoryTheory.Functor',
         });
-        expect(
-          Palette.statedOf({ declaration: 'Falkara.Simulation.MealyMachine' }).documentation,
-        ).toBe(
-          Option.getOrThrow(Palette.findDeclaration('Falkara.Simulation.MealyMachine')).description,
+        expect(Palette.statedOf({ declaration: 'CategoryTheory.Functor' }).documentation).toBe(
+          Option.getOrThrow(Palette.findDeclaration('CategoryTheory.Functor')).description,
         );
         expect(
           Palette.statedOf({ declaration: 'CategoryTheory.Endofunctor.Coalgebra' }).clauses?.map(
@@ -1308,7 +1306,7 @@ describe('view', () => {
 
         story.send(EditorMessage.PressedUndo());
         expect(declarationsOf()).toStrictEqual([
-          ['Machines', ['Falkara.Simulation.MealyMachine']],
+          ['Machines', ['CategoryTheory.Functor']],
           ['Systems', []],
         ]);
 
@@ -1321,7 +1319,7 @@ describe('view', () => {
               design: { ...design, package: { name: 'empty', kind: 'library', modules: [] } },
             }),
           )
-          .send(chose('Falkara.Simulation.MealyMachine'));
+          .send(chose('CategoryTheory.Functor'));
         expect(empty.model.design.package?.modules).toStrictEqual([]);
         expect(empty.model.toasts.map(({ text }) => text)).toContain(
           'Add a module to the library first, by Add module in the menu of the canvas, then choose the declaration or drop it on the module.',
@@ -1369,7 +1367,7 @@ describe('view', () => {
         story
           .send(
             EditorMessage.PressedPaletteDeclaration({
-              declaration: 'Falkara.Simulation.MealyMachine',
+              declaration: 'CategoryTheory.Functor',
               x: 0,
               y: 0,
             }),
@@ -1379,13 +1377,13 @@ describe('view', () => {
           // The click that ends the drag adds nothing more.
           .send(
             EditorMessage.ClickedPaletteDeclaration({
-              declaration: 'Falkara.Simulation.MealyMachine',
+              declaration: 'CategoryTheory.Functor',
               pointer: true,
             }),
           );
-        expect(
-          Design.moduleOfDeclaration(story.model.design, 'Falkara.Simulation.MealyMachine'),
-        ).toBe('Systems');
+        expect(Design.moduleOfDeclaration(story.model.design, 'CategoryTheory.Functor')).toBe(
+          'Systems',
+        );
         expect(
           story.model.design.package?.modules?.flatMap((module) => module.declarations ?? []),
         ).toHaveLength(1);
@@ -1398,36 +1396,36 @@ describe('view', () => {
         story
           .send(
             EditorMessage.PressedNode({
-              node: { declaration: 'Falkara.Simulation.MealyMachine' },
+              node: { declaration: 'CategoryTheory.Functor' },
               ...press,
             }),
           )
           .send(EditorMessage.MovedNode(over));
-        expect(
-          Design.moduleOfDeclaration(story.model.design, 'Falkara.Simulation.MealyMachine'),
-        ).toBe('Machines');
+        expect(Design.moduleOfDeclaration(story.model.design, 'CategoryTheory.Functor')).toBe(
+          'Machines',
+        );
         story.send(EditorMessage.CancelledNode());
-        expect(
-          Design.moduleOfDeclaration(story.model.design, 'Falkara.Simulation.MealyMachine'),
-        ).toBe('Systems');
+        expect(Design.moduleOfDeclaration(story.model.design, 'CategoryTheory.Functor')).toBe(
+          'Systems',
+        );
 
         // A drag released over it keeps it there, one step of the history.
         story
           .send(
             EditorMessage.PressedNode({
-              node: { declaration: 'Falkara.Simulation.MealyMachine' },
+              node: { declaration: 'CategoryTheory.Functor' },
               ...press,
             }),
           )
           .send(EditorMessage.MovedNode(over))
           .send(EditorMessage.ReleasedNode());
-        expect(
-          Design.moduleOfDeclaration(story.model.design, 'Falkara.Simulation.MealyMachine'),
-        ).toBe('Machines');
+        expect(Design.moduleOfDeclaration(story.model.design, 'CategoryTheory.Functor')).toBe(
+          'Machines',
+        );
         story.send(EditorMessage.PressedUndo());
-        expect(
-          Design.moduleOfDeclaration(story.model.design, 'Falkara.Simulation.MealyMachine'),
-        ).toBe('Systems');
+        expect(Design.moduleOfDeclaration(story.model.design, 'CategoryTheory.Functor')).toBe(
+          'Systems',
+        );
       }),
   );
 
@@ -1441,30 +1439,30 @@ describe('view', () => {
         position: { x: 0, y: 0 },
         modules: [
           {
-            path: 'Coalgebra/MealyMachine',
+            path: 'Coalgebra',
             declarations: declarations.map((declaration) => ({ declaration })),
           },
         ],
       },
     });
-    const behavior = 'Falkara.Simulation.MealyMachine.behavior';
-    const machine = 'Falkara.Simulation.MealyMachine';
-    const alone = Distribution.layoutOf(designOf([behavior]), new Map());
-    const both = Distribution.layoutOf(designOf([machine, behavior]), new Map());
+    const coalgebra = 'CategoryTheory.Endofunctor.Coalgebra';
+    const functor = 'CategoryTheory.Functor';
+    const alone = Distribution.layoutOf(designOf([coalgebra]), new Map());
+    const both = Distribution.layoutOf(designOf([functor, coalgebra]), new Map());
 
-    expect(alone?.groups[0]?.cards[0]?.missing).toStrictEqual(['MealyMachine']);
+    expect(alone?.groups[0]?.cards[0]?.missing).toStrictEqual(['Functor']);
     expect(alone?.references).toStrictEqual([]);
     expect(both?.groups[0]?.cards[1]?.missing).toStrictEqual([]);
-    const wire = both?.references.find((each) => each.key === `${machine}>${behavior}`);
+    const wire = both?.references.find((each) => each.key === `${functor}>${coalgebra}`);
     const [needed, needing] = both?.groups[0]?.cards ?? [];
-    // The wire leaves the right edge of the box needed and enters the left edge of the box that needs it.
+    // The wire leaves the right edge of the box needed and enters the left edge of the box that needs it, each at the middle of its heading, as the box lists its members under it.
     expect(wire?.points[0]).toStrictEqual({
       x: (needed?.bounds.x ?? 0) + (needed?.bounds.width ?? 0),
-      y: (needed?.bounds.y ?? 0) + (needed?.bounds.height ?? 0) / 2,
+      y: (needed?.bounds.y ?? 0) + Distribution.cardHeight / 2,
     });
     expect(wire?.points.at(-1)).toStrictEqual({
       x: needing?.bounds.x,
-      y: (needing?.bounds.y ?? 0) + (needing?.bounds.height ?? 0) / 2,
+      y: (needing?.bounds.y ?? 0) + Distribution.cardHeight / 2,
     });
   });
 

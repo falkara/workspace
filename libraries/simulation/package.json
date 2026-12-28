@@ -41,13 +41,13 @@
       "types": "./dist/Coalgebra.d.mts",
       "default": "./dist/Coalgebra.mjs"
     },
-    "./Coalgebra/DeterministicAutomaton": {
-      "types": "./dist/Coalgebra/DeterministicAutomaton.d.mts",
-      "default": "./dist/Coalgebra/DeterministicAutomaton.mjs"
-    },
     "./Coalgebra/MealyMachine": {
       "types": "./dist/Coalgebra/MealyMachine.d.mts",
       "default": "./dist/Coalgebra/MealyMachine.mjs"
+    },
+    "./Coalgebra/MooreMachine": {
+      "types": "./dist/Coalgebra/MooreMachine.d.mts",
+      "default": "./dist/Coalgebra/MooreMachine.mjs"
     },
     "./Coalgebra/ResumptionCoalgebra": {
       "types": "./dist/Coalgebra/ResumptionCoalgebra.d.mts",

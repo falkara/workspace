@@ -17,8 +17,8 @@ public import Translation.Vectors.Presentation.Colorimetry.Chromaticity
 public import Translation.Vectors.Presentation.Colorimetry.Tristimulus
 public import Translation.Vectors.Proportion.Scaling
 public import Translation.Vectors.Proportion.Tolerance
-public import Translation.Vectors.Simulation.Coalgebra.DeterministicAutomaton
 public import Translation.Vectors.Simulation.Coalgebra.MealyMachine
+public import Translation.Vectors.Simulation.Coalgebra.MooreMachine
 public import Translation.Vectors.Simulation.Coalgebra.ResumptionCoalgebra
 public import Translation.Vectors.Simulation.Coalgebra.SequenceCoalgebra
 public import Translation.Vectors.Simulation.Coalgebra.StreamCoalgebra

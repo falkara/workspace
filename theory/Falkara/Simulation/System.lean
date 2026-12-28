@@ -12,9 +12,9 @@ public import Mathlib.Data.PFunctor.Univariate.M
 # System
 
 The module defines the systems over two polynomial functors, the coalgebras of the first functor
-after a monad after the second, their step, their behavior, which is the tree of everything that a
-system can still do from a state, the final system, whose states are the behaviors, and the systems
-that a map of either functor gives.
+after a monad after the second, their step, the system of a step, their behavior, which is the tree
+of everything that a system can still do from a state, the final system, whose states are the
+behaviors, and the systems that a map of either functor gives.
 
 ## Implementation Notes
 
@@ -23,8 +23,8 @@ is what a system offers before its effect: the shape is what a state shows, and 
 the inputs that the state takes, which may differ from state to state. The second functor is what a
 system gives after its effect: the shape is the output of the step, and the positions are the next
 states, of which there is none where the system ends. A stream coalgebra, a Mealy machine, a
-deterministic automaton, a sequence coalgebra, and a resumption coalgebra are each the systems over
-two such functors, as the modules beside this one state.
+Moore machine, a sequence coalgebra, and a resumption coalgebra are each the systems over two such
+functors, as the modules beside this one state.
 
 The monad stands between two functors, as a monad is no polynomial functor in general, and an effect
 of a step may read the input while a state shows its shape without an effect.
@@ -61,6 +61,13 @@ variable {P P' Q Q' : PFunctor.{u, u}} {m : Type u → Type u} [Monad m] [Lawful
 {name}`CategoryTheory.Endofunctor.Coalgebra.str` -/
 def step (system : System P Q m) (state : system.V) : P (m (Q system.V)) :=
   system.str state
+
+/-- The system of a step, upon the type of states that the step takes.
+
+{name}`CategoryTheory.Endofunctor.Coalgebra.mk` -/
+def ofStep {State : Type u} (step : (state : State) → P (m (Q State))) : System P Q m where
+  V := State
+  str := TypeCat.ofHom step
 
 /-- The behavior of a system, which gives from every state the tree of the shapes that the system
 gives from the state on, with a branch for every position.
@@ -102,6 +109,15 @@ def mapResult (system : System P Q m) (shape : Q.A → Q'.A)
       (fun (result : Q system.V) ↦
         (.mk (shape result.fst) fun next ↦ result.snd (position result.fst next) :
           Q' system.V)) <$> step.snd given : P (m (Q' system.V)))
+
+/-- The step of the system of a step is the step. -/
+theorem step_ofStep {State : Type u} (step : (state : State) → P (m (Q State))) :
+    (ofStep step).step = step :=
+  rfl
+
+/-- The system of the step of a system is the system. -/
+theorem ofStep_step (system : System P Q m) : ofStep system.step = system :=
+  rfl
 
 /-- The behavior of a system at a state opens with the step of the system from the state, with the
 behavior of every next state in its place.

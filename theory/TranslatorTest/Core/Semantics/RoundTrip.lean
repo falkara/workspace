@@ -28,8 +28,8 @@ import all Falkara.Simulation.Functor.EffectFunctor
 import all Falkara.Cli.Filename
 import all Falkara.Presentation.Colorimetry.Chromaticity
 import all Falkara.Presentation.Colorimetry.Tristimulus
-import all Falkara.Simulation.Coalgebra.DeterministicAutomaton
 import all Falkara.Simulation.Coalgebra.MealyMachine
+import all Falkara.Simulation.Coalgebra.MooreMachine
 import all Falkara.Simulation.Coalgebra.ResumptionCoalgebra
 import all Falkara.Simulation.Coalgebra.SequenceCoalgebra
 import all Falkara.Simulation.Coalgebra.StreamCoalgebra
@@ -699,12 +699,12 @@ info: [("CategoryTheory.Endofunctor.Coalgebra", "a bundled structure is a declar
   ("Falkara.Simulation.MealyMachine.feedback", "a function unbundles its systems"),
   ("Falkara.Simulation.MealyMachine.behaviorM", "a function unbundles its systems"),
   ("Falkara.Simulation.MealyMachine.stepsM", "a function unbundles its systems"),
-  ("Falkara.Simulation.DeterministicAutomaton", "a bundled structure is a declaration of fields"),
-  ("Falkara.Simulation.DeterministicAutomaton.behavior", "a function unbundles its systems"),
-  ("Falkara.Simulation.DeterministicAutomaton.mapOutput", "a function unbundles its systems"),
-  ("Falkara.Simulation.DeterministicAutomaton.mapInput", "a function unbundles its systems"),
-  ("Falkara.Simulation.DeterministicAutomaton.toMealyMachine", "a function unbundles its systems"),
-  ("Falkara.Simulation.DeterministicAutomaton.behaviorM", "a function unbundles its systems"),
+  ("Falkara.Simulation.MooreMachine", "a bundled structure is a declaration of fields"),
+  ("Falkara.Simulation.MooreMachine.behavior", "a function unbundles its systems"),
+  ("Falkara.Simulation.MooreMachine.mapOutput", "a function unbundles its systems"),
+  ("Falkara.Simulation.MooreMachine.mapInput", "a function unbundles its systems"),
+  ("Falkara.Simulation.MooreMachine.toMealyMachine", "a function unbundles its systems"),
+  ("Falkara.Simulation.MooreMachine.behaviorM", "a function unbundles its systems"),
   ("Falkara.Simulation.SequenceCoalgebra", "a bundled structure is a declaration of fields"),
   ("Falkara.Simulation.SequenceCoalgebra.behavior", "a function unbundles its systems"),
   ("Falkara.Simulation.SequenceCoalgebra.steps", "a function unbundles its systems"),
@@ -797,12 +797,12 @@ info: [("Falkara.Simulation.MealyMachine.behavior", "rfl by the denotation"),
   ("Falkara.Simulation.MealyMachine.feedback at the identity monad", "rfl by the denotation"),
   ("Falkara.Simulation.MealyMachine.behaviorM", "rfl by the denotation"),
   ("Falkara.Simulation.MealyMachine.stepsM", "rfl by the denotation"),
-  ("Falkara.Simulation.DeterministicAutomaton.behavior", "rfl by the denotation"),
-  ("Falkara.Simulation.DeterministicAutomaton.mapOutput", "rfl by the denotation"),
-  ("Falkara.Simulation.DeterministicAutomaton.mapInput", "rfl by the denotation"),
-  ("Falkara.Simulation.DeterministicAutomaton.toMealyMachine", "rfl by the denotation"),
-  ("Falkara.Simulation.DeterministicAutomaton.toMealyMachine at the identity monad", "rfl by the denotation"),
-  ("Falkara.Simulation.DeterministicAutomaton.behaviorM", "rfl by the denotation"),
+  ("Falkara.Simulation.MooreMachine.behavior", "rfl by the denotation"),
+  ("Falkara.Simulation.MooreMachine.mapOutput", "rfl by the denotation"),
+  ("Falkara.Simulation.MooreMachine.mapInput", "rfl by the denotation"),
+  ("Falkara.Simulation.MooreMachine.toMealyMachine", "rfl by the denotation"),
+  ("Falkara.Simulation.MooreMachine.toMealyMachine at the identity monad", "rfl by the denotation"),
+  ("Falkara.Simulation.MooreMachine.behaviorM", "rfl by the denotation"),
   ("Falkara.Simulation.SequenceCoalgebra.behavior", "a congruence by the denotation"),
   ("Falkara.Simulation.SequenceCoalgebra.steps", "rfl by the denotation"),
   ("Falkara.Simulation.SequenceCoalgebra.mapOutput", "rfl by the denotation"),

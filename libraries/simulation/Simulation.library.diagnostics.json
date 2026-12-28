@@ -19,89 +19,6 @@
         ]
       }
     ],
-    "Coalgebra/DeterministicAutomaton": [
-      {
-        "declaration": "Falkara.Simulation.DeterministicAutomaton",
-        "kind": "bundled",
-        "roles": ["constructor", "effectConstructor"],
-        "counterparts": [
-          {
-            "target": "effect",
-            "names": [
-              "DeterministicAutomaton",
-              "make",
-              "of",
-              "Input",
-              "Output",
-              "State",
-              "Monad",
-              "makeEffect"
-            ],
-            "signature": "export interface DeterministicAutomaton<in Input, out Output, in out State, out Monad extends HKT.TypeLambda = Functor.Id> extends Coalgebra.Coalgebra<Functor.Comp<Functor.Comp<Monad, ExponentFunctor.ExponentFunctor<Input>>, BinaryProductFunctor.BinaryProductFunctor<Output>>, State> { readonly structure: (state: State) => { readonly output: Output; readonly next: (input: Input) => HKT.Kind<Monad, never, never, never, State> }; }"
-          }
-        ]
-      },
-      {
-        "declaration": "Falkara.Simulation.DeterministicAutomaton.behavior",
-        "kind": "function",
-        "roles": [],
-        "counterparts": [
-          {
-            "target": "effect",
-            "names": ["behavior"],
-            "signature": "behavior: { <Input, Output, State, E = never, R = never>(automaton: DeterministicAutomaton<Input, Output, State>, state: State, inputs: Stream.Stream<Input, E, R>): Stream.Stream<Output, E, R>; <Input, Output, State>(automaton: DeterministicAutomaton<Input, Output, State>, state: State): <E = never, R = never>(inputs: Stream.Stream<Input, E, R>) => Stream.Stream<Output, E, R> }"
-          }
-        ]
-      },
-      {
-        "declaration": "Falkara.Simulation.DeterministicAutomaton.mapOutput",
-        "kind": "function",
-        "roles": [],
-        "counterparts": [
-          {
-            "target": "effect",
-            "names": ["mapOutput"],
-            "signature": "mapOutput: { <Input, Output, MappedOutput, State, Monad extends HKT.TypeLambda>(automaton: DeterministicAutomaton<Input, Output, State, Monad>, f: (output: Output) => MappedOutput): DeterministicAutomaton<Input, MappedOutput, State, Monad>; <Output, MappedOutput>(f: (output: Output) => MappedOutput): <Input, State, Monad extends HKT.TypeLambda>(automaton: DeterministicAutomaton<Input, Output, State, Monad>) => DeterministicAutomaton<Input, MappedOutput, State, Monad> }"
-          }
-        ]
-      },
-      {
-        "declaration": "Falkara.Simulation.DeterministicAutomaton.mapInput",
-        "kind": "function",
-        "roles": [],
-        "counterparts": [
-          {
-            "target": "effect",
-            "names": ["mapInput"],
-            "signature": "mapInput: { <Input, MappedInput, Output, State, Monad extends HKT.TypeLambda>(automaton: DeterministicAutomaton<Input, Output, State, Monad>, f: (input: MappedInput) => Input): DeterministicAutomaton<MappedInput, Output, State, Monad>; <Input, MappedInput>(f: (input: MappedInput) => Input): <Output, State, Monad extends HKT.TypeLambda>(automaton: DeterministicAutomaton<Input, Output, State, Monad>) => DeterministicAutomaton<MappedInput, Output, State, Monad> }"
-          }
-        ]
-      },
-      {
-        "declaration": "Falkara.Simulation.DeterministicAutomaton.toMealyMachine",
-        "kind": "function",
-        "roles": ["effect"],
-        "counterparts": [
-          {
-            "target": "effect",
-            "names": ["toMealyMachine", "toMealyMachineEffect"],
-            "signature": "toMealyMachine: <Input, Output, State>(automaton: DeterministicAutomaton<Input, Output, State>) => MealyMachine.MealyMachine<Input, Output, State>"
-          }
-        ]
-      },
-      {
-        "declaration": "Falkara.Simulation.DeterministicAutomaton.behaviorM",
-        "kind": "function",
-        "roles": ["effect"],
-        "counterparts": [
-          {
-            "target": "effect",
-            "names": ["behaviorEffect"],
-            "signature": "behaviorEffect: { <Input, Output, State, E, R, E2 = never, R2 = never>(automaton: DeterministicAutomaton<Input, Output, State, EffectFunctor.EffectFunctor<E, R>>, state: State, inputs: Stream.Stream<Input, E2, R2>): Stream.Stream<Output, E | E2, R | R2>; <Input, Output, State, E, R>(automaton: DeterministicAutomaton<Input, Output, State, EffectFunctor.EffectFunctor<E, R>>, state: State): <E2 = never, R2 = never>(inputs: Stream.Stream<Input, E2, R2>) => Stream.Stream<Output, E | E2, R | R2> }"
-          }
-        ]
-      }
-    ],
     "Coalgebra/MealyMachine": [
       {
         "declaration": "Falkara.Simulation.MealyMachine",
@@ -253,6 +170,89 @@
             "target": "effect",
             "names": ["stepsEffect"],
             "signature": "stepsEffect: { <Input, Output, State, E, R, E2 = never, R2 = never>(machine: MealyMachine<Input, Output, State, EffectFunctor.EffectFunctor<E, R>>, state: State, inputs: Stream.Stream<Input, E2, R2>): Stream.Stream<{ readonly output: Output; readonly next: State }, E | E2, R | R2>; <Input, Output, State, E, R>(machine: MealyMachine<Input, Output, State, EffectFunctor.EffectFunctor<E, R>>, state: State): <E2 = never, R2 = never>(inputs: Stream.Stream<Input, E2, R2>) => Stream.Stream<{ readonly output: Output; readonly next: State }, E | E2, R | R2> }"
+          }
+        ]
+      }
+    ],
+    "Coalgebra/MooreMachine": [
+      {
+        "declaration": "Falkara.Simulation.MooreMachine",
+        "kind": "bundled",
+        "roles": ["constructor", "effectConstructor"],
+        "counterparts": [
+          {
+            "target": "effect",
+            "names": [
+              "MooreMachine",
+              "make",
+              "of",
+              "Input",
+              "Output",
+              "State",
+              "Monad",
+              "makeEffect"
+            ],
+            "signature": "export interface MooreMachine<in Input, out Output, in out State, out Monad extends HKT.TypeLambda = Functor.Id> extends Coalgebra.Coalgebra<Functor.Comp<Functor.Comp<Monad, ExponentFunctor.ExponentFunctor<Input>>, BinaryProductFunctor.BinaryProductFunctor<Output>>, State> { readonly structure: (state: State) => { readonly output: Output; readonly next: (input: Input) => HKT.Kind<Monad, never, never, never, State> }; }"
+          }
+        ]
+      },
+      {
+        "declaration": "Falkara.Simulation.MooreMachine.behavior",
+        "kind": "function",
+        "roles": [],
+        "counterparts": [
+          {
+            "target": "effect",
+            "names": ["behavior"],
+            "signature": "behavior: { <Input, Output, State, E = never, R = never>(machine: MooreMachine<Input, Output, State>, state: State, inputs: Stream.Stream<Input, E, R>): Stream.Stream<Output, E, R>; <Input, Output, State>(machine: MooreMachine<Input, Output, State>, state: State): <E = never, R = never>(inputs: Stream.Stream<Input, E, R>) => Stream.Stream<Output, E, R> }"
+          }
+        ]
+      },
+      {
+        "declaration": "Falkara.Simulation.MooreMachine.mapOutput",
+        "kind": "function",
+        "roles": [],
+        "counterparts": [
+          {
+            "target": "effect",
+            "names": ["mapOutput"],
+            "signature": "mapOutput: { <Input, Output, MappedOutput, State, Monad extends HKT.TypeLambda>(machine: MooreMachine<Input, Output, State, Monad>, f: (output: Output) => MappedOutput): MooreMachine<Input, MappedOutput, State, Monad>; <Output, MappedOutput>(f: (output: Output) => MappedOutput): <Input, State, Monad extends HKT.TypeLambda>(machine: MooreMachine<Input, Output, State, Monad>) => MooreMachine<Input, MappedOutput, State, Monad> }"
+          }
+        ]
+      },
+      {
+        "declaration": "Falkara.Simulation.MooreMachine.mapInput",
+        "kind": "function",
+        "roles": [],
+        "counterparts": [
+          {
+            "target": "effect",
+            "names": ["mapInput"],
+            "signature": "mapInput: { <Input, MappedInput, Output, State, Monad extends HKT.TypeLambda>(machine: MooreMachine<Input, Output, State, Monad>, f: (input: MappedInput) => Input): MooreMachine<MappedInput, Output, State, Monad>; <Input, MappedInput>(f: (input: MappedInput) => Input): <Output, State, Monad extends HKT.TypeLambda>(machine: MooreMachine<Input, Output, State, Monad>) => MooreMachine<MappedInput, Output, State, Monad> }"
+          }
+        ]
+      },
+      {
+        "declaration": "Falkara.Simulation.MooreMachine.toMealyMachine",
+        "kind": "function",
+        "roles": ["effect"],
+        "counterparts": [
+          {
+            "target": "effect",
+            "names": ["toMealyMachine", "toMealyMachineEffect"],
+            "signature": "toMealyMachine: <Input, Output, State>(machine: MooreMachine<Input, Output, State>) => MealyMachine.MealyMachine<Input, Output, State>"
+          }
+        ]
+      },
+      {
+        "declaration": "Falkara.Simulation.MooreMachine.behaviorM",
+        "kind": "function",
+        "roles": ["effect"],
+        "counterparts": [
+          {
+            "target": "effect",
+            "names": ["behaviorEffect"],
+            "signature": "behaviorEffect: { <Input, Output, State, E, R, E2 = never, R2 = never>(machine: MooreMachine<Input, Output, State, EffectFunctor.EffectFunctor<E, R>>, state: State, inputs: Stream.Stream<Input, E2, R2>): Stream.Stream<Output, E | E2, R | R2>; <Input, Output, State, E, R>(machine: MooreMachine<Input, Output, State, EffectFunctor.EffectFunctor<E, R>>, state: State): <E2 = never, R2 = never>(inputs: Stream.Stream<Input, E2, R2>) => Stream.Stream<Output, E | E2, R | R2> }"
           }
         ]
       }

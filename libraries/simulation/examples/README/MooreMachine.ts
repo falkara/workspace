@@ -1,6 +1,6 @@
-import { DeterministicAutomaton } from '@falkara/simulation';
+import { MooreMachine } from '@falkara/simulation';
 
-const system = DeterministicAutomaton.make({
+const system = MooreMachine.make({
   structure: (board: Board) => ({
     output: HashSet.size(board),
     next: (cell: string) => generation(HashSet.add(board, cell)),
@@ -8,7 +8,7 @@ const system = DeterministicAutomaton.make({
 });
 
 await Stream.make('1,1').pipe(
-  DeterministicAutomaton.behavior(system, HashSet.make('0,1', '2,1')),
+  MooreMachine.behavior(system, HashSet.make('0,1', '2,1')),
   Stream.runCollect,
   Effect.runPromise,
 );

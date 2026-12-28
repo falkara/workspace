@@ -112,7 +112,7 @@ def paletteOf (theory packageNamespace : Lean.Name) (modules : List (Lean.Name �
         let known := plumbing ++ operations.map (·.1) ++ derived.map (·.1)
         return derived ++ [← derivedPrimitiveOf known form])
       [])
-    (← Exportable.declarationsOf theory subkindWordOf? referencesOf fun exported ↦
+    (← Exportable.declarationsOf subkindWordOf? referencesOf fun exported ↦
       return (← implementationOf (← interfaceOf exported)).refusal.isNone)).print
 
 end Design.Palette
