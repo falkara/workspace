@@ -148,17 +148,15 @@ export const Primitive = Schema.Struct({
 /** A primitive of the theory as the editor offers it. */
 export type Primitive = typeof Primitive.Type;
 
-/** A schema of a declaration of the theory that a library may export, one that the catalog of the theory holds or that Falkara Simulation exports beside it: its name in Lean, the module that Falkara Simulation places it in, its title, its comment, whether it is a theorem, whether a package can hold it yet, and the declarations among those the palette offers that it needs first, which its box in the frame of the library takes a wire from. */
+/** A schema of a declaration of the catalog of the theory, which a library may export: its name in Lean, its title, its comment, whether it is a theorem, whether a package can hold it yet, and the declarations among those of the catalog that it needs first, which its box in the frame of the library takes a wire from. */
 export const Declaration = Schema.Struct({
   /** The name of the declaration in Lean, such as `CategoryTheory.Endofunctor.Coalgebra`. */
   declaration: Schema.String,
-  /** The path of the module of its package that Falkara Simulation places the declaration in, such as `Coalgebra/MealyMachine`, and none for a declaration of the catalog that Falkara Simulation exports not. */
-  module: Schema.optionalKey(Schema.String),
   /** The place of the declaration in the catalog of the theory, the namespace of its item, such as `System`, for a declaration an item of the catalog forwards, and none for a member of an item, which comes with the box of its item. */
   catalog: Schema.optionalKey(Schema.String),
   /** The declaration of the item of the catalog that the declaration is a member of, such as `CategoryTheory.Functor` for `CategoryTheory.Functor.id`, which a library exports wherever it exports the item. */
   owner: Schema.optionalKey(Schema.String),
-  /** The title of the declaration, the name of its item where the catalog holds it, else the name its package gives it where the design of the library gives one, else the last part of its name in Lean. */
+  /** The title of the declaration, the name of its item, and for a member of an item the last part of its name in Lean. */
   title: Schema.String,
   /** The comment its package gives the declaration. */
   description: Schema.String,
@@ -190,7 +188,7 @@ export const Declaration = Schema.Struct({
   design: Exported,
 });
 
-/** A declaration of the theory that a library may export, as the palette offers it. */
+/** A declaration of the catalog of the theory, as the palette holds it. */
 export type Declaration = typeof Declaration.Type;
 
 /** A schema of the categories that the operations belong to, which the palette groups them by: the arithmetic of the rational numbers, the operations of their field, the affine geometry of their line, their linear order, their decided relations, the Boolean algebra of the booleans, and the choice of a value by a boolean. */
@@ -221,7 +219,7 @@ export type Operation = {
 /**
  * The primitives the palette offers, in the order of their declarations in the theory: the Mealy machines of Simulation, their behavior, their steps, and the machines that a machine maps into or that two machines compose into, as `theory/Falkara/Simulation` states them and `@falkara/simulation` exports them. Every type is stated at the identity monad, the state space of a machine a type parameter of its own, as `MealyMachine<Input, Output, State>` of the package keeps it.
  *
- * The program `elaborator` writes them from the theory, `lake exe elaborator palette ../libraries/simulation/Simulation.library.json ../applications/editor/src/Palette.theory.ts ../applications/checker/assets/Simulation.export Falkara.Simulation.Coalgebra.MealyMachine` from `theory`, with the image of the checker: every primitive is a declaration of the theory, its input ports the arguments of a bundled kind, its parameters the other explicit arguments, and nothing else in the editor names a primitive.
+ * The program `elaborator` writes them from the theory, `lake exe elaborator palette ../applications/editor/src/Palette.theory.ts ../applications/checker/assets/Simulation.export Falkara.Simulation.Coalgebra.MealyMachine` from `theory`, with the image of the checker: every primitive is a declaration of the theory, its input ports the arguments of a bundled kind, its parameters the other explicit arguments, and nothing else in the editor names a primitive.
  */
 export { primitives } from '#src/Palette.theory';
 
@@ -258,9 +256,9 @@ export type Derived = {
 export { derived } from '#src/Palette.theory';
 
 /**
- * The declarations of the theory that a library may export: first those of the catalog of the theory, each item with its members, whether a package can hold them yet or not, and then every other declaration that Falkara Simulation exports, in the order of its design.
+ * The declarations of the catalog of the theory, which a library may export: every item with its members, whether a package can hold them yet or not. A design may name every other declaration of the theory as well, which the palette holds nothing of.
  *
- * The program `elaborator` writes them from the theory, `Design.Exportable.declarationsOf`, with the declarations each needs first, and gives a declaration that the catalog holds the name and the place of its item.
+ * The program `elaborator` writes them from the catalog alone, `Design.Exportable.declarationsOf`, with the declarations each needs first, and gives every item its name and its place there.
  */
 export { declarations } from '#src/Palette.theory';
 
@@ -309,7 +307,7 @@ export const statedOf = (declaration: Exported): Exported =>
       })
     : declaration;
 
-/** Whether a declaration matches a search: whether its title holds the search, without the spaces around it, in any case; every declaration matches an empty search. The path of its module is left out, as it holds the name of the kind of system that every declaration of the module is about. */
+/** Whether a declaration matches a search: whether its title holds the search, without the spaces around it, in any case; every declaration matches an empty search. */
 export const declarationMatches = (declaration: Declaration, search: string): boolean =>
   declaration.title.toLowerCase().includes(search.trim().toLowerCase());
 
@@ -334,7 +332,7 @@ export const offered: ReadonlyArray<Primitive> = [
   ...Theory.operations.map((operation) => operation.primitive),
 ].filter(({ declaration }) => declaration.startsWith('Catalog.'));
 
-/** The declarations the palette offers while the design is a library: those the items of the catalog of the theory forward, and nothing else, as the members of an item come with its box. A library may export every other declaration, which `findDeclaration` finds, though the palette offers none. */
+/** The declarations the palette offers while the design is a library: those the items of the catalog of the theory forward, and no member of an item, as the members come with its box, which `findDeclaration` finds. */
 export const offeredDeclarations: ReadonlyArray<Declaration> = Theory.declarations.filter(
   ({ catalog }) => catalog !== undefined,
 );

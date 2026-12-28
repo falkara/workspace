@@ -56,4 +56,31 @@ def writtenExportsOf (environment : Lean.Environment)
     IO (Except String (List Translator.Source.Lean.Export)) :=
   writtenExportsOfStated environment offered name (statedDeclarationsOf name text)
 
+/-- Gives the exports of modules of a theory where no design chooses any, each once, given the
+environment of the theory, the exports of the catalog and the theory, and the namespace of the
+theory: every declaration that the modules declare, in the module that declares it, and every
+declaration of Mathlib among the exports that the translator writes a counterpart of, in a module
+under the namespace named after the declaration, or after the one that it is a member of. A
+declaration of Mathlib takes its name in a package from the name of its module, such as
+{lit}`BinaryProductFunctor` for {lit}`CategoryTheory.Limits.Types.binaryProductFunctor`. -/
+def declaredExportsOf (environment : Lean.Environment)
+    (offered : List Translator.Source.Lean.Export) (theory : Lean.Name)
+    (modules : List Lean.Name) : IO (List Translator.Source.Lean.Export) := do
+  let moduleOf := fun (exported : Translator.Source.Lean.Export) ↦
+    (environment.getModuleIdxFor? exported.declaration).bind fun index ↦
+      environment.header.moduleNames[index.toNat]?
+  let once := offered.foldl (init := #[]) fun kept exported ↦
+    if kept.any (·.declaration == exported.declaration) then kept else kept.push exported
+  let declared := once.toList.filterMap fun exported ↦ do
+    let module ← moduleOf exported
+    if modules.contains module then some { exported with module? := some module } else none
+  let adopted ← Translator.Driver.runIn
+    (Translator.Source.Lean.Export.withOffered environment offered []) do
+      (once.toList.filter fun exported ↦ (moduleOf exported).any (·.getRoot == `Mathlib)).filterM
+        fun exported ↦ return (← Translator.Driver.implementationOf
+          (← Translator.Driver.interfaceOf exported)).refusal.isNone
+  return declared ++ adopted.filterMap fun exported ↦ do
+    let .str _ last := exported.owner?.getD exported.declaration | none
+    return { exported with module? := some (.str theory last.capitalize) }
+
 end Design
