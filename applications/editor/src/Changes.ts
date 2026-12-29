@@ -115,6 +115,31 @@ export const withoutSelection = (model: EditorModel) =>
     { ...model, ...recorded(model, null), also: [] },
   );
 
+/** What removing the package of the design changes, in one step of the history: the design ships as no package, the package is selected no longer, and a notification says so. */
+export const withoutPackage = (model: EditorModel) =>
+  ({
+    ...recorded(model, null),
+    design: Design.setPackage(null),
+    selectedPackage: false,
+    ...withToast(model, 'success', 'The design ships as no package.'),
+  }) satisfies UiStruct.EvolveFields<EditorModel>;
+
+/** What removing a module of the library changes, in one step of the history: the library holds it no longer, nor the declarations it exports, and nothing stays selected. */
+export const withoutModule = (model: EditorModel, module: string) =>
+  ({
+    ...recorded(model, null),
+    design: Design.removeModule(module),
+    ...selecting(null),
+  }) satisfies UiStruct.EvolveFields<EditorModel>;
+
+/** What removing a declaration of the library changes, in one step of the history: the library exports it no longer, its box is taken off the frame, and nothing stays selected. */
+export const withoutDeclaration = (model: EditorModel, declaration: string) =>
+  ({
+    ...recorded(model, null),
+    design: Design.removeDeclaration(declaration),
+    ...selecting(null),
+  }) satisfies UiStruct.EvolveFields<EditorModel>;
+
 /** What clearing the canvas changes, in one step of the history, and nothing while it holds no box: the design loses every box and wire, nothing the person was doing on it stays, nor anything Lean said of it, and a notification says so, with the action that undoes it. The file keeps its name and the design its package, as a cleared design is one changed. */
 export const withoutEverything = (model: EditorModel): EditorModel =>
   model.design.boxes.length === 0

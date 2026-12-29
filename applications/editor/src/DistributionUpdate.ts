@@ -1,6 +1,12 @@
 import { Schema } from 'effect';
 
-import { recorded, selecting, selectingPackage } from '#src/Changes';
+import {
+  recorded,
+  selecting,
+  selectingPackage,
+  withoutDeclaration,
+  withoutModule,
+} from '#src/Changes';
 import * as Design from '#src/Design';
 import * as Distribution from '#src/Distribution';
 import {
@@ -220,11 +226,7 @@ export const distributionUpdate = {
   ),
   // The library exports the declaration no longer, its box taken off the frame, in one step of the history; nothing stays selected.
   ClickedRemoveDeclaration: EditorDef.update('ClickedRemoveDeclaration', ($, { declaration }) =>
-    $.evolve({
-      ...recorded($.model, null),
-      design: Design.removeDeclaration(declaration),
-      ...selecting(null),
-    }),
+    $.evolve(withoutDeclaration($.model, declaration)),
   ),
   // A click on the title of the group of a module selects the module alone, and ends the drag it may have closed, which leaves it selected too; the inspector shows the module, where it is renamed.
   ClickedModule: EditorDef.update('ClickedModule', ($, { module }) =>
@@ -232,10 +234,6 @@ export const distributionUpdate = {
   ),
   // The library holds the module no longer, nor the declarations it exports, in one step of the history; nothing stays selected.
   ClickedRemoveModule: EditorDef.update('ClickedRemoveModule', ($, { module }) =>
-    $.evolve({
-      ...recorded($.model, null),
-      design: Design.removeModule(module),
-      ...selecting(null),
-    }),
+    $.evolve(withoutModule($.model, module)),
   ),
 };

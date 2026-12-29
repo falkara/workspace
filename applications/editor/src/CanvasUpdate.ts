@@ -1,9 +1,17 @@
 import { Array, Option } from 'effect';
-import { Command } from 'effect/ui';
+import { Command, UiStruct } from 'effect/ui';
 import { HtmlCommand } from 'effect/ui/html';
 
 import { canvas } from '#src/CanvasView';
-import { recorded, selecting, startingPackage, withoutSelection } from '#src/Changes';
+import {
+  recorded,
+  selecting,
+  startingPackage,
+  withoutDeclaration,
+  withoutModule,
+  withoutPackage,
+  withoutSelection,
+} from '#src/Changes';
 import * as Design from '#src/Design';
 import {
   EditorDef,
@@ -15,9 +23,14 @@ import {
   boundsOf,
   frameOf,
   isExpert,
+  isSelecting,
   isStarting,
   marqueedOf,
+  middleOf,
+  roomOf,
   selectedBoxesOf,
+  selectedDeclarationOf,
+  selectedModuleOf,
   toCanvas,
 } from '#src/EditorDefinition';
 import * as Geometry from '#src/Geometry';
@@ -271,6 +284,7 @@ export const canvasUpdate = {
           ? panning
           : null,
       marquee: (marquee) => (marquee?.pointer === pointer ? null : marquee),
+      dragged: false,
     }),
   ),
   // The view pans by a step in the direction of the key, as a page scrolls: the canvas moves the other way.
@@ -300,7 +314,7 @@ export const canvasUpdate = {
       ),
     ),
   ),
-  // A selection that lies whole within the panel stays where it is, so that the view does not jump; one that does not is brought to the middle of the panel, at the zoom the view has.
+  // A selection that lies whole within the free canvas between the panels stays where it is, so that the view does not jump; one that does not is brought to the middle of the free canvas, at the zoom the view has.
   CompletedMeasureReveal: EditorDef.update('CompletedMeasureReveal', ($, { size }) =>
     Option.match(
       Option.all([
@@ -311,19 +325,23 @@ export const canvasUpdate = {
       ]),
       {
         onNone: () => $.model,
-        onSome: ([size, bounds]) =>
-          bounds.x * $.model.view.zoom + $.model.view.x >= 0 &&
-          bounds.y * $.model.view.zoom + $.model.view.y >= 0 &&
-          (bounds.x + bounds.width) * $.model.view.zoom + $.model.view.x <= size.width &&
-          (bounds.y + bounds.height) * $.model.view.zoom + $.model.view.y <= size.height
+        onSome: ([size, bounds]) => {
+          const { view } = $.model;
+          const room = roomOf($.model, size);
+          const middle = middleOf($.model, size);
+          return bounds.x * view.zoom + view.x >= room.x &&
+            bounds.y * view.zoom + view.y >= room.y &&
+            (bounds.x + bounds.width) * view.zoom + view.x <= room.x + room.width &&
+            (bounds.y + bounds.height) * view.zoom + view.y <= room.y + room.height
             ? $.model
             : $.evolve({
                 view: {
-                  x: size.width / 2 - (bounds.x + bounds.width / 2) * $.model.view.zoom,
-                  y: size.height / 2 - (bounds.y + bounds.height / 2) * $.model.view.zoom,
-                  zoom: $.model.view.zoom,
+                  x: middle.x - (bounds.x + bounds.width / 2) * view.zoom,
+                  y: middle.y - (bounds.y + bounds.height / 2) * view.zoom,
+                  zoom: view.zoom,
                 },
-              }),
+              });
+        },
       },
     ),
   ),
@@ -368,18 +386,29 @@ export const canvasUpdate = {
           )
         : $.evolve(startingPackage($.model, name)),
   ),
-  // The selected boxes or the selected wire are deleted, in one step of the history. Focus may have been on what is gone, a box or the item of the inspector that named it, so it goes to the canvas rather than be lost to the document.
-  PressedDelete: EditorDef.update('PressedDelete', ($) =>
-    $.model.selected === null
-      ? $.model
-      : $.model.selected._tag === 'Box'
-        ? $.set(withoutSelection($.model)).run(
-            HtmlCommand.Focus.make({ ref: canvas }).pipe(Command.asNoop),
-          )
-        : $.evolve({
-            ...recorded($.model, null),
-            design: Design.disconnect($.model.selected.to),
-            ...selecting(null),
-          }).run(HtmlCommand.Focus.make({ ref: canvas }).pipe(Command.asNoop)),
-  ),
+  // What is selected is deleted, the boxes, the wire, the declaration, the module or the package, in one step of the history. Focus may have been on what is gone, a box or the item of the inspector that named it, so it goes to the canvas rather than be lost to the document.
+  PressedDelete: EditorDef.update('PressedDelete', ($) => {
+    if (!isSelecting($.model)) return $.model;
+    const { selected } = $.model;
+    const declaration = selectedDeclarationOf($.model);
+    const module = selectedModuleOf($.model);
+    const deleted =
+      selected?._tag === 'Box'
+        ? withoutSelection($.model)
+        : UiStruct.evolve(
+            $.model,
+            selected !== null
+              ? {
+                  ...recorded($.model, null),
+                  design: Design.disconnect(selected.to),
+                  ...selecting(null),
+                }
+              : declaration !== null
+                ? withoutDeclaration($.model, declaration)
+                : module !== null
+                  ? withoutModule($.model, module)
+                  : withoutPackage($.model),
+          );
+    return $.set(deleted).run(HtmlCommand.Focus.make({ ref: canvas }).pipe(Command.asNoop));
+  }),
 };

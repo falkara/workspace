@@ -1,5 +1,5 @@
 import { Array, Option } from 'effect';
-import { Command } from 'effect/ui';
+import { Command, UiStruct } from 'effect/ui';
 import { HtmlCommand } from 'effect/ui/html';
 
 import { canvas } from '#src/CanvasView';
@@ -98,13 +98,24 @@ export const outlineUpdate = {
       return $.evolve({
         draft: { key: `outline:${current.box.id}`, value: boxName(current.box) },
       }).run(HtmlCommand.Focus.make({ ref: outlineName }).pipe(Command.asNoop));
-    if (key === 'Delete' || key === 'Backspace')
-      return current.entity._tag === 'Box'
-        ? $.evolve({
-            ...withoutBox(current.entity.id, $.model.design),
-            ...recorded($.model, null),
-          })
-        : $.evolve({ ...recorded($.model, null), design: Design.disconnect(current.entity.to) });
+    if (key === 'Delete' || key === 'Backspace') {
+      const deleted = UiStruct.evolve(
+        $.model,
+        current.entity._tag === 'Box'
+          ? { ...withoutBox(current.entity.id, $.model.design), ...recorded($.model, null) }
+          : { ...recorded($.model, null), design: Design.disconnect(current.entity.to) },
+      );
+      const kept = new Set(outlineRowsOf(deleted).map((row) => row.key));
+      // The row that held focus is gone, so focus goes to the next row, to the last one where none follows, or to the canvas where no row is left.
+      const next =
+        rows.slice(index + 1).find((row) => kept.has(row.key)) ??
+        Option.getOrUndefined(Array.findLast(rows.slice(0, index), (row) => kept.has(row.key)));
+      return next === undefined
+        ? $.set(deleted).run(HtmlCommand.Focus.make({ ref: canvas }).pipe(Command.asNoop))
+        : $.set({ ...deleted, outlineActive: next.key }).run(
+            HtmlCommand.Focus.make({ ref: outlineRow(next.key) }).pipe(Command.asNoop),
+          );
+    }
     return $.model;
   }),
   UpdatedOutlineFilter: EditorDef.update('UpdatedOutlineFilter', ($, { filter }) =>
