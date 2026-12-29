@@ -123,7 +123,9 @@ export const wireUpdate = {
         }),
     });
   }),
-  CancelledWire: EditorDef.update('CancelledWire', ($) => $.evolve({ drawing: null })),
+  CancelledWire: EditorDef.update('CancelledWire', ($) =>
+    $.evolve({ drawing: null, dragged: false }),
+  ),
   // The wire being drawn enters the port where its types unify, and is selected, or is refused where they do not; either way it is no longer being drawn. Without a wire being drawn, or from the same box, which no composition of the theory wires to itself, the click changes nothing.
   ClickedInput: EditorDef.update('ClickedInput', ($, { box, port }) =>
     $.model.connecting === null || $.model.connecting.box === box

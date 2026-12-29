@@ -22,6 +22,7 @@ import {
   EditorMessage,
   isDirty,
   isRunOffered,
+  isSelecting,
   isStarting,
   selectedBoxesOf,
 } from '#src/EditorDefinition';
@@ -160,7 +161,7 @@ export const EditorNoDeps = EditorDef.make({
         restored: true,
         connections,
         recent,
-        ...($.model.design.boxes.length > 0
+        ...(!Design.isEmpty($.model.design)
           ? {}
           : {
               design,
@@ -196,7 +197,7 @@ export const EditorNoDeps = EditorDef.make({
     HtmlSubscription.shortcuts([
       ...(model.connecting !== null ||
       model.drawing !== null ||
-      model.selected !== null ||
+      isSelecting(model) ||
       model.placing !== null ||
       model.marquee !== null ||
       model.quickAdd !== null ||
@@ -221,12 +222,12 @@ export const EditorNoDeps = EditorDef.make({
               shift: true,
               message: EditorMessage.ToggledInspector(),
             })),
-            ...(model.selected === null
-              ? []
-              : [
+            ...(isSelecting(model)
+              ? [
                   { key: 'Delete', message: EditorMessage.PressedDelete() },
                   { key: 'Backspace', message: EditorMessage.PressedDelete() },
-                ]),
+                ]
+              : []),
             ...(selectedBoxesOf(model).length === 0
               ? []
               : [

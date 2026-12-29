@@ -46,7 +46,7 @@ export const navigationUpdate = {
       HtmlCommand.Focus.make({ ref: menuItem(0) }).pipe(Command.asNoop),
     ),
   ),
-  // The view fits every box, or the selected ones, as large as the panel shows them whole but never larger than their own size, or goes to a level about the middle of the panel; either glides there, once the panel is measured as it is laid out now.
+  // The view fits every box, or the selected ones, as large as the panel shows them whole but never larger than their own size, or goes to a level about the middle of the free canvas; either glides there, once the panel is measured as it is laid out now.
   ChoseZoom: EditorDef.update('ChoseZoom', ($, { choice }) =>
     typeof choice === 'number'
       ? $.evolve({ zoomMenu: false }).run(
@@ -55,7 +55,7 @@ export const navigationUpdate = {
               zoom: choice,
               centre: Option.match(rect, {
                 onNone: () => null,
-                onSome: (rect) => ({ x: rect.width / 2, y: rect.height / 2 }),
+                onSome: (rect) => middleOf($.model, rect),
               }),
             }),
           ),

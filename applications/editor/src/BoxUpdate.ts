@@ -275,6 +275,7 @@ export const boxUpdate = {
               design,
             ),
           dragging: null,
+          dragged: false,
           guides: [],
         }),
   ),
