@@ -5,7 +5,7 @@ export default defineConfig({
     entry: 'src/Entrypoint.ts',
     // Files that the commands read from beside the bundle.
     copy: [
-      { from: 'src/templates', to: 'dist' },
+      { from: '../project/src/templates', to: 'dist' },
       // For `export`, built by `lake build Export checker` in `theory` and `make -C applications/checker/wasm`.
       { from: '../../applications/checker/build/checker.mjs', to: 'dist/checker' },
       { from: '../../applications/checker/build/checker.wasm', to: 'dist/checker' },
@@ -15,7 +15,7 @@ export default defineConfig({
     ],
   },
   test: {
-    // The copies of the templates, whose tests run in `src/templates` already.
+    // The copies of the templates, whose tests run in `libraries/project/src/templates` already.
     exclude: ['dist/**', 'node_modules/**'],
   },
 });

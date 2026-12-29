@@ -18,9 +18,9 @@ describe('create-falkara', () => {
       const fileSystem = yield* FileSystem.FileSystem;
       const { run, work, decision } = yield* person();
       // Left at the last question, as a run that ends would write into the directory of the test.
-      const { shown, asked } = yield* run(createFalkara, [], '\r\r\rn^C');
+      const { shown, asked } = yield* run(createFalkara, [], '\r\rme\r\rn^C');
 
-      expect(asked).toEqual(['product', 'name', 'kind', 'install', 'telemetry']);
+      expect(asked).toEqual(['product', 'name', 'owner', 'kind', 'install', 'telemetry']);
       expect(shown.indexOf('(o o)')).toBeLessThan(shown.indexOf('What do you create?'));
       expect(shown.split('(o o)')).toHaveLength(2);
       expect(yield* fileSystem.exists(decision)).toBe(false);
@@ -46,10 +46,10 @@ describe('create-falkara workspace', () => {
       const path = yield* Path.Path;
       const { run, work, decision } = yield* person();
       const args = ['workspace', '-d', path.join(work, 'demo')];
-      const { exit, shown, asked } = yield* run(createFalkara, args, '\r\rnn');
+      const { exit, shown, asked } = yield* run(createFalkara, args, '\rme\r\rnn');
 
       expect(Exit.isSuccess(exit)).toBe(true);
-      expect(asked).toEqual(['name', 'kind', 'install', 'telemetry']);
+      expect(asked).toEqual(['name', 'owner', 'kind', 'install', 'telemetry']);
       expect(shown.indexOf('(o o)')).toBeLessThan(shown.indexOf('How do you call it?'));
       expect(shown.indexOf('Send anonymous usage data?')).toBeLessThan(shown.indexOf('Creating'));
       expect(yield* fileSystem.exists(path.join(work, 'demo', 'package.json'))).toBe(true);

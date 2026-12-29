@@ -1243,6 +1243,24 @@ const repositoryLink = EditorDef.fragment((h, stars: EditorModel['stars']) =>
 /** The buttons at the end of the top row of the start screen, quiet glyphs that say what they do. The theme, a sun or a moon for the scheme in use, which opens the menu of the file there with the theme alone, anchored to it while the start screen shows; the scheme in use is known only to the document, as it follows the system until the person chooses, so both glyphs are drawn and `src/Styles.css` shows the one of the scheme in use from the first paint. And the question mark, which opens the sheet of the keys. */
 const startButtons = EditorDef.fragment((h, model: EditorModel, away: boolean) =>
   styled(h.div, styles.buttons).children(
+    // Only where a server beside the editor creates projects, which a site has none of.
+    model.projects === null
+      ? []
+      : [
+          styled(
+            Button(h, {
+              element: h.button.key('project'),
+              onPress: EditorMessage.ClickedNewProject(),
+            }).attrs({
+              'aria-haspopup': 'dialog',
+              title: 'Create a project on this machine and on GitHub',
+            }),
+            common.button,
+            common.square,
+            common.flat,
+            styles.topButton,
+          ).children('New project'),
+        ],
     styled(
       Button(h, { element: h.button.key('theme'), onPress: EditorMessage.ClickedFileMenu() })
         .attrs({

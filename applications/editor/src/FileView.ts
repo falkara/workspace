@@ -25,30 +25,6 @@ import { common, icon, keysOf } from '#src/ViewParts';
 
 /** The styles of the menu of the design file and of the dialogs. Every length and color comes from `stylex.env`, which the Vite config works out with Falkara Presentation. */
 const styles = stylex.create({
-  // A dialog over the editor: a raised card in the middle of the window, as tall as its content and no taller than the window, over the editor dimmed.
-  dialog: {
-    width: 'min(44rem, calc(100vw - 2rem))',
-    maxHeight: 'calc(100vh - 4rem)',
-    padding: 0,
-    borderWidth: 0,
-    borderRadius: stylex.env.space.oneAndHalf,
-    backgroundColor: stylex.env.color.raised,
-    boxShadow: `inset 0 0 0 1px color-mix(in oklch, ${stylex.env.color.border} 40%, transparent), 0 24px 64px color-mix(in oklch, black 35%, transparent)`,
-    color: stylex.env.color.text,
-    '::backdrop': {
-      backgroundColor: 'color-mix(in oklch, black 40%, transparent)',
-    },
-  },
-  dialogHead: {
-    position: 'sticky',
-    insetBlockStart: 0,
-    display: 'flex',
-    alignItems: 'center',
-    gap: stylex.env.space.one,
-    paddingBlock: stylex.env.space.oneAndHalf,
-    paddingInline: stylex.env.space.two,
-    backgroundColor: stylex.env.color.raised,
-  },
   // The text of the design file in its dialog, as tall as the window leaves under the head of the dialog, on the raised surface of the dialog, where the colors of its syntax are verified.
   dialogCode: {
     maxBlockSize: 'calc(100vh - 12rem)',
@@ -171,99 +147,10 @@ const styles = stylex.create({
     fontSize: stylex.env.fontSize.small,
     overflowWrap: 'anywhere',
   },
-  // A field of the form, its label above it.
-  packageField: {
-    display: 'grid',
-    gap: stylex.env.space.half,
-    minWidth: 0,
-    marginInline: 0,
-    padding: 0,
-    borderWidth: 0,
-  },
-  // The label of a field, quiet and small, as every label of the inspector is.
-  packageLabel: {
-    marginBlock: 0,
-    padding: 0,
-    color: stylex.env.color.mutedText,
-    fontSize: stylex.env.fontSize.small,
-    fontWeight: 600,
-  },
-  // A way to ship, a row of its radio and its words, the whole row the target, washed under the pointer.
-  kindOption: {
-    display: 'grid',
-    gridTemplateColumns: 'auto 1fr',
-    columnGap: stylex.env.space.one,
-    alignItems: 'start',
-    paddingBlock: stylex.env.space.half,
-    paddingInline: stylex.env.space.one,
-    borderRadius: stylex.env.space.one,
-    backgroundColor: { default: 'transparent', ':hover': stylex.env.color.wash },
-    cursor: 'pointer',
-  },
-  // A radio is a field: a circle sunk into the surface, edged by the border, with a ring of the accent under the keyboard's focus; picked, it is edged by the accent with its dot in the accent.
-  radio: {
-    display: 'grid',
-    placeItems: 'center',
-    boxSizing: 'border-box',
-    width: 18,
-    height: 18,
-    marginBlockStart: 2,
-    padding: 0,
-    borderWidth: 1,
-    borderStyle: 'solid',
-    borderColor: {
-      default: stylex.env.color.border,
-      ':is([data-checked])': stylex.env.color.accent,
-    },
-    borderRadius: '50%',
-    backgroundColor: stylex.env.color.ground,
-    cursor: 'pointer',
-    outlineColor: stylex.env.color.accent,
-    outlineOffset: 2,
-    outlineStyle: { default: 'none', ':focus-visible': 'solid' },
-    outlineWidth: 2,
-  },
   // The targets of a destination, one under another below its words, clear of its tick.
   targets: {
     display: 'grid',
     paddingInlineStart: `calc(18px + ${stylex.env.space.one})`,
-  },
-  // A box to tick for a destination, as a field: a square sunk into the surface, edged by the border, filled with the accent and its tick in the ground while ticked.
-  checkbox: {
-    display: 'grid',
-    placeItems: 'center',
-    boxSizing: 'border-box',
-    width: 18,
-    height: 18,
-    marginBlockStart: 2,
-    padding: 0,
-    borderWidth: 1,
-    borderStyle: 'solid',
-    borderColor: {
-      default: stylex.env.color.border,
-      ':is([data-checked])': stylex.env.color.accent,
-    },
-    borderRadius: stylex.env.space.half,
-    backgroundColor: {
-      default: stylex.env.color.ground,
-      ':is([data-checked])': stylex.env.color.accent,
-    },
-    color: stylex.env.color.ground,
-    cursor: 'pointer',
-    outlineColor: stylex.env.color.accent,
-    outlineOffset: 2,
-    outlineStyle: { default: 'none', ':focus-visible': 'solid' },
-    outlineWidth: 2,
-  },
-  radioDot: {
-    width: 8,
-    height: 8,
-    borderRadius: '50%',
-    backgroundColor: stylex.env.color.accent,
-  },
-  kindWords: {
-    display: 'grid',
-    gap: 2,
   },
   // The actions of the dialog in a row at its end, the removal apart at its start.
   packageActions: {
@@ -325,6 +212,15 @@ export const fileMenu = EditorDef.fragment((h, model: EditorModel) => {
                 keys: '',
                 message: EditorMessage.ChoseFileItem({ item: 'new' }),
               },
+              ...(model.projects === null
+                ? []
+                : [
+                    {
+                      label: 'New project…',
+                      keys: '',
+                      message: EditorMessage.ClickedNewProject(),
+                    },
+                  ]),
               {
                 label: 'Open…',
                 keys: '⌘O',
@@ -469,8 +365,8 @@ const exportsSection = EditorDef.fragment((h, model: EditorModel) => {
   const modules = Object.entries(exportsOf(model));
   if (modules.length === 0) return [];
   return [
-    styled(h.fieldset.key('exports'), styles.packageField).children(
-      styled(h.legend, styles.packageLabel).children('Exports'),
+    styled(h.fieldset.key('exports'), common.formField).children(
+      styled(h.legend, common.formLabel).children('Exports'),
       RadioGroup(h, {
         key: 'target',
         props: {
@@ -488,10 +384,10 @@ const exportsSection = EditorDef.fragment((h, model: EditorModel) => {
         view: (group) =>
           group.root(h.div.attr('aria-label', 'Exports in')).children(
             Distribution.exportTargets.map(({ kind, title }) =>
-              styled(h.label.key(kind), styles.kindOption).children(
+              styled(h.label.key(kind), common.option).children(
                 styled(
                   group.radio({ element: h.button.key(`${kind}:radio`), value: kind }),
-                  styles.radio,
+                  common.radio,
                 )
                   .attrs({ 'aria-labelledby': `target-${kind}` })
                   .children(
@@ -499,7 +395,7 @@ const exportsSection = EditorDef.fragment((h, model: EditorModel) => {
                       Option.fromNullishOr(
                         group.indicator({ element: h.span.key(`${kind}:dot`), value: kind }),
                       ),
-                      { onNone: () => [], onSome: (dot) => [styled(dot, styles.radioDot)] },
+                      { onNone: () => [], onSome: (dot) => [styled(dot, common.radioDot)] },
                     ),
                   ),
                 h.span.attr('id', `target-${kind}`).children(title),
@@ -550,10 +446,10 @@ const targetsOfPlace = EditorDef.fragment((h, place: Design.Place, picked: Desig
         styles.targets,
       ).children(
         Design.targetsOf(place).map((target) =>
-          styled(h.label.key(target), styles.kindOption).children(
+          styled(h.label.key(target), common.option).children(
             styled(
               group.radio({ element: h.button.key(`${target}:radio`), value: target }),
-              styles.radio,
+              common.radio,
             )
               .attrs({ 'aria-labelledby': `destination-${place}-${target}` })
               .children(
@@ -561,7 +457,7 @@ const targetsOfPlace = EditorDef.fragment((h, place: Design.Place, picked: Desig
                   Option.fromNullishOr(
                     group.indicator({ element: h.span.key(`${target}:dot`), value: target }),
                   ),
-                  { onNone: () => [], onSome: (dot) => [styled(dot, styles.radioDot)] },
+                  { onNone: () => [], onSome: (dot) => [styled(dot, common.radioDot)] },
                 ),
               ),
             h.span
@@ -596,14 +492,14 @@ export const packageProperties = EditorDef.fragment(
             }),
         },
         view: (group) =>
-          styled(h.fieldset, styles.packageField).children(
-            styled(h.legend, styles.packageLabel).children('Ships as'),
+          styled(h.fieldset, common.formField).children(
+            styled(h.legend, common.formLabel).children('Ships as'),
             group.root(h.div.attr('aria-label', 'Ships as')).children(
               packageKinds.map(({ value, title, description }) =>
-                styled(h.label.key(value), styles.kindOption).children(
+                styled(h.label.key(value), common.option).children(
                   styled(
                     group.radio({ element: h.button.key(`${value}:radio`), value }),
-                    styles.radio,
+                    common.radio,
                   )
                     // Named by its title alone and described by its sentence, rather than named by the whole row.
                     .attrs({
@@ -616,10 +512,10 @@ export const packageProperties = EditorDef.fragment(
                         Option.fromNullishOr(
                           group.indicator({ element: h.span.key(`${value}:dot`), value }),
                         ),
-                        { onNone: () => [], onSome: (dot) => [styled(dot, styles.radioDot)] },
+                        { onNone: () => [], onSome: (dot) => [styled(dot, common.radioDot)] },
                       ),
                     ),
-                  styled(h.span, styles.kindWords).children(
+                  styled(h.span, common.optionWords).children(
                     h.span.attr('id', `package-${value}-title`).children(title),
                     styled(h.span.attr('id', `package-${value}`), common.hintText).children(
                       description,
@@ -630,14 +526,14 @@ export const packageProperties = EditorDef.fragment(
             ),
           ),
       }),
-      styled(h.fieldset, styles.packageField).children(
-        styled(h.legend, styles.packageLabel).children('Goes to'),
+      styled(h.fieldset, common.formField).children(
+        styled(h.legend, common.formLabel).children('Goes to'),
         Design.Place.literals.flatMap((place) => {
           const taken = (chosen.destinations ?? []).find(
             (destination) => Design.placeOf(destination) === place,
           );
           return [
-            styled(h.label.key(`destination:${place}`), styles.kindOption).children(
+            styled(h.label.key(`destination:${place}`), common.option).children(
               Checkbox(h, {
                 key: `destination:${place}`,
                 props: { checked: taken !== undefined },
@@ -650,10 +546,10 @@ export const packageProperties = EditorDef.fragment(
                       'aria-labelledby': `destination-${place}-title`,
                       'aria-describedby': `destination-${place}`,
                     }),
-                    styles.checkbox,
+                    common.checkbox,
                   ).children(checkbox.checked ? icon(h, Glyph.controls.check) : []),
               }),
-              styled(h.span, styles.kindWords).children(
+              styled(h.span, common.optionWords).children(
                 h.span
                   .attr('id', `destination-${place}-title`)
                   .children(Distribution.placeTitles[place]),
@@ -711,11 +607,11 @@ export const dialogs = EditorDef.fragment((h, model: EditorModel) => {
         .key('json')
         .attrs({ 'aria-label': 'Design file as JSON' })
         .modal(model.dialog === 'json'),
-      styles.dialog,
+      common.dialog,
     )
       .on('cancel', EditorMessage.ClosedDialog())
       .children(
-        styled(h.div, styles.dialogHead).children(
+        styled(h.div, common.dialogHead).children(
           styled(h.h2, common.title).children('Design file'),
           styled(h.span, common.kind, common.cut).children(model.file?.name ?? 'Untitled design'),
           styled(
@@ -747,11 +643,11 @@ export const dialogs = EditorDef.fragment((h, model: EditorModel) => {
         .key('shortcuts')
         .attrs({ 'aria-label': 'Keyboard shortcuts' })
         .modal(model.dialog === 'shortcuts'),
-      styles.dialog,
+      common.dialog,
     )
       .on('cancel', EditorMessage.ClosedDialog())
       .children(
-        styled(h.div, styles.dialogHead).children(
+        styled(h.div, common.dialogHead).children(
           styled(h.h2, common.title).children('Keyboard shortcuts'),
           styled(h.span, common.pushEnd),
           close,

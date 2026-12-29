@@ -2,16 +2,23 @@ import { Effect, FileSystem, Path, PathFilter } from 'effect';
 
 import type { File } from '#src/Files';
 import * as Package from '#src/Package';
+import type { Repository } from '#src/Repository';
 
 // npm leaves a `.gitignore` out of a package, so the template holds it under another name.
 const renamed: Readonly<Record<string, string>> = { gitignore: '.gitignore' };
 
 /**
- * Gives the files of a new project of its kind.
+ * Gives the files of a new project of its kind, with the `alchemy.run.ts` that declares its repository on GitHub.
  *
  * @param project The project.
+ * @param repository The repository.
  */
-export const forWorkspace = (project: Package.Project) => filesOf(project, true, {});
+export const forWorkspace = (project: Package.Project, repository: Repository) =>
+  filesOf(project, 'empty', ['common', 'repository', project.kind], {
+    name: project.name,
+    owner: repository.owner,
+    repository: repository.name,
+  });
 
 /**
  * Gives the files of a new package for the program of a design, which takes the place of the starter code.
@@ -19,12 +26,14 @@ export const forWorkspace = (project: Package.Project) => filesOf(project, true,
  * @param project The package that the design names.
  */
 export const forDesign = (project: Package.Project) =>
-  filesOf(project, false, Package.designDependencies);
+  filesOf(project, 'design', ['common', project.kind], { name: project.name });
 
 const filesOf = Effect.fnUntraced(function* (
   project: Package.Project,
-  source: boolean,
-  requires: Readonly<Record<string, string>>,
+  origin: 'empty' | 'design',
+  templates: ReadonlyArray<string>,
+  // What takes the place of each `{{key}}` in a template.
+  values: Readonly<Record<string, string>>,
 ) {
   const fileSystem = yield* FileSystem.FileSystem;
   const path = yield* Path.Path;
@@ -33,25 +42,25 @@ const filesOf = Effect.fnUntraced(function* (
   return yield* Effect.orDie(
     Effect.gen(function* () {
       const files: Array<File> = [];
-      for (const template of ['common', project.kind]) {
+      for (const template of templates) {
         const root = yield* path.fromFileUrl(new URL(`templates/${template}/`, import.meta.url));
         const entries = yield* fileSystem.glob(PathFilter.select('**', { dot: true }), { root });
         for (const entry of entries) {
           const absolute = path.join(root, entry);
           const info = yield* fileSystem.stat(absolute);
-          if (info.type !== 'File' || (!source && entry.startsWith('src/'))) {
+          if (info.type !== 'File' || (origin === 'design' && entry.startsWith('src/'))) {
             continue;
           }
           files.push({
             path: renamed[entry] ?? entry,
-            contents: (yield* fileSystem.readFileString(absolute)).replaceAll(
-              '{{name}}',
-              project.name,
+            contents: (yield* fileSystem.readFileString(absolute)).replace(
+              /\{\{(\w+)\}\}/g,
+              (placeholder, key: string) => values[key] ?? placeholder,
             ),
           });
         }
       }
-      files.push({ path: 'package.json', contents: Package.manifestOf(project, requires) });
+      files.push({ path: 'package.json', contents: Package.manifestOf(project, origin) });
       return files;
     }),
   );

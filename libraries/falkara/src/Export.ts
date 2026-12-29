@@ -1,9 +1,8 @@
 import { Kernel } from '@falkara/kernel';
+import * as Project from '@falkara/project';
+import * as Template from '@falkara/project/Template';
 import { Console, Effect, FileSystem, Option, Path, Runtime, Schema } from 'effect';
 import { Argument, Flag } from 'effect/cli';
-
-import * as Package from '#src/Package';
-import * as Template from '#src/Template';
 
 /** The extension of the file of a diagram of signals, after the name of the diagram. */
 const extension = '.wiring.json';
@@ -71,7 +70,7 @@ export class ApplicationUnsupported extends Schema.TaggedError<
 const Declared = Schema.fromJsonString(
   Schema.Struct({
     package: Schema.optionalKey(
-      Schema.Struct({ name: Schema.String, kind: Schema.Literals(Package.kinds) }),
+      Schema.Struct({ name: Schema.String, kind: Schema.Literals(Project.kinds) }),
     ),
   }),
 );

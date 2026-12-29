@@ -35,6 +35,12 @@ export const recorded = Effect.gen(function* () {
   );
 });
 
+/** Whether a person allowed usage data, which a decision that cannot be read never does. */
+export const granted = recorded.pipe(
+  Effect.map((decision) => Option.isSome(decision) && decision.value.granted),
+  Effect.orElseSucceed(() => false),
+);
+
 // Renamed into place, so that a run cut short leaves no half of a decision behind.
 const record = Effect.fnUntraced(function* (granted: boolean) {
   const fileSystem = yield* FileSystem.FileSystem;

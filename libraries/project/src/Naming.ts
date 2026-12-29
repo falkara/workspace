@@ -1,5 +1,4 @@
 import { Effect, Random, Result } from 'effect';
-import { CliError, Flag } from 'effect/cli';
 
 const adjectives = [
   'spectacular',
@@ -102,34 +101,44 @@ export const validateDirectory = (value: string): Validated => {
   return Result.succeed(trimmed);
 };
 
-/**
- * Checks the value of a flag, and reports a refused one as every other flag that is wrong.
- *
- * @param flag The name of the flag.
- * @param validate The check.
- */
-export const validatedBy = (
-  flag: string,
-  validate: (value: string) => Validated,
-): ((self: Flag.Flag<string>) => Flag.Flag<string>) =>
-  Flag.mapEffect((value: string) =>
-    Effect.mapError(
-      Effect.fromResult(validate(value)),
-      (expected) => new CliError.InvalidValue({ option: flag, value, expected, kind: 'flag' }),
-    ),
-  );
+// Letters, digits, and single hyphens between them, 39 at most, as GitHub takes the name of an account.
+const account = /^[a-z\d](?:-?[a-z\d]){0,38}$/iu;
 
 /**
- * Gives the directory that a project goes into where none is given: its name in lowercase, without accents, and with hyphens for all but letters from `a` to `z` and digits, or `workspace` where that leaves nothing.
+ * Checks the account of GitHub that owns the repository of a project.
  *
- * @param name The name of the project.
+ * @param value The name of the account as a person gave it.
  */
-export const toDirectory = (name: string): string => {
+export const validateOwner = (value: string): Validated => {
+  const trimmed = value.trim();
+  return trimmed.length <= 39 && account.test(trimmed)
+    ? Result.succeed(trimmed)
+    : Result.fail(
+        'Owner is an account of GitHub: letters, numbers, and single hyphens between them.',
+      );
+};
+
+// A name in lowercase, without accents, and with hyphens for all but letters from `a` to `z` and digits, or `workspace` where that leaves nothing.
+const slugOf = (name: string): string => {
   const slug = name
     .normalize('NFKD')
     .replace(/\p{Diacritic}/gu, '')
     .toLowerCase()
     .replace(/[^a-z0-9]+/g, '-')
     .replace(/^-+|-+$/g, '');
-  return `./${slug === '' ? 'workspace' : slug}`;
+  return slug === '' ? 'workspace' : slug;
 };
+
+/**
+ * Gives the repository of a project: its name without the scope of npm, as an account of GitHub takes the place of the scope, in lowercase, without accents, and with hyphens for all but letters from `a` to `z` and digits, or `workspace` where that leaves nothing.
+ *
+ * @param name The name of the project.
+ */
+export const toRepository = (name: string): string => slugOf(name.replace(/^@[^/]+\//, ''));
+
+/**
+ * Gives the directory that a project goes into where none is given: its name in lowercase, without accents, and with hyphens for all but letters from `a` to `z` and digits, or `workspace` where that leaves nothing.
+ *
+ * @param name The name of the project.
+ */
+export const toDirectory = (name: string): string => `./${slugOf(name)}`;

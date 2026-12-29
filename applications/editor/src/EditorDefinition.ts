@@ -1,3 +1,5 @@
+import * as Project from '@falkara/project';
+import * as Naming from '@falkara/project/Naming';
 import { Array, HashMap, Option, Result, Schema } from 'effect';
 import { UiSchema } from 'effect/ui';
 import { Html } from 'effect/ui/html';
@@ -220,6 +222,47 @@ export const Picker = Schema.Struct({
 
 /** The picker of a design from a repository. */
 export type Picker = typeof Picker.Type;
+
+/** A schema of what the dialog of a new project does: takes the answers, has the server list the files, has it create the project, with every step so far, or shows the project created or what stopped it. */
+export const ProjectWork = Schema.Union([
+  Schema.TaggedStruct('Writing', {}),
+  Schema.TaggedStruct('Planning', { project: Project.Project }),
+  Schema.TaggedStruct('Creating', { project: Project.Project, steps: Schema.Array(Project.Step) }),
+  Schema.TaggedStruct('Created', { project: Project.Project, steps: Schema.Array(Project.Step) }),
+  Schema.TaggedStruct('Failed', { reason: Schema.String, steps: Schema.Array(Project.Step) }),
+]);
+
+/** A schema of the dialog of a new project: the answers as the person writes them, the files that creating it would write, once asked for, and what the dialog does. */
+export const NewProject = Schema.Struct({
+  name: Schema.String,
+  owner: Schema.String,
+  /** The directory the person wrote, none while it follows the name. */
+  directory: Schema.NullOr(Schema.String),
+  kind: Schema.Literals(Project.kinds),
+  install: Schema.Boolean,
+  force: Schema.Boolean,
+  /** The files that creating the project would write, none until the person asks for them or once an answer changes. */
+  planned: Schema.NullOr(Schema.Array(Project.PlannedFile)),
+  work: ProjectWork,
+});
+
+/** The dialog of a new project. */
+export type NewProject = typeof NewProject.Type;
+
+/** The directory of a new project: the one the person wrote, or the one its name gives, as the command line gives it. */
+export const directoryOf = ({ name, directory }: NewProject): string =>
+  directory ?? (name.trim() === '' ? '' : Naming.toDirectory(name));
+
+/** The project that the answers of the dialog give, or none while an answer is missing or refused. */
+export const projectOf = (written: NewProject): Option.Option<Project.Project> =>
+  Schema.decodeOption(Project.Project)({
+    name: written.name.trim(),
+    owner: written.owner.trim(),
+    directory: directoryOf(written).trim(),
+    kind: written.kind,
+    install: written.install,
+    force: written.force,
+  });
 
 /** A schema of a connection to a provider: the provider and the name of the account. */
 export const Connection = Schema.Struct({ provider: Provider, account: Schema.String });
@@ -517,6 +560,10 @@ export const EditorModel = Schema.Struct({
   check: Schema.NullOr(Check),
   /** What the checker beside the editor offers, as it answered `/design/capabilities` once the editor started, where it holds the image the palette was written from; none while it has not answered, where no checker answers, as on a site deployed without one, and where it holds another image, which a notification says. */
   capabilities: Schema.NullOr(Capabilities.Offer),
+  /** The directory the server beside the editor creates projects in, as it answered once the editor started; none while it has not answered and where no server does, as on a site, where the editor offers no new project. */
+  projects: Schema.NullOr(Schema.String),
+  /** The dialog of a new project, while it is open. */
+  newProject: Schema.NullOr(NewProject),
   /** The count of the stars of the repository of Falkara Workspace on GitHub that the link beside the wordmark shows, as `Stars` last gave it, none while none is known, as the link then shows the word Star; the count it showed before, while the change rolls; and how the count came in: at once, fading in as the first count of a visit, or rolling in from the one before. */
   stars: Schema.Struct({
     count: Schema.NullOr(Schema.Int),
@@ -1596,6 +1643,38 @@ export const EditorMessage = UiSchema.TaggedEnum({
   ClosedPreview: {},
   /** The checker beside the editor answered `/design/capabilities` with what it offers, or nothing where no checker answered. */
   AnsweredCapabilities: { offer: Schema.NullOr(Capabilities.Offer) },
+  /** The server beside the editor said which directory it creates projects in, or nothing where no server does. */
+  AnsweredProjects: { directory: Schema.NullOr(Schema.String) },
+  /** New project was chosen, on the start screen or in the menu of the design file. */
+  ClickedNewProject: {},
+  /** A text of the dialog of a new project was written. */
+  UpdatedProjectText: {
+    field: Schema.Literals(['name', 'owner', 'directory']),
+    value: Schema.String,
+  },
+  /** How the new project ships was picked. */
+  PickedProjectKind: { kind: Schema.Literals(Project.kinds) },
+  /** An option of the new project was ticked or unticked. */
+  ToggledProjectOption: {
+    option: Schema.Literals(['install', 'force']),
+    checked: Schema.Boolean,
+  },
+  /** The files of the new project were asked for. */
+  ClickedPlanProject: {},
+  /** The server listed the files of the new project. */
+  SucceededPlanProject: { files: Schema.Array(Project.PlannedFile) },
+  /** Create was pressed in the dialog of a new project. */
+  ClickedCreateProject: {},
+  /** A step of creating the project started or is done. */
+  ReachedProjectStep: { step: Project.Step },
+  /** The project was created. */
+  SucceededCreateProject: {},
+  /** The server did not list the files or did not create the project, for a reason. */
+  FailedProject: { reason: Schema.String },
+  /** Stop was pressed while the project was being created. */
+  ClickedStopProject: {},
+  /** The dialog of a new project was closed, by a button or by Escape. */
+  ClosedProject: {},
   /** The button that adds a value to the opening of the stream of a parameter of a box was clicked. */
   ClickedAddValue: { box: Schema.String, parameter: Schema.String },
   /** The button that removes the value at an index of the opening of the stream of a parameter of a box was clicked. */
