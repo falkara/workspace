@@ -17,8 +17,12 @@ union of types of objects, one of which sets its documented property on a line, 
 the primitive constructor, and the guard of a root: an intersection, which takes a function type
 and a union between parentheses, a property whose key is a constant, a spread, and a type
 predicate. A string
-escapes its backslashes, its quotes, and its line breaks, and a string of lines keeps its line
-breaks and escapes its backslashes, its backticks, and the openings of substitutions.
+escapes its backslashes, its quotes, its line breaks, and its carriage returns, and a string of
+lines keeps its line breaks and escapes its backslashes, its backticks, the openings of
+substitutions, and its carriage returns. A documentation comment ends at its own end alone,
+whatever its text and its addresses hold. An arrow function, an assertion, and a negation take
+parentheses where they bind looser than their place, and so does a body that opens with an
+object.
 
 ## Implementation Notes
 
@@ -378,6 +382,61 @@ next`]
 #eval IO.print (Expression.print
   (.array [.literal (.string "Lean's path \\ root\nnext"),
     .literal (.template "Stream' `x` ${y} \\\nnext")]))
+
+/--
+info: ['a\r\nb', `a\r
+b`]
+-/
+#guard_msgs in
+#eval IO.print (Expression.print
+  (.array [.literal (.string "a\r\nb"), .literal (.template "a\r\nb")]))
+
+/--
+info: /** An end * / const code = 1; /* of a comment. */
+/**
+ * An end * / of a comment.
+ *
+ * @see https://example.com/* /
+ */
+-/
+#guard_msgs in
+#eval IO.print (String.join (List.map Documentation.print
+  [⟨"An end */ const code = 1; /* of a comment.", []⟩,
+    ⟨"An end */ of a comment.", ["https://example.com/*/"]⟩]))
+
+/-- The name that the expressions of the check of parentheses read. -/
+meta def a : Expression := .identifier "a"
+
+/-- The arrow function that the expressions of the check of parentheses hold. -/
+meta def constantly : Expression := .arrow [] [.mk (.identifier "x") none] .inline none
+  (.expression a)
+
+/--
+info: ((x) => a)(a)
+((x) => a).name
+(!a).name
+(a as const)(a)
+!((x) => a)
+((x) => a) === a
+a === (a as const)
+((x) => a) ? ((x) => a) : a
+() => ({ a: a }.a)
+() => ({ a: a })
+-/
+#guard_msgs in
+#eval show IO Unit from do
+  for expression in [
+      .call constantly [a],
+      .member constantly "name",
+      .member (.not a) "name",
+      .call (.asConst a) [a],
+      .not constantly,
+      .binary .strictEquals constantly a,
+      .binary .strictEquals a (.asConst a),
+      .conditional constantly constantly a,
+      .arrow [] [] .inline none (.expression (.member (.object [.mk none "a" a]) "a")),
+      .arrow [] [] .inline none (.expression (.parenthesized (.object [.mk none "a" a])))] do
+    IO.println (Expression.print expression)
 
 /--
 info: { readonly _tag: 'Whole' } | {
