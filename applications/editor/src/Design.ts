@@ -24,8 +24,8 @@ export { Wire } from '#src/Design.theory';
 /** A schema of the package of npm that the program of a design ships as, its name and how it ships, one of `packageKinds`, as the theory states it, which Lean reads and keeps none of. */
 export { Package, packageKinds } from '#src/Design.theory';
 
-/** A schema of a registry that the package of a design is published to, one of `registryKinds` placed on the canvas, as the theory states it, which Lean reads and keeps the position of none of. */
-export { Registry, registryKinds } from '#src/Design.theory';
+/** A schema of a destination of the package of a design, placed on the canvas, as the theory states it: a registry, one of `registryKinds` in one of `registryTargets`, or files in one of `packageTargets`. Lean reads its position and keeps none. */
+export { Destination, packageTargets, registryKinds, registryTargets } from '#src/Design.theory';
 
 /** A schema of a declaration of the theory that a module of a library exports, placed in the module as a box, with the names and the comments its package takes, as the theory states it. */
 export { Declaration } from '#src/Design.theory';
@@ -33,8 +33,52 @@ export { Declaration } from '#src/Design.theory';
 /** A schema of a module of the package of a library, as the theory states it: its path, the module of the theory the translator writes it from, and the declarations it exports. */
 export { Module } from '#src/Design.theory';
 
-/** A registry that a package is published to, one of `registryKinds`. */
-export type RegistryKind = (typeof Theory.registryKinds)[number];
+/** A schema of the place of a destination of a package, which no two destinations of one package share: a registry, one of `registryKinds`, or files. */
+export const Place = Schema.Literals([...Theory.registryKinds, 'files']);
+
+/** The place of a destination of a package. */
+export type Place = typeof Place.Type;
+
+/** A schema of a target that a package is written in, one of `packageTargets`. */
+export const PackageTarget = Schema.Literals(Theory.packageTargets);
+
+/** A target that a package is written in. */
+export type PackageTarget = typeof PackageTarget.Type;
+
+/**
+ * Gives the place of a destination, its registry or files.
+ *
+ * @param destination The destination.
+ */
+export const placeOf = (destination: Theory.Destination): Place =>
+  destination._tag === 'Registry' ? destination.registry : 'files';
+
+/**
+ * Gives the targets that a place takes, as the theory states them.
+ *
+ * @param place The place.
+ */
+export const targetsOf = (place: Place): ReadonlyArray<PackageTarget> =>
+  place === 'files' ? Theory.packageTargets : Theory.registryTargets;
+
+/**
+ * Gives the destination at a place in a target, or none where the place takes no such target.
+ *
+ * @param place The place.
+ * @param target The target that the package is written in there.
+ * @param position Where the top left corner of the node of the destination lies on the canvas.
+ */
+export const destinationOf = (
+  place: Place,
+  target: PackageTarget,
+  position: Theory.Position,
+): Option.Option<Theory.Destination> => {
+  if (place === 'files') return Option.some({ _tag: 'Files', target, position });
+  return Option.map(
+    Option.fromNullishOr(Theory.registryTargets.find((taken) => taken === target)),
+    (taken) => ({ _tag: 'Registry', registry: place, target: taken, position }),
+  );
+};
 
 /** The longest name that npm takes for a package, its scope included. */
 const packageNameLength = 214;
@@ -673,21 +717,21 @@ export const moveDeclaration =
         };
 
 /**
- * The design with the node of a registry its package is published to placed on the canvas; a design whose package is published to no such registry as it is.
+ * The design with the node of a destination of its package placed on the canvas; a design whose package goes to no such place as it is.
  *
- * @param registry The registry.
+ * @param place The place of the destination.
  * @param position Where the top left corner of the node lies.
  */
-export const moveRegistry =
-  (registry: RegistryKind, position: Theory.Position) =>
+export const moveDestination =
+  (place: Place, position: Theory.Position) =>
   (design: Theory.Design): Theory.Design =>
-    design.package?.registries?.some((placed) => placed.registry === registry) === true
+    design.package?.destinations?.some((destination) => placeOf(destination) === place) === true
       ? {
           ...design,
           package: {
             ...design.package,
-            registries: design.package.registries.map((placed) =>
-              placed.registry === registry ? { ...placed, position } : placed,
+            destinations: design.package.destinations.map((destination) =>
+              placeOf(destination) === place ? { ...destination, position } : destination,
             ),
           },
         }

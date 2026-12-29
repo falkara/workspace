@@ -162,8 +162,14 @@ def isName (text : String) : Bool :=
     | [scope, part] => scope.startsWith "@" && isNamePart (scope.drop 1).toString && isNamePart part
     | _ => false
 
-/-- Gives the fields of a package that its files take, or the reason where the package lacks one
-or npm takes no package of its name. -/
+/-- Tells whether a package is published to a registry, one of {lit}`Design.registryKinds`. -/
+def isPublishedTo (package : Design.Package) (registry : String) : Bool :=
+  package.destinations.any fun
+    | .registry name _ => name == registry
+    | .files _ => false
+
+/-- Gives the fields of a package that its files take, or the reason where the package lacks one,
+npm takes no package of its name, or no program writes the target of one of its destinations. -/
 def Published.of (package : Design.Package) : Except String Published := do
   let fieldOf := fun (field : String) (value : Option String) ↦ match value with
     | some value => pure value
@@ -174,6 +180,10 @@ def Published.of (package : Design.Package) : Except String Published := do
       where it has one."
   if package.modules.isEmpty then
     throw s!"The package `{package.name}` publishes no library without its `modules`."
+  -- The files that this module gives are those of TypeScript, the one target written so far.
+  if let some unwritten := package.destinations.find? (·.target != "typescript") then
+    throw s!"The package `{package.name}` goes to `{unwritten.place}` in the target \
+      `{unwritten.target}`, which no program writes yet."
   return {
     package
     version := ← fieldOf "version" package.version
@@ -205,7 +215,7 @@ def manifestOf (published : Published) (versions : List (String × String)) : Ma
   .object ([
     ("name", .string published.package.name)] ++
     -- A package that npm takes no copy of is private, so that npm refuses to publish it.
-    (if published.package.registries.contains "npm" then []
+    (if published.package.isPublishedTo "npm" then []
       else [("private", .boolean true)]) ++ [
     ("version", .string published.version),
     ("description", .string published.description)] ++
@@ -220,7 +230,7 @@ def manifestOf (published : Published) (versions : List (String × String)) : Ma
     ("files", .array [.string "dist"]),
     ("type", .string "module"),
     ("sideEffects", .boolean false),
-    ("imports", .object ((if published.package.registries.contains "jsr" then
+    ("imports", .object ((if published.package.isPublishedTo "jsr" then
       [("#jsr.json", .string "./jsr.json")] else []) ++
       [("#package.json", .string "./package.json"), ("#src/*", .string "./src/*.ts")])),
     ("exports", .object (((subpathsOf published.package).map fun (module, subpath) ↦
@@ -228,7 +238,7 @@ def manifestOf (published : Published) (versions : List (String × String)) : Ma
         ("default", .string s!"./dist/{module}.mjs")])) ++
       (if published.package.manifestExported then
         [("./package.json", .string "./package.json")] else [])))] ++
-    (if published.package.registries.contains "npm" then
+    (if published.package.isPublishedTo "npm" then
       [("publishConfig", .object [("access", .string "public")])] else []) ++ [
     ("scripts", .object [("prepack", .string "vp pack")]),
     ("devDependencies", .object (versions.map fun (name, version) ↦ (name, .string version)))] ++
@@ -301,7 +311,7 @@ describe('provenance', () => \{
 /-- Gives the test of the exports of a library from its template, which checks the manifest of JSR
 beside that of npm where JSR takes the package, and that of npm alone otherwise. -/
 def exportsTestOf (template : String) (package : Design.Package) : String :=
-  if package.registries.contains "jsr" then template
+  if package.isPublishedTo "jsr" then template
   else template
     |>.replace "import jsrJson from '#jsr.json' with { type: 'json' };\n" ""
     |>.replace ", in `package.json` and in `jsr.json` alike" ", in `package.json`"
@@ -358,7 +368,7 @@ def filesOf (header : String) (modules : List String) (published : Published)
   let written := ((typeScript.map (·.1)) ++ ["src/Entrypoint.ts"] ++ modules).map (s!"./{·}")
   [("package.json", (manifestOf published versions).print)] ++
     -- The manifest of JSR is written alone where JSR takes the package.
-    (if published.package.registries.contains "jsr" then
+    (if published.package.isPublishedTo "jsr" then
       [("jsr.json", (jsrManifestOf published).print)] else []) ++
     [("src/Entrypoint.ts", (entrypointOf header published.package).print),
     ("provenance.test.ts", provenanceTestOf header written published.package)] ++

@@ -1,5 +1,5 @@
 import { describe, expect, it } from '@effect/vitest';
-import { Effect, Option, Random } from 'effect';
+import { Effect, Option, Random, Schema } from 'effect';
 import { HtmlCommand } from 'effect/ui/html';
 import { HtmlLocator, HtmlScene } from 'effect/ui/html/testing';
 import { Checkbox, CheckboxEvents, RadioGroup, RadioGroupEvents } from 'effect/ui/kit';
@@ -126,7 +126,7 @@ describe('layout', () => {
     ]);
   });
 
-  it('frames the boxes of an application, which send its program to the package, and links the package to every registry', () => {
+  it('frames the boxes of an application, which send its program to the package, and links every output of the package to the destinations that take its target', () => {
     const boxes = [boxAt('a', 0, 0), boxAt('b', 320, 64)];
     const layout = Distribution.layoutOf(
       {
@@ -136,7 +136,21 @@ describe('layout', () => {
           name: 'tool',
           kind: 'application',
           position: { x: 800, y: 0 },
-          registries: [{ registry: 'npm', position: { x: 1200, y: 32 } }],
+          destinations: [
+            {
+              _tag: 'Registry',
+              registry: 'npm',
+              target: 'webassembly',
+              position: { x: 1200, y: 32 },
+            },
+            {
+              _tag: 'Registry',
+              registry: 'jsr',
+              target: 'typescript',
+              position: { x: 1200, y: 160 },
+            },
+            { _tag: 'Files', target: 'webassembly', position: { x: 1200, y: 288 } },
+          ],
         },
       },
       boundsOf(boxes),
@@ -151,11 +165,53 @@ describe('layout', () => {
       width: 320 + Geometry.boxWidth + Distribution.framePadding * 2,
       height: 64 + Geometry.boxHeight(1) + Distribution.framePadding * 2,
     });
-    expect(layout?.links.map((link) => link.key)).toStrictEqual(['program', 'registry:npm']);
-    expect(layout?.links[1]).toStrictEqual({
-      key: 'registry:npm',
-      from: Geometry.outputAnchor({ x: 800, y: 0 }, 0),
-      to: Distribution.rowAnchor({ x: 1200, y: 32 }, 0),
+    // An output for every target, once each in the order of the theory, and a node tall enough for both.
+    expect(layout?.outputs).toStrictEqual(['typescript', 'webassembly']);
+    expect(layout?.package.bounds.height).toBe(Geometry.boxHeight(2));
+    expect(layout?.links.slice(1)).toStrictEqual([
+      {
+        key: 'destination:npm',
+        from: Geometry.outputAnchor({ x: 800, y: 0 }, 1),
+        to: Distribution.rowAnchor({ x: 1200, y: 32 }, 0),
+      },
+      {
+        key: 'destination:jsr',
+        from: Geometry.outputAnchor({ x: 800, y: 0 }, 0),
+        to: Distribution.rowAnchor({ x: 1200, y: 160 }, 0),
+      },
+      {
+        key: 'destination:files',
+        from: Geometry.outputAnchor({ x: 800, y: 0 }, 1),
+        to: Distribution.rowAnchor({ x: 1200, y: 288 }, 0),
+      },
+    ]);
+  });
+
+  it('gives files every target and a registry those a program in JavaScript imports, as the schema of the design file does', () => {
+    const position = { x: 0, y: 0 };
+    const isTaken = (destination: unknown) => Schema.is(Design.Destination)(destination);
+
+    expect(Design.targetsOf('files')).toStrictEqual(['typescript', 'webassembly', 'c']);
+    expect(Design.targetsOf('npm')).toStrictEqual(['typescript', 'webassembly']);
+    expect(Option.isNone(Design.destinationOf('npm', 'c', position))).toBe(true);
+    expect(isTaken({ _tag: 'Files', target: 'c', position })).toBe(true);
+    expect(isTaken({ _tag: 'Registry', registry: 'npm', target: 'c', position })).toBe(false);
+  });
+
+  it('opens a design kept before the destinations with its package, which goes nowhere', () => {
+    const kept = {
+      boxes: [],
+      wires: [],
+      package: {
+        name: 'tool',
+        kind: 'library',
+        registries: [{ registry: 'npm', position: { x: 0, y: 0 } }],
+      },
+    };
+
+    expect(Schema.decodeUnknownSync(Design.Design)(kept).package).toStrictEqual({
+      name: 'tool',
+      kind: 'library',
     });
   });
 
@@ -210,7 +266,14 @@ describe('layout', () => {
           },
           { path: 'Length' },
         ],
-        registries: [{ registry: 'npm', position: { x: 2000, y: 0 } }],
+        destinations: [
+          {
+            _tag: 'Registry',
+            registry: 'npm',
+            target: 'typescript',
+            position: { x: 2000, y: 0 },
+          },
+        ],
       },
     };
     const before = Distribution.layoutOf(design, new Map());
@@ -243,7 +306,7 @@ describe('layout', () => {
     expect(before?.groups[0]?.theorems?.y).toBeGreaterThan(
       before?.groups[0]?.cards[2]?.bounds.y ?? 0,
     );
-    // The package sends its package of TypeScript to the registry from the end of its header.
+    // The package sends what it is written in to the registry from the end of its header.
     expect(before?.links[0]?.from).toStrictEqual({
       x: frame.width,
       y: Geometry.headerHeight / 2,
@@ -288,26 +351,39 @@ describe('view', () => {
     ).replace(/\d+(?=[{} "\]])/g, '');
 
   it.effect(
-    'draws the package and every registry ticked in its properties on the canvas, which the design file holds',
+    'draws the package and every destination ticked in its properties on the canvas, each with the target picked for it, which the design file holds',
     () =>
       Effect.gen(function* () {
         const scene = (yield* withPackageDialog)
           .childEmit(RadioGroup, 'kind', RadioGroupEvents.Picked({ value: 'application' }))
-          .childEmit(Checkbox, 'registry:npm', CheckboxEvents.Toggled({ checked: true }))
-          .childEmit(Checkbox, 'registry:jsr', CheckboxEvents.Toggled({ checked: true }));
+          .childEmit(Checkbox, 'destination:npm', CheckboxEvents.Toggled({ checked: true }))
+          .childEmit(Checkbox, 'destination:jsr', CheckboxEvents.Toggled({ checked: true }))
+          .childEmit(Checkbox, 'destination:files', CheckboxEvents.Toggled({ checked: true }))
+          .childEmit(
+            RadioGroup,
+            'destination-target:npm',
+            RadioGroupEvents.Picked({ value: 'webassembly' }),
+          )
+          .childEmit(
+            RadioGroup,
+            'destination-target:files',
+            RadioGroupEvents.Picked({ value: 'c' }),
+          );
 
         scene
           .expect(
             HtmlLocator.role('button', {
-              name: 'Package design, an application, published to npm and JSR',
+              name: 'Package design, an application, published to npm and JSR, written to files',
             }),
           )
           .toExist()
           .expect(
             HtmlLocator.role('button', {
-              name: 'Registry npm, which takes the package of TypeScript',
+              name: 'Registry npm, which takes the package of WebAssembly',
             }),
           )
+          .toExist()
+          .expect(HtmlLocator.role('button', { name: 'Files, which take the package of C' }))
           .toExist()
           .expect(
             HtmlLocator.role('button', {
@@ -318,14 +394,60 @@ describe('view', () => {
         const file = designFileOf(scene);
         expect(file).toContain('"registry": "npm"');
         expect(file).toContain('"registry": "jsr"');
+        expect(file).toContain('"_tag": "Files"');
+        expect(file).toContain('"target": "c"');
       }),
+  );
+
+  it.effect(
+    'names the one target of a library in the header of its frame, and the number of several',
+    () =>
+      Effect.gen(function* () {
+        const scene = (yield* HtmlScene.make(Editor, {}))
+          .fireDocument('keydown', { key: 'Escape' })
+          .subscription('capabilities', development)
+          .subscription('capabilities', EditorMessage.ClickedPalettePackage())
+          .resolve(NamePackage, named(false))
+          .childEmit(Checkbox, 'destination:npm', CheckboxEvents.Toggled({ checked: true }))
+          .childEmit(Checkbox, 'destination:files', CheckboxEvents.Toggled({ checked: true }));
+        const frame = HtmlLocator.role('button', { name: /^Package quiet-harbor, / });
+
+        scene.expect(Locator.inside(frame, Locator.text('TypeScript'))).toExist();
+        scene
+          .childEmit(
+            RadioGroup,
+            'destination-target:files',
+            RadioGroupEvents.Picked({ value: 'c' }),
+          )
+          .expect(Locator.inside(frame, Locator.text('2 targets')))
+          .toExist();
+      }),
+  );
+
+  it.effect('says that a package written to files alone is never published', () =>
+    Effect.gen(function* () {
+      const scene = (yield* withPackageDialog).childEmit(
+        Checkbox,
+        'destination:files',
+        CheckboxEvents.Toggled({ checked: true }),
+      );
+
+      scene.expect(Locator.text('The package is never published.')).toExist();
+      scene
+        .expect(
+          HtmlLocator.role('button', {
+            name: 'Package design, a library, published to no registry, written to files',
+          }),
+        )
+        .toExist();
+    }),
   );
 
   it.effect('publishes a package to no registry where none is ticked, as its properties say', () =>
     Effect.gen(function* () {
       const scene = (yield* withPackageDialog)
-        .childEmit(Checkbox, 'registry:npm', CheckboxEvents.Toggled({ checked: true }))
-        .childEmit(Checkbox, 'registry:npm', CheckboxEvents.Toggled({ checked: false }));
+        .childEmit(Checkbox, 'destination:npm', CheckboxEvents.Toggled({ checked: true }))
+        .childEmit(Checkbox, 'destination:npm', CheckboxEvents.Toggled({ checked: false }));
 
       scene.expect(Locator.text('The package is never published.')).toExist();
       scene
@@ -335,7 +457,7 @@ describe('view', () => {
           }),
         )
         .toExist();
-      expect(designFileOf(scene)).not.toContain('"registries"');
+      expect(designFileOf(scene)).not.toContain('"destinations"');
     }),
   );
 

@@ -153,19 +153,43 @@ export type Wire = typeof Wire.Type;
 /** The ways that the package of a design ships: as a library that other packages import, or as an application that npm installs as a command. A package that no registry takes is never published. */
 export const packageKinds = ['library', 'application'] as const;
 
-/** The registries that the package of a design is published to: npm and JSR, each of which takes the package of TypeScript that the target Effect writes. */
+/** The registries that the package of a design is published to: npm and JSR. */
 export const registryKinds = ['npm', 'jsr'] as const;
 
-/** A registry that the package of a design is published to, a node on the canvas wired from the package. Lean takes its position and keeps none. */
-export const Registry = Schema.Struct({
-  /** The registry that the package is published to. */
-  registry: Schema.Literals(registryKinds),
-  /** Where the top left corner of the node of the registry lies on the canvas. */
-  position: Position,
-});
+/** The targets of a package that a registry takes, each a package that a program in JavaScript imports: TypeScript, which the translator writes by the target Effect, and WebAssembly, which Emscripten builds from the C that the compiler of Lean writes. */
+export const registryTargets = ['typescript', 'webassembly'] as const;
 
-/** A registry that the package of a design is published to, a node on the canvas wired from the package. Lean takes its position and keeps none. */
-export type Registry = typeof Registry.Type;
+/** The targets that the package of a design is written in, all of which files take: those that a registry takes, and C, which the compiler of Lean writes and no program in JavaScript imports. */
+export const packageTargets = ['typescript', 'webassembly', 'c'] as const;
+
+/** A destination of the package of a design, a node on the canvas wired from the package: where the package goes, a registry that it is published to or files that nothing publishes, and the target that it is written in there. Lean takes its position and keeps none. */
+export type Destination =
+  | {
+      readonly _tag: 'Registry';
+      /** The registry that the package is published to. */
+      readonly registry: (typeof registryKinds)[number];
+      /** The target that the package is written in there. */
+      readonly target: (typeof registryTargets)[number];
+      /** Where the top left corner of the node of the registry lies on the canvas. */
+      readonly position: Position;
+    }
+  | {
+      readonly _tag: 'Files';
+      /** The target that the files are written in. */
+      readonly target: (typeof packageTargets)[number];
+      /** Where the top left corner of the node of the files lies on the canvas. */
+      readonly position: Position;
+    };
+
+/** A destination of the package of a design, a node on the canvas wired from the package: where the package goes, a registry that it is published to or files that nothing publishes, and the target that it is written in there. Lean takes its position and keeps none. */
+export const Destination: Schema.Codec<Destination> = Schema.Union([
+  Schema.TaggedStruct('Registry', {
+    registry: Schema.Literals(registryKinds),
+    target: Schema.Literals(registryTargets),
+    position: Position,
+  }),
+  Schema.TaggedStruct('Files', { target: Schema.Literals(packageTargets), position: Position }),
+]);
 
 /** The words of every target that the translator writes a package in. */
 export const targets = ['effect'] as const;
@@ -297,8 +321,8 @@ export const Package = Schema.Struct({
   position: Schema.optionalKey(Position),
   /** How large the person made the frame of a library, which the frame is at least as large as its groups need beside, none while the person has not sized it. Lean takes it and keeps none. */
   size: Schema.optionalKey(Size),
-  /** The registries that the package is published to, each wired from the package on the canvas, in order, none for a package that is never published. */
-  registries: Schema.optionalKey(Schema.Array(Registry)),
+  /** The destinations of the package, each wired from the package on the canvas, in order, no two of them one place, none for a package that goes nowhere. */
+  destinations: Schema.optionalKey(Schema.Array(Destination)),
 });
 
 /** The package of npm that the program of a design ships as, with what a library publishes beside its modules, which the program `elaborator` writes the files of the package from. */

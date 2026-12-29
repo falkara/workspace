@@ -223,7 +223,12 @@ const styles = stylex.create({
     outlineStyle: { default: 'none', ':focus-visible': 'solid' },
     outlineWidth: 2,
   },
-  // A box to tick for a registry, as a field: a square sunk into the surface, edged by the border, filled with the accent and its tick in the ground while ticked.
+  // The targets of a destination, one under another below its words, clear of its tick.
+  targets: {
+    display: 'grid',
+    paddingInlineStart: `calc(18px + ${stylex.env.space.one})`,
+  },
+  // A box to tick for a destination, as a field: a square sunk into the surface, edged by the border, filled with the accent and its tick in the ground while ticked.
   checkbox: {
     display: 'grid',
     placeItems: 'center',
@@ -527,7 +532,48 @@ const exportsSection = EditorDef.fragment((h, model: EditorModel) => {
   ];
 });
 
-/** The properties of the package of the design, which the inspector shows while it is selected, each taken by the design as it changes, one step of the history, as every property is: the name of the package, a field taken by Enter or by focus leaving it, of any words, as it is the name of its node and what a registry takes for a name is a rule of its target; how the package ships, one of its ways; the registries it is published to, each ticked or not; the exports of a library in the target picked; and its removal. */
+/** The targets a place takes, one of which the package is written in there, a radio each. */
+const targetsOfPlace = EditorDef.fragment((h, place: Design.Place, picked: Design.PackageTarget) =>
+  RadioGroup(h, {
+    key: `destination-target:${place}`,
+    props: { value: picked, items: Design.targetsOf(place).map((value) => ({ value })) },
+    onEmit: {
+      Picked: ({ value }) =>
+        EditorMessage.PickedDestinationTarget({
+          place,
+          target: Design.targetsOf(place).find((target) => target === value) ?? picked,
+        }),
+    },
+    view: (group) =>
+      styled(
+        group.root(h.div.attr('aria-label', `Written for ${Distribution.placeTitles[place]} in`)),
+        styles.targets,
+      ).children(
+        Design.targetsOf(place).map((target) =>
+          styled(h.label.key(target), styles.kindOption).children(
+            styled(
+              group.radio({ element: h.button.key(`${target}:radio`), value: target }),
+              styles.radio,
+            )
+              .attrs({ 'aria-labelledby': `destination-${place}-${target}` })
+              .children(
+                Option.match(
+                  Option.fromNullishOr(
+                    group.indicator({ element: h.span.key(`${target}:dot`), value: target }),
+                  ),
+                  { onNone: () => [], onSome: (dot) => [styled(dot, styles.radioDot)] },
+                ),
+              ),
+            h.span
+              .attr('id', `destination-${place}-${target}`)
+              .children(Distribution.targetTitles[target]),
+          ),
+        ),
+      ),
+  }),
+);
+
+/** The properties of the package of the design, which the inspector shows while it is selected, each taken by the design as it changes, one step of the history, as every property is: the name of the package, a field taken by Enter or by focus leaving it, of any words, as it is the name of its node and what a registry takes for a name is a rule of its target; how the package ships, one of its ways; the places it goes to, each ticked or not and, while ticked, with the target it is written in there; the exports of a library in the target picked; and its removal. */
 export const packageProperties = EditorDef.fragment(
   (h, model: EditorModel, chosen: Design.Package) => [
     // The glyph of a package before its name, as the header of its node on the canvas has it.
@@ -585,36 +631,43 @@ export const packageProperties = EditorDef.fragment(
           ),
       }),
       styled(h.fieldset, styles.packageField).children(
-        styled(h.legend, styles.packageLabel).children('Published to'),
-        Distribution.registries.map(({ kind, title }) =>
-          styled(h.label.key(`registry:${kind}`), styles.kindOption).children(
-            Checkbox(h, {
-              key: `registry:${kind}`,
-              props: {
-                checked: (chosen.registries ?? []).some((placed) => placed.registry === kind),
-              },
-              onEmit: {
-                Toggled: ({ checked }) =>
-                  EditorMessage.ToggledRegistry({ registry: kind, checked }),
-              },
-              view: (checkbox) =>
-                styled(
-                  checkbox.root(h.button).attrs({
-                    'aria-labelledby': `registry-${kind}-title`,
-                    'aria-describedby': `registry-${kind}`,
-                  }),
-                  styles.checkbox,
-                ).children(checkbox.checked ? icon(h, Glyph.controls.check) : []),
-            }),
-            styled(h.span, styles.kindWords).children(
-              h.span.attr('id', `registry-${kind}-title`).children(title),
-              styled(h.span.attr('id', `registry-${kind}`), common.hintText).children(
-                `Takes the package of ${Distribution.target}.`,
+        styled(h.legend, styles.packageLabel).children('Goes to'),
+        Design.Place.literals.flatMap((place) => {
+          const taken = (chosen.destinations ?? []).find(
+            (destination) => Design.placeOf(destination) === place,
+          );
+          return [
+            styled(h.label.key(`destination:${place}`), styles.kindOption).children(
+              Checkbox(h, {
+                key: `destination:${place}`,
+                props: { checked: taken !== undefined },
+                onEmit: {
+                  Toggled: ({ checked }) => EditorMessage.ToggledDestination({ place, checked }),
+                },
+                view: (checkbox) =>
+                  styled(
+                    checkbox.root(h.button).attrs({
+                      'aria-labelledby': `destination-${place}-title`,
+                      'aria-describedby': `destination-${place}`,
+                    }),
+                    styles.checkbox,
+                  ).children(checkbox.checked ? icon(h, Glyph.controls.check) : []),
+              }),
+              styled(h.span, styles.kindWords).children(
+                h.span
+                  .attr('id', `destination-${place}-title`)
+                  .children(Distribution.placeTitles[place]),
+                styled(h.span.attr('id', `destination-${place}`), common.hintText).children(
+                  place === 'files'
+                    ? 'The package is written and published nowhere.'
+                    : 'The registry publishes the package.',
+                ),
               ),
             ),
-          ),
-        ),
-        (chosen.registries ?? []).length === 0
+            ...(taken === undefined ? [] : [targetsOfPlace(h, place, taken.target)]),
+          ];
+        }),
+        (chosen.destinations ?? []).every((destination) => destination._tag === 'Files')
           ? [
               styled(h.p.key('unpublished'), common.hintText).children(
                 'The package is never published.',

@@ -249,14 +249,30 @@ def design : Form where
         other packages import, or as an application that npm installs as a command. A package \
         that no registry takes is never published." Design.packageKinds,
     .literals "registryKinds" "The registries that the package of a design is published to: \
-        npm and JSR, each of which takes the package of TypeScript that the target Effect \
-        writes." Design.registryKinds,
-    .object "Registry" "A registry that the package of a design is published to, a node on the \
-        canvas wired from the package. Lean takes its position and keeps none."
-      [{ name := "registry", documentation := "The registry that the package is published to.",
-          shape := .literal "registryKinds" },
-        { name := "position", documentation := "Where the top left corner of the node of the \
-            registry lies on the canvas.", shape := .named "Position" }],
+        npm and JSR." Design.registryKinds,
+    .literals "registryTargets" "The targets of a package that a registry takes, each a package \
+        that a program in JavaScript imports: TypeScript, which the translator writes by the \
+        target Effect, and WebAssembly, which Emscripten builds from the C that the compiler of \
+        Lean writes." Design.registryTargets,
+    .literals "packageTargets" "The targets that the package of a design is written in, all of \
+        which files take: those that a registry takes, and C, which the compiler of Lean writes \
+        and no program in JavaScript imports." Design.packageTargets,
+    .union "Destination" "A destination of the package of a design, a node on the canvas wired \
+        from the package: where the package goes, a registry that it is published to or files \
+        that nothing publishes, and the target that it is written in there. Lean takes its \
+        position and keeps none."
+      [{ tag := "Registry", fields := [
+          { name := "registry", documentation := "The registry that the package is published to.",
+            shape := .literal "registryKinds" },
+          { name := "target", documentation := "The target that the package is written in there.",
+            shape := .literal "registryTargets" },
+          { name := "position", documentation := "Where the top left corner of the node of the \
+              registry lies on the canvas.", shape := .named "Position" }] },
+        { tag := "Files", fields := [
+          { name := "target", documentation := "The target that the files are written in.",
+            shape := .literal "packageTargets" },
+          { name := "position", documentation := "Where the top left corner of the node of the \
+              files lies on the canvas.", shape := .named "Position" }] }],
     .literals "targets" "The words of every target that the translator writes a package in."
       (Translator.Source.Lean.Export.Target.all.map (·.word)),
     .literals "roles" "The words of every role of a function that the translator derives from a \
@@ -383,9 +399,10 @@ def design : Form where
             which the frame is at least as large as its groups need beside, none while the person \
             has not sized it. Lean takes it and keeps none.", shape := .named "Size",
           optional := true },
-        { name := "registries", documentation := "The registries that the package is published \
-            to, each wired from the package on the canvas, in order, none for a package that is \
-            never published.", shape := .array (.named "Registry"), optional := true }],
+        { name := "destinations", documentation := "The destinations of the package, each wired \
+            from the package on the canvas, in order, no two of them one place, none for a \
+            package that goes nowhere.", shape := .array (.named "Destination"),
+          optional := true }],
     .object "Design" "A design: the boxes of an application and the wires between them, which the \
         name of its file names."
       [{ name := "boxes", documentation := "The boxes, in the order that the design places them.",

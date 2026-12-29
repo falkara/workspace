@@ -184,6 +184,25 @@ structure Design.Module where
   declarations : Option (List Design.Declaration) := none
   deriving Repr, BEq
 
+/-- A destination of the package of a design: where the package goes, and the target that it is
+written in there, two choices apart from each other. -/
+inductive Design.Destination where
+  /-- A registry that the package is published to, one of {lit}`Design.registryKinds`, in one of
+  {lit}`Design.registryTargets`. -/
+  | registry (name target : String)
+  /-- Files that nothing publishes, in one of {lit}`Design.packageTargets`. -/
+  | files (target : String)
+  deriving Repr, BEq
+
+/-- Gives the target that the package is written in at a destination. -/
+def Design.Destination.target : Design.Destination → String
+  | .registry _ target | .files target => target
+
+/-- Gives the name of the place of a destination, its registry or {lit}`files`. -/
+def Design.Destination.place : Design.Destination → String
+  | .registry name _ => name
+  | .files _ => "files"
+
 /-- The package of npm that a design ships as, with what a library publishes beside its modules,
 each none or empty while the design states none. -/
 structure Design.Package where
@@ -226,9 +245,9 @@ structure Design.Package where
   /-- The changes of every version of the package, in Markdown, the newest first, as Changesets
   writes them below the title of the changelog. -/
   changelog : Option String := none
-  /-- The registries that the package is published to, each by one of
-  {lit}`Design.registryKinds`, in order, none for a package that is never published. -/
-  registries : List String := []
+  /-- The destinations of the package, in order, no two of them one place, none for a package that
+  goes nowhere. -/
+  destinations : List Design.Destination := []
   deriving Repr, BEq
 
 /-- The diagram of a design: the boxes of an application and the wires between them, by the name
@@ -349,26 +368,46 @@ registry takes is never published. -/
 def Design.packageKinds : List String :=
   ["library", "application"]
 
-/-- The registries that the package of a design is published to, one of which a registry of the
-package names: npm and JSR, each of which takes the package of TypeScript that the target Effect
-writes. -/
+/-- The registries that the package of a design is published to: npm and JSR. -/
 def Design.registryKinds : List String :=
   ["npm", "jsr"]
 
-/-- Gives the registry of a package that an object of JSON holds, one of
-{lit}`Design.registryKinds` placed on the canvas, or refuses with the reason where it holds none.
-The registry keeps no position, as Lean reads none, while the reading still requires one of
-numbers, as for a box. -/
-def Design.registryOf (json : Lean.Json) : Except String String := do
-  let .ok (.str registry) := json.getObjVal? "registry"
-    | throw "a registry of the package takes its registry as a string"
-  unless Design.registryKinds.contains registry do
-    throw s!"the package of the design is published to no registry `{registry}`"
+/-- The targets of a package that a registry takes, each a package that a program in JavaScript
+imports: TypeScript, which the translator writes by the target Effect, and WebAssembly, which
+Emscripten builds from the C that the compiler of Lean writes. -/
+def Design.registryTargets : List String :=
+  ["typescript", "webassembly"]
+
+/-- The targets that the package of a design is written in, all of which files take: those that a
+registry takes, and C, which the compiler of Lean writes and no program in JavaScript imports. -/
+def Design.packageTargets : List String :=
+  Design.registryTargets ++ ["c"]
+
+/-- Gives the destination of a package that an object of JSON holds, which names its case by
+{lit}`_tag`, a registry or files placed on the canvas with a target that it takes, or refuses with
+the reason where it holds none. The destination keeps no position, as Lean reads none, while the
+reading still requires one of numbers, as for a box. -/
+def Design.destinationOf (json : Lean.Json) : Except String Design.Destination := do
+  let targetOf := fun (place : String) (targets : List String) ↦ do
+    let .ok (.str target) := json.getObjVal? "target"
+      | throw s!"the destination `{place}` takes its target as a string"
+    unless targets.contains target do
+      throw s!"the destination `{place}` takes no package of the target `{target}`"
+    return target
+  let destination ← match json.getObjVal? "_tag" with
+    | .ok (.str "Registry") => do
+      let .ok (.str registry) := json.getObjVal? "registry"
+        | throw "a registry of the package takes its registry as a string"
+      unless Design.registryKinds.contains registry do
+        throw s!"the package of the design is published to no registry `{registry}`"
+      pure (.registry registry (← targetOf registry Design.registryTargets))
+    | .ok (.str "Files") => do pure (.files (← targetOf "files" Design.packageTargets))
+    | _ => throw "a destination of the package names its case, `Registry` or `Files`, by `_tag`"
   let .ok (.num _) := json.getObjVal? "position" >>= (·.getObjVal? "x")
-    | throw s!"the registry `{registry}` takes a position of numbers"
+    | throw s!"the destination `{destination.place}` takes a position of numbers"
   let .ok (.num _) := json.getObjVal? "position" >>= (·.getObjVal? "y")
-    | throw s!"the registry `{registry}` takes a position of numbers"
-  return registry
+    | throw s!"the destination `{destination.place}` takes a position of numbers"
+  return destination
 
 /-- Gives the string at a field of an object of JSON, none where the object holds no value there,
 or refuses with the reason, given what holds the object, where the value is of another shape. -/
@@ -521,9 +560,12 @@ def Design.packageOf (json : Lean.Json) : Except String Design.Package := do
       let .ok (.num _) := size.getObjVal? "height"
         | throw "the package of the design takes a size of numbers"
     | .error _ => pure ()
-  let registries ← (← arrayOf "registries").mapM Design.registryOf
-  unless registries.eraseDups.length == registries.length do
-    throw "the package of the design is published twice to one registry"
+  -- A file written before the destinations is refused, as its package would go nowhere in silence.
+  if (json.getObjVal? "registries").toOption.isSome then
+    throw "the package of the design names its `registries`, while it goes to `destinations`"
+  let destinations ← (← arrayOf "destinations").mapM Design.destinationOf
+  unless (destinations.map (·.place)).eraseDups.length == destinations.length do
+    throw "the package of the design goes twice to one destination"
   let peerDependencies ← match json.getObjVal? "peerDependencies" with
     | .ok (.obj ranges) => ranges.toList.mapM fun
       | (dependency, .str range) => pure (dependency, range)
@@ -532,7 +574,7 @@ def Design.packageOf (json : Lean.Json) : Except String Design.Package := do
     | .ok _ => throw "the package of the design takes its peer dependencies as an object"
     | .error _ => pure []
   return {
-    name, kind, keywords, modules, peerDependencies, developmentDependencies, registries
+    name, kind, keywords, modules, peerDependencies, developmentDependencies, destinations
     manifestExported := ← booleanOf "manifestExported"
     examplesIncluded := ← booleanOf "examplesIncluded"
     version := ← stringOf "version"
