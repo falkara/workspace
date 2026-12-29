@@ -1,0 +1,20 @@
+import { defineConfig } from 'vite-plus';
+
+export default defineConfig({
+  pack: {
+    // The modules of the library, each packed by Vite+ as an entry with its declarations so that a module that holds types alone still exists as JavaScript for the declarations of another module to name.
+    entry: ['src/**/*.ts', '!src/**/*.d.*.ts'],
+    // The declarations of the modules emitted by the config of the source, as `tsconfig.json` only references the config of each environment.
+    tsconfig: 'tsconfig.app.json',
+    // Declarations written by the tsrs of Vite+, as the package `typescript` serves the editor alone.
+    dts: { generator: 'tsrs' },
+    // Every module ships as a file of its own, so that the bundler of a consumer leaves out the modules the consumer never imports.
+    unbundle: true,
+    // The modules run in browsers, Node.js, and Workers alike, so Rolldown keeps `import source` for the runtime or the bundler of a consumer.
+    platform: 'neutral',
+    // The extension `.mjs`, which Vite+ gives by default to the modules for Node.js alone.
+    fixedExtension: true,
+    // The engine keeps its name, by which the loader that Emscripten wrote names it as well.
+    outputOptions: { assetFileNames: '[name][extname]' },
+  },
+});

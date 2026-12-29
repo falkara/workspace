@@ -1,6 +1,6 @@
 /-
 Copyright (c) 2026 Filip Falcon. All rights reserved.
-Released under MIT license as described in the file LICENSE.
+Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Filip Falcon
 -/
 module
@@ -10,9 +10,11 @@ import Design.Elaborate.Check
 import Design.Elaborate.Image
 import Design.Elaborate.Refusal
 import Design.Emit.Exports
+import Design.Emit.Exports.Written
 import Design.Emit.Library
 import Design.Emit.Program
 import Design.Format.Schema
+import Design.Native
 import Design.Palette
 import LeanExport.Basic
 import Translator.Source.Lean.Export.Item
@@ -49,16 +51,21 @@ the library, and the translator writes every module from them. A refusal of the 
 where an export needs a declaration that the library exports not, is a refusal of the library in
 its diagnostics.
 
+Given the word {lit}`c` or {lit}`webassembly`, a library, and a directory, the program writes the
+files of the package that the compiler of Lean compiles of the library, as {module}`Design.Native`
+gives them, with the license of every package whose functions they hold, where a destination of the
+design takes the package in that target. A declaration that does not cross into C fails the program
+with its reason.
+
 Given the word {lit}`schemas` and the directory of the source of the editor, such as
 {lit}`applications/editor/src`, the program writes instead the schemas of a design file, of its
 diagnostics, and of a value of a parameter, {lit}`Design.theory.ts`, {lit}`Diagnostics.theory.ts`,
 and {lit}`Value.theory.ts`, which {module}`Design.Format.Schema` states, the forms that the editor
 and Lean read and write.
 
-Given the word {lit}`palette`, the design of a library, such as
-{lit}`libraries/simulation/Simulation.library.json`, the file of the palette of the editor, such as
+Given the word {lit}`palette`, the file of the palette of the editor, such as
 {lit}`applications/editor/src/Palette.theory.ts`, the file of the image of the checker, such as
-{lit}`applications/checker/assets/Simulation.export`, and modules of the theory, such as
+{lit}`applications/checker/assets/Simulation.export`, and modules of the theory of a library, such as
 {lit}`Falkara.Simulation.Coalgebra.MealyMachine`, the program writes the image into its file first,
 as {module}`Design.Elaborate.Image` gives it, the export of Lean of every leaf of the palettes of
 the modules, of the definitions of the grammar of the wiring of machines, and of every constant that
@@ -99,28 +106,34 @@ def writeLibrary (directory : System.FilePath) (files : Design.LibraryFiles) : I
     Translator.Driver.writeOwnFiles "the translator" held
       (files.sources.map fun (path, text) ↦ (directory / path, text))
 
-/-- Gives the name of the library whose design lies at a path and the environment that the palette
-and the designs of the library take: the modules of the whole theory, the rules of the translator,
-and the catalog, with the exports that the design places in its modules. It fails where the path
-names no design of a library, the text at the path is no design, or a declaration of the design
-takes no export. -/
+/-- Gives the environment that the palette and the designs of a library take, given the name of the
+library: the modules of the whole theory, the rules of the translator with the equations of the
+instances and of the values, and the catalog. -/
+def theoryEnvironmentOf (name : String) : IO Lean.Environment := do
+  Lean.initSearchPath (← Lean.findSysroot)
+  Translator.Source.Lean.Source.enableInitializers
+  Lean.importModules
+    -- The whole theory, as the design alone tells where a declaration lies in the package, and the
+    -- catalog, whose items the operations of the palette name. The equations of the instances and
+    -- of the values tell the palette which declarations the translator writes a body of.
+    (((← Translator.Source.Lean.Source.modulesOf name) ++ [`Falkara, `Translation.Descriptions,
+        `Translation.Comments.Effect, `Translation.Names.Effect, `Translation.Rules,
+        `Translation.Instances, `Translation.Values, `Catalog]).map ({ module := · })).toArray {}
+    (loadExts := true)
+
+/-- Gives the name of the library whose design lies at a path and the environment that the designs
+of the library take, {name}`theoryEnvironmentOf`, with the exports that the design places in its
+modules. It fails where the path names no design of a library, the text at the path is no design,
+or a declaration of the design takes no export. -/
 def libraryEnvironmentOf (library : String) : IO (String × Lean.Environment) := do
   let some (name, "library") :=
       Design.Elaborate.designFileOf? ((System.FilePath.mk library).fileName.getD "")
     | throw (IO.userError (← Design.Elaborate.CheckRefusal.arguments.render.toString))
   let text ← IO.FS.readFile library
   if let .error refusal := Design.read name text then throw (IO.userError refusal.render)
-  Lean.initSearchPath (← Lean.findSysroot)
-  Translator.Source.Lean.Source.enableInitializers
-  let environment ← Lean.importModules
-    -- The whole theory, as the design alone tells where a declaration lies in the package, and the
-    -- catalog, whose items the operations of the palette name.
-    (((← Translator.Source.Lean.Source.modulesOf name) ++ [`Falkara, `Translation.Descriptions,
-        `Translation.Comments.Effect, `Translation.Names.Effect, `Translation.Rules,
-        `Catalog]).map ({ module := · })).toArray {}
-    (loadExts := true)
+  let environment ← theoryEnvironmentOf name
   let offered ← Translator.Source.Lean.Export.offeredOf environment
-  match Design.exportsOf offered name text with
+  match ← Design.writtenExportsOf environment offered name text with
   | .ok exports => return (name, Design.withExports environment offered exports)
   | .error reason => throw (IO.userError s!"{reason}.")
 
@@ -129,12 +142,19 @@ writes the schemas of a design file, of its diagnostics, and of a value of a par
 source of the editor, or writes the image of the checker and the palette of the editor that modules
 of the theory of a package take into their files. -/
 public def main (arguments : List String) : IO Unit := do
-  if let "palette" :: library :: paletteFile :: imageFile :: moduleNames@(_ :: _) := arguments then
-    let (name, environment) ← libraryEnvironmentOf library
-    let theory := Lean.Name.mkStr `Falkara name
+  if let "palette" :: paletteFile :: imageFile :: moduleNames@(first :: _) := arguments then
+    -- The theory of the modules, such as `Falkara.Simulation`, lies under the first two names.
+    let [`Falkara, library] := first.toName.components.take 2
+      | throw (IO.userError (← Design.Elaborate.CheckRefusal.arguments.render.toString))
+    let name := library.toString
+    let theory := Design.theoryOf name
     let modules ← moduleNames.mapM fun moduleName ↦ do
       let module := moduleName.toName
       return (module, ← IO.FS.readFile (Lean.modToFilePath "." module "lean"))
+    let environment ← theoryEnvironmentOf name
+    let offered ← Translator.Source.Lean.Export.offeredOf environment
+    let environment := Design.withExports environment offered
+      (← Design.declaredExportsOf environment offered theory (modules.map (·.1)))
     -- The image is the export of Lean of its constants and of every constant that they name.
     let (imageEnvironment, roots) ←
       Translator.Driver.runIn environment (Design.Elaborate.imageOf theory modules)
@@ -153,6 +173,27 @@ public def main (arguments : List String) : IO Unit := do
         (Design.Palette.paletteOf theory theory modules
           (Design.Check.Image.identityOf (← IO.FS.readBinFile imageFile))))]
     return
+  if let [target, library, directory] := arguments then
+    if Design.Native.targets.contains target then
+      let (name, environment) ← libraryEnvironmentOf library
+      let text ← IO.FS.readFile library
+      let written ← Translator.Driver.runIn environment (Design.Native.filesOf target name text)
+      let directory := System.FilePath.mk directory
+      -- The license of every package whose functions the files hold beside the theory, and those of
+      -- Lean where the package holds its runtime.
+      let toolchain ← Lean.findSysroot
+      let licenses : List (System.FilePath × String) :=
+        (written.packages.map fun (package : String) ↦
+          (System.FilePath.mk ".lake" / "packages" / package / "LICENSE",
+            Design.Native.licenseOf package)) ++
+        (if target == "webassembly" then Design.Native.toolchainLicenses.map
+          fun (file, name) ↦ (toolchain / file, name) else [])
+      let texts ← licenses.mapM fun (file, name) ↦ return (name, ← IO.FS.readFile file)
+      for (path, text) in written.files ++ texts do
+        let path := directory / path
+        if let some parent := path.parent then IO.FS.createDirAll parent
+        IO.FS.writeFile path text
+      return
   if let ["schemas", directory] := arguments then
     let directory := System.FilePath.mk directory
     let held ← if ← directory.pathExists then do pure ((← directory.readDir).toList.map (·.path))
@@ -213,7 +254,7 @@ public def main (arguments : List String) : IO Unit := do
     -- The declarations that the design of the library states in its modules, which are its
     -- exports where it states any, each with the comments of its item or of the theory.
     let offered ← Translator.Source.Lean.Export.offeredOf environment
-    let converted := Design.exportsOf offered name text
+    let converted ← Design.writtenExportsOf environment offered name text
     if let .error reason := converted then
       refused s!"{reason}."
       return

@@ -3,7 +3,7 @@
   "version": "0.0.0",
   "private": true,
   "description": "Agent skills for building with the Falkara libraries, starting with colors in @falkara/presentation.",
-  "license": "MIT",
+  "license": "Apache-2.0",
   "author": "Filip Falcon",
   "repository": {
     "type": "git",

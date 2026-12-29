@@ -1,5 +1,5 @@
 name = "falkara"
-license = "MIT AND CC-BY-SA-4.0"
+license = "Apache-2.0 AND CC-BY-SA-4.0"
 reservoir = false
 defaultTargets = ["Falkara", "Catalog", "Translator", "Translation", "Correctness"]
 testDriver = "FalkaraTest"
@@ -13,17 +13,22 @@ maxSynthPendingDepth = 3
 linter.missingDocs = true
 pp.unicode.fun = true
 weak.linter.mathlibStandardSet = true
-weak.linter.style.header.license = "Released under MIT license as described in the file LICENSE."
+weak.linter.style.header.license = "Released under Apache 2.0 license as described in the file LICENSE."
 
 [[require]]
 name = "mathlib"
 scope = "leanprover-community"
-rev = "v4.37.0"
+rev = "v4.37.1"
 
 [[require]]
 name = "importGraph"
 scope = "leanprover-community"
 rev = "v4.37.0"
+
+[[require]]
+name = "cslib"
+scope = "leanprover"
+rev = "v4.37.1"
 
 [[lean_lib]]
 name = "Falkara"
@@ -60,6 +65,11 @@ text = true
 [[input_dir]]
 name = "templates"
 path = "Design/Emit/Templates"
+text = true
+
+[[input_dir]]
+name = "nativeTemplates"
+path = "Design/Native/Templates"
 text = true
 
 [[input_dir]]
@@ -113,7 +123,7 @@ leanOptions = { weak.linter.style.includeStr = false }
 
 [[lean_lib]]
 name = "Design"
-needs = ["repositoryManifest", "templates"]
+needs = ["repositoryManifest", "templates", "nativeTemplates"]
 
 [[lean_lib]]
 name = "DesignTest"

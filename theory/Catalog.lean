@@ -14,6 +14,9 @@ public import Catalog.Arithmetic.Power
 public import Catalog.Arithmetic.Root
 public import Catalog.Arithmetic.Subtract
 public import Catalog.Category.Functor
+public import Catalog.Category.M
+public import Catalog.Category.PFunctor
+public import Catalog.Category.W
 public import Catalog.Conditional.Cases
 public import Catalog.Conditional.If
 public import Catalog.Interface.Input

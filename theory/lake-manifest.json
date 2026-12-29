@@ -3,6 +3,18 @@
   "packagesDir": ".lake/packages",
   "packages": [
     {
+      "url": "https://github.com/leanprover/cslib",
+      "type": "git",
+      "subDir": null,
+      "scope": "leanprover",
+      "rev": "96d264a41f1584f752bfc3f1542e13349eed8526",
+      "name": "cslib",
+      "manifestFile": "lake-manifest.json",
+      "inputRev": "v4.37.1",
+      "inherited": false,
+      "configFile": "lakefile.toml"
+    },
+    {
       "url": "https://github.com/leanprover-community/import-graph",
       "type": "git",
       "subDir": null,
@@ -19,10 +31,10 @@
       "type": "git",
       "subDir": null,
       "scope": "leanprover-community",
-      "rev": "b19a33db3379b26e9dd8e640ee93c4f0548fca0a",
+      "rev": "58f6e1abecd1dd1ec62c854c5c1d0aa266502bcf",
       "name": "mathlib",
       "manifestFile": "lake-manifest.json",
-      "inputRev": "v4.37.0",
+      "inputRev": "v4.37.1",
       "inherited": false,
       "configFile": "lakefile.lean"
     },

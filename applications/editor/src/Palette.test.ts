@@ -1,10 +1,7 @@
 import { describe, expect, it } from '@effect/vitest';
-import { Array, Option, Result, Schema, Struct } from 'effect';
+import { Option, Schema } from 'effect';
 
-import * as Design from '#src/Design';
 import * as Palette from '#src/Palette';
-
-import simulationText from '../../../libraries/simulation/Simulation.library.json?raw';
 
 describe('declarations', () => {
   it('is a list of declarations as their schema describes them, each named once, each needing only declarations the palette offers, never itself', () => {
@@ -18,67 +15,43 @@ describe('declarations', () => {
     });
   });
 
-  it('offers the declarations a kind of system needs first, and a function of the kind needs the kind alone', () => {
+  it('gives the declarations a type needs first, and a function of the type needs the type alone', () => {
     const referencesOf = (name: string) =>
       Option.getOrThrow(Palette.findDeclaration(name)).references;
 
-    expect(referencesOf('Falkara.Simulation.MealyMachine')).toContain(
-      'CategoryTheory.Endofunctor.Coalgebra',
-    );
-    expect(referencesOf('Falkara.Simulation.MealyMachine.behavior')).toStrictEqual([
-      'Falkara.Simulation.MealyMachine',
-    ]);
+    expect(referencesOf('PFunctor.W')).toStrictEqual(['PFunctor']);
+    expect(referencesOf('PFunctor.W.dest')).toStrictEqual(['PFunctor.W']);
   });
 
-  it('gives every declaration that the design of Falkara Simulation exports, from the same module', () => {
-    const simulation = Schema.decodeSync(Design.DesignJson)(simulationText);
-    // Each declaration with its module, in the order of its name, as the design orders its modules by its own hand; the position of a box is the design's alone, and the palette states every export in full.
-    const byName = (
-      declarations: ReadonlyArray<{ readonly module: string; readonly design: Design.Declaration }>,
-    ) =>
-      declarations
-        .map(({ module, design }) => ({
-          module,
-          design: Struct.omit(design, [
-            'position',
-            'name',
-            'documentation',
-            'clauses',
-            'derived',
-            'targets',
-          ]),
-        }))
-        .sort((one, other) => one.design.declaration.localeCompare(other.design.declaration));
-    // A member of an item of the catalog comes with the item, so the design names the item alone and the member lies in its module.
-    const [boxes, members] = Array.partition(Palette.declarations, (declaration) =>
-      declaration.owner === undefined
-        ? Result.succeed(declaration)
-        : Result.fail({ module: declaration.module, owner: declaration.owner }),
-    );
-    expect(members.length).toBeGreaterThan(0);
-    members.forEach(({ module, owner }) => {
-      expect(Option.getOrThrow(Palette.findDeclaration(owner)).module).toBe(module);
+  it('holds the items of the catalog of the theory with their members and nothing else', () => {
+    Palette.declarations.forEach(({ catalog, owner }) => {
+      if (owner === undefined) expect(catalog).toBeDefined();
+      else {
+        expect(catalog).toBeUndefined();
+        expect(Palette.offeredDeclarations.map(({ declaration }) => declaration)).toContain(owner);
+      }
     });
-    expect(byName(boxes)).toStrictEqual(
-      byName(
-        (simulation.package?.modules ?? []).flatMap((module) =>
-          (module.declarations ?? []).map((design) => ({ module: module.path, design })),
-        ),
-      ),
-    );
+    expect(Palette.findDeclaration('Falkara.Simulation.MealyMachine')).toStrictEqual(Option.none());
+  });
+
+  it('offers what the catalog of the theory holds, whether a package can hold it or not', () => {
+    const functor = Option.getOrThrow(Palette.findDeclaration('CategoryTheory.Functor'));
+    const polynomial = Option.getOrThrow(Palette.findDeclaration('PFunctor'));
+
+    expect(Palette.offeredDeclarations).toContain(functor);
+    expect(functor.translated).toBe(true);
+    expect(Palette.offeredDeclarations).toContain(polynomial);
+    expect(polynomial.translated).toBe(false);
   });
 
   it('finds a declaration by its title alone, in any case', () => {
     const coalgebra = Option.getOrThrow(
       Palette.findDeclaration('CategoryTheory.Endofunctor.Coalgebra'),
     );
-    const behavior = Option.getOrThrow(
-      Palette.findDeclaration('Falkara.Simulation.MealyMachine.behavior'),
-    );
 
     expect(Palette.declarationMatches(coalgebra, ' coalgebra ')).toBe(true);
-    // The path of its module, `Coalgebra/MealyMachine`, is no title.
-    expect(Palette.declarationMatches(behavior, 'Coalgebra')).toBe(false);
+    // The namespace of its name in Lean, `CategoryTheory.Endofunctor`, is no title.
+    expect(Palette.declarationMatches(coalgebra, 'Endofunctor')).toBe(false);
   });
 });
 

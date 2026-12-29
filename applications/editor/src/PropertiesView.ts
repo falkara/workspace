@@ -470,6 +470,9 @@ export const declarationProperties = EditorDef.fragment(
         h.p.key('documentation'),
         declaration.documentation === undefined && common.quiet,
       ).children(declaration.documentation ?? 'No documentation yet.'),
+      offered === undefined || offered.translated
+        ? []
+        : styled(h.p.key('untranslated'), common.problem).children(Palette.untranslatedText),
       (offered?.references ?? []).length === 0
         ? []
         : [
@@ -496,7 +499,10 @@ export const declarationProperties = EditorDef.fragment(
                 .attr('title', member.declaration)
                 .children(styled(h.code, styles.typedInput).children(member.title)),
               styled(h.p.key(`member:${member.declaration}:documentation`), styles.note).children(
-                member.description,
+                // A package holds an item without the members it cannot hold, and one that cannot hold the item says so once above.
+                offered?.translated === true && !member.translated
+                  ? `${member.description} ${Palette.leftOutText}`
+                  : member.description,
               ),
             ]),
           ],

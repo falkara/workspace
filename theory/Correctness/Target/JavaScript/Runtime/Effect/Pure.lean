@@ -1,6 +1,6 @@
 /-
 Copyright (c) 2026 Filip Falcon. All rights reserved.
-Released under MIT license as described in the file LICENSE.
+Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Filip Falcon
 -/
 module
@@ -48,7 +48,7 @@ theorem assumption_monadPure (hypothesis : Hypothesis host representation) :
   refine ⟨effect, .call (by simp) (by simp) .symbol (.cons evaluated .nil) calls, ?_⟩
   refine (hypothesis.monadic_iff (α := item.Denotation interpretation.types) _ _
     (letI := interpretation.monadInstance; pure x)).mpr ?_
-  rw [hypothesis.run_pure]
+  rw [hypothesis.isMonadHom.map_pure]
   exact Fiber.agrees_succeed found represents
 
 end Translator.Correctness.Target.JavaScript.Runtime.Effect

@@ -15,7 +15,7 @@ describe('README', () => {
           'Spotlight',
           'SequenceCoalgebra',
           'MealyMachine',
-          'DeterministicAutomaton',
+          'MooreMachine',
           'ResumptionCoalgebra',
           'Effects',
           'Composition',

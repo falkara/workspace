@@ -1,0 +1,202 @@
+/** Makes values of Lean of those of Effect and reads them back, by the functions of C that Lean compiled for every type. */
+import { Option, Predicate, Rational } from 'effect';
+
+import type { Instance, LibrarySymbol, Pointer } from './Engine.mjs';
+
+/** A field of a constructor: its name, the name of its type, and the function that reads it. */
+interface Field {
+  readonly name: string;
+  readonly type: string;
+  readonly read: LibrarySymbol;
+}
+
+/** A constructor of a type: its name, the function that makes a value of its fields, and them. */
+interface Constructor {
+  readonly name: string;
+  readonly make: LibrarySymbol;
+  readonly fields: ReadonlyArray<Field>;
+}
+
+/** How the values of a type are made and read. */
+interface Layout {
+  /** What the type is to Effect. */
+  readonly form: 'rational' | 'record' | 'union' | 'list' | 'option' | 'pair';
+  /** Whether Lean holds a value as an object, which it counts the references of. */
+  readonly isObject: boolean;
+  /** The function that gives the number of the constructor of a value. */
+  readonly tag?: LibrarySymbol;
+  /** The constructors in the order in which Lean numbers them. */
+  readonly constructors: ReadonlyArray<Constructor>;
+}
+
+/** The layouts of the types of a library by their names. */
+export type Layouts = Readonly<Record<string, Layout>>;
+
+const encoder = new TextEncoder();
+// A decoder that keeps a byte order mark, as the mark is a character of the text.
+const decoder = new TextDecoder('utf-8', { fatal: true, ignoreBOM: true });
+
+/** Calls a function of the library, which takes the unit where it takes no value. */
+export const call = (
+  lean: Instance,
+  symbol: LibrarySymbol,
+  ...values: ReadonlyArray<Pointer>
+): Pointer => {
+  const called = lean[symbol];
+  if (called === undefined) throw new TypeError(`The engine holds no function ${symbol}`);
+  return values.length === 0 ? called(lean._value_unit()) : called(...values);
+};
+
+/** Lends the bytes of a text to a function of the engine, with a zero byte at their end. */
+const withBytes = (
+  lean: Instance,
+  text: string,
+  use: (address: number, size: number) => Pointer,
+): Pointer => {
+  const bytes = encoder.encode(text);
+  const address = lean._malloc(bytes.length + 1);
+  lean.HEAPU8.set(bytes, address);
+  lean.HEAPU8[address + bytes.length] = 0;
+  const value = use(address, bytes.length);
+  lean._free(address);
+  return value;
+};
+
+/** Reads a natural number and releases it. */
+const readNatural = (lean: Instance, value: Pointer): bigint => {
+  let natural = 0n;
+  for (let index = lean._natural_size(value) - 1; index >= 0; index--) {
+    natural = (natural << 64n) | BigInt.asUintN(64, lean._natural_bits(value, index));
+  }
+  lean._value_release(value);
+  return natural;
+};
+
+/** Gives an element of a list that the layouts of the library hold, and throws where they do not. */
+const elementOf = <A>(elements: ReadonlyArray<A> | undefined, index: number, type: string): A => {
+  const element = elements?.[index];
+  if (element === undefined) throw new TypeError(`The layouts do not fit the type ${type}`);
+  return element;
+};
+
+/** Makes a value of Lean of a value that the schema of its type has checked. */
+export const write = (
+  lean: Instance,
+  layouts: Layouts,
+  type: string,
+  value: unknown,
+): Pointer => {
+  if (type === 'Boolean') return value === true ? 1 : 0;
+  if (type === 'String') {
+    return withBytes(lean, String(value), (address, size) => lean._text_make(address, size));
+  }
+  if (type === 'Natural') {
+    return withBytes(lean, String(value), (address) => lean._natural_make(address));
+  }
+  if (type === 'Integer') {
+    return withBytes(lean, String(value), (address) => lean._integer_make(address));
+  }
+
+  const layout = layouts[type];
+  const constructorAt = (index: number) => elementOf(layout?.constructors, index, type);
+  const make = (constructor: Constructor, fields: ReadonlyArray<unknown>): Pointer =>
+    call(
+      lean,
+      constructor.make,
+      ...constructor.fields.map((field, index) => write(lean, layouts, field.type, fields[index])),
+    );
+  if (layout?.form === 'rational' && Rational.isRational(value)) {
+    return make(constructorAt(0), [value.numerator, value.denominator]);
+  }
+  if (layout?.form === 'option' && Option.isOption(value)) {
+    return Option.match(value, {
+      onNone: () => make(constructorAt(0), []),
+      onSome: (some) => make(constructorAt(1), [some]),
+    });
+  }
+  if (layout?.form === 'pair' && Array.isArray(value)) return make(constructorAt(0), value);
+  if (layout?.form === 'list' && Array.isArray(value)) {
+    const cons = constructorAt(1);
+    const head = elementOf(cons.fields, 0, type);
+    // From the last element to the first, as a list of Lean holds its rest.
+    return value.reduceRight<Pointer>(
+      (rest, element) => call(lean, cons.make, write(lean, layouts, head.type, element), rest),
+      make(constructorAt(0), []),
+    );
+  }
+  if (Predicate.isObject(value)) {
+    const constructor = constructorAt(
+      layout?.form === 'union'
+        ? layout.constructors.findIndex(({ name }) => name === value['_tag'])
+        : 0,
+    );
+    return make(
+      constructor,
+      constructor.fields.map(({ name }) => value[name]),
+    );
+  }
+  throw new TypeError(`The value is none of the type ${type}`);
+};
+
+/** Reads a value of Lean, which it releases, for the schema of its type to check. */
+export const read = (lean: Instance, layouts: Layouts, type: string, value: Pointer): unknown => {
+  if (type === 'Boolean') return value !== 0;
+  if (type === 'String') {
+    const start = lean._text_bytes(value);
+    const text = decoder.decode(lean.HEAPU8.slice(start, start + lean._text_size(value)));
+    lean._value_release(value);
+    return text;
+  }
+  if (type === 'Natural') return readNatural(lean, value);
+  if (type === 'Integer') {
+    const isNegative = lean._integer_is_negative(value) !== 0;
+    const absolute = readNatural(lean, lean._integer_absolute(value));
+    lean._value_release(value);
+    return isNegative ? -absolute : absolute;
+  }
+
+  const layout = layouts[type];
+  if (layout === undefined) throw new TypeError(`The layouts hold no type ${type}`);
+  // A function of the library takes over the object that it reads, so another reference stays here.
+  const ask = (symbol: LibrarySymbol, asked: Pointer): Pointer => {
+    if (layout.isObject) lean._value_keep(asked);
+    return call(lean, symbol, asked);
+  };
+  const constructorOf = (asked: Pointer): Constructor =>
+    elementOf(
+      layout.constructors,
+      layout.tag === undefined ? 0 : ask(layout.tag, asked),
+      type,
+    );
+  const fieldOf = (field: Field, asked: Pointer): unknown =>
+    read(lean, layouts, field.type, ask(field.read, asked));
+
+  if (layout.form === 'list') {
+    const elements: Array<unknown> = [];
+    let rest = value;
+    for (;;) {
+      const [head, tail] = constructorOf(rest).fields;
+      if (head === undefined || tail === undefined) break;
+      elements.push(fieldOf(head, rest));
+      // The function takes over the list that it gives the rest of.
+      rest = call(lean, tail.read, rest);
+    }
+    lean._value_release(rest);
+    return elements;
+  }
+
+  const constructor = constructorOf(value);
+  const fields = constructor.fields.map((field) => [field.name, fieldOf(field, value)] as const);
+  if (layout.isObject) lean._value_release(value);
+  const [first, second] = fields.map(([, field]) => field);
+  if (layout.form === 'rational') {
+    if (typeof first !== 'bigint' || typeof second !== 'bigint') {
+      throw new TypeError('A rational number holds two integers');
+    }
+    return Rational.makeUnsafe(first, second);
+  }
+  if (layout.form === 'option') return fields.length === 0 ? Option.none() : Option.some(first);
+  if (layout.form === 'pair') return [first, second];
+  const record = Object.fromEntries(fields);
+  return layout.form === 'union' ? { _tag: constructor.name, ...record } : record;
+};

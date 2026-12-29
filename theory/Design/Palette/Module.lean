@@ -1,6 +1,6 @@
 /-
 Copyright (c) 2026 Filip Falcon. All rights reserved.
-Released under MIT license as described in the file LICENSE.
+Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Filip Falcon
 -/
 module
@@ -215,9 +215,10 @@ def moduleOf (modules : List Lean.Name) (image : String) (primitives plumbing : 
         [.reference (.symbol (.package "Palette" "Palette" "Derived")) []]))
       (.array (derived.map fun (primitive, form) ↦ derivedExpressionOf primitive form)),
     .constant
-      (some { text := "The declarations of the theory that a library may export, each with the \
-        module of the package that the library places it in and the declarations among them that \
-        it names, which its box in the frame of the library takes a wire from.", addresses := [] })
+      (some { text := "The declarations of the catalog of the theory, which a library may export, \
+        each with whether a package can hold it yet and the declarations among them that it \
+        names, which its box in the frame of the library takes a wire from.",
+                  addresses := [] })
       true "declarations"
       (some (.reference (.identifier "ReadonlyArray")
         [.reference (.symbol (.package "Palette" "Palette" "Declaration")) []]))

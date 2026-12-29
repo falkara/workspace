@@ -1,6 +1,6 @@
 /-
 Copyright (c) 2026 Filip Falcon. All rights reserved.
-Released under MIT license as described in the file LICENSE.
+Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Filip Falcon
 -/
 module
@@ -43,7 +43,10 @@ def linkingOf (compiled : Translator.Driver.Compiled) (name text : String) :
     clauses := []
     derived := []
     owner? := declared.owner }
-  let exports ← (exportsOf catalog name text).mapError (s!"{·}.")
+  -- A library takes an item of the catalog without the members that have no counterpart.
+  let unwritten := (compiled.declarations.filter fun declared ↦
+    declared.owner.isSome && declared.refusal.isSome).map (·.declaration)
+  let exports ← (exportsOf catalog name text unwritten).mapError (s!"{·}.")
   return {
     theory := theoryOf name
     compiled

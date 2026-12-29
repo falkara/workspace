@@ -14,6 +14,7 @@ public import Design.Emit.Checked
 public import Design.Emit.Core
 public import Design.Emit.Exports
 public import Design.Emit.Exports.Command
+public import Design.Emit.Exports.Written
 public import Design.Emit.Library
 public import Design.Emit.Link
 public import Design.Emit.Package
@@ -22,6 +23,13 @@ public import Design.Format.Read
 public import Design.Format.Refusal
 public import Design.Format.Schema
 public import Design.Format.Value
+public import Design.Native
+public import Design.Native.Bridge
+public import Design.Native.Compile
+public import Design.Native.Header
+public import Design.Native.Interface
+public import Design.Native.Module
+public import Design.Native.Package
 public import Design.Palette
 public import Design.Palette.Exportable
 public import Design.Palette.Module

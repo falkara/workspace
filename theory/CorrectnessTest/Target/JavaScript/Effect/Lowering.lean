@@ -22,8 +22,8 @@ import all Catalog.System.Coalgebra
 import all Falkara.Cli.Filename
 import all Falkara.Presentation.Colorimetry.Chromaticity
 import all Falkara.Presentation.Colorimetry.Tristimulus
-import all Falkara.Simulation.Coalgebra.DeterministicAutomaton
 import all Falkara.Simulation.Coalgebra.MealyMachine
+import all Falkara.Simulation.Coalgebra.MooreMachine
 import all Falkara.Simulation.Coalgebra.ResumptionCoalgebra
 import all Falkara.Simulation.Coalgebra.SequenceCoalgebra
 import all Falkara.Simulation.Coalgebra.StreamCoalgebra
@@ -452,17 +452,17 @@ info: [("Falkara.Simulation.MealyMachine.behavior",
     "certified as a function that a stream pipes into by the assumptions [], the model of the runtime for [monadicStreamMapAccum, monadMap], and the declarations []"),
   ("Falkara.Simulation.MealyMachine.stepsM",
     "certified as a function that a stream pipes into by the assumptions [], the model of the runtime for [monadicStreamMapAccum, monadMap], and the declarations []"),
-  ("Falkara.Simulation.DeterministicAutomaton.behavior",
+  ("Falkara.Simulation.MooreMachine.behavior",
     "certified as a function that a stream pipes into by the assumptions [], the model of the runtime for [streamMap, streamScan], and the declarations []"),
-  ("Falkara.Simulation.DeterministicAutomaton.mapOutput",
+  ("Falkara.Simulation.MooreMachine.mapOutput",
     "certified as the function that Function.dual gives by the assumptions [], the model of the runtime for [Function.dual], and the declarations []"),
-  ("Falkara.Simulation.DeterministicAutomaton.mapInput",
+  ("Falkara.Simulation.MooreMachine.mapInput",
     "certified as the function that Function.dual gives by the assumptions [], the model of the runtime for [Function.dual], and the declarations []"),
-  ("Falkara.Simulation.DeterministicAutomaton.toMealyMachine",
+  ("Falkara.Simulation.MooreMachine.toMealyMachine",
     "certified as an arrow function by the assumptions [], the model of the runtime for [monadMap], and the declarations []"),
-  ("Falkara.Simulation.DeterministicAutomaton.toMealyMachine at the identity monad",
+  ("Falkara.Simulation.MooreMachine.toMealyMachine at the identity monad",
     "certified as an arrow function by the assumptions [] and the declarations []"),
-  ("Falkara.Simulation.DeterministicAutomaton.behaviorM",
+  ("Falkara.Simulation.MooreMachine.behaviorM",
     "certified as a function that a stream pipes into by the assumptions [], the model of the runtime for [monadicStreamMap, monadicStreamScan], and the declarations []"),
   ("Falkara.Simulation.SequenceCoalgebra.behavior",
     "certified as an arrow function by the assumptions [], the model of the runtime for [sequenceUnfold, optionMap], and the declarations [], its meaning by a congruence"),

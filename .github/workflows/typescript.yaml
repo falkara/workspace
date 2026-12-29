@@ -1,4 +1,4 @@
-name: Check
+name: TypeScript
 on:
   pull_request:
   push:
@@ -10,7 +10,7 @@ concurrency:
 permissions:
   contents: read
 jobs:
-  Check:
+  TypeScript:
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:

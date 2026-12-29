@@ -1,13 +1,13 @@
 /-
 Copyright (c) 2026 Filip Falcon. All rights reserved.
-Released under MIT license as described in the file LICENSE.
+Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Filip Falcon
 -/
 module
 
 import Falkara.Cli.Filename
 import Falkara.Presentation.Colorimetry.Chromaticity
-import Falkara.Simulation.Coalgebra.DeterministicAutomaton
+import Falkara.Simulation.Coalgebra.MooreMachine
 import Falkara.Simulation.Coalgebra.ResumptionCoalgebra
 import Falkara.Simulation.Coalgebra.StreamCoalgebra
 import Falkara.Simulation.Functor.EffectFunctor
@@ -27,12 +27,12 @@ fails.
 
 TypeScript writes both streams of the behavior of a system with inputs as streams of Effect, which
 takes a stream of inputs that may fail or need services and passes both on to the outputs, the
-behavior of a deterministic automaton by the scan of Effect, and the behavior and the steps of a
+behavior of a Moore machine by the scan of Effect, and the behavior and the steps of a
 Mealy machine by the accumulating map of Effect. A stream of Effect may end, and the translator
 assumes that either function gives upon inputs that end what it gives upon every stream that opens
 with them, as many outputs as the inputs open, and ends after them, which no test of a rule checks,
 as no test draws inputs that fail or need services. For the scan,
-{name}`Falkara.Simulation.DeterministicAutomaton.take_behavior_append` states that prefix.
+{name}`Falkara.Simulation.MooreMachine.take_behavior_append` states that prefix.
 
 The translator writes every machine that a machine maps into, that two machines compose into, or
 that a function gives at the identity monad and at the monad of Effect, and a function that applies
@@ -105,15 +105,15 @@ comment_api Falkara.Simulation.StreamCoalgebra.stepsM for effect
     the stream of the steps that the coalgebra takes from the state on, each an output with the
     next state, and fails where a step fails."
 
-comment_api Falkara.Simulation.DeterministicAutomaton.toMealyMachine for effect
+comment_api Falkara.Simulation.MooreMachine.toMealyMachine for effect
   effect
-    r"The Mealy machine that a deterministic automaton whose every transition is an effect runs as,
+    r"The Mealy machine that a Moore machine whose every transition is an effect runs as,
     which gives upon every input the output of the state and the state that the input leads to,
-    upon the state space of the automaton."
+    upon the state space of the machine."
 
-comment_api Falkara.Simulation.DeterministicAutomaton.behaviorM for effect
+comment_api Falkara.Simulation.MooreMachine.behaviorM for effect
   effect
-    r"The behavior of a deterministic automaton whose every transition is an effect, which gives
+    r"The behavior of a Moore machine whose every transition is an effect, which gives
     from every state upon a stream of inputs the stream of the outputs of the state and of every
     state that the inputs lead to one after another, and fails where a transition or the inputs
     fail."

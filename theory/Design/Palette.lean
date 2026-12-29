@@ -1,6 +1,6 @@
 /-
 Copyright (c) 2026 Filip Falcon. All rights reserved.
-Released under MIT license as described in the file LICENSE.
+Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Filip Falcon
 -/
 module
@@ -11,6 +11,7 @@ public import Lean.Meta.Basic
 
 import Design.Palette.Module
 import Design.Palette.Operation
+import Translator.Driver.Compile
 import Translator.Driver.Package
 import Translator.Driver.Translate
 import Translator.Target.JavaScript.Print
@@ -111,6 +112,7 @@ def paletteOf (theory packageNamespace : Lean.Name) (modules : List (Lean.Name �
         let known := plumbing ++ operations.map (·.1) ++ derived.map (·.1)
         return derived ++ [← derivedPrimitiveOf known form])
       [])
-    (← Exportable.declarationsOf theory subkindWordOf? referencesOf)).print
+    (← Exportable.declarationsOf subkindWordOf? referencesOf fun exported ↦
+      return (← implementationOf (← interfaceOf exported)).refusal.isNone)).print
 
 end Design.Palette

@@ -1,6 +1,6 @@
 /-
 Copyright (c) 2026 Filip Falcon. All rights reserved.
-Released under MIT license as described in the file LICENSE.
+Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Filip Falcon
 -/
 module
@@ -13,18 +13,18 @@ import ImportGraph.Imports.ImportGraph
 # Layering
 
 The module defines the layers of the package and what each may import: the table of the layers of
-the core, the theory, the catalog, the translation, the syntax of JavaScript and its
-semantics, the syntax of Python, its semantics, its rules, and its lowering, the checker, the
-translator, the runtimes of JavaScript, the design and its palette, the export, the semantics, the
-correctness of the lowering, the audit, and the sample theory, each with the layers whose modules a
-module of it may import, and the violations of a table in an environment, which the checks of
-{lit}`AuditTest/Layering` hold empty for the table of the package: every module of a library of the
-package lies in a layer, which its longest prefix in the table names; a module imports a module of
-its own layer or of a layer that the table lists for its layer, and no other; no module imports the
-root module of a library; a module imports the whole of a module, its private declarations and
-proofs included, by {lit}`import all`, within its own layer alone or along an edge that the table of
-the whole imports allows; and a layer lists no layer that no module of it imports, so the table
-states the imports of the package and nothing beside them.
+the core, the theory, the catalog, the translation, the syntax of JavaScript and its semantics, the
+language that both targets give, the syntax of Python, its semantics, its rules, and its lowering,
+the checker, the translator, the runtimes of JavaScript, the design and its palette, the export, the
+semantics, the correctness of the lowering, the audit, and the sample theory, each with the layers
+whose modules a module of it may import, and the violations of a table in an environment, which the
+checks of {lit}`AuditTest/Layering` hold empty for the table of the package: every module of a
+library of the package lies in a layer, which its longest prefix in the table names; a module
+imports a module of its own layer or of a layer that the table lists for its layer, and no other; no
+module imports the root module of a library; a module imports the whole of a module, its private
+declarations and proofs included, by {lit}`import all`, within its own layer alone or along an edge
+that the table of the whole imports allows; and a layer lists no layer that no module of it imports,
+so the table states the imports of the package and nothing beside them.
 
 ## Implementation Notes
 
@@ -98,6 +98,8 @@ def layers : List Layer := [
   ⟨"Design", [`Design], []⟩,
   ⟨"DesignSchema", [`Design.Format.Schema], ["Design", "Export", "JavaScript"]⟩,
   ⟨"DesignExports", [`Design.Emit.Exports], ["Design", "Export"]⟩,
+  ⟨"DesignWritten", [`Design.Emit.Exports.Command, `Design.Emit.Exports.Written],
+    ["Design", "DesignExports", "Export", "Package", "Translate"]⟩,
   ⟨"DesignLink", [`Design.Emit.Link, `Design.Emit.Library],
     ["Checker", "DesignExports", "DesignProgram", "Link", "Path"]⟩,
   ⟨"DesignProgram", [`Design.Emit],
@@ -106,7 +108,8 @@ def layers : List Layer := [
   ⟨"Checker", [`Design.Check], ["Design", "ImageLayout"]⟩,
   ⟨"Path", [`Translator.Target.JavaScript.Path], []⟩,
   ⟨"SourceRefusal", [`Translator.Source.Lean.Refusal], []⟩,
-  ⟨"Runtime", [`Translator.Target.JavaScript.Runtime], ["Core", "JavaScript"]⟩,
+  ⟨"Language", [`Translator.Target.Language], ["Core"]⟩,
+  ⟨"Runtime", [`Translator.Target.JavaScript.Runtime], ["Core", "JavaScript", "Language"]⟩,
   ⟨"Known", [`Translator.Source.Lean.Known], ["Export", "Rule"]⟩,
   ⟨"Reading", [`Translator.Source.Lean], ["Core", "Export", "Known", "Rule", "SourceRefusal"]⟩,
   ⟨"Lowering", [`Translator.Target.JavaScript.Lowering],
@@ -117,7 +120,7 @@ def layers : List Layer := [
     ["JavaScript", "Lowering", "Runtime"]⟩,
   ⟨"Python", [`Translator.Target.Python], []⟩,
   ⟨"PythonSemantics", [`Translator.Target.Python.Semantics], ["Python"]⟩,
-  ⟨"PythonRule", [`Translator.Target.Python.Rule], ["Core", "Python"]⟩,
+  ⟨"PythonRule", [`Translator.Target.Python.Rule], ["Language", "Python"]⟩,
   ⟨"PythonLowering", [`Translator.Target.Python.Lowering, `Translator.Target.Python.Module,
       `Translator.Target.Python.Vector],
     ["Core", "Python", "PythonRule"]⟩,
@@ -138,14 +141,16 @@ def layers : List Layer := [
   ⟨"PythonPackage", [`Translator.Driver.Python],
     ["Python", "PythonLowering", "Reading", "Refusal", "Translate"]⟩,
   ⟨"TranslatorProgram", [`Program.Translator],
-    ["Conformance", "DesignExports", "Export", "Package", "PythonPackage", "Reading", "Store",
-      "Translate", "Write"]⟩,
+    ["Conformance", "DesignExports", "DesignWritten", "Export", "Package", "PythonPackage",
+      "Reading", "Store", "Translate", "Write"]⟩,
   ⟨"DesignPrimitive",
     [`Design.Wiring.Grammar, `Design.Palette.Primitive, `Design.Palette.Operation,
       `Design.Palette.Exportable],
     ["Design", "Effect", "Export", "JavaScript", "Lowering", "Rule"]⟩,
   ⟨"DesignPalette", [`Design.Palette],
     ["Design", "DesignPrimitive", "JavaScript", "Package", "Translate"]⟩,
+  ⟨"DesignNative", [`Design.Native],
+    ["Core", "Design", "DesignExports", "DesignProgram", "Export", "JavaScript", "Reading"]⟩,
   ⟨"Elaborator", [`Design.Elaborate.Refusal], []⟩,
   ⟨"ElaboratorImage", [`Design.Elaborate.Image],
     ["Core", "DesignPalette", "DesignPrimitive", "Effect", "Elaborator", "ImageLayout", "Reading",
@@ -154,9 +159,9 @@ def layers : List Layer := [
     ["Checker", "DesignLink", "DesignPalette", "DesignPrimitive", "DesignProgram", "JavaScript",
       "Link", "Package", "Reading", "Translate"]⟩,
   ⟨"ElaboratorProgram", [`Program.Elaborator],
-    ["Checker", "DesignExports", "DesignLink", "DesignPalette", "DesignProgram", "DesignSchema",
-      "Elaborator", "ElaboratorCheck", "ElaboratorImage", "Export", "JavaScript", "Package",
-      "Store", "Translate", "Write"]⟩,
+    ["Checker", "DesignExports", "DesignLink", "DesignNative", "DesignPalette", "DesignProgram",
+      "DesignSchema", "DesignWritten", "Elaborator", "ElaboratorCheck", "ElaboratorImage",
+      "Export", "JavaScript", "Package", "Store", "Translate", "Write"]⟩,
   ⟨"CheckerProgram", [`Design.Emit.Checked, `Program.Checker],
     ["Checker", "Core", "Design", "DesignLink", "DesignProgram", "ImageLayout", "JavaScript",
       "Lowering"]⟩,

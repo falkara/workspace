@@ -109,7 +109,7 @@ const styles = stylex.create({
     paddingInlineStart: stylex.env.space.oneAndHalf,
     color: stylex.env.color.mutedText,
   },
-  // The name of a row: the path of a module or the type a registry takes, in the mono, as they are measured or typed.
+  // The name of a row: the path of a module or the target a destination takes, in the mono, as they are measured or typed.
   name: {
     minWidth: 0,
     paddingInline: stylex.env.space.oneAndHalf,
@@ -138,7 +138,7 @@ const styles = stylex.create({
   framed: (height: number) => ({
     height,
   }),
-  // The type a framed package gives, at the end of its header, in the quieter color, as it is read alone and its output lies beside it.
+  // The targets a framed package is written in, at the end of its header, in the quieter color, as they are read alone and its output lies beside them.
   given: {
     flexShrink: 0,
     color: stylex.env.color.mutedText,
@@ -146,7 +146,7 @@ const styles = stylex.create({
     fontSize: stylex.env.fontSize.small,
     fontWeight: 400,
   },
-  // The output of a framed package, on its right edge level with its header, where its links to the registries leave.
+  // The output of a framed package, on its right edge level with its header, where its links to its destinations leave.
   headerOutput: (top: number, size: number) => ({
     position: 'absolute',
     insetBlockStart: top,
@@ -366,7 +366,7 @@ export const links = EditorDef.fragment(
           Geometry.wireRoute(link.from, link.to, [
             ...obstacles,
             layout.package.bounds,
-            ...layout.registries.map((registry) => registry.bounds),
+            ...layout.destinations.map((destination) => destination.bounds),
           ]),
         ),
       ),
@@ -383,7 +383,7 @@ const dot = EditorDef.fragment((h, linked: boolean) =>
 );
 
 /**
- * The frame around the boxes of the program and the nodes of the distribution of the design: the node of its package, named by the package and listing its modules, and the node of every registry it is published to. A press on the header of a node drags it, and a click on a node, or Enter, opens the dialog of the package.
+ * The frame around the boxes of the program and the nodes of the distribution of the design: the node of its package, named by the package and listing its modules, and the node of every destination of it. A press on the header of a node drags it, and a click on a node, or Enter, opens the dialog of the package.
  *
  * @param model What the editor holds.
  * @param layout The distribution laid out on the canvas.
@@ -393,8 +393,9 @@ export const nodes = EditorDef.fragment((h, model: EditorModel, layout: Distribu
   if (chosen === undefined) return [];
   const ends = new Set(layout.links.map((link) => `${link.to.x}:${link.to.y}`));
   const isLinked = (at: { x: number; y: number }) => ends.has(`${at.x}:${at.y}`);
-  const published = layout.registries.map((registry) => registry.node);
-  // A node without its rows, which the node of the package and that of a registry each give it, by its header, its title, its label for assistive technology, and whether its header holds the output of a framed package after its title, the type it gives and the dot its links to the registries leave.
+  const isSent = layout.destinations.length > 0;
+  const targets = layout.outputs.map((target) => Distribution.targetTitles[target]);
+  // A node without its rows, which the node of the package and that of a destination each give it, by its header, its title, its label for assistive technology, and whether its header holds the output of a framed package after its title, the targets it is written in and the dot its links to its destinations leave.
   const node = (
     placed: Distribution.Placed,
     glyph: ReadonlyArray<string>,
@@ -404,11 +405,14 @@ export const nodes = EditorDef.fragment((h, model: EditorModel, layout: Distribu
   ) => {
     const trailing = framedOutput
       ? [
-          styled(h.span, styles.given).children(Distribution.target),
+          // One target by its name, and several by their number, which leaves room for the name of the package, as every destination names its own.
+          styled(h.span.attr('title', targets.join(', ')), styles.given).children(
+            targets.length === 1 ? targets.join('') : `${targets.length} targets`,
+          ),
           styled(
             h.span.attr('aria-hidden', 'true'),
             styles.dot(Geometry.handleSize),
-            published.length > 0 && styles.linked,
+            isSent && styles.linked,
             styles.headerOutput(
               (Geometry.headerHeight - Geometry.handleSize) / 2,
               Geometry.handleSize,
@@ -465,28 +469,35 @@ export const nodes = EditorDef.fragment((h, model: EditorModel, layout: Distribu
     };
   };
   const at = layout.package.bounds;
-  const titleOf = (registry: Distribution.Node) =>
-    Distribution.registries.find((found) => found.kind === registry)?.title ?? registry;
-  // The node of every registry the package is published to, with its one row, the type it takes.
-  const registryNodes = layout.registries.map((registry) => {
-    const registryNode = node(
-      registry,
-      Glyph.controls.registry,
-      titleOf(registry.node),
-      `Registry ${titleOf(registry.node)}, which takes the package of ${Distribution.target}`,
+  // The node of every destination of the package, with its one row, the target it takes.
+  const destinationNodes = layout.destinations.map((destination) => {
+    const title = Distribution.placeTitles[destination.node];
+    const target = Distribution.targetTitles[destination.target];
+    const destinationNode = node(
+      destination,
+      destination.node === 'files' ? Glyph.controls.folder : Glyph.controls.registry,
+      title,
+      destination.node === 'files'
+        ? `Files, which take the package of ${target}`
+        : `Registry ${title}, which takes the package of ${target}`,
     );
-    return registryNode.shell.children(
-      registryNode.header,
+    return destinationNode.shell.children(
+      destinationNode.header,
       styled(h.div, styles.rows).children(
         styled(h.div, styles.side).children(
           styled(h.div.key('target'), styles.row(Geometry.portHeight)).children(
             dot(h, true),
-            styled(h.span, styles.name).children(Distribution.target),
+            styled(h.span, styles.name).children(target),
           ),
         ),
       ),
     );
   });
+  // The registries the package is published to, and whether it is written to files, as the label of its node says.
+  const published = layout.destinations.flatMap((destination) =>
+    destination.node === 'files' ? [] : [Distribution.placeTitles[destination.node]],
+  );
+  const isWritten = layout.destinations.some((destination) => destination.node === 'files');
   const framed = layout.groups.length > 0;
   const packageNode = node(
     layout.package,
@@ -495,8 +506,8 @@ export const nodes = EditorDef.fragment((h, model: EditorModel, layout: Distribu
     `Package ${chosen.name}, ${chosen.kind === 'application' ? 'an application' : 'a library'}${
       published.length === 0
         ? ', published to no registry'
-        : `, published to ${published.map(titleOf).join(' and ')}`
-    }`,
+        : `, published to ${published.join(' and ')}`
+    }${isWritten ? ', written to files' : ''}`,
     framed,
   );
   // The corner of the frame of a library, at its bottom right, faint until the pointer comes to it or the package is selected, which sizes the frame as it is dragged, as the corner of a group sizes the group; the frame is never smaller than its groups need.
@@ -630,15 +641,19 @@ export const nodes = EditorDef.fragment((h, model: EditorModel, layout: Distribu
           .key(`declaration:${card.declaration}`)
           .attr(
             'title',
-            card.missing.length === 0
-              ? card.title
-              : `${card.title}\nNeeds ${card.missing.join(', ')}, which the library exports no box of.`,
+            [
+              card.title,
+              ...(card.missing.length === 0
+                ? []
+                : [`Needs ${card.missing.join(', ')}, which the library exports no box of.`]),
+              ...(card.translated ? [] : [Palette.untranslatedText]),
+            ].join('\n'),
           ),
         styles.card(card.bounds.x, card.bounds.y, card.bounds.width, card.bounds.height),
         kinded !== undefined && [kindColors[kinded], styles.kinded],
         card.members.length > 0 && styles.membered,
         card.theorem && styles.theorem,
-        card.missing.length > 0 && styles.needs,
+        (card.missing.length > 0 || !card.translated) && styles.needs,
         selectedDeclarationOf(model) === card.declaration && styles.chosen,
         carried && styles.carried,
       )
@@ -705,7 +720,7 @@ export const nodes = EditorDef.fragment((h, model: EditorModel, layout: Distribu
         ),
       ),
       ...groups,
-      ...registryNodes,
+      ...destinationNodes,
     ];
   return [
     ...(layout.frame === undefined
@@ -742,13 +757,19 @@ export const nodes = EditorDef.fragment((h, model: EditorModel, layout: Distribu
           ),
         ),
         styled(h.div, styles.side).children(
-          styled(h.div.key('target'), styles.row(Geometry.portHeight), styles.output).children(
-            dot(h, published.length > 0),
-            styled(h.span, styles.name).children(Distribution.target),
+          layout.outputs.map((target) =>
+            styled(
+              h.div.key(`target:${target}`),
+              styles.row(Geometry.portHeight),
+              styles.output,
+            ).children(
+              dot(h, isSent),
+              styled(h.span, styles.name).children(Distribution.targetTitles[target]),
+            ),
           ),
         ),
       ),
     ),
-    ...registryNodes,
+    ...destinationNodes,
   ];
 });

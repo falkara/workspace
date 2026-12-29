@@ -40,6 +40,7 @@ of a stream of its own.
 
 namespace Translator.CorrectnessTest.Target.JavaScript.Runtime.Effect
 
+open scoped Translator.Correctness
 open Translator.Correctness.Target.JavaScript Translator.Correctness.Target.JavaScript.Runtime
   Translator.Target.JavaScript
 
@@ -402,13 +403,7 @@ def hypothesis : Runtime.Effect.Hypothesis host representation where
   Environment := Unit
   Error := String
   run c := c
-  run_pure _ := rfl
-  run_map _ _ := rfl
-  run_seq _ _ := rfl
-  run_bind _ _ := rfl
-  run_mapConst _ _ := rfl
-  run_seqLeft _ _ := rfl
-  run_seqRight _ _ := rfl
+  isMonadHom := .id _
   node? := node?
   succeed held := ⟨_, .host (fun _ _ _ ↦ nofun) (Gives.succeed held), rfl⟩
   fail held := ⟨_, .host (fun _ _ _ ↦ nofun) (Gives.fail held), rfl⟩

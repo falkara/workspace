@@ -1,25 +1,10 @@
 name: Theory
 on:
-  # Only a change to the theory, to the files that the translator and the design write from it or read, among them the manifest of the repository, whose versions a library made from a design takes, or to the workflow runs it, as a run takes minutes and the theory changes rarely.
+  # Every pull request starts it, as a pull request merges only once the job Theory reports, and the job Changes compares the paths instead.
   pull_request:
-    paths:
-      - theory/**
-      - package.json
-      - vite.config.ts
-      - libraries/presentation/**
-      - libraries/simulation/**
-      - libraries/cli/**
-      - libraries/falkara/src/Filename*
-      - libraries/proportion/**
-      - libraries/conformance/Translation.test.ts
-      - libraries/conformance/ASSUMPTIONS.md
-      - applications/editor/src/*.theory.ts
-      - applications/editor/designs/**
-      - applications/checker/assets/**
-      - applications/checker/nanoda.json
-      - .github/workflows/theory.yaml
   push:
     branches: [main]
+    # Only a change to the theory, to the files that the translator and the design write from it or read, among them the manifest of the repository, whose versions a library made from a design takes, or to the workflow runs it, as a run takes minutes and the theory changes rarely. The job Changes names the same paths.
     paths:
       - theory/**
       - package.json
@@ -43,17 +28,68 @@ concurrency:
 permissions:
   contents: read
 jobs:
+  Changes:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      found: ${{ steps.changes.outputs.found }}
+    steps:
+      - name: Check out the merge of the pull request and its parents
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 2
+      - name: Look for a change to the paths of the theory
+        # Compares the merge of the pull request with `main`, its first parent. Git answers 0 for no change and 1 for a change, and any other answer fails the job.
+        id: changes
+        run: |
+          status=0
+          git diff --quiet HEAD^1 HEAD -- \
+            theory \
+            package.json \
+            vite.config.ts \
+            libraries/presentation \
+            libraries/simulation \
+            libraries/cli \
+            'libraries/falkara/src/Filename*' \
+            libraries/proportion \
+            libraries/conformance/Translation.test.ts \
+            libraries/conformance/ASSUMPTIONS.md \
+            'applications/editor/src/*.theory.ts' \
+            applications/editor/designs \
+            applications/checker/assets \
+            applications/checker/nanoda.json \
+            .github/workflows/theory.yaml || status=$?
+          case "$status" in
+            0) echo "found=false" >> "$GITHUB_OUTPUT" ;;
+            1) echo "found=true" >> "$GITHUB_OUTPUT" ;;
+            *) exit "$status" ;;
+          esac
   Theory:
+    needs: Changes
+    # Skipped only where Changes finds no change, as GitHub counts a skipped job as passed, so a failure of Changes runs it.
+    if: ${{ !cancelled() && needs.Changes.outputs.found != 'false' }}
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
       - name: Check out the repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Restore the built files of the theory
+        # Takes the newest files that this workflow saved at the same versions of Lean and of the packages, of which Lake builds anew only what a change reaches.
+        id: lake
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: theory/.lake
+          key: theory-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('theory/lean-toolchain', 'theory/lake-manifest.json') }}-${{ github.sha }}
+          restore-keys: theory-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('theory/lean-toolchain', 'theory/lake-manifest.json') }}-
       - name: Build the theory
         # Installs Lean at the version that lean-toolchain pins, downloads the built files of Mathlib, and builds the default targets of the theory, which checks every proof and the style. The tasks below run its checks and its linters.
+        id: build
         uses: leanprover/lean-action@841eaf6e2f0625d0822542fb7d8c2ebde453927c # v1.8.0
         with:
           lake-package-directory: theory
+          # Built files saved by the step below instead, once the checks are built as well.
+          use-github-cache: false
           # Fails the build on every warning that remains, as the builds of Mathlib do.
           build-args: --wfail
           test: false
@@ -68,12 +104,26 @@ jobs:
       - name: Build the translator, the palette, the design, and the checker
         # The checker, the translator, the palette, and the design lie outside the default targets, as the tools of Mathlib do, and the steps below read their built modules.
         run: npx vp run theory:build
-      - name: Check the theory, the translator, the palette, the design, and the checker
-        # Builds the checks of the theory with lake test and those of the checker, the translator, the palette, and the design, which lie outside the test driver, as those of the cache of Mathlib do. The check of the certificate instantiates its theorem at every function of the theory that the meaning of the core covers.
+      - name: Check the theory and its tools
+        # Builds every library of checks. `CorrectnessTest` instantiates the certificate at every function that the meaning of the core covers.
         run: npx vp run theory:test
-      - name: Lint the theory, the translator, the palette, the design, the checker, and the checks
-        # Runs the linters of the environment with lake lint, on the libraries outside the lint driver, and on every module of the checks, which have no root module, and fails where a root module misses a module of its library, and where a module imports a module it never uses or one that another import implies, as `lake shake` finds them. The task names every library as `lakefile.toml` declares it.
+      - name: Lint the libraries and the programs
+        # Fails as well where a root module misses a module of its library and where a module has an import that it does not need.
         run: npx vp run theory:lint
+      - name: Look for files of the theory that Lake built anew
+        # Lake writes a trace beside everything that it builds, and every restored trace is older than the checkout, whose time `lean-toolchain` carries.
+        id: built
+        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
+        run: |
+          trace="$(find theory/.lake/build -name '*.trace' -newer theory/lean-toolchain -print -quit)"
+          echo "found=$(test -n "$trace" && echo true || echo false)" >> "$GITHUB_OUTPUT"
+      - name: Save the built files of the theory
+        # Runs only where Lake built something, as a save takes minutes, and after a failed check or linter as well, so that the next run builds only what the fix reaches.
+        if: ${{ !cancelled() && steps.built.outputs.found == 'true' && steps.lake.outputs.cache-hit != 'true' }}
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: theory/.lake
+          key: ${{ steps.lake.outputs.cache-primary-key }}
       - name: Check that the theories read every rule of the translator and that a vector checks every exported function
         # Fails for every rule of the translator that no expression that it reads of the theories of the packages and of the vectors meets, and for every word of a vocabulary of the core that no rule gives a constant, as a rule that nothing reads is deleted rather than kept, and, by the audit, for every rule of Effect that assumes a statement no vector checks and every function that a library exports and no vector checks, naming it.
         run: npx vp run theory:audit

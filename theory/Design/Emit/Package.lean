@@ -1,6 +1,6 @@
 /-
 Copyright (c) 2026 Filip Falcon. All rights reserved.
-Released under MIT license as described in the file LICENSE.
+Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Filip Falcon
 -/
 module
@@ -162,8 +162,14 @@ def isName (text : String) : Bool :=
     | [scope, part] => scope.startsWith "@" && isNamePart (scope.drop 1).toString && isNamePart part
     | _ => false
 
-/-- Gives the fields of a package that its files take, or the reason where the package lacks one
-or npm takes no package of its name. -/
+/-- Tells whether a package is published to a registry, one of {lit}`Design.registryKinds`, in a
+target, one of {lit}`Design.registryTargets`. -/
+def isPublishedTo (package : Design.Package) (registry : String)
+    (target : String := "typescript") : Bool :=
+  package.destinations.contains (.registry registry target)
+
+/-- Gives the fields of a package that its files take, or the reason where the package lacks one or
+npm takes no package of its name. -/
 def Published.of (package : Design.Package) : Except String Published := do
   let fieldOf := fun (field : String) (value : Option String) ↦ match value with
     | some value => pure value
@@ -197,15 +203,19 @@ def subpathsOf (package : Design.Package) : List (String × String) :=
   ("Entrypoint", ".") :: package.modules.map fun module ↦ (module.path, s!"./{module.path}")
 
 /-- Gives the manifest of npm of a published library, given the versions of its development
-dependencies. Every module of the package is a subpath of its path, after the entry point at the
-root, which points at the files that Vite+ packs from the module, followed by the manifest itself
-where the package gives it. -/
-def manifestOf (published : Published) (versions : List (String × String)) : Manifest :=
+dependencies, the target that its files are written in, the files that it ships beside what Vite+
+packs, and the versions of Node.js that it runs on where it runs on fewer than its consumers. Every
+module of the package is a subpath of its path, after the entry point at the root, which points at
+the files that Vite+ packs from the module, followed by the manifest itself where the package gives
+it. -/
+def manifestOf (published : Published) (versions : List (String × String))
+    (target : String := "typescript") (shipped : List String := []) (engine? : Option String := none) :
+    Manifest :=
   let repository := s!"https://github.com/{published.repository}"
   .object ([
     ("name", .string published.package.name)] ++
     -- A package that npm takes no copy of is private, so that npm refuses to publish it.
-    (if published.package.registries.contains "npm" then []
+    (if published.package.isPublishedTo "npm" target then []
       else [("private", .boolean true)]) ++ [
     ("version", .string published.version),
     ("description", .string published.description)] ++
@@ -217,10 +227,10 @@ def manifestOf (published : Published) (versions : List (String × String)) : Ma
     ("author", .string published.author),
     ("repository", .object [("type", .string "git"), ("url", .string s!"git+{repository}.git"),
       ("directory", .string published.directory)]),
-    ("files", .array [.string "dist"]),
+    ("files", .array (("dist" :: shipped).map .string)),
     ("type", .string "module"),
     ("sideEffects", .boolean false),
-    ("imports", .object ((if published.package.registries.contains "jsr" then
+    ("imports", .object ((if published.package.isPublishedTo "jsr" target then
       [("#jsr.json", .string "./jsr.json")] else []) ++
       [("#package.json", .string "./package.json"), ("#src/*", .string "./src/*.ts")])),
     ("exports", .object (((subpathsOf published.package).map fun (module, subpath) ↦
@@ -228,25 +238,27 @@ def manifestOf (published : Published) (versions : List (String × String)) : Ma
         ("default", .string s!"./dist/{module}.mjs")])) ++
       (if published.package.manifestExported then
         [("./package.json", .string "./package.json")] else [])))] ++
-    (if published.package.registries.contains "npm" then
+    (if published.package.isPublishedTo "npm" target then
       [("publishConfig", .object [("access", .string "public")])] else []) ++ [
     ("scripts", .object [("prepack", .string "vp pack")]),
     ("devDependencies", .object (versions.map fun (name, version) ↦ (name, .string version)))] ++
     (if published.package.peerDependencies.isEmpty then []
       else [("peerDependencies", .object (published.package.peerDependencies.map
-        fun (name, range) ↦ (name, .string range)))]))
+        fun (name, range) ↦ (name, .string range)))]) ++
+    (engine?.map fun range ↦ ("engines", .object [("node", .string range)])).toList)
 
 /-- Gives the manifest of JSR of a published library, which exports the same modules as its
-manifest of npm and publishes what Vite+ packs, the readme, and the license. -/
-def jsrManifestOf (published : Published) : Manifest :=
+manifest of npm and publishes what Vite+ packs, the readme, the license, and the files that the
+package ships beside them. -/
+def jsrManifestOf (published : Published) (shipped : List String := []) : Manifest :=
   .object [
     ("$schema", .string "https://jsr.io/schema/config-file.v1.json"),
     ("name", .string published.package.name),
     ("license", .string published.license),
     ("exports", .object ((subpathsOf published.package).map fun (module, subpath) ↦
       (subpath, .string s!"./dist/{module}.mjs"))),
-    ("publish", .object [("include", .array [.string "dist", .string "README.md",
-      .string "LICENSE"])])]
+    ("publish", .object [("include",
+      .array ((["dist", "README.md", "LICENSE"] ++ shipped).map .string))])]
 
 /-- Gives the entry point of a library, given the header of the file, which exports every module of
 the package as a namespace named after the last segment of its path. -/
@@ -301,7 +313,7 @@ describe('provenance', () => \{
 /-- Gives the test of the exports of a library from its template, which checks the manifest of JSR
 beside that of npm where JSR takes the package, and that of npm alone otherwise. -/
 def exportsTestOf (template : String) (package : Design.Package) : String :=
-  if package.registries.contains "jsr" then template
+  if package.isPublishedTo "jsr" then template
   else template
     |>.replace "import jsrJson from '#jsr.json' with { type: 'json' };\n" ""
     |>.replace ", in `package.json` and in `jsr.json` alike" ", in `package.json`"
@@ -358,7 +370,7 @@ def filesOf (header : String) (modules : List String) (published : Published)
   let written := ((typeScript.map (·.1)) ++ ["src/Entrypoint.ts"] ++ modules).map (s!"./{·}")
   [("package.json", (manifestOf published versions).print)] ++
     -- The manifest of JSR is written alone where JSR takes the package.
-    (if published.package.registries.contains "jsr" then
+    (if published.package.isPublishedTo "jsr" then
       [("jsr.json", (jsrManifestOf published).print)] else []) ++
     [("src/Entrypoint.ts", (entrypointOf header published.package).print),
     ("provenance.test.ts", provenanceTestOf header written published.package)] ++

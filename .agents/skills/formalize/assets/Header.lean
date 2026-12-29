@@ -1,6 +1,6 @@
 /-
 Copyright (c) <The year in which the file was created, such as 2026> <The holder of the copyright, such as Filip Falcon>. All rights reserved.
-Released under <The license of the file, as the option `linter.style.header.license` in `lakefile.toml` names it, such as MIT, or CC BY-SA 4.0 for a file that holds data of the CIE> license as described in the file LICENSE.
+Released under <The license of the file, as the option `linter.style.header.license` in `lakefile.toml` names it, such as Apache 2.0, or CC BY-SA 4.0 for a file that holds data of the CIE> license as described in the file LICENSE.
 Authors: <The authors, separated by commas, with neither "and" nor a period at the end, such as Filip Falcon>
 -/
 module

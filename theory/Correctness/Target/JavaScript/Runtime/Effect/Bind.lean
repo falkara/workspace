@@ -1,6 +1,6 @@
 /-
 Copyright (c) 2026 Filip Falcon. All rights reserved.
-Released under MIT license as described in the file LICENSE.
+Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Filip Falcon
 -/
 module
@@ -51,7 +51,7 @@ theorem assumption_monadBind (hypothesis : Hypothesis host representation) :
     (.cons firstEvaluates (.cons secondEvaluates .nil)) calls, ?_⟩
   refine (hypothesis.monadic_iff (α := codomain.Denotation interpretation.types) _ _
     (letI := interpretation.monadInstance; c >>= f)).mpr ?_
-  rw [hypothesis.run_bind (α := domain.Denotation interpretation.types)
+  rw [hypothesis.isMonadHom.map_bind (α := domain.Denotation interpretation.types)
     (β := codomain.Denotation interpretation.types) c f]
   exact Fiber.agrees_flatMap found
     ((hypothesis.monadic_iff (α := domain.Denotation interpretation.types) _ _ c).mp

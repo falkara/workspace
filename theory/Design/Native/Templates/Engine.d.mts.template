@@ -1,0 +1,37 @@
+/** The address of an object of Lean, or a small value that Lean holds without an object. */
+export type Pointer = number;
+
+/** The name of a function of the library in the engine. */
+export type LibrarySymbol = `_{library}_${string}`;
+
+/** An instance of the engine, with the functions of `native/values.c` and those of the library. */
+export interface Instance {
+  /** The memory of the engine, which is another array after it grows. */
+  readonly HEAPU8: Uint8Array;
+  readonly _malloc: (size: number) => number;
+  readonly _free: (address: number) => void;
+  readonly _value_keep: (value: Pointer) => void;
+  readonly _value_release: (value: Pointer) => void;
+  readonly _value_unit: () => Pointer;
+  readonly _text_make: (bytes: number, size: number) => Pointer;
+  readonly _text_bytes: (text: Pointer) => number;
+  readonly _text_size: (text: Pointer) => number;
+  readonly _natural_make: (digits: number) => Pointer;
+  readonly _natural_size: (natural: Pointer) => number;
+  readonly _natural_bits: (natural: Pointer, index: number) => bigint;
+  readonly _integer_make: (digits: number) => Pointer;
+  readonly _integer_is_negative: (integer: Pointer) => number;
+  readonly _integer_absolute: (integer: Pointer) => Pointer;
+  /** A function of the library, which takes over the objects that it is given. */
+  readonly [symbol: LibrarySymbol]: (...values: ReadonlyArray<Pointer>) => Pointer;
+}
+
+/** Instantiates the engine by the loader that Emscripten wrote. */
+declare const load: (options: {
+  readonly instantiateWasm: (
+    imports: WebAssembly.Imports,
+    receive: (instance: WebAssembly.Instance) => void,
+  ) => WebAssembly.Exports;
+}) => Promise<Instance>;
+
+export default load;

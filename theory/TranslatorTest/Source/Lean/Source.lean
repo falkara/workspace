@@ -5,6 +5,8 @@ import Translator.Source.Lean.Export.Command
 import Falkara.Linter.Bibliography -- shake: keep
 import Design.Emit.Exports.Command
 import Translation.Descriptions
+import Translation.Instances
+import Translation.Rules
 import Mathlib.CategoryTheory.Functor.Const
 import Mathlib.CategoryTheory.Yoneda
 import all Catalog.Category.Functor

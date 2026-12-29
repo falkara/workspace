@@ -1,6 +1,6 @@
 /-
 Copyright (c) 2026 Filip Falcon. All rights reserved.
-Released under MIT license as described in the file LICENSE.
+Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Filip Falcon
 -/
 module
@@ -57,7 +57,7 @@ def lowerTerm (definitions : Definitions) : Core.Term → Except Refusal Express
   | .primitive primitive arguments =>
     match lowerTerms definitions arguments with
     | .error refusal => .error refusal
-    | .ok written => match write? primitive written with
+    | .ok written => match (Language.python.rule primitive).write? written with
       | none => .error (.unwrittenPrimitive primitive.word)
       | some expression => .ok expression
   | _ => .error .unwrittenTerm

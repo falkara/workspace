@@ -99,31 +99,46 @@ The file is no design: the value of `factor` of the box `a` is no value: a ratio
     | .error refusal => IO.println refusal.render
 
 /--
-info: registries: npm, jsr
-registries: none
+info: destinations: npm in typescript, jsr in webassembly, files in c
+destinations: none
 The file is no design: the package of the design is published to no registry `cargo`.
-The file is no design: the package of the design is published twice to one registry.
-The file is no design: the registry `npm` takes a position of numbers.
+The file is no design: the destination `files` takes no package of the target `python`.
+The file is no design: the destination `npm` takes no package of the target `c`.
+The file is no design: the package of the design goes twice to one destination.
+The file is no design: the destination `files` takes its target as a string.
+The file is no design: the destination `files` takes a position of numbers.
+The file is no design: a destination of the package names its case, `Registry` or `Files`, by `_tag`.
+The file is no design: the package of the design names its `registries`, while it goes to `destinations`.
 The file is no design: the package of the design ships as no kind `private`.
 -/
 #guard_msgs in
 #eval show IO Unit from do
-  let registryOf := fun (registry : String) ↦
-    s!"\{\"registry\":\"{registry}\",\"position\":\{\"x\":0,\"y\":0}}"
-  let designOf := fun (kind registries : String) ↦ s!"\{\"boxes\":[],\"wires\":[],\
+  let registry := fun (name target : String) ↦
+    s!"\{\"_tag\":\"Registry\",\"registry\":\"{name}\",\"target\":\"{target}\",\
+      \"position\":\{\"x\":0,\"y\":0}}"
+  let files := fun (target : String) ↦
+    s!"\{\"_tag\":\"Files\",\"target\":\"{target}\",\"position\":\{\"x\":0,\"y\":0}}"
+  let designOf := fun (kind field destinations : String) ↦ s!"\{\"boxes\":[],\"wires\":[],\
     \"package\":\{\"name\":\"p\",\"kind\":\"{kind}\",\"position\":\{\"x\":0,\"y\":0},\
-    \"registries\":[{registries}]}}"
-  [ designOf "library" s!"{registryOf "npm"},{registryOf "jsr"}",
-    designOf "library" "",
-    designOf "library" (registryOf "cargo"),
-    designOf "library" s!"{registryOf "npm"},{registryOf "npm"}",
-    designOf "library" "{\"registry\":\"npm\"}",
-    designOf "private" ""].forM fun text ↦
+    \"{field}\":[{destinations}]}}"
+  let libraryOf := designOf "library" "destinations"
+  [ libraryOf s!"{registry "npm" "typescript"},{registry "jsr" "webassembly"},{files "c"}",
+    libraryOf "",
+    libraryOf (registry "cargo" "typescript"),
+    libraryOf (files "python"),
+    libraryOf (registry "npm" "c"),
+    libraryOf s!"{registry "npm" "typescript"},{registry "npm" "webassembly"}",
+    libraryOf "{\"_tag\":\"Files\",\"position\":{\"x\":0,\"y\":0}}",
+    libraryOf "{\"_tag\":\"Files\",\"target\":\"c\"}",
+    libraryOf "{\"registry\":\"npm\",\"position\":{\"x\":0,\"y\":0}}",
+    designOf "library" "registries" "{\"registry\":\"npm\",\"position\":{\"x\":0,\"y\":0}}",
+    designOf "private" "destinations" ""].forM fun text ↦
     match Design.read "Published" text with
     | .ok design =>
-      let registries := (design.package.map (·.registries)).getD []
-      let named := if registries.isEmpty then "none" else ", ".intercalate registries
-      IO.println s!"registries: {named}"
+      let destinations := ((design.package.map (·.destinations)).getD []).map fun placed ↦
+        s!"{placed.place} in {placed.target}"
+      let named := if destinations.isEmpty then "none" else ", ".intercalate destinations
+      IO.println s!"destinations: {named}"
     | .error refusal => IO.println refusal.render
 
 /--

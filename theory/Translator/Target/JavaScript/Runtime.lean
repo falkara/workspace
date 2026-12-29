@@ -1,6 +1,6 @@
 /-
 Copyright (c) 2026 Filip Falcon. All rights reserved.
-Released under MIT license as described in the file LICENSE.
+Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Filip Falcon
 -/
 module
@@ -15,7 +15,8 @@ The module defines what a runtime of the target JavaScript gives, a library that
 a program call beside the operators and the literals of JavaScript: the realization of the monad of
 the computations and of the types, the word that names a function at that monad, whether a pipe
 applies its functions, whether it gives a type to every type of the core, the identity and the
-composite of morphisms, and the rule by which it implements every primitive of the translator.
+composite of morphisms, the rule by which it implements every primitive of the translator, and the
+language that these rules give, which the lowering of a term writes.
 
 ## Implementation Notes
 
@@ -77,5 +78,11 @@ def Runtime.rule (runtime : Runtime) : Core.Primitive → Realization
   | .monadSeqRight => runtime.monad.seqRight.realization
   | .computationTryCatch => runtime.monad.tryCatch.realization
   | primitive => runtime.primitives primitive
+
+/-- Gives the language that a runtime writes, JavaScript with the rules of the runtime. -/
+abbrev Runtime.language (runtime : Runtime) : Language where
+  Expression := JavaScript.Expression
+  Failure := Template.Failure
+  rule primitive := (runtime.rule primitive).rule
 
 end Translator.Target.JavaScript

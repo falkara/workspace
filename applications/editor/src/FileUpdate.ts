@@ -197,11 +197,13 @@ export const fileUpdate = {
   PickedExportTarget: EditorDef.update('PickedExportTarget', ($, { target }) =>
     $.evolve({ exportTarget: () => target }),
   ),
-  // A registry ticked publishes the package to it, its node placed right of the package, as wide as its frame where it is drawn as one, under the registries already placed; unticked, the package is published to it no longer; either in one step of the history.
-  ToggledRegistry: EditorDef.update('ToggledRegistry', ($, { registry, checked }) => {
+  // A place ticked sends the package there in TypeScript, its node placed right of the package, as wide as its frame where it is drawn as one, under the destinations already placed; unticked, the package goes there no longer; either in one step of the history.
+  ToggledDestination: EditorDef.update('ToggledDestination', ($, { place, checked }) => {
     const chosen = $.model.design.package;
     if (chosen === undefined) return $.model;
-    const kept = (chosen.registries ?? []).filter((placed) => placed.registry !== registry);
+    const kept = (chosen.destinations ?? []).filter(
+      (destination) => Design.placeOf(destination) !== place,
+    );
     const at = Distribution.packagePositionOf(
       $.model.design,
       $.model.design.boxes.map(boundsOfBox),
@@ -210,16 +212,38 @@ export const fileUpdate = {
       $.model.design,
       new Map($.model.design.boxes.map((box) => [box.id, boundsOfBox(box)])),
     )?.package.bounds.width;
-    const registries = checked
-      ? [...kept, { registry, position: Distribution.registryPositionOf(at, kept.length, width) }]
+    const position = Distribution.destinationPositionOf(at, kept.length, width);
+    const destinations = checked
+      ? [...kept, ...Option.toArray(Design.destinationOf(place, 'typescript', position))]
       : kept;
     return $.evolve({
       ...recorded($.model, null),
       design: Design.setPackage(
-        registries.length === 0
-          ? Struct.omit(chosen, ['registries'])
-          : { ...chosen, position: at, registries },
+        destinations.length === 0
+          ? Struct.omit(chosen, ['destinations'])
+          : { ...chosen, position: at, destinations },
       ),
+    });
+  }),
+  // The target the package is written in at one of its places, which the design takes at once, in one step of the history, its node where it lies; a target the place takes none of, or takes already, changes nothing.
+  PickedDestinationTarget: EditorDef.update('PickedDestinationTarget', ($, { place, target }) => {
+    const chosen = $.model.design.package;
+    const taken = chosen?.destinations?.find(
+      (destination) => Design.placeOf(destination) === place,
+    );
+    if (chosen === undefined || taken === undefined || taken.target === target) return $.model;
+    return Option.match(Design.destinationOf(place, target, taken.position), {
+      onNone: () => $.model,
+      onSome: (picked) =>
+        $.evolve({
+          ...recorded($.model, null),
+          design: Design.setPackage({
+            ...chosen,
+            destinations: (chosen.destinations ?? []).map((destination) =>
+              Design.placeOf(destination) === place ? picked : destination,
+            ),
+          }),
+        }),
     });
   }),
   // The design ships as no package, in one step of the history, and the package is selected no longer.

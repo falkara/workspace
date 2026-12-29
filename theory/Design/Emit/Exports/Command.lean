@@ -1,11 +1,12 @@
 /-
 Copyright (c) 2026 Filip Falcon. All rights reserved.
-Released under MIT license as described in the file LICENSE.
+Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Filip Falcon
 -/
 module
 
 public meta import Design.Emit.Exports
+public meta import Design.Emit.Exports.Written
 public meta import Lean.Elab.Command
 public meta import Translator.Source.Lean.Export.Item
 
@@ -30,7 +31,8 @@ and, where the design states the export in full, that no import declares, so a c
 modules of the theory and the items of the catalog that it needs alone. A module of the theory and
 an item give their exports where the module imports them whole, and the comments of the fields where
 it imports the module that declares them whole, as Lean keeps documentation from every other
-import.
+import. An item gives a member alone that the translator writes a counterpart of from the imports of
+the module, so a check that reads such a member imports the rules and the equations that it takes.
 
 The command keeps the exports that the module holds already, such as those of the design of another
 library or of the sample theory.
@@ -61,7 +63,7 @@ def elaborateExportLibrary : Lean.Elab.Command.CommandElab := fun command ↦ do
     -- A declaration that the design states in full needs its declaration alone.
     catalog.any (·.declaration == declared.declaration.toName) ||
       (declared.documentation.isSome && environment.contains declared.declaration.toName)
-  match Design.exportsOfStated catalog name held with
+  match ← Design.writtenExportsOfStated environment catalog name held with
   | .error reason => Lean.throwErrorAt path s!"{reason}."
   | .ok exports =>
     Lean.setEnv

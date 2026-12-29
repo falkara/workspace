@@ -209,26 +209,36 @@ The package `My Simulation` publishes no library by its name, which npm takes fo
   -- A design names its package in any words, and a library is published by a name of npm alone.
   ["quiet-harbor", "@falkara/simulation", "My Simulation", "@falkara/", "_hidden", "a/b/c"].forM
     fun name ↦ IO.println s!"{name}: {Design.Package.isName name}"
-  let json ← IO.ofExcept (Lean.Json.parse "{\"name\": \"My Simulation\", \"kind\": \"library\"}")
-  let package ← IO.ofExcept (Design.packageOf json)
+  let package ← IO.ofExcept (Design.packageOf (← IO.ofExcept (Lean.Json.parse
+    "{\"name\": \"My Simulation\", \"kind\": \"library\"}")))
   match Design.Package.Published.of package with
   | .ok _ => IO.println "published"
   | .error reason => IO.println reason
 
 /--
 info: npm: package.json, src/Entrypoint.ts; private: false; imports JSR: false; tests JSR: false
+WebAssembly: package.json, src/Entrypoint.ts; private: true; imports JSR: false; tests JSR: false
+files: package.json, src/Entrypoint.ts; private: true; imports JSR: false; tests JSR: false
 none: package.json, src/Entrypoint.ts; private: true; imports JSR: false; tests JSR: false
 -/
 #guard_msgs in
 #eval show Lean.MetaM Unit from do
-  let text := include_str "../../../../libraries/presentation/Presentation.library.json"
-  let jsr := "{ \"registry\": \"jsr\", \"position\": { \"x\": 416, \"y\": 96 } }"
-  let npm := "{ \"registry\": \"npm\", \"position\": { \"x\": 416, \"y\": -32 } }"
-  -- The library published to npm alone, and to no registry.
-  [ ("npm", (text.replace s!",\n      {jsr}" "")),
-    ("none", ((text.replace s!",\n      {jsr}" "").replace s!"\n      {npm}\n    " ""))].forM
-    fun (label, text) ↦ do
-      let files ← Design.Elaborate.libraryFilesOf none "Presentation" text
+  let design ← IO.ofExcept (Lean.Json.parse
+    (include_str "../../../../libraries/presentation/Presentation.library.json"))
+  let package ← IO.ofExcept (design.getObjVal? "package")
+  -- The library published to npm alone, published there in WebAssembly, which leaves the package of
+  -- TypeScript private, written to files alone, and sent to no destination.
+  [ ("npm", "[{\"_tag\": \"Registry\", \"registry\": \"npm\", \"target\": \"typescript\", \
+      \"position\": {\"x\": 0, \"y\": 0}}]"),
+    ("WebAssembly", "[{\"_tag\": \"Registry\", \"registry\": \"npm\", \
+      \"target\": \"webassembly\", \"position\": {\"x\": 0, \"y\": 0}}]"),
+    ("files", "[{\"_tag\": \"Files\", \"target\": \"typescript\", \
+      \"position\": {\"x\": 0, \"y\": 0}}]"),
+    ("none", "[]")].forM
+    fun (label, destinations) ↦ do
+      let destinations ← IO.ofExcept (Lean.Json.parse destinations)
+      let files ← Design.Elaborate.libraryFilesOf none "Presentation"
+        (design.setObjVal! "package" (package.setObjVal! "destinations" destinations)).compress
       let textOf := fun (path : String) ↦ ((files.find? (·.1 == path)).map (·.2)).getD ""
       let shown := files.map (·.1) |>.filter fun path ↦
         path == "jsr.json" || path == "package.json" || path == "src/Entrypoint.ts"

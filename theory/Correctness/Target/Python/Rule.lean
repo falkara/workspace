@@ -1,6 +1,6 @@
 /-
 Copyright (c) 2026 Filip Falcon. All rights reserved.
-Released under MIT license as described in the file LICENSE.
+Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Filip Falcon
 -/
 module
@@ -30,7 +30,7 @@ to its expression states the expression of such an integer beside the meaning th
 namespace Translator.Correctness.Target.Python
 
 open Core hiding Value
-open Translator.Target.Python
+open Translator.Target Translator.Target.Python
 
 /-- Gives the value of Python that represents a value of Lean of a semantic type, or none where the
 target writes no value of the type. -/
@@ -168,7 +168,7 @@ expressions of its arguments keep the meanings of its arguments. -/
 theorem keeps_of_write? {primitive : Primitive} {terms : List Term} {written : List Expression}
     {expression : Expression}
     (arguments : List.Forall₂ (Writes functions environment context values) terms written)
-    (rule : write? primitive written = some expression) :
+    (rule : (Language.python.rule primitive).write? written = some expression) :
     Keeps functions environment context values (.primitive primitive terms) expression := by
   intro type meaning denoted
   cases primitive

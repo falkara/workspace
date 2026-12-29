@@ -1,12 +1,12 @@
 {
   "$schema": "https://jsr.io/schema/config-file.v1.json",
   "name": "@falkara/simulation",
-  "license": "MIT",
+  "license": "Apache-2.0",
   "exports": {
     ".": "./dist/Entrypoint.mjs",
     "./Coalgebra": "./dist/Coalgebra.mjs",
-    "./Coalgebra/DeterministicAutomaton": "./dist/Coalgebra/DeterministicAutomaton.mjs",
     "./Coalgebra/MealyMachine": "./dist/Coalgebra/MealyMachine.mjs",
+    "./Coalgebra/MooreMachine": "./dist/Coalgebra/MooreMachine.mjs",
     "./Coalgebra/ResumptionCoalgebra": "./dist/Coalgebra/ResumptionCoalgebra.mjs",
     "./Coalgebra/SequenceCoalgebra": "./dist/Coalgebra/SequenceCoalgebra.mjs",
     "./Coalgebra/StreamCoalgebra": "./dist/Coalgebra/StreamCoalgebra.mjs",

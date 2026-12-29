@@ -116,12 +116,12 @@ Every kind of system says what its [structure](https://leanprover-community.gith
   // [3, 3]: 3 after the row of three cells turns into a column and 3 after the lone cell at `5,5` dies.
   ```
 
-- A **[deterministic automaton](https://doi.org/10.1017/CBO9781316823187)** (Jacobs, Section 2.2.3) gives from every state an output and the next state upon every input, so its output depends on the state alone. A deterministic automaton is also called a Moore machine. An automaton that counts the living cells of the board before every move first gives the count of the board as it was. Upon every move it brings the cell of the player to life and moves on to the next generation:
+- A **[Moore machine](https://doi.org/10.1017/CBO9781316823187)** (Jacobs, Section 2.2.3) gives from every state an output and the next state upon every input, so its output depends on the state alone. Jacobs calls it a deterministic automaton. A Moore machine that counts the living cells of the board before every move first gives the count of the board as it was. Upon every move it brings the cell of the player to life and moves on to the next generation:
 
   ```ts
-  import { DeterministicAutomaton } from '@falkara/simulation';
+  import { MooreMachine } from '@falkara/simulation';
 
-  const system = DeterministicAutomaton.make({
+  const system = MooreMachine.make({
     structure: (board: Board) => ({
       output: HashSet.size(board),
       next: (cell: string) => generation(HashSet.add(board, cell)),
@@ -129,7 +129,7 @@ Every kind of system says what its [structure](https://leanprover-community.gith
   });
 
   await Stream.make('1,1').pipe(
-    DeterministicAutomaton.behavior(system, HashSet.make('0,1', '2,1')),
+    MooreMachine.behavior(system, HashSet.make('0,1', '2,1')),
     Stream.runCollect,
     Effect.runPromise,
   );
@@ -158,7 +158,7 @@ Every kind of system says what its [structure](https://leanprover-community.gith
   // 'Extinct': the board of two cells dies out after one generation.
   ```
 
-A Mealy machine and a deterministic automaton read their inputs from any `Stream` of Effect and carry its errors and requirements on to their outputs, so inputs may come from a socket, a timer, or a user. The stream of inputs pipes into the behavior, as above, or comes as its last argument, as `MealyMachine.behavior(system, board, moves)`.
+A Mealy machine and a Moore machine read their inputs from any `Stream` of Effect and carry its errors and requirements on to their outputs, so inputs may come from a socket, a timer, or a user. The stream of inputs pipes into the behavior, as above, or comes as its last argument, as `MealyMachine.behavior(system, board, moves)`.
 
 ## Effects
 
@@ -188,7 +188,7 @@ A system whose steps are effects is a system of the same kind in the monad `Effe
 
 ## Steps and composition
 
-A system takes one step whenever its `structure` is called, and `steps` gives every step of a run with the state that it leads to, so a run goes on from any of them as a new run from that state. Mealy machines compose into Mealy machines: `series` feeds every output of a machine into another, `parallel` runs two side by side, and `mapInput` and `mapOutput` change what a machine reads and gives, while `toMealyMachine` brings a stream coalgebra or a deterministic automaton among them. Every one of them also takes its machine last, so a machine pipes into it:
+A system takes one step whenever its `structure` is called, and `steps` gives every step of a run with the state that it leads to, so a run goes on from any of them as a new run from that state. Mealy machines compose into Mealy machines: `series` feeds every output of a machine into another, `parallel` runs two side by side, and `mapInput` and `mapOutput` change what a machine reads and gives, while `toMealyMachine` brings a stream coalgebra or a Moore machine among them. Every one of them also takes its machine last, so a machine pipes into it:
 
 ```ts
 const player = MealyMachine.make({
@@ -263,8 +263,8 @@ Every system of every kind is a value of the same type of Effect: `Coalgebra.of`
 
 The library is written from a theory in Lean. Each type, each constructor, and each function, such as a [behavior](https://doi.org/10.1017/CBO9781316823187), is generated from a definition of the theory, which states it once for every lawful monad, so that the function whose steps are values and its twin whose steps are effects, such as `behavior` and `behaviorEffect`, come from the same definition. The instance of every endofunctor is generated from the action of the endofunctor that the theory proves, and the channel of a resumption coalgebra from the map into the final coalgebra of its functor, the resumptions. Every module of `src` but the entry point is written by the translator, its tests from the theorems, the entry point and every other file of the package by the elaborator from the design of the library, `Simulation.library.json`, and `examples/` holds the uses of the library and the tests of its types.
 
-The definitions build on the Lean library [Mathlib](https://leanprover-community.github.io/mathlib4_docs/) and take the names that Jacobs gives them in [Introduction to Coalgebra](https://doi.org/10.1017/CBO9781316823187) (2017): coalgebra, stream coalgebra, sequence coalgebra, Mealy machine, deterministic automaton, and behavior, and the resumption coalgebra takes its name from [The Coinductive Resumption Monad](https://doi.org/10.1016/j.entcs.2014.10.015) of Piróg and Gibbons (2014). The theory proves what every composition does to a behavior, such as that two machines in series behave as the second machine upon the behavior of the first. Each comment in the code cites the definition that its terms come from.
+The definitions build on the Lean library [Mathlib](https://leanprover-community.github.io/mathlib4_docs/) and take the names that Jacobs gives them in [Introduction to Coalgebra](https://doi.org/10.1017/CBO9781316823187) (2017): coalgebra, stream coalgebra, sequence coalgebra, Mealy machine, and behavior. The Moore machine takes its common name, as Jacobs calls it a deterministic automaton, and the resumption coalgebra takes its name from [The Coinductive Resumption Monad](https://doi.org/10.1016/j.entcs.2014.10.015) of Piróg and Gibbons (2014). The theory proves what every composition does to a behavior, such as that two machines in series behave as the second machine upon the behavior of the first. Each comment in the code cites the definition that its terms come from.
 
 ## License
 
-Falkara Simulation is licensed under [MIT](LICENSE).
+Falkara Simulation is licensed under [Apache 2.0](LICENSE).
