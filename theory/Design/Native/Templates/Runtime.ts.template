@@ -1,0 +1,125 @@
+/** Runs the functions of the library on the engine, the code of the library that Lean compiled to WebAssembly. */
+import { Context, Effect, Layer, Schema } from 'effect';
+import { HttpClient, HttpClientResponse } from 'effect/http';
+
+import { layouts } from '#src/Layouts';
+import { call, read, write } from '#src/Values';
+
+import load, { type Instance, type LibrarySymbol } from './Engine.mjs';
+
+/** A schema of a natural number of any size. */
+export const Natural = Schema.BigInt.check(Schema.isGreaterThanOrEqualToBigInt(0n));
+
+/** A schema of a text of whole characters, as a text of Lean holds no half of a surrogate pair. */
+export const Text = Schema.String.check(
+  Schema.makeFilter((text) => text.isWellFormed() || 'Expected a text of whole characters'),
+);
+
+/** An error that says why the engine could not be started. */
+export class LeanUnavailable extends Schema.TaggedError<
+  LeanUnavailable,
+  { readonly brand: unique symbol }
+>()('LeanUnavailable', {
+  /** The reason, for a person to read. */
+  reason: Schema.String,
+}) {}
+
+/** A function of the library, with the schemas of what it takes and gives. */
+interface Signature<Input extends Schema.Top, Output extends Schema.Top> {
+  readonly symbol: LibrarySymbol;
+  /** The names of the types of the parameters. */
+  readonly parameters: ReadonlyArray<string>;
+  /** The name of the type of the result. */
+  readonly result: string;
+  readonly input: Input;
+  readonly output: Output;
+}
+
+/** The engine that runs the functions of the library, which a layer of this package starts. */
+export class Engine extends Context.Service<
+  Engine,
+  {
+    /** Runs a function on values that its schemas have checked. */
+    readonly run: (
+      signature: Signature<Schema.Top, Schema.Top>,
+      values: ReadonlyArray<unknown>,
+    ) => unknown;
+  }
+>()('{package}/Engine') {}
+
+/** Gives the function that checks its arguments and runs a function of the library on them. */
+export const define = <
+  Input extends Schema.Top & { readonly Type: ReadonlyArray<unknown> },
+  Output extends Schema.Top,
+>(
+  signature: Signature<Input, Output>,
+): ((
+  values: Input['Type'],
+) => Effect.Effect<Output['Type'], Schema.SchemaError, Engine>) => {
+  const checkInput = Schema.decodeUnknownEffect(Schema.toType(signature.input));
+  const checkOutput = Schema.decodeUnknownEffect(Schema.toType(signature.output));
+  return Effect.fnUntraced(function* (values) {
+    const engine = yield* Engine;
+    const input = yield* checkInput(values);
+    const output = yield* Effect.sync(() => engine.run(signature, input));
+    // A result that its schema refuses is a defect of the package, and no error of the caller.
+    return yield* Effect.orDie(checkOutput(output));
+  });
+};
+
+/** Starts the engine of a compiled module. */
+const start = (module: WebAssembly.Module): Effect.Effect<Engine['Service'], LeanUnavailable> =>
+  Effect.tryPromise({
+    try: () =>
+      new Promise<Instance>((resolve, reject) => {
+        load({
+          instantiateWasm: (imports, receive) => {
+            // The loader waits forever for an instance that fails, so the failure is passed on here.
+            WebAssembly.instantiate(module, imports).then(receive).catch(reject);
+            return {};
+          },
+        }).then(resolve, reject);
+      }),
+    catch: (cause) =>
+      new LeanUnavailable({ reason: `The engine could not be started: ${String(cause)}` }),
+  }).pipe(
+    Effect.filterOrFail(
+      (lean) => call(lean, '_{library}_start') === 1,
+      () => new LeanUnavailable({ reason: 'Lean could not start the values of the library' }),
+    ),
+    Effect.map((lean) => ({
+      run: ({ symbol, parameters, result }, values) =>
+        read(
+          lean,
+          layouts,
+          result,
+          call(
+            lean,
+            symbol,
+            ...parameters.map((type, index) => write(lean, layouts, type, values[index])),
+          ),
+        ),
+    })),
+  );
+
+/** The engine of a module that the host compiled. */
+export const layerModule = (module: WebAssembly.Module): Layer.Layer<Engine, LeanUnavailable> =>
+  Layer.effect(Engine, start(module));
+
+/** The engine whose module lies at an address. */
+export const layerUrl = (
+  url: string | URL,
+): Layer.Layer<Engine, LeanUnavailable, HttpClient.HttpClient> =>
+  Layer.effect(
+    Engine,
+    HttpClient.get(url).pipe(
+      Effect.flatMap(HttpClientResponse.filterStatusOk),
+      Effect.flatMap((response) => response.arrayBuffer),
+      Effect.flatMap((bytes) => Effect.tryPromise(() => WebAssembly.compile(bytes))),
+      Effect.mapError(
+        (cause) =>
+          new LeanUnavailable({ reason: `The engine could not be fetched: ${String(cause)}` }),
+      ),
+      Effect.flatMap(start),
+    ),
+  );

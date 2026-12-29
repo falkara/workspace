@@ -203,24 +203,21 @@ My Simulation: false
 _hidden: false
 a/b/c: false
 The package `My Simulation` publishes no library by its name, which npm takes for no package: lowercase letters, digits, `-`, `.`, `_`, and `~`, under a scope `@scope/` where it has one.
-The package `quiet-harbor` goes to `npm` in the target `webassembly`, which no program writes yet.
 -/
 #guard_msgs in
 #eval show Lean.MetaM Unit from do
   -- A design names its package in any words, and a library is published by a name of npm alone.
   ["quiet-harbor", "@falkara/simulation", "My Simulation", "@falkara/", "_hidden", "a/b/c"].forM
     fun name ↦ IO.println s!"{name}: {Design.Package.isName name}"
-  [ "{\"name\": \"My Simulation\", \"kind\": \"library\"}",
-    "{\"name\": \"quiet-harbor\", \"kind\": \"library\", \"modules\": [{\"path\": \"Length\"}], \
-      \"destinations\": [{\"_tag\": \"Registry\", \"registry\": \"npm\", \
-        \"target\": \"webassembly\", \"position\": {\"x\": 0, \"y\": 0}}]}"].forM fun text ↦ do
-    let package ← IO.ofExcept (Design.packageOf (← IO.ofExcept (Lean.Json.parse text)))
-    match Design.Package.Published.of package with
-    | .ok _ => IO.println "published"
-    | .error reason => IO.println reason
+  let package ← IO.ofExcept (Design.packageOf (← IO.ofExcept (Lean.Json.parse
+    "{\"name\": \"My Simulation\", \"kind\": \"library\"}")))
+  match Design.Package.Published.of package with
+  | .ok _ => IO.println "published"
+  | .error reason => IO.println reason
 
 /--
 info: npm: package.json, src/Entrypoint.ts; private: false; imports JSR: false; tests JSR: false
+WebAssembly: package.json, src/Entrypoint.ts; private: true; imports JSR: false; tests JSR: false
 files: package.json, src/Entrypoint.ts; private: true; imports JSR: false; tests JSR: false
 none: package.json, src/Entrypoint.ts; private: true; imports JSR: false; tests JSR: false
 -/
@@ -229,9 +226,12 @@ none: package.json, src/Entrypoint.ts; private: true; imports JSR: false; tests 
   let design ← IO.ofExcept (Lean.Json.parse
     (include_str "../../../../libraries/presentation/Presentation.library.json"))
   let package ← IO.ofExcept (design.getObjVal? "package")
-  -- The library published to npm alone, written to files alone, and sent to no destination.
+  -- The library published to npm alone, published there in WebAssembly, which leaves the package of
+  -- TypeScript private, written to files alone, and sent to no destination.
   [ ("npm", "[{\"_tag\": \"Registry\", \"registry\": \"npm\", \"target\": \"typescript\", \
       \"position\": {\"x\": 0, \"y\": 0}}]"),
+    ("WebAssembly", "[{\"_tag\": \"Registry\", \"registry\": \"npm\", \
+      \"target\": \"webassembly\", \"position\": {\"x\": 0, \"y\": 0}}]"),
     ("files", "[{\"_tag\": \"Files\", \"target\": \"typescript\", \
       \"position\": {\"x\": 0, \"y\": 0}}]"),
     ("none", "[]")].forM

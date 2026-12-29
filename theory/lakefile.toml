@@ -68,6 +68,11 @@ path = "Design/Emit/Templates"
 text = true
 
 [[input_dir]]
+name = "nativeTemplates"
+path = "Design/Native/Templates"
+text = true
+
+[[input_dir]]
 name = "designs"
 path = "../applications/editor/designs"
 text = true
@@ -118,7 +123,7 @@ leanOptions = { weak.linter.style.includeStr = false }
 
 [[lean_lib]]
 name = "Design"
-needs = ["repositoryManifest", "templates"]
+needs = ["repositoryManifest", "templates", "nativeTemplates"]
 
 [[lean_lib]]
 name = "DesignTest"

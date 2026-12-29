@@ -23,6 +23,13 @@ public import Design.Format.Read
 public import Design.Format.Refusal
 public import Design.Format.Schema
 public import Design.Format.Value
+public import Design.Native
+public import Design.Native.Bridge
+public import Design.Native.Compile
+public import Design.Native.Header
+public import Design.Native.Interface
+public import Design.Native.Module
+public import Design.Native.Package
 public import Design.Palette
 public import Design.Palette.Exportable
 public import Design.Palette.Module

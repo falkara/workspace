@@ -14,6 +14,7 @@ import Design.Emit.Exports.Written
 import Design.Emit.Library
 import Design.Emit.Program
 import Design.Format.Schema
+import Design.Native
 import Design.Palette
 import LeanExport.Basic
 import Translator.Source.Lean.Export.Item
@@ -49,6 +50,12 @@ modules export, the modules of its source too: the declarations of the design ar
 the library, and the translator writes every module from them. A refusal of the translator, as
 where an export needs a declaration that the library exports not, is a refusal of the library in
 its diagnostics.
+
+Given the word {lit}`c` or {lit}`webassembly`, a library, and a directory, the program writes the
+files of the package that the compiler of Lean compiles of the library, as {module}`Design.Native`
+gives them, with the license of every package whose functions they hold, where a destination of the
+design takes the package in that target. A declaration that does not cross into C fails the program
+with its reason.
 
 Given the word {lit}`schemas` and the directory of the source of the editor, such as
 {lit}`applications/editor/src`, the program writes instead the schemas of a design file, of its
@@ -166,6 +173,27 @@ public def main (arguments : List String) : IO Unit := do
         (Design.Palette.paletteOf theory theory modules
           (Design.Check.Image.identityOf (← IO.FS.readBinFile imageFile))))]
     return
+  if let [target, library, directory] := arguments then
+    if Design.Native.targets.contains target then
+      let (name, environment) ← libraryEnvironmentOf library
+      let text ← IO.FS.readFile library
+      let written ← Translator.Driver.runIn environment (Design.Native.filesOf target name text)
+      let directory := System.FilePath.mk directory
+      -- The license of every package whose functions the files hold beside the theory, and those of
+      -- Lean where the package holds its runtime.
+      let toolchain ← Lean.findSysroot
+      let licenses : List (System.FilePath × String) :=
+        (written.packages.map fun (package : String) ↦
+          (System.FilePath.mk ".lake" / "packages" / package / "LICENSE",
+            Design.Native.licenseOf package)) ++
+        (if target == "webassembly" then Design.Native.toolchainLicenses.map
+          fun (file, name) ↦ (toolchain / file, name) else [])
+      let texts ← licenses.mapM fun (file, name) ↦ return (name, ← IO.FS.readFile file)
+      for (path, text) in written.files ++ texts do
+        let path := directory / path
+        if let some parent := path.parent then IO.FS.createDirAll parent
+        IO.FS.writeFile path text
+      return
   if let ["schemas", directory] := arguments then
     let directory := System.FilePath.mk directory
     let held ← if ← directory.pathExists then do pure ((← directory.readDir).toList.map (·.path))

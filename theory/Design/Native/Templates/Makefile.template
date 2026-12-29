@@ -1,0 +1,36 @@
+# Builds the C of the library with the runtime of Lean into the engine of the package,
+# `src/Engine.wasm`, with the loader that Emscripten writes, `src/Engine.mjs`.
+#
+#   make
+#
+# It takes `emcc` of Emscripten and the runtime of Lean for WebAssembly, which
+# `make -C applications/checker/wasm` builds in Falkara Workspace, by its directory `RUNTIME`.
+
+RUNTIME ?= ../../applications/checker/build/wasm
+# The system libraries of Emscripten, which the runtime was built with.
+export EM_CACHE ?= $(abspath $(RUNTIME))/emscripten
+
+FLAGS := -O3 -DNDEBUG -ffp-contract=off -fwasm-exceptions -DLEAN_EMSCRIPTEN \
+	-ffunction-sections -fdata-sections -I$(RUNTIME)/include -I$(RUNTIME)/lean4/src/include
+LIBRARIES := -L$(RUNTIME)/lib -lstdlib -lleanrt -luv -lstdlib -lleanrt
+SETTINGS := -sEXPORTED_FUNCTIONS=@native/exports.json -sEXPORTED_RUNTIME_METHODS=HEAPU8 \
+	-Wl,--fatal-warnings -Wl,--gc-sections \
+	-sALLOW_MEMORY_GROWTH=1 -sMAXIMUM_MEMORY=512MB -sSTACK_SIZE=1MB \
+	-sMODULARIZE=1 -sEXPORT_ES6=1 -sENVIRONMENT=web,worker --no-entry
+
+# Emscripten writes both files in one run.
+src/Engine.mjs: build/library.o build/values.o native/exports.json
+	em++ $(FLAGS) build/library.o build/values.o $(LIBRARIES) $(SETTINGS) -o $@
+
+build/library.o: native/{library}.c | build
+	emcc $(FLAGS) -c $< -o $@
+
+build/values.o: native/values.c | build
+	emcc $(FLAGS) -c $< -o $@
+
+build:
+	mkdir -p $@
+
+.PHONY: clean
+clean:
+	rm -rf build src/Engine.mjs src/Engine.wasm

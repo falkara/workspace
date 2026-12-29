@@ -1,0 +1,9 @@
+{
+  "extends": "../../tsconfig.base.json",
+  "compilerOptions": {
+    "allowArbitraryExtensions": true, // Import of `Engine.wasm` checked against `Engine.d.wasm.ts`.
+    "lib": ["es2024", "esnext.modulesource", "webworker"], // Built-in API checked against Node.js 24 with its source phase imports, and the Web API of WebAssembly that workerd, Node.js, and browsers share.
+    "module": "preserve" // Imports resolved by Rolldown instead.
+  },
+  "include": ["src/**/*.ts", "src/**/*.mts"]
+}

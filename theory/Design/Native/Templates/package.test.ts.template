@@ -1,0 +1,41 @@
+import { describe, expect, it } from '@effect/vitest';
+
+import packageJson from '#package.json' with { type: 'json' };
+
+// The text of the entry point, as the module itself needs the engine, which `make` alone builds.
+import entrypoint from './src/Entrypoint.ts?raw';
+
+// The subpaths of the modules of the package, every subpath but its manifest.
+const moduleSubpaths = Object.keys(packageJson.exports).filter(
+  (subpath) => subpath !== './package.json',
+);
+
+describe('exports', () => {
+  it('point each module at the files Vite+ packs from it', () => {
+    // The root of the package is the module `Entrypoint`, and every other subpath the module of its path.
+    expect(packageJson.exports).toMatchObject(
+      Object.fromEntries(
+        moduleSubpaths.map((subpath) => {
+          const module = subpath === '.' ? 'Entrypoint' : subpath.slice(2);
+          return [
+            subpath,
+            { types: `./dist/${module}.d.mts`, default: `./dist/${module}.mjs` },
+          ];
+        }),
+      ),
+    );
+  });
+
+  it('give at the root every other module as a namespace named after the module', () => {
+    expect(
+      Array.from(entrypoint.matchAll(/export \* as (\w+) from '#src\/([\w/]+)'/g), ([, name, path]) => [
+        name,
+        path,
+      ]),
+    ).toEqual(
+      moduleSubpaths
+        .filter((subpath) => subpath !== '.')
+        .map((subpath) => [subpath.replace(/^.*\//, ''), subpath.slice(2)]),
+    );
+  });
+});
