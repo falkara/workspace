@@ -28,11 +28,13 @@ namespace Translator.Target.JavaScript
 
 /-- Gives the text of a documentation comment, on lines of its own: the paragraph between
 {lit}`/**` and {lit}`*/` where it cites no address, and the paragraph, a blank line, and a tag
-{lit}`@see` for every address on a line each otherwise. -/
+{lit}`@see` for every address on a line each otherwise. A {lit}`*/` inside the paragraph or an
+address takes a space, as it would end the comment and leave the rest of the text as code. -/
 def Documentation.print (documentation : Documentation) : String :=
-  if documentation.addresses.isEmpty then s!"/** {documentation.text} */\n"
-  else s!"/**\n * {documentation.text}\n *\n\
-    {String.join (documentation.addresses.map (s!" * @see {·}\n"))} */\n"
+  let within := fun (text : String) ↦ text.replace "*/" "* /"
+  if documentation.addresses.isEmpty then s!"/** {within documentation.text} */\n"
+  else s!"/**\n * {within documentation.text}\n *\n\
+    {String.join (documentation.addresses.map fun address ↦ s!" * @see {within address}\n")} */\n"
 
 /-- Gives the text of a symbol: the name of its member after the namespace of its module, the name
 of a declaration of the file alone, and the name of a global value after {lit}`globalThis`, which
@@ -45,13 +47,16 @@ def Symbol.print : Symbol → String
   | .declared member => member
   | .global member => s!"globalThis.{member}"
 
-/-- Gives the text of a literal, a string with every backslash, quote, and line break escaped, and a
-string of lines with every backslash, backtick, and opening of a substitution escaped. -/
+/-- Gives the text of a literal, a string with every backslash, quote, line break, and carriage
+return escaped, and a string of lines with every backslash, backtick, opening of a substitution, and
+carriage return escaped, as JavaScript reads a bare carriage return there as a line break. -/
 def Literal.print : Literal → String
   | .string value =>
-    s!"'{((value.replace "\\" "\\\\").replace "'" "\\'").replace "\n" "\\n"}'"
+    let escaped := (value.replace "\\" "\\\\").replace "'" "\\'"
+    s!"'{(escaped.replace "\n" "\\n").replace "\r" "\\r"}'"
   | .template value =>
-    s!"`{((value.replace "\\" "\\\\").replace "`" "\\`").replace "${" "\\${"}`"
+    let escaped := (value.replace "\\" "\\\\").replace "`" "\\`"
+    s!"`{(escaped.replace "${" "\\${").replace "\r" "\\r"}`"
   | .number value => toString value
   | .bigInt value => s!"{value}n"
   | .boolean value => toString value
@@ -197,6 +202,13 @@ def TypeParameter.print : TypeParameter → String
 
 end
 
+/-- Decides whether an expression binds looser than a member, an element, and a call, so that it
+takes parentheses where it is their object: an arrow function, whose body would take them in, an
+assertion, a negation, an operator, and a condition. -/
+def Expression.isLoose : Expression → Bool
+  | .arrow .. | .asConst _ | .not _ | .binary .. | .conditional .. => true
+  | _ => false
+
 mutual
 
 /-- Gives the text of an expression. -/
@@ -204,23 +216,15 @@ def Expression.print : Expression → String
   | .identifier name => name
   | .symbol imported => imported.print
   | .literal value => value.print
-  -- An assertion, an operator, and a condition bind looser than a member, an element, and a call,
-  -- so they take parentheses where they are their object.
   | .member whole name =>
     let text := whole.print
-    match whole with
-    | .asConst _ | .binary .. | .conditional .. => s!"({text}).{name}"
-    | _ => s!"{text}.{name}"
+    if whole.isLoose then s!"({text}).{name}" else s!"{text}.{name}"
   | .element whole index =>
     let text := whole.print
-    match whole with
-    | .asConst _ | .binary .. | .conditional .. => s!"({text})[{index.print}]"
-    | _ => s!"{text}[{index.print}]"
+    if whole.isLoose then s!"({text})[{index.print}]" else s!"{text}[{index.print}]"
   | .call callee arguments =>
     let text := callee.print
-    let written := match callee with
-      | .binary .. | .conditional .. => s!"({text})"
-      | _ => text
+    let written := if callee.isLoose then s!"({text})" else text
     s!"{written}({", ".intercalate (arguments.map Expression.print)})"
   | .instantiation generic typeArguments =>
     s!"{generic.print}<{", ".intercalate (typeArguments.map TypeExpression.print)}>"
@@ -241,38 +245,40 @@ def Expression.print : Expression → String
       s!"\{\n{String.join (properties.map fun property ↦ s!"{property.print},\n")}}"
     else s!"\{ {", ".intercalate (properties.map Property.print)} }"
   | .array elements => s!"[{", ".intercalate (elements.map Expression.print)}]"
-  -- An operator and a condition bind looser than a negation, so they take parentheses as its
-  -- operand.
+  -- An arrow function, an assertion, an operator, and a condition bind looser than a negation, so
+  -- they take parentheses as its operand.
   | .not operand =>
     let text := operand.print
     match operand with
-    | .binary .. | .conditional .. => s!"!({text})"
+    | .arrow .. | .asConst _ | .binary .. | .conditional .. => s!"!({text})"
     | _ => s!"!{text}"
   | .parenthesized inner => s!"({inner.print})"
   | .asConst inner => s!"{inner.print} as const"
   -- An operand of an operator that binds looser takes parentheses, and so does a right operand of
-  -- one that binds as tightly, as every operator groups from the left, and a condition.
+  -- one that binds as tightly, as every operator groups from the left, and an arrow function, an
+  -- assertion, and a condition.
   | .binary operator left right =>
     let leftText := left.print
     let rightText := right.print
     let leftWritten := match left with
       | .binary inner .. =>
         if inner.precedence < operator.precedence then s!"({leftText})" else leftText
-      | .conditional .. => s!"({leftText})"
+      | .arrow .. | .asConst _ | .conditional .. => s!"({leftText})"
       | _ => leftText
     let rightWritten := match right with
       | .binary inner .. =>
         if inner.precedence ≤ operator.precedence then s!"({rightText})" else rightText
-      | .conditional .. => s!"({rightText})"
+      | .arrow .. | .asConst _ | .conditional .. => s!"({rightText})"
       | _ => rightText
     s!"{leftWritten} {operator.print} {rightWritten}"
-  -- A condition takes parentheses as a part of another condition.
+  -- A condition takes parentheses as a part of another condition, and so does an arrow function,
+  -- whose body would take in the rest of the condition.
   | .conditional condition whenTrue whenFalse =>
     let conditionText := condition.print
     let trueText := whenTrue.print
     let falseText := whenFalse.print
     let written := fun (part : Expression) (text : String) ↦ match part with
-      | .conditional .. => s!"({text})"
+      | .arrow .. | .conditional .. => s!"({text})"
       | _ => text
     s!"{written condition conditionText} ? {written whenTrue trueText} : \
       {written whenFalse falseText}"
@@ -285,9 +291,13 @@ def Property.print : Property → String
   | .spread inner => s!"...{inner.print}"
   | .method name value => s!"{name}() \{ return {value.print}; }"
 
-/-- Gives the text of the body of an arrow function, a block between braces on lines of its own. -/
+/-- Gives the text of the body of an arrow function, a block between braces on lines of its own, and
+an expression that opens with the brace of an object between parentheses, as JavaScript reads a
+brace there as a block. -/
 def Body.print : Body → String
-  | .expression inner => inner.print
+  | .expression inner =>
+    let text := inner.print
+    if text.startsWith "{" then s!"({text})" else text
   | .block statements => s!"\{\n{Statement.printBlock statements}}"
 
 /-- Gives the text of a statement, on lines of its own, its documentation comment included. -/
