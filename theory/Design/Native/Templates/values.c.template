@@ -1,0 +1,46 @@
+// What JavaScript makes and reads the texts and the numbers of Lean by, whatever the library is.
+#include <emscripten/emscripten.h>
+#include <lean/lean.h>
+
+// Every function takes over the objects that it is given, as those of the library do, but
+// `value_keep` and the functions that read a part of an object, which leave the object in place.
+#define EXPORT EMSCRIPTEN_KEEPALIVE
+
+EXPORT void value_keep(b_lean_obj_arg value) { lean_inc(value); }
+EXPORT void value_release(lean_obj_arg value) { lean_dec(value); }
+// The value that a function takes where it takes nothing.
+EXPORT lean_obj_res value_unit(void) { return lean_box(0); }
+
+EXPORT lean_obj_res text_make(const char *bytes, size_t size) {
+  return lean_mk_string_from_bytes(bytes, size);
+}
+EXPORT const char *text_bytes(b_lean_obj_arg text) { return lean_string_cstr(text); }
+// The size without the zero that ends every text of Lean.
+EXPORT size_t text_size(b_lean_obj_arg text) { return lean_string_size(text) - 1; }
+
+// Makes a natural number of its decimal digits, which end with a zero byte.
+EXPORT lean_obj_res natural_make(const char *digits) { return lean_cstr_to_nat(digits); }
+// Counts the groups of 64 bits that hold a natural number.
+EXPORT uint32_t natural_size(b_lean_obj_arg natural) {
+  lean_object *bits = lean_nat_log2(natural);
+  uint32_t size = (uint32_t)(lean_uint64_of_nat(bits) / 64) + 1;
+  lean_dec(bits);
+  return size;
+}
+// Gives 64 bits of a natural number, counted from the lowest.
+EXPORT uint64_t natural_bits(b_lean_obj_arg natural, uint32_t index) {
+  lean_object *shift = lean_unsigned_to_nat(64 * index);
+  lean_object *rest = lean_nat_shiftr(natural, shift);
+  uint64_t bits = lean_uint64_of_nat(rest);
+  lean_dec(rest);
+  lean_dec(shift);
+  return bits;
+}
+
+// Makes an integer of its decimal digits after its sign, which end with a zero byte.
+EXPORT lean_obj_res integer_make(const char *digits) { return lean_cstr_to_int(digits); }
+EXPORT uint8_t integer_is_negative(b_lean_obj_arg integer) {
+  return lean_int_dec_lt(integer, lean_box(0));
+}
+// Gives the absolute value of an integer, a natural number, and leaves the integer in place.
+EXPORT lean_obj_res integer_absolute(b_lean_obj_arg integer) { return lean_nat_abs(integer); }

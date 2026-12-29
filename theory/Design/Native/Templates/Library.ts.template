@@ -1,0 +1,9 @@
+/** Starts the engine that runs the functions of the library, `layer`. */
+import { layerModule } from '#src/Runtime';
+
+import source module from './Engine.wasm';
+
+export { Engine, LeanUnavailable, layerModule, layerUrl } from '#src/Runtime';
+
+/** The engine of the package, whose module the runtime or the bundler loads with this module. */
+export const layer = layerModule(module);

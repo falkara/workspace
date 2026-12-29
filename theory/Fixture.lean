@@ -15,4 +15,5 @@ public import Fixture.Instances
 public import Fixture.Lamp
 public import Fixture.Organ
 public import Fixture.Point
+public import Fixture.Transfer
 public import Fixture.Walker

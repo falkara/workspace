@@ -45,7 +45,7 @@ One design leads to two kinds of target, and the kinds differ in what writes the
 ↗ [de Moura and Ullrich, 2021](https://doi.org/10.1007/978-3-030-79876-5_37)
 
 - **Translated** targets are written by the rules of Falkara as readable code. The target [JavaScript](theory/Translator/Target/JavaScript) writes TypeScript with its types, and the target [Python](theory/Translator/Target/Python) covers functions over booleans and numbers.
-- **Compiled** targets are planned. The compiler of Lean turns a whole program into C, which becomes a native program, WebAssembly, or a library.
+- **Compiled** targets are written by the compiler of Lean, which turns a library into [C](theory/Design/Native). The C becomes a library for a native program, or WebAssembly in a package of TypeScript with its types. Whole programs are planned.
 
 ## License
 

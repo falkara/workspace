@@ -1,0 +1,3 @@
+/** The compiled module of the engine, which `import source` gives. */
+declare const module: WebAssembly.Module;
+export default module;
