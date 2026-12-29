@@ -12,6 +12,7 @@ import {
   selecting,
   selectingPackage,
   withToast,
+  withoutPackage,
 } from '#src/Changes';
 import * as Design from '#src/Design';
 import * as Distribution from '#src/Distribution';
@@ -111,7 +112,7 @@ const saveOf = (model: EditorModel) =>
 /** The change that New design makes: an empty design, untitled and at the origin, in place of the one on the canvas, in one step of the history unless the design was empty already, with nothing the person was doing to it, and the start screen shown again. */
 const newDesignOf = (model: EditorModel): EditorModel => ({
   ...model,
-  ...(model.design.boxes.length === 0 ? {} : recorded(model, null)),
+  ...(Design.isEmpty(model.design) ? {} : recorded(model, null)),
   design: Design.empty,
   placed: 0,
   ...selecting(null),
@@ -247,14 +248,7 @@ export const fileUpdate = {
     });
   }),
   // The design ships as no package, in one step of the history, and the package is selected no longer.
-  RemovedPackage: EditorDef.update('RemovedPackage', ($) =>
-    $.evolve({
-      ...recorded($.model, null),
-      design: Design.setPackage(null),
-      selectedPackage: false,
-      ...withToast($.model, 'success', 'The design ships as no package.'),
-    }),
-  ),
+  RemovedPackage: EditorDef.update('RemovedPackage', ($) => $.evolve(withoutPackage($.model))),
   PressedShortcutsKey: EditorDef.update('PressedShortcutsKey', ($) =>
     $.evolve({ dialog: (dialog) => (dialog === 'shortcuts' ? null : 'shortcuts') }),
   ),

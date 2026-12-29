@@ -24,12 +24,18 @@ half adders, follow, the first circuits built of the Boolean algebra of the bool
 ## Implementation Notes
 
 The unfolding gives every box of the diagram of a derived box the id of the derived box, a hyphen,
-and its id in the diagram, so the ids of a design stay distinct and each still gives a name of
-TypeScript, as the ids of the editor do, and wires every source of an input
-port of the derived box to the boxes that its input feeds in the diagram, and every box that an
-output port of the derived box feeds to the source of that output in the diagram. A source that is
-itself an output of a derived box, or an input of the diagram that a derived box passes on, is
-followed to the box that gives the value, a step for every box of the design at most.
+and its id in the diagram, so that each still gives a name of TypeScript, as the ids of the editor
+do. Where a box of the design has one of these ids already, {lit}`-derived1` follows the id of the
+derived box, or the first of {lit}`-derived2`, {lit}`-derived3`, and so on that keeps the ids
+distinct. The unfolding refuses no such design, as an id is a name alone and the values of a design
+depend on none. The editor unfolds a design in the same way, as a run names the boxes of the
+unfolded design.
+
+The unfolding wires every source of an input port of the derived box to the boxes that its input
+feeds in the diagram, and every box that an output port of the derived box feeds to the source of
+that output in the diagram. A source that is itself an output of a derived box, or an input of the
+diagram that a derived box passes on, is followed to the box that gives the value, a step for every
+box of the design at most.
 
 An unfolding replaces one level of derived boxes, and the unfolding of a design repeats it once for
 every derived form and once more, so a derived form may hold the boxes of another, and a form that
@@ -214,45 +220,72 @@ def Design.derivedForms : List Design.Derived :=
   [Design.accumulator, Design.nand, Design.nor, Design.multiplexer, Design.halfAdder,
     Design.fullAdder]
 
-/-- Gives the design with one level of derived boxes unfolded, given the derived forms. -/
-def Design.Diagram.unfoldOnce (forms : List Design.Derived) (design : Design.Diagram) :
-    Design.Diagram :=
-  let formOf := fun (box : Design.Box) ↦ forms.find? (·.primitive == box.primitive)
-  let derived := design.boxes.filterMap fun box ↦ (formOf box).map (box, ·)
-  -- The port of a box of the diagram of a derived box, by its id in the design.
-  let rebase := fun (box : Design.Box) (port : Design.Port) ↦
-    ({ box := s!"{box.id}-{port.box}", port := port.port } : Design.Port)
+/-- Gives the boxes of a diagram that its unfolding puts in the place of the box of its form, those
+that are neither inputs nor outputs. -/
+def Design.Derived.unfolded (form : Design.Derived) : List Design.Box :=
+  form.design.boxes.filter fun box ↦
+    box.primitive != "Wiring.input" && box.primitive != "Wiring.output"
+
+/-- Gives every derived box of a design with its form and its stem, the text before the hyphen in
+the id of every box of its diagram, given the derived forms and the ids that no such box takes
+beside those of the design. The stem is the id of the derived box, or, where a box has one of the
+ids already, the first of the id followed by {lit}`-derived1`, {lit}`-derived2`, and so on that
+gives ids that no box has. -/
+def Design.Diagram.derivedBoxes (forms : List Design.Derived) (reserved : List String)
+    (design : Design.Diagram) : List (Design.Box × Design.Derived × String) :=
+  (design.boxes.foldl (init := ([], reserved ++ design.boxes.map (·.id)))
+    fun (derived, taken) box ↦ match forms.find? (·.primitive == box.primitive) with
+      | none => (derived, taken)
+      | some form =>
+        let others := taken.filter (· != box.id)
+        -- The ids that a stem takes, the stem included, as a box of the id of the stem would pass
+        -- for the derived box that the boxes come from.
+        let idsOf := fun (stem : String) ↦ stem :: form.unfolded.map (s!"{stem}-{·.id}")
+        -- The stems in order, one more than the other ids, each of which rules out one at most.
+        let stems := box.id :: (List.range taken.length).map (s!"{box.id}-derived{· + 1}")
+        let stem := (stems.find? fun stem ↦ (idsOf stem).all (!others.contains ·)).getD box.id
+        (derived ++ [(box, form, stem)], taken ++ idsOf stem)).1
+
+/-- Gives the design with one level of derived boxes unfolded, given the derived forms and the ids
+that no box of the diagram of a derived box takes beside those of the design. -/
+def Design.Diagram.unfoldOnce (forms : List Design.Derived) (design : Design.Diagram)
+    (reserved : List String := []) : Design.Diagram :=
+  let derived := design.derivedBoxes forms reserved
+  -- The port of a box of the diagram of a derived box, by its id in the unfolded design.
+  let rebase := fun (stem : String) (port : Design.Port) ↦
+    ({ box := s!"{stem}-{port.box}", port := port.port } : Design.Port)
   -- The source of a port of the design that a wire enters.
   let sourceOf := fun (port : Design.Port) ↦ (design.wires.find? (·.to == port)).map (·.from)
   -- The source of a port of the diagram of a derived box, the source of the input port of the
   -- derived box where the port is an input of the diagram.
-  let innerSourceOf := fun (box : Design.Box) (form : Design.Derived) (port : Design.Port) ↦
+  let innerSourceOf := fun (box : Design.Box) (form : Design.Derived) (stem : String)
+      (port : Design.Port) ↦
     if form.inputs.any (·.id == port.box) then sourceOf { box := box.id, port := port.box }
-    else some (rebase box port)
+    else some (rebase stem port)
   -- Follows a source through the derived boxes that give it, a step for every box at most.
   let resolve := fun (source : Design.Port) ↦
     (List.range design.boxes.length).foldl (fun current _ ↦ current.bind fun port ↦
       match derived.find? (·.1.id == port.box) with
-      | some (box, form) =>
+      | some (box, form, stem) =>
         (form.design.wires.find? (·.to == { box := port.port, port := "signal" })).bind
-          fun wire ↦ innerSourceOf box form wire.from
+          fun wire ↦ innerSourceOf box form stem wire.from
       | none => some port) (some source)
   let isDerived := fun (id : String) ↦ derived.any (·.1.id == id)
-  let boxes := design.boxes.flatMap fun box ↦ match formOf box with
-    | some form => (form.design.boxes.filter fun inner ↦
-        inner.primitive != "Wiring.input" && inner.primitive != "Wiring.output").map
-          fun inner ↦ { inner with id := s!"{box.id}-{inner.id}" }
+  let boxes := design.boxes.flatMap fun box ↦ match derived.find? (·.1.id == box.id) with
+    | some (_, form, stem) => form.unfolded.map fun inner ↦
+        { inner with id := s!"{stem}-{inner.id}" }
     | none => [box]
   let outer := (design.wires.filter (!isDerived ·.to.box)).filterMap fun wire ↦
     (resolve wire.from).map fun source ↦ { wire with «from» := source }
-  let inner := derived.flatMap fun (box, form) ↦
+  let inner := derived.flatMap fun (box, form, stem) ↦
     (form.design.wires.filter fun wire ↦ !form.outputs.any (·.id == wire.to.box)).filterMap
-      fun wire ↦ ((innerSourceOf box form wire.from).bind resolve).map fun source ↦
-        ({ «from» := source, to := rebase box wire.to } : Design.Wire)
+      fun wire ↦ ((innerSourceOf box form stem wire.from).bind resolve).map fun source ↦
+        ({ «from» := source, to := rebase stem wire.to } : Design.Wire)
   { design with boxes, wires := outer ++ inner }
 
 /-- Gives the design with every derived box unfolded, given the derived forms, by an unfolding for
-every derived form and one more. -/
+every derived form and one more, none of which gives a box the id of a box of the design. -/
 def Design.Diagram.unfold (design : Design.Diagram)
     (forms : List Design.Derived := Design.derivedForms) : Design.Diagram :=
-  (List.range (forms.length + 1)).foldl (fun current _ ↦ current.unfoldOnce forms) design
+  (List.range (forms.length + 1)).foldl
+    (fun current _ ↦ current.unfoldOnce forms (design.boxes.map (·.id))) design

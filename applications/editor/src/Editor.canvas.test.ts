@@ -5,7 +5,13 @@ import { HtmlLocator, HtmlScene } from 'effect/ui/html/testing';
 import { Locator, Story } from 'effect/ui/testing';
 
 import { Editor } from '#src/Editor';
-import { EditorMessage, aimedOf, pointerOf, selectedBoxesOf } from '#src/EditorDefinition';
+import {
+  EditorMessage,
+  aimedOf,
+  middleOf,
+  pointerOf,
+  selectedBoxesOf,
+} from '#src/EditorDefinition';
 import * as Geometry from '#src/Geometry';
 import * as Palette from '#src/Palette';
 
@@ -322,19 +328,19 @@ describe('update', () => {
   );
 
   it.effect(
-    'selects a box or a wire from the inspector, and brings it into the middle of the view only when it lies outside',
+    'selects a box or a wire from the inspector, and brings it into the middle of the free canvas only when it lies outside',
     () =>
       Effect.gen(function* () {
         const story = yield* Story.make(Editor, {});
         const panel = {
           x: 0,
           y: 0,
-          width: 400,
-          height: 300,
+          width: 1440,
+          height: 900,
           top: 0,
           left: 0,
-          right: 400,
-          bottom: 300,
+          right: 1440,
+          bottom: 900,
         };
         story
           .send(EditorMessage.ClickedPrimitive({ primitive: 'MealyMachine.make', pointer: false }))
@@ -346,21 +352,25 @@ describe('update', () => {
           )
           .send(EditorMessage.ReleasedPrimitive({ x: 2000, y: 1200 }));
         const far = story.model.design.boxes[1]?.position ?? { x: 0, y: 0 };
+        const middle = middleOf(story.model, panel);
+        // The view is panned so that the first box lies out from under the palette.
+        story.send(EditorMessage.WheeledCanvas({ x: 0, y: 0, dx: -400, dy: 0, zoom: false }));
+        const view = story.model.view;
 
         story
           .send(EditorMessage.ClickedEntity({ entity: { _tag: 'Box', id: 'box-1' } }))
           .expectExact(HtmlCommand.Measure)
           .resolve(HtmlCommand.Measure, Option.some(panel));
         expect(story.model.selected).toStrictEqual({ _tag: 'Box', id: 'box-1' });
-        expect(story.model.view).toStrictEqual({ x: 0, y: 0, zoom: 1 });
+        expect(story.model.view).toStrictEqual(view);
 
         // The series box is a header and two rows of ports high.
         story
           .send(EditorMessage.ClickedEntity({ entity: { _tag: 'Box', id: 'box-2' } }))
           .resolve(HtmlCommand.Measure, Option.some(panel));
         expect(story.model.view).toStrictEqual({
-          x: 200 - (far.x + Geometry.boxWidth / 2),
-          y: 150 - (far.y + (Geometry.headerHeight + 2 * Geometry.portHeight) / 2),
+          x: middle.x - (far.x + Geometry.boxWidth / 2),
+          y: middle.y - (far.y + (Geometry.headerHeight + 2 * Geometry.portHeight) / 2),
           zoom: 1,
         });
 
