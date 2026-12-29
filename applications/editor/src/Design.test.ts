@@ -335,6 +335,106 @@ describe('unfold', () => {
       ['first-sum', 'values', 'elsewhere'].map((id) => Design.ownerOf(twoAccumulators, id)),
     ).toStrictEqual(['first', 'values', undefined]);
   });
+
+  /** A box of a primitive at the origin. */
+  const boxOf = (id: string, primitive: string): Design.Box => ({
+    id,
+    primitive,
+    position: { x: 0, y: 0 },
+    parameters: {},
+  });
+
+  it('gives no box of a derived box the id of a box of the design, as the checker does', () => {
+    // The second of two sums, `box-3`, would take the ids of the first, as in `theory/DesignTest/Wiring/Derived.lean`.
+    const twoSums: Design.Design = {
+      boxes: [
+        boxOf('box-1', 'Wiring.input'),
+        boxOf('box-3-previous', 'Wiring.delay'),
+        boxOf('box-3-sum', 'Operation.add'),
+        boxOf('box-3', 'Derived.accumulator'),
+        boxOf('box-2', 'Wiring.output'),
+        boxOf('box-7', 'Wiring.input'),
+        boxOf('box-8', 'Wiring.output'),
+      ],
+      wires: [
+        { from: { box: 'box-1', port: 'signal' }, to: { box: 'box-3-sum', port: 'first' } },
+        {
+          from: { box: 'box-3-previous', port: 'output' },
+          to: { box: 'box-3-sum', port: 'second' },
+        },
+        {
+          from: { box: 'box-3-sum', port: 'output' },
+          to: { box: 'box-3-previous', port: 'input' },
+        },
+        { from: { box: 'box-7', port: 'signal' }, to: { box: 'box-3', port: 'input' } },
+        { from: { box: 'box-3-sum', port: 'output' }, to: { box: 'box-2', port: 'signal' } },
+        { from: { box: 'box-3', port: 'output' }, to: { box: 'box-8', port: 'signal' } },
+      ],
+    };
+    const unfolded = Design.unfold(Palette.derived)(twoSums);
+
+    expect(unfolded.boxes.map((box) => box.id)).toStrictEqual([
+      'box-1',
+      'box-3-previous',
+      'box-3-sum',
+      'box-3-derived1-previous',
+      'box-3-derived1-sum',
+      'box-2',
+      'box-7',
+      'box-8',
+    ]);
+    expect(
+      unfolded.wires.map(
+        (wire) => `${wire.from.box} ${wire.from.port} → ${wire.to.box} ${wire.to.port}`,
+      ),
+    ).toStrictEqual([
+      'box-1 signal → box-3-sum first',
+      'box-3-previous output → box-3-sum second',
+      'box-3-sum output → box-3-previous input',
+      'box-3-sum output → box-2 signal',
+      'box-3-derived1-sum output → box-8 signal',
+      'box-7 signal → box-3-derived1-sum first',
+      'box-3-derived1-previous output → box-3-derived1-sum second',
+      'box-3-derived1-sum output → box-3-derived1-previous input',
+    ]);
+    expect(Design.ownerOf(twoSums, 'box-3-derived1-sum')).toBe('box-3');
+  });
+
+  it('gives no box inside two derived boxes the id of a box of the design, as the checker does', () => {
+    const design: Design.Design = {
+      boxes: [
+        boxOf('adder', 'Derived.fullAdder'),
+        boxOf('adder-bits-exclusiveOr', 'Operation.exclusiveOr'),
+        boxOf('adder-bits-derived1', 'Operation.not'),
+        boxOf('adder-withCarry-and', 'Derived.accumulator'),
+      ],
+      wires: [],
+    };
+    const ids = Design.unfold(Palette.derived)(design).boxes.map((box) => box.id);
+
+    expect(ids).toStrictEqual([
+      'adder-bits-derived2-exclusiveOr',
+      'adder-bits-derived2-and',
+      'adder-withCarry-derived1-exclusiveOr',
+      'adder-withCarry-derived1-and',
+      'adder-or',
+      'adder-bits-exclusiveOr',
+      'adder-bits-derived1',
+      'adder-withCarry-and-previous',
+      'adder-withCarry-and-sum',
+    ]);
+    expect(ids.map((id) => Design.ownerOf(design, id))).toStrictEqual([
+      'adder',
+      'adder',
+      'adder',
+      'adder',
+      'adder',
+      'adder-bits-exclusiveOr',
+      'adder-bits-derived1',
+      'adder-withCarry-and',
+      'adder-withCarry-and',
+    ]);
+  });
 });
 
 describe('packageNameOf', () => {
