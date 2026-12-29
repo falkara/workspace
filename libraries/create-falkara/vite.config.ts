@@ -3,11 +3,11 @@ import { defineConfig } from 'vite-plus';
 export default defineConfig({
   pack: {
     entry: 'src/Entrypoint.ts',
-    // The scaffolder of Workspace reads its templates as files at run time, from beside the bundle.
-    copy: [{ from: '../cli-workspace/src/templates', to: 'dist' }],
+    // The templates, which the command reads from beside the bundle.
+    copy: [{ from: '../falkara/src/templates', to: 'dist' }],
   },
   test: {
-    // The templates copied beside the bundle hold the tests of a new project, which run where the project is scaffolded and installed, and which Vitest leaves out here.
+    // The copies of the templates, whose tests run in `libraries/falkara/src/templates` already.
     exclude: ['dist/**', 'node_modules/**'],
   },
 });

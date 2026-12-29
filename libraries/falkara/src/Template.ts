@@ -1,0 +1,58 @@
+import { Effect, FileSystem, Path, PathFilter } from 'effect';
+
+import type { File } from '#src/Files';
+import * as Package from '#src/Package';
+
+// npm leaves a `.gitignore` out of a package, so the template holds it under another name.
+const renamed: Readonly<Record<string, string>> = { gitignore: '.gitignore' };
+
+/**
+ * Gives the files of a new project of its kind.
+ *
+ * @param project The project.
+ */
+export const forWorkspace = (project: Package.Project) => filesOf(project, true, {});
+
+/**
+ * Gives the files of a new package for the program of a design, which takes the place of the starter code.
+ *
+ * @param project The package that the design names.
+ */
+export const forDesign = (project: Package.Project) =>
+  filesOf(project, false, Package.designDependencies);
+
+const filesOf = Effect.fnUntraced(function* (
+  project: Package.Project,
+  source: boolean,
+  requires: Readonly<Record<string, string>>,
+) {
+  const fileSystem = yield* FileSystem.FileSystem;
+  const path = yield* Path.Path;
+
+  // The binary ships its templates, so one that is missing is a fault in the pack.
+  return yield* Effect.orDie(
+    Effect.gen(function* () {
+      const files: Array<File> = [];
+      for (const template of ['common', project.kind]) {
+        const root = yield* path.fromFileUrl(new URL(`templates/${template}/`, import.meta.url));
+        const entries = yield* fileSystem.glob(PathFilter.select('**', { dot: true }), { root });
+        for (const entry of entries) {
+          const absolute = path.join(root, entry);
+          const info = yield* fileSystem.stat(absolute);
+          if (info.type !== 'File' || (!source && entry.startsWith('src/'))) {
+            continue;
+          }
+          files.push({
+            path: renamed[entry] ?? entry,
+            contents: (yield* fileSystem.readFileString(absolute)).replaceAll(
+              '{{name}}',
+              project.name,
+            ),
+          });
+        }
+      }
+      files.push({ path: 'package.json', contents: Package.manifestOf(project, requires) });
+      return files;
+    }),
+  );
+});

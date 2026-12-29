@@ -3,19 +3,19 @@ import { defineConfig } from 'vite-plus';
 export default defineConfig({
   pack: {
     entry: 'src/Entrypoint.ts',
-    // The command `export` instantiates the kernel of Lean from the build of the checker and its image, read as files at run time from beside the bundle, so the checker is built first, by `lake build Export checker` in `theory` and `make -C applications/checker/wasm`.
+    // Files that the commands read from beside the bundle.
     copy: [
+      { from: 'src/templates', to: 'dist' },
+      // For `export`, built by `lake build Export checker` in `theory` and `make -C applications/checker/wasm`.
       { from: '../../applications/checker/build/checker.mjs', to: 'dist/checker' },
       { from: '../../applications/checker/build/checker.wasm', to: 'dist/checker' },
       { from: '../../applications/checker/assets/Simulation.export', to: 'dist/checker' },
-      // The command `edit` serves the editor and its checker for workerd, which `applications/checker/scripts/SelfHosted.ts` writes after the editor is built.
+      // For `edit`, written by `applications/checker/scripts/SelfHosted.ts` after the editor is built.
       { from: '../../applications/checker/build/self-hosted', to: 'dist' },
-      // The command `workspace create` reads its templates as files at run time, from beside the bundle.
-      { from: '../cli-workspace/src/templates', to: 'dist' },
     ],
   },
   test: {
-    // The templates copied beside the bundle hold the tests of a new project, which run where the project is scaffolded and installed, and which Vitest leaves out here.
+    // The copies of the templates, whose tests run in `src/templates` already.
     exclude: ['dist/**', 'node_modules/**'],
   },
 });

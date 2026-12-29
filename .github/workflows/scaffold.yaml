@@ -4,8 +4,7 @@ on:
   pull_request:
     paths:
       - libraries/workspace/**
-      - libraries/cli-workspace/**
-      - libraries/cli-core/**
+      - libraries/falkara/**
       - libraries/create-falkara/**
       - package-lock.json
       - tsconfig.base.json
@@ -14,8 +13,7 @@ on:
     branches: [main]
     paths:
       - libraries/workspace/**
-      - libraries/cli-workspace/**
-      - libraries/cli-core/**
+      - libraries/falkara/**
       - libraries/create-falkara/**
       - package-lock.json
       - tsconfig.base.json

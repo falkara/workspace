@@ -17,6 +17,9 @@ applications/editor/src/*.theory.ts linguist-generated=true
 libraries/simulation/src/** linguist-generated=true
 libraries/presentation/src/Colorimetry/** linguist-generated=true
 
+# The translator writes the rule for the name of a file of Falkara with its test.
+libraries/falkara/src/Filename*.ts linguist-generated=true
+
 # The translator writes the Python of the proportions with its tests.
 libraries/proportion/python/** linguist-generated=true
 
