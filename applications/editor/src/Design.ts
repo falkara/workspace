@@ -138,6 +138,10 @@ export const isSameElaboration: Equivalence.Equivalence<Theory.Design> = Equival
 /** The design with nothing on the canvas, which every new design starts as. */
 export const empty: Theory.Design = { boxes: [], wires: [] };
 
+/** Whether a design holds nothing: no box, and no package, which a library holds without a box. */
+export const isEmpty = (design: Theory.Design): boolean =>
+  design.boxes.length === 0 && design.package === undefined;
+
 /** The design with a box placed on the canvas after the others. The id of the box is one no box of the design has. */
 export const add =
   (box: Theory.Box) =>

@@ -14,6 +14,7 @@ import {
   Wire,
   add,
   connect,
+  isEmpty,
   isExported,
   isModulePath,
   isSameElaboration,
@@ -527,10 +528,10 @@ export const EditorModel = Schema.Struct({
 /** What the editor holds. */
 export type EditorModel = typeof EditorModel.Type;
 
-/** Whether the design has changes no file keeps: it differs from the design of its file, or, never opened or saved, it holds a box. */
+/** Whether the design has changes no file keeps: it differs from the design of its file, or, never opened or saved, it holds a box or a package. */
 export const isDirty = (model: EditorModel): boolean =>
   model.file === null
-    ? model.design.boxes.length > 0
+    ? !isEmpty(model.design)
     : !Schema.toEquivalence(Design)(model.file.design, model.design);
 
 /** The name a box goes by where a person reads it, on the canvas and in the inspector alike: the name the person gave it, else the title of its primitive and the number the editor gave it, as `Series 1`. A box of a design file whose id is no number of the editor's goes by its id after the title, and a box whose primitive the palette does not offer by the name of the primitive. */
@@ -633,6 +634,13 @@ export const selectedModuleOf = (model: EditorModel): string | null =>
   (model.design.package?.modules ?? []).some((module) => module.path === model.selectedModule)
     ? model.selectedModule
     : null;
+
+/** Whether anything is selected, which Escape deselects and Delete removes: a box, a wire, a declaration, a module, or the package. */
+export const isSelecting = (model: EditorModel): boolean =>
+  model.selected !== null ||
+  selectedDeclarationOf(model) !== null ||
+  selectedModuleOf(model) !== null ||
+  (model.selectedPackage && model.design.package !== undefined);
 
 /** The type a parameter of a box of a design takes, as the wires of the design solve it by whether the checker elaborates the texts of Lean, in the type parameters of the box, if the design has the box and the palette its primitive and the parameter; as its primitive states it where the types of the design do not unify. */
 export const parameterTypeOf = (
