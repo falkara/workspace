@@ -7,9 +7,10 @@ import {
   Box,
   Design,
   Package,
+  PackageTarget,
+  Place,
   Port,
   Position,
-  Registry,
   Wire,
   add,
   connect,
@@ -26,8 +27,8 @@ import * as Palette from '#src/Palette';
 import { Provider, Repository } from '#src/Repositories';
 import * as Typing from '#src/Typing';
 
-/** A schema of a node of the distribution of a design on the canvas, `Distribution.Node`: the package, or a registry it is published to. */
-export const DistributionNode = Schema.Union([Schema.Literal('package'), Registry.fields.registry]);
+/** A schema of a node of the distribution of a design on the canvas, `Distribution.Node`: the package, or the place of a destination of it. */
+export const DistributionNode = Schema.Union([Schema.Literal('package'), Place]);
 
 /** A schema of what a press on the distribution drags: a node of it, the box of a declaration in the frame of a library, by its name in Lean, the group of a module there, by its path, the corner of that group, which sizes it, or the corner of the frame, which sizes the frame. */
 export const Carried = Schema.Union([
@@ -321,7 +322,7 @@ export const EditorModel = Schema.Struct({
       origins: Schema.Record(Schema.String, Position),
     }),
   ),
-  /** What of the distribution is being dragged, the package or a registry by its header, or the box of a declaration in the frame of a library: what, where the pointer pressed it and where it lay then, so that every move places it by how far the pointer went, and a cancelled drag puts it back. */
+  /** What of the distribution is being dragged, the package or a destination by its header, or the box of a declaration in the frame of a library: what, where the pointer pressed it and where it lay then, so that every move places it by how far the pointer went, and a cancelled drag puts it back. */
   carrying: Schema.NullOr(
     Schema.Struct({
       /** The node whose header was pressed, or the declaration whose box was. */
@@ -1021,7 +1022,7 @@ export const distributionBoundsOf = (
     ? []
     : [
         layout.package.bounds,
-        ...layout.registries.map((registry) => registry.bounds),
+        ...layout.destinations.map((destination) => destination.bounds),
         ...(layout.frame === undefined ? [] : [layout.frame]),
       ];
 };
@@ -1270,8 +1271,10 @@ export const EditorMessage = UiSchema.TaggedEnum({
   PickedExportTarget: { target: Schema.Literals(Diagnostics.targets) },
   /** The package of the design was removed in its properties. */
   RemovedPackage: {},
-  /** A registry was ticked or unticked in the properties of the package, which publishes the package to it or no longer. */
-  ToggledRegistry: { registry: Registry.fields.registry, checked: Schema.Boolean },
+  /** A place was ticked or unticked in the properties of the package, which sends the package there or no longer. */
+  ToggledDestination: { place: Place, checked: Schema.Boolean },
+  /** The target that the package is written in at a place was picked in the properties of the package. */
+  PickedDestinationTarget: { place: Place, target: PackageTarget },
   /** The header of a node of the distribution, or the box of a declaration in the frame of a library, was pressed, which starts a drag of it, by where the pointer pressed in the viewport. */
   PressedNode: { node: Carried, x: Schema.Finite, y: Schema.Finite },
   /** The pointer dragging a node of the distribution moved, to a place in the viewport. */

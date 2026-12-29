@@ -5,6 +5,9 @@
     "name": "@falkara/coalgebra",
     "kind": "library",
     "position": { "x": 32, "y": 32 },
+    "destinations": [
+      { "_tag": "Files", "target": "typescript", "position": { "x": 416, "y": 32 } }
+    ],
     "modules": [
       {
         "path": "Coalgebra",

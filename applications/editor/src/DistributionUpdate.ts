@@ -27,7 +27,9 @@ const positionOf = (model: EditorModel, node: typeof Carried.Type): Design.Posit
   if (node === 'package')
     return Distribution.packagePositionOf(model.design, model.design.boxes.map(boundsOfBox));
   if (typeof node === 'string')
-    return model.design.package.registries?.find((placed) => placed.registry === node)?.position;
+    return model.design.package.destinations?.find(
+      (destination) => Design.placeOf(destination) === node,
+    )?.position;
   const layout = Distribution.layoutOf(
     model.design,
     new Map(model.design.boxes.map((box) => [box.id, boundsOfBox(box)])),
@@ -64,7 +66,7 @@ const placing = (node: typeof Carried.Type, position: Design.Position) =>
   node === 'package'
     ? Design.movePackage(position)
     : typeof node === 'string'
-      ? Design.moveRegistry(node, position)
+      ? Design.moveDestination(node, position)
       : 'declaration' in node
         ? Design.moveDeclaration(node.declaration, Distribution.withinGroup(position))
         : 'module' in node
@@ -87,7 +89,7 @@ const backOf = (carrying: NonNullable<EditorModel['carrying']>) =>
       )
     : placing(carrying.node, carrying.origin);
 
-/** The update of the distribution of the design on the canvas: the node of the package or of a registry dragged by its header, the box of a declaration dragged in the group of its module, the group of a module dragged by its title in the frame, and the dialog of the package opened by a click on a node. */
+/** The update of the distribution of the design on the canvas: the node of the package or of a destination dragged by its header, the box of a declaration dragged in the group of its module, the group of a module dragged by its title in the frame, and the dialog of the package opened by a click on a node. */
 export const distributionUpdate = {
   PressedNode: EditorDef.update('PressedNode', ($, { node, x, y }) => {
     const origin = positionOf($.model, node);

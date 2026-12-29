@@ -1,26 +1,40 @@
 import { Array, Option } from 'effect';
 
-import type * as Design from '#src/Design';
+import * as Design from '#src/Design';
 import type * as Diagnostics from '#src/Diagnostics';
 import * as Geometry from '#src/Geometry';
 import * as Palette from '#src/Palette';
 
-// The distribution of a design on the canvas: the node of its package, which the program of the design ships as, and the node of every registry the package is published to, beside the boxes and wired from them, so that the whole program and where it goes are seen on one canvas. Lean reads the positions of the nodes and keeps none, as it does those of the boxes.
+// The distribution of a design on the canvas: the node of its package, which the program of the design ships as, and the node of every destination of the package, beside the boxes and wired from them, so that the whole program, the targets it is written in and where it goes are seen on one canvas. Lean reads the positions of the nodes and keeps none, as it does those of the boxes.
 
-/** A node of the distribution: the package, or a registry the package is published to. */
-export type Node = 'package' | Design.RegistryKind;
+/** A node of the distribution: the package, or the place of a destination of the package. */
+export type Node = 'package' | Design.Place;
 
-/** The registries a package is published to, each with the name the canvas and the dialog of the package show. */
-export const registries: ReadonlyArray<{
-  readonly kind: Design.RegistryKind;
-  readonly title: string;
-}> = [
-  { kind: 'npm', title: 'npm' },
-  { kind: 'jsr', title: 'JSR' },
-];
+/** The name of every place a package goes to, which the canvas and the properties of the package show. */
+export const placeTitles: Readonly<Record<Design.Place, string>> = {
+  npm: 'npm',
+  jsr: 'JSR',
+  files: 'Files',
+};
 
-/** The type of the package every registry takes, the package of TypeScript that the target Effect writes, which the output of the package gives and the input of every registry shows. */
-export const target = 'TypeScript';
+/** The name of every target a package is written in, which the output of the package gives, the input of every destination shows and the properties of the package offer. */
+export const targetTitles: Readonly<Record<Design.PackageTarget, string>> = {
+  typescript: 'TypeScript',
+  webassembly: 'WebAssembly',
+  c: 'C',
+};
+
+/**
+ * Gives the targets a package is written in, each once in the order of the theory, an output of the node of the package each: those of its destinations, or TypeScript where it has none.
+ *
+ * @param chosen The package.
+ */
+export const outputsOf = (chosen: Design.Package): ReadonlyArray<Design.PackageTarget> => {
+  const taken = (chosen.destinations ?? []).map((destination) => destination.target);
+  return taken.length === 0
+    ? ['typescript']
+    : Design.packageTargets.filter((target) => taken.includes(target));
+};
 
 /** The targets whose packages the exports of a library are shown in, each with the name the dialog of the package shows. */
 export const exportTargets: ReadonlyArray<{
@@ -124,7 +138,7 @@ export const counterpartOf = (
 ): Diagnostics.Counterpart | undefined =>
   declaration.counterparts.find((counterpart) => counterpart.target === target);
 
-/** A wire of the distribution: from a box, or the frame around the boxes, to the row of the node of the package it feeds, or from the package to a registry, by its two ends on the canvas and the key that names it among the others. */
+/** A wire of the distribution: from a box, or the frame around the boxes, to the row of the node of the package it feeds, or from the package to a destination, by its two ends on the canvas and the key that names it among the others. */
 export interface Link {
   /** The name of the link among the others. */
   readonly key: string;
@@ -142,19 +156,29 @@ export interface Placed {
   readonly bounds: Geometry.Bounds;
 }
 
-/** The distribution of a design laid out on the canvas: the node of its package with its rows, the nodes of its registries, the frame around its boxes, and every link between them. */
+/** The node of a destination of the package laid out on the canvas: its place, the target it takes, where it lies and how large it is. */
+export interface PlacedDestination extends Placed {
+  /** The place of the destination. */
+  readonly node: Design.Place;
+  /** The target the package is written in there. */
+  readonly target: Design.PackageTarget;
+}
+
+/** The distribution of a design laid out on the canvas: the node of its package with its rows, the nodes of its destinations, the frame around its boxes, and every link between them. */
 export interface Layout {
   /** The node of the package. */
   readonly package: Placed;
+  /** The targets the package is written in, `outputsOf`, an output of its node each, from the top, or the one output of a package drawn as a frame, `isFramed`, all together. */
+  readonly outputs: ReadonlyArray<Design.PackageTarget>;
   /** The rows of the node of the package, from the top, every module followed by the declarations it exports; none for a package drawn as a frame, `isFramed`. */
   readonly rows: ReadonlyArray<Row>;
   /** The group of every module in the frame of a package drawn as one, `isFramed`, in the order of the design; none for another package. */
   readonly groups: ReadonlyArray<Group>;
-  /** The node of every registry the package is published to, in the order of the design. */
-  readonly registries: ReadonlyArray<Placed>;
+  /** The node of every destination of the package, in the order of the design. */
+  readonly destinations: ReadonlyArray<PlacedDestination>;
   /** The frame around every box, the program of an application or of a library; none for a design without boxes. */
   readonly frame: Geometry.Bounds | undefined;
-  /** The links between the boxes or the frame, the package, and the registries. */
+  /** The links between the boxes or the frame, the package, and its destinations. */
   readonly links: ReadonlyArray<Link>;
   /** The wire from the box of every declaration in the frame of a library to the box of every declaration that needs it first; none for another package. */
   readonly references: ReadonlyArray<Reference>;
@@ -168,8 +192,8 @@ export const framePadding = Geometry.gridStep;
 /** How far a node of the distribution placed by the editor lies from what it is placed beside, in CSS pixels of the canvas. */
 const gap = Geometry.largeStep;
 
-/** The height of the node of a registry, its header and its one row, the type it takes. */
-const registryHeight = Geometry.boxHeight(1);
+/** The height of the node of a destination, its header and its one row, the target it takes. */
+const destinationHeight = Geometry.boxHeight(1);
 
 /** The width of the box of a declaration in the frame of the package: ten steps of the grid, which hold a name of some twenty characters in the mono. */
 const cardWidth = Geometry.gridStep * 10;
@@ -645,34 +669,39 @@ export const packagePositionOf = (
   });
 
 /**
- * Gives where the editor places the node of a registry newly published to: right of the node of the package, under the nodes of the registries already placed.
+ * Gives where the editor places the node of a destination newly chosen: right of the node of the package, under the nodes of the destinations already placed.
  *
  * @param at Where the node of the package lies.
- * @param placed How many registries the package is published to already.
+ * @param placed How many destinations the package has already.
  * @param width How wide the node of the package is, wider than a box where it is drawn as a frame.
  */
-export const registryPositionOf = (
+export const destinationPositionOf = (
   at: Design.Position,
   placed: number,
   width: number = Geometry.boxWidth,
 ): Design.Position => ({
   x: at.x + width + gap,
-  y: at.y + placed * (registryHeight + Geometry.gridStep * 2),
+  y: at.y + placed * (destinationHeight + Geometry.gridStep * 2),
 });
 
 /**
- * Gives where the package sends its package of TypeScript from: the end of its one output row, or the end of its header where it is drawn as a frame, which holds no row.
+ * Gives where the package sends what it is written in from: the end of the output row of the target, or the end of its header where it is drawn as a frame, which holds no row.
  *
  * @param bounds The rectangle of the node of the package.
  * @param framed Whether the package is drawn as a frame, `isFramed`.
+ * @param index The index of the output row, from the top.
  */
-export const outputOf = (bounds: Geometry.Bounds, framed: boolean): Design.Position =>
+export const outputOf = (
+  bounds: Geometry.Bounds,
+  framed: boolean,
+  index: number,
+): Design.Position =>
   framed
     ? { x: bounds.x + bounds.width, y: bounds.y + Geometry.headerHeight / 2 }
-    : Geometry.outputAnchor(bounds, 0);
+    : Geometry.outputAnchor(bounds, index);
 
 /**
- * Gives where a link enters the row of a node at an index, or the node of a registry: the middle of the row, on the left edge of the node.
+ * Gives where a link enters the row of a node at an index, or the node of a destination: the middle of the row, on the left edge of the node.
  *
  * @param position Where the node lies.
  * @param index The index of the row, from the top.
@@ -700,6 +729,7 @@ export const layoutOf = (
   if (chosen === undefined) return undefined;
   const framed = isFramed(chosen);
   const rows = framed ? [] : rowsOf(chosen, exports, target);
+  const outputs = outputsOf(chosen);
   const at = packagePositionOf(design, [...bounds.values()]);
   const held = framed ? groupsOf(chosen.modules ?? [], exports, target, at, leading) : undefined;
   // A frame the person sized is at least as large as they made it, and as large as its groups need beside.
@@ -710,14 +740,15 @@ export const layoutOf = (
       width: held === undefined ? Geometry.boxWidth : Math.max(held.width, chosen.size?.width ?? 0),
       height:
         held === undefined
-          ? Geometry.boxHeight(rows.length)
+          ? Geometry.boxHeight(Math.max(rows.length, outputs.length))
           : Math.max(held.height, chosen.size?.height ?? 0),
     },
   };
   const groups = held?.groups ?? [];
-  const nodes = (chosen.registries ?? []).map((registry) => ({
-    node: registry.registry,
-    bounds: { ...registry.position, width: Geometry.boxWidth, height: registryHeight },
+  const destinations = (chosen.destinations ?? []).map((destination) => ({
+    node: Design.placeOf(destination),
+    target: destination.target,
+    bounds: { ...destination.position, width: Geometry.boxWidth, height: destinationHeight },
   }));
   // The frame lies around every box, the program, of an application and of a library alike.
   const all = Geometry.union([...bounds.values()]);
@@ -766,19 +797,20 @@ export const layoutOf = (
             to: rowAnchor(at, 0),
           },
         ];
-  // The package sends its package of TypeScript from its one output to every registry it is published to.
-  const published = nodes.map((registry) => ({
-    key: `registry:${registry.node}`,
-    from: outputOf(placed.bounds, framed),
-    to: rowAnchor(registry.bounds, 0),
+  // The package sends what it is written in to every destination, from the output of the target the destination takes.
+  const sent = destinations.map((destination) => ({
+    key: `destination:${destination.node}`,
+    from: outputOf(placed.bounds, framed, outputs.indexOf(destination.target)),
+    to: rowAnchor(destination.bounds, 0),
   }));
   return {
     package: placed,
+    outputs,
     rows,
     groups,
-    registries: nodes,
+    destinations,
     frame,
-    links: [...exported, ...program, ...published],
+    links: [...exported, ...program, ...sent],
     references: referencesOf(groups),
     pushed: held?.pushed ?? [],
   };
