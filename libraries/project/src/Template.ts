@@ -10,14 +10,12 @@ const renamed: Readonly<Record<string, string>> = { gitignore: '.gitignore' };
 /**
  * Gives the files of a new project of its kind, with the `alchemy.run.ts` that declares its repository on GitHub.
  *
- * @param project The project.
- * @param repository The repository.
+ * @param project The project, whose repository is named as it is.
  */
-export const forWorkspace = (project: Package.Project, repository: Repository) =>
+export const forWorkspace = (project: Package.Project & Repository) =>
   filesOf(project, 'empty', ['common', 'repository', project.kind], {
     name: project.name,
-    owner: repository.owner,
-    repository: repository.name,
+    owner: project.owner,
   });
 
 /**
@@ -27,6 +25,12 @@ export const forWorkspace = (project: Package.Project, repository: Repository) =
  */
 export const forDesign = (project: Package.Project) =>
   filesOf(project, 'design', ['common', project.kind], { name: project.name });
+
+// A text as it stands between the single quotes of TypeScript, as no rule keeps a quote out of a name before GitHub is asked.
+const quoted = (value: string): string =>
+  JSON.stringify(value)
+    .slice(1, -1)
+    .replaceAll("'", String.raw`\'`);
 
 const filesOf = Effect.fnUntraced(function* (
   project: Package.Project,
@@ -55,7 +59,11 @@ const filesOf = Effect.fnUntraced(function* (
             path: renamed[entry] ?? entry,
             contents: (yield* fileSystem.readFileString(absolute)).replace(
               /\{\{(\w+)\}\}/g,
-              (placeholder, key: string) => values[key] ?? placeholder,
+              (placeholder, key: string) => {
+                const value = values[key];
+                if (value === undefined) return placeholder;
+                return entry.endsWith('.ts') ? quoted(value) : value;
+              },
             ),
           });
         }

@@ -20,7 +20,7 @@ npx falkara workspace edit
 
 `create` creates a new Workspace project, `export` writes a diagram of signals as its program, and `edit` serves the editor and its checker on this machine.
 
-A new project is created on GitHub as well, as a private repository of the owner that you name. The project declares its repository in `alchemy.run.ts`, and [Alchemy](https://alchemy.run) creates it from there and asks you to sign in to GitHub. `--no-install` writes the files alone, and `--dry-run` shows them. The editor that `edit` serves creates a project in the same way, with New project on its start screen.
+A new project is created on GitHub as well, as a private repository of the owner that you name. The repository takes the name of the project as you write it, and Git asks GitHub over SSH whether the name is free. The project declares its repository in `alchemy.run.ts`, and [Alchemy](https://alchemy.run) creates it from there and asks you to sign in to GitHub. `--no-install` writes the files alone, and `--dry-run` shows them. The editor that `edit` serves creates a project in the same way, with New project on its start screen.
 
 A diagram that names a package, a library or a private one, is exported as that package: a directory named after it beside the diagram, or the one `-d` gives, with the program, its test and the root of the package in `src/`, written anew on every export, and the files of a fresh project of its kind, written once, its `package.json` depending on `@falkara/simulation`.
 

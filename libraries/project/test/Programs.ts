@@ -22,6 +22,17 @@ export const free = (line: string): Ended =>
     ? { exitCode: 128, output: 'ERROR: Repository not found.' }
     : { exitCode: 0, output: '' };
 
+/** Ends every program well, as GitHub refuses the name of every repository that Git asks for, in the words it answered with on 2026-12-30. */
+export const refusing = (line: string): Ended => {
+  const repository = /^git ls-remote git@github\.com:(.*)\.git$/u.exec(line)?.[1];
+  return repository === undefined
+    ? { exitCode: 0, output: '' }
+    : {
+        exitCode: 128,
+        output: `fatal: remote error: \n  ${repository} is not a valid repository name\nVisit https://support.github.com/ for help`,
+      };
+};
+
 /**
  * Keeps every program that is asked for, and starts none.
  *

@@ -66,6 +66,20 @@ describe('server', () => {
     }).pipe(Effect.provide(services)),
   );
 
+  it.effect('says which Git the machine has, or that it has none', () =>
+    Effect.gen(function* () {
+      const present = yield* editor(() => ({
+        exitCode: 0,
+        output: 'git version 2.50.1 (Apple Git-155)\n',
+      }));
+      const absent = yield* editor(() => ({ exitCode: 1, output: 'xcrun: error' }));
+
+      expect(yield* present.client.Tools()).toEqual({ git: '2.50.1' });
+      expect(present.ran.map(({ line }) => line)).toEqual(['git --version']);
+      expect(yield* absent.client.Tools()).toEqual({ git: null });
+    }).pipe(Effect.provide(services)),
+  );
+
   it.effect('creates a project step by step, and shows its files before', () =>
     Effect.gen(function* () {
       const fileSystem = yield* FileSystem.FileSystem;
@@ -111,6 +125,28 @@ describe('server', () => {
     }).pipe(Effect.provide(services)),
   );
 
+  it.effect('says whether GitHub would take a repository', () =>
+    Effect.gen(function* () {
+      const repository = { owner: 'me', name: 'demo' };
+      const free = yield* editor(Programs.free);
+      yield* free.client.Check(repository);
+      const refusing = yield* editor(Programs.refusing);
+      const taken = yield* editor(() => ({ exitCode: 0, output: '' }));
+      const unreachable = yield* editor(() => ({ exitCode: 128, output: 'Permission denied.' }));
+
+      expect(yield* Effect.flip(refusing.client.Check(repository))).toMatchObject({
+        _tag: 'NameRefused',
+        reason: 'me/demo is not a valid repository name',
+      });
+      expect(yield* Effect.flip(taken.client.Check(repository))).toBeInstanceOf(
+        Project.RepositoryExists,
+      );
+      expect(yield* Effect.flip(unreachable.client.Check(repository))).toBeInstanceOf(
+        Project.ProgramFailed,
+      );
+    }).pipe(Effect.provide(services)),
+  );
+
   it.effect('refuses a page of another site', () =>
     Effect.gen(function* () {
       const { origin, ran } = yield* editor(Programs.free);
@@ -136,10 +172,10 @@ describe('server', () => {
     expect(['localhost.example.com', 'example.com:8787', ''].some(from)).toBe(false);
   });
 
-  it.effect('keeps a name that no package can have from being asked for', () =>
+  it.effect('takes no project without an owner', () =>
     Effect.gen(function* () {
       const { client, ran } = yield* editor(Programs.free);
-      const asked = client.Plan({ ...demo('./demo', false), owner: 'not an owner' });
+      const asked = client.Plan({ ...demo('./demo', false), owner: ' ' });
 
       expect(Exit.isFailure(yield* Effect.exit(asked))).toBe(true);
       expect(ran).toEqual([]);

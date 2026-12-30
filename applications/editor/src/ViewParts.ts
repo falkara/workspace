@@ -534,8 +534,18 @@ export const marked = EditorDef.fragment((h, title: string, search: string) => {
 export const tallyOf = (boxes: number, wires: number): string =>
   `${boxes} ${boxes === 1 ? 'box' : 'boxes'}, ${wires} ${wires === 1 ? 'wire' : 'wires'}`;
 
-/** The cards of the start screen, which float over the canvas: Blank, Package and the examples. */
+/** The shadow of a card at rest: in the light scheme soft and wide, and in the dark fainter, with a highlight of a pixel along its top. */
+const cardShadow =
+  '0 10px 30px -12px light-dark(rgb(0 0 0 / 0.2), rgb(0 0 0 / 0.5)), 0 1px 3px light-dark(rgb(0 0 0 / 0.06), rgb(0 0 0 / 0.3)), inset 0 1px 0 light-dark(transparent, rgb(255 255 255 / 0.07))';
+
+/** The cards of the start screen, which float over the canvas: Blank, Package and the examples, and those of the onboarding. */
 export const cardStyles = stylex.create({
+  // A card that tells and is no button, which stays as it rests under the pointer.
+  still: {
+    boxShadow: cardShadow,
+    cursor: 'default',
+    transform: 'none',
+  },
   // A card lifted off the canvas, on the raised surface with no edge at rest: in the light scheme by a soft, wide shadow, and in the dark by its lighter fill, a faint wide shadow and a highlight of a pixel along its top. Under the pointer it rises 2 pixels more, its shadow widens and its edge takes the accent, in 120 milliseconds, and pressed it settles back; it does not move where the person asks for less motion. Focus rings it in the accent.
   card: {
     minWidth: 0,
@@ -543,8 +553,7 @@ export const cardStyles = stylex.create({
     borderRadius: 18,
     backgroundColor: stylex.env.color.raised,
     boxShadow: {
-      default:
-        '0 10px 30px -12px light-dark(rgb(0 0 0 / 0.2), rgb(0 0 0 / 0.5)), 0 1px 3px light-dark(rgb(0 0 0 / 0.06), rgb(0 0 0 / 0.3)), inset 0 1px 0 light-dark(transparent, rgb(255 255 255 / 0.07))',
+      default: cardShadow,
       ':hover': `0 16px 40px -12px light-dark(rgb(0 0 0 / 0.26), rgb(0 0 0 / 0.6)), 0 2px 6px light-dark(rgb(0 0 0 / 0.08), rgb(0 0 0 / 0.35)), inset 0 0 0 1px ${stylex.env.color.accent}`,
       ':active': `0 10px 30px -12px light-dark(rgb(0 0 0 / 0.2), rgb(0 0 0 / 0.5)), inset 0 0 0 1px ${stylex.env.color.accent}`,
     },

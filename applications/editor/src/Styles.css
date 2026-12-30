@@ -64,6 +64,11 @@ body,
   transition: none !important;
 }
 
+/* The question, the cards and the grid of the start screen before the editor has read the session, where the person has not been through the onboarding: the prerendered document holds them, `data-hero`, and they stay unseen on the ground until the editor draws the onboarding in their place, so that nobody sees the one turn into the other. */
+:root[data-view='onboarding'] [data-hero] {
+  visibility: hidden;
+}
+
 /* The two faces the editor serves itself, beside the face of the system it sets the interface in, `stylex.env.font` of Environment.ts: STIX Two Text, the serif of the names of things, and JetBrains Mono, the mono of what is measured, typed or pressed, each the variable font of its latin subset from Fontsource, under the SIL Open Font License, so that no third party is asked. A face that has not arrived within the short wait the browser gives it is not swapped in later for that view, so that no text flashes or moves as the fonts load. */
 @font-face {
   font-family: 'STIX Two Text';

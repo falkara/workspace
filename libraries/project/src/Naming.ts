@@ -53,9 +53,6 @@ export const suggestName = Effect.zipWith(
 // eslint-disable-next-line no-control-regex -- rejecting control characters is the intent
 const pathHostile = /[<>:"|?*\u0000-\u001F]/u;
 
-// A letter or a number of any script, as `Проект` is as good a name as `Project`.
-const hasWordCharacter = /[\p{L}\p{N}]/u;
-
 // The only place where a path of Windows holds a colon, as in `C:\` or `d:/`.
 const drivePrefix = /^[a-zA-Z]:(?=[\\/])/u;
 
@@ -63,22 +60,13 @@ const drivePrefix = /^[a-zA-Z]:(?=[\\/])/u;
 export type Validated = Result.Result<string, string>;
 
 /**
- * Checks the name of a project.
+ * Checks that the name of a project is given. Which names a repository takes is for its host to say, which `Repository.ensureFree` asks through Git, so no rule of a host is stated here.
  *
  * @param value The name as a person gave it.
  */
 export const validateName = (value: string): Validated => {
   const trimmed = value.trim();
-  if (trimmed === '') {
-    return Result.fail('Name cannot be empty.');
-  }
-  if (pathHostile.test(trimmed)) {
-    return Result.fail('Name cannot contain < > : " | ? * or control characters.');
-  }
-  if (!hasWordCharacter.test(trimmed)) {
-    return Result.fail('Name needs at least one letter or number.');
-  }
-  return Result.succeed(trimmed);
+  return trimmed === '' ? Result.fail('Name cannot be empty.') : Result.succeed(trimmed);
 };
 
 /**
@@ -101,44 +89,19 @@ export const validateDirectory = (value: string): Validated => {
   return Result.succeed(trimmed);
 };
 
-// Letters, digits, and single hyphens between them, 39 at most, as GitHub takes the name of an account.
-const account = /^[a-z\d](?:-?[a-z\d]){0,38}$/iu;
-
 /**
- * Checks the account of GitHub that owns the repository of a project.
+ * Checks that the account that owns the repository of a project is given, whose name is for the host of the repository to judge as well.
  *
  * @param value The name of the account as a person gave it.
  */
 export const validateOwner = (value: string): Validated => {
   const trimmed = value.trim();
-  return trimmed.length <= 39 && account.test(trimmed)
-    ? Result.succeed(trimmed)
-    : Result.fail(
-        'Owner is an account of GitHub: letters, numbers, and single hyphens between them.',
-      );
-};
-
-// A name in lowercase, without accents, and with hyphens for all but letters from `a` to `z` and digits, or `workspace` where that leaves nothing.
-const slugOf = (name: string): string => {
-  const slug = name
-    .normalize('NFKD')
-    .replace(/\p{Diacritic}/gu, '')
-    .toLowerCase()
-    .replace(/[^a-z0-9]+/g, '-')
-    .replace(/^-+|-+$/g, '');
-  return slug === '' ? 'workspace' : slug;
+  return trimmed === '' ? Result.fail('Owner cannot be empty.') : Result.succeed(trimmed);
 };
 
 /**
- * Gives the repository of a project: its name without the scope of npm, as an account of GitHub takes the place of the scope, in lowercase, without accents, and with hyphens for all but letters from `a` to `z` and digits, or `workspace` where that leaves nothing.
+ * Gives the directory that a project goes into where none is given, named as the project is, as Git names the directory of a clone.
  *
  * @param name The name of the project.
  */
-export const toRepository = (name: string): string => slugOf(name.replace(/^@[^/]+\//, ''));
-
-/**
- * Gives the directory that a project goes into where none is given: its name in lowercase, without accents, and with hyphens for all but letters from `a` to `z` and digits, or `workspace` where that leaves nothing.
- *
- * @param name The name of the project.
- */
-export const toDirectory = (name: string): string => `./${slugOf(name)}`;
+export const toDirectory = (name: string): string => `./${name.trim()}`;

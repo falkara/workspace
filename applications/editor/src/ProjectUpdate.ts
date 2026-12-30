@@ -1,5 +1,5 @@
 import type * as Project from '@falkara/project';
-import { Effect, Option, Stream } from 'effect';
+import { Duration, Effect, Option, Stream } from 'effect';
 import { Command, Subscription } from 'effect/ui';
 import { HtmlCommand } from 'effect/ui/html';
 
@@ -8,7 +8,10 @@ import {
   EditorMessage,
   type EditorModel,
   type NewProject,
+  type RepositoryAnswer,
   projectOf,
+  refusalOf,
+  repositoryOf,
 } from '#src/EditorDefinition';
 import { Projects, reasonOf } from '#src/Projects';
 import { nameField } from '#src/ProjectView';
@@ -21,6 +24,7 @@ const blank: NewProject = {
   kind: 'library',
   install: true,
   force: false,
+  repository: null,
   planned: null,
   work: { _tag: 'Writing' },
 };
@@ -89,8 +93,22 @@ export const projectUpdate = {
     ),
   ),
   UpdatedProjectText: EditorDef.update('UpdatedProjectText', ($, { field, value }) =>
-    $.set({ ...$.model, ...answering($.model, () => ({ [field]: value })) }),
+    $.set({
+      ...$.model,
+      ...answering($.model, () => ({
+        [field]: value,
+        // Another name or another owner is another repository, which GitHub is asked about anew.
+        ...(field === 'directory' ? {} : { repository: null }),
+      })),
+    }),
   ),
+  AnsweredRepository: EditorDef.update('AnsweredRepository', ($, { owner, name, answer }) => {
+    const written = $.model.newProject;
+    return written !== null &&
+      Option.exists(repositoryOf(written), (asked) => asked.owner === owner && asked.name === name)
+      ? $.set({ ...$.model, newProject: { ...written, repository: answer } })
+      : $.model;
+  }),
   PickedProjectKind: EditorDef.update('PickedProjectKind', ($, { kind }) =>
     $.set({ ...$.model, ...answering($.model, () => ({ kind })) }),
   ),
@@ -109,10 +127,12 @@ export const projectUpdate = {
       : $.model,
   ),
   ClickedCreateProject: EditorDef.update('ClickedCreateProject', ($) =>
-    $.set({
-      ...$.model,
-      ...starting($.model, (project) => ({ _tag: 'Creating', project, steps: [] })),
-    }),
+    $.model.newProject !== null && refusalOf($.model.newProject) !== ''
+      ? $.model
+      : $.set({
+          ...$.model,
+          ...starting($.model, (project) => ({ _tag: 'Creating', project, steps: [] })),
+        }),
   ),
   ReachedProjectStep: EditorDef.update('ReachedProjectStep', ($, { step }) => {
     const written = $.model.newProject;
@@ -148,6 +168,22 @@ export const projectUpdate = {
   ),
 };
 
+/** How long the name and the owner rest before GitHub is asked about them, so that it is asked once rather than at every letter. */
+const repositoryRest = Duration.millis(600);
+
+/** Asks GitHub about a repository through the server, where a refusal is an answer and any other failure is none. */
+const askRepository = (owner: string, name: string) =>
+  Projects.use((projects) => projects.check({ owner, name })).pipe(
+    Effect.match({
+      onSuccess: (): typeof RepositoryAnswer.Type => ({ _tag: 'Free' }),
+      onFailure: (failure): typeof RepositoryAnswer.Type =>
+        failure._tag === 'NameRefused' || failure._tag === 'RepositoryExists'
+          ? { _tag: 'Refused', reason: failure.message }
+          : { _tag: 'Unanswered' },
+    }),
+    Effect.map((answer) => EditorMessage.AnsweredRepository({ owner, name, answer })),
+  );
+
 /** The answers that a work of the dialog is keyed on, as a Subscription takes plain values alone. */
 const answersOf = ({ name, owner, directory, kind, install, force }: Project.Project) =>
   [name, owner, directory, kind, install, force] as const;
@@ -157,10 +193,28 @@ const projectOfAnswers = ([name, owner, directory, kind, install, force]: Return
   typeof answersOf
 >): Project.Project => ({ name, owner, directory, kind, install, force });
 
-/** The Subscriptions of the projects: what the server beside the editor offers, asked once as the editor starts, and the work that the dialog waits for, which ends as the dialog leaves it. A Story or a Scene runs no Subscription, so a test gives the answers itself. */
+/** The Subscriptions of the projects: what the server beside the editor offers, asked once as the editor starts, what GitHub answers on the repository once its name and its owner rest, and the work that the dialog waits for, which ends as the dialog leaves it. A Story or a Scene runs no Subscription, so a test gives the answers itself. */
 export const projectSubscriptions = (model: EditorModel) => {
-  const work = model.newProject?.work;
+  const written = model.newProject;
+  const work = written?.work;
+  const asked =
+    written === null ||
+    written.repository !== null ||
+    written.work._tag === 'Creating' ||
+    written.work._tag === 'Created'
+      ? Option.none()
+      : repositoryOf(written);
   return [
+    ...Option.match(asked, {
+      onNone: () => [],
+      onSome: ({ owner, name }) => [
+        Subscription.make('repository', [owner, name] as const, ([account, called]) =>
+          Stream.fromEffect(
+            Effect.andThen(Effect.sleep(repositoryRest), askRepository(account, called)),
+          ),
+        ),
+      ],
+    }),
     Subscription.make(
       'projects',
       Stream.fromEffect(

@@ -13,6 +13,7 @@ import { CopyDesign, OpenDesign } from '#src/FileUpdate';
 import * as Geometry from '#src/Geometry';
 import * as Palette from '#src/Palette';
 import { schemeKey } from '#src/Scheme';
+import { sessionKey } from '#src/Session';
 import { unit } from '#src/StartView';
 
 import accumulatorFile from '../designs/Accumulator.wiring.json';
@@ -552,6 +553,7 @@ describe('examples', () => {
           started: true,
           connections: [],
           recent: [],
+          onboarded: true,
         }),
       );
 
@@ -665,6 +667,17 @@ describe('examples', () => {
     ({ stored, scheme }) =>
       Effect.gen(function* () {
         globalThis.localStorage.setItem(schemeKey, stored);
+        // The session of a person who has been through the onboarding.
+        globalThis.localStorage.setItem(
+          sessionKey,
+          JSON.stringify({
+            design: { boxes: [], wires: [] },
+            view: { x: 0, y: 0, zoom: 1 },
+            collapsed: [],
+            pinned: [],
+            onboarded: true,
+          }),
+        );
 
         const rendered = yield* ssr(Editor, {}, { static: true });
         yield* TestHost.settle;

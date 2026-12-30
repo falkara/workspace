@@ -38,6 +38,7 @@ const checked = (validate: (value: string) => Naming.Validated) =>
 
 /** A schema of everything that creating a project takes, every answer given. */
 export const Project = Schema.Struct({
+  /** The name of the project, of its repository, and of its package, one and the same as the person wrote it. */
   name: checked(Naming.validateName),
   /** The account of GitHub that owns the repository. */
   owner: checked(Naming.validateOwner),
@@ -88,6 +89,16 @@ export class RepositoryExists extends Schema.TaggedError<
   }
 }
 
+/** GitHub takes no repository of that name, for the reason it gives in its own words. */
+export class NameRefused extends Schema.TaggedError<
+  NameRefused,
+  { readonly brand: unique symbol }
+>()('NameRefused', { reason: Schema.String }) {
+  override get message(): string {
+    return `GitHub refused the name: ${this.reason}.`;
+  }
+}
+
 /** A program that creating a project runs ended with a failure. */
 export class ProgramFailed extends Schema.TaggedError<
   ProgramFailed,
@@ -112,12 +123,22 @@ export class SystemFailed extends Schema.TaggedError<
 export const CreationError = Schema.Union([
   Occupied,
   RepositoryExists,
+  NameRefused,
   ProgramFailed,
   SystemFailed,
 ]);
 
 /** Everything that can go wrong as a project is created. */
 export type CreationError = typeof CreationError.Type;
+
+/** A schema of the tools that a machine has of those that Falkara Workspace works with. */
+export const Tools = Schema.Struct({
+  /** The version of Git, or none where Git does not run. */
+  git: Schema.NullOr(Schema.String),
+});
+
+/** The tools that a machine has of those that Falkara Workspace works with. */
+export type Tools = typeof Tools.Type;
 
 /** The path that the server beside the editor answers the requests of {@link Projects} at, with the slash at its end that the client of Effect asks with. */
 export const path = '/project/';
@@ -126,6 +147,13 @@ export const path = '/project/';
 export class Projects extends RpcGroup.make(
   /** Where the server runs, which the directory of a project is taken from. */
   Rpc.make('Location', { success: Schema.Struct({ directory: Schema.String }) }),
+  /** Which tools the machine has. */
+  Rpc.make('Tools', { success: Tools }),
+  /** Whether GitHub would take the repository, which fails where it refuses the name or already holds it. */
+  Rpc.make('Check', {
+    payload: { owner: Project.fields.owner, name: Project.fields.name },
+    error: CreationError,
+  }),
   /** Which files creating the project would write, as `--dry-run` shows them. */
   Rpc.make('Plan', {
     payload: Project,

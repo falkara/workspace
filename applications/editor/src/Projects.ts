@@ -12,6 +12,12 @@ export class Projects extends Context.Service<
   {
     /** The directory the server runs in, or nothing where no server creates projects, as on a site. */
     readonly location: Effect.Effect<Option.Option<string>>;
+    /** The tools of the machine the server runs on, or nothing where no server works on one, as on a site. */
+    readonly tools: Effect.Effect<Option.Option<Project.Tools>>;
+    /** Whether GitHub would take a repository, which fails where it refuses the name or already holds it. */
+    readonly check: (
+      repository: Pick<Project.Project, 'owner' | 'name'>,
+    ) => Effect.Effect<void, Failure>;
     /** The files that creating a project would write. */
     readonly plan: (
       project: Project.Project,
@@ -32,6 +38,8 @@ export class Projects extends Context.Service<
           Effect.exit,
           Effect.map(Exit.getSuccess),
         ),
+        tools: client.Tools().pipe(Effect.exit, Effect.map(Exit.getSuccess)),
+        check: (repository) => client.Check(repository),
         plan: (project) => client.Plan(project),
         create: (project) => client.Create(project),
       });
@@ -56,6 +64,8 @@ export class Projects extends Context.Service<
     Layer.succeed(Projects)(
       Projects.of({
         location: Effect.succeedNone,
+        tools: Effect.succeedNone,
+        check: () => Effect.void,
         plan: () => Effect.succeed([]),
         create: () => Stream.empty,
         ...projects,
@@ -72,6 +82,7 @@ export const reasonOf = (failure: Failure): string => {
   switch (failure._tag) {
     case 'Occupied':
       return `${failure.message} Tick Replace files, or choose an empty directory.`;
+    case 'NameRefused':
     case 'RepositoryExists':
       return `${failure.message} Choose another name or owner.`;
     default:

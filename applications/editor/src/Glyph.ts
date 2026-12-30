@@ -2,7 +2,7 @@ import * as Palette from '#src/Palette';
 
 // The glyphs of the editor, each the paths of a drawing on a square of sixteen, stroked in the color of the text around it with round ends, so that a path of no length is a dot. A glyph is for the eye alone: the words beside it, or the label of its control, say the same.
 
-/** The glyphs of the controls of the editor: the pin of a primitive, filled once it is pinned; the lens of the search and the cross that clears it and dismisses a notification; the chevron of a group; the panel with the side the palette folds, the left, and its mirror for the inspector, which folds the right; the tick of the check and of a design Lean accepts, the triangle of the run and the square that stops it; the warning of a problem; the arrows of undo and redo; the bin that clears the canvas; the minus and the plus of the zoom and the corners of a fitted view; and the arrow back to the outline and the three dots of the menu of the design file; the folder and the document of a file of the preview of a package; the seal of a verified source, a tick in a rosette, on the pill of a declaration of Mathlib; and on the start screen the document of Open a file, the box and the wire that count an example, the arrow that opens it, and the plus of Start your own. */
+/** The glyphs of the controls of the editor: the pin of a primitive, filled once it is pinned; the lens of the search and the cross that clears it and dismisses a notification; the chevron of a group; the panel with the side the palette folds, the left, and its mirror for the inspector, which folds the right; the tick of the check and of a design Lean accepts, the triangle of the run and the square that stops it; the warning of a problem; the arrows of undo and redo; the bin that clears the canvas; the minus and the plus of the zoom and the corners of a fitted view; and the arrow back to the outline and the three dots of the menu of the design file; the folder and the document of a file of the preview of a package; the seal of a verified source, a tick in a rosette, on the pill of a declaration of Mathlib; and on the start screen the document of Open a file, the box and the wire that count an example, the arrow that opens it, and the plus of Start your own; and the two sliders of the settings, the turning arrow of a check made again and the arrow of an install. */
 export const controls = {
   pin: ['M6 2h4', 'M7 2v4l-2 3h6l-2-3V2z', 'M8 9v5'],
   sidebar: ['M2.5 2.5h11v11h-11z', 'M6.5 2.5v11'],
@@ -34,6 +34,17 @@ export const controls = {
   plus: ['M8 3.5v9', 'M3.5 8h9'],
   package: ['M2.5 5L8 2.5 13.5 5v6L8 13.5 2.5 11z', 'M2.5 5L8 7.5 13.5 5', 'M8 7.5v6'],
   registry: ['M3 2.5h10v4H3z', 'M3 9.5h10v4H3z', 'M5.5 4.5h.01', 'M5.5 11.5h.01'],
+  settings: [
+    'M2.5 5h6',
+    'M12 5h1.5',
+    'M10.25 3.25a1.75 1.75 0 1 0 0 3.5a1.75 1.75 0 1 0 0-3.5',
+    'M2.5 11h1.5',
+    'M7.5 11h6',
+    'M5.75 9.25a1.75 1.75 0 1 0 0 3.5a1.75 1.75 0 1 0 0-3.5',
+  ],
+  available: ['M8 1.75a6.25 6.25 0 1 0 0 12.5a6.25 6.25 0 1 0 0-12.5', 'M5.25 8.25l2 2 3.5-4'],
+  unavailable: ['M8 1.75a6.25 6.25 0 1 0 0 12.5a6.25 6.25 0 1 0 0-12.5', 'M6 6l4 4', 'M10 6l-4 4'],
+  notOffered: ['M8 1.75a6.25 6.25 0 1 0 0 12.5a6.25 6.25 0 1 0 0-12.5', 'M5.25 8h5.5'],
 } satisfies Record<string, ReadonlyArray<string>>;
 
 /** The glyph of every kind of a declaration a library exports, which its badge shows in the colors of the kind: a T for a type, which defines a kind of thing; an ƒ for a function; and the tick of a proof for a theorem. */

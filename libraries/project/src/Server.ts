@@ -1,9 +1,10 @@
-import { Effect, Layer, Path, Queue, Stream } from 'effect';
+import { Effect, Layer, Option, Path, Queue, Stream } from 'effect';
 import { HttpServerRequest, HttpServerResponse } from 'effect/http';
 import { RpcSerialization, RpcServer } from 'effect/rpc';
 
 import * as Creation from '#src/Creation';
 import { type CreationError, Projects, type Step, SystemFailed } from '#src/Project';
+import * as Repository from '#src/Repository';
 
 // The names that a browser reaches this machine by, with any port.
 const local = /^(?:localhost|127\.0\.0\.1|\[::1\])(?::\d+)?$/;
@@ -25,6 +26,9 @@ const systemFailed = (error: { readonly message: string }) =>
 const handlers = (telemetry: Effect.Effect<boolean>) =>
   Projects.toLayer({
     Location: () => Effect.map(Path.Path, (path) => ({ directory: path.resolve('.') })),
+    Tools: () => Effect.map(Repository.gitVersion, (git) => ({ git: Option.getOrNull(git) })),
+    Check: (repository) =>
+      Repository.ensureFree(repository).pipe(Effect.catchTag('PlatformError', systemFailed)),
     Plan: (project) =>
       Creation.plan(project).pipe(
         Effect.map(({ files }) => files.map(({ path, replaces }) => ({ path, replaces }))),

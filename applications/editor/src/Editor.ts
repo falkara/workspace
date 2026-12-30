@@ -41,6 +41,7 @@ import { projectSubscriptions, projectUpdate } from '#src/ProjectUpdate';
 import { propertiesUpdate } from '#src/PropertiesUpdate';
 import { Repositories } from '#src/Repositories';
 import { KeptJson, keep } from '#src/Session';
+import { setupSubscriptions, setupUpdate } from '#src/SetupUpdate';
 import { sourceLayer, sourceUpdate } from '#src/SourceUpdate';
 import { rollDuration, Stars } from '#src/Stars';
 import { localStorage } from '#src/Storage';
@@ -124,6 +125,9 @@ export const EditorNoDeps = EditorDef.make({
     capabilities: null,
     projects: null,
     newProject: null,
+    onboarded: false,
+    setup: null,
+    checkingSetup: true,
     stars: { count: null, before: null, motion: 'none' },
   }),
   update: {
@@ -142,6 +146,7 @@ export const EditorNoDeps = EditorDef.make({
     ...fileUpdate,
     ...sourceUpdate,
     ...projectUpdate,
+    ...setupUpdate,
     FoundNoSession: ($) => $.evolve({ restored: true }),
     ResizedWindow: ($, viewport) => $.evolve({ viewport }),
     // The session the browser keeps is taken up as the editor starts: its design and its view, unless a box was placed before the browser answered, which the person is working on; and its closed groups and its pins, those the palette still offers, first, before every pin made meanwhile, and the width and the fold of the palette. A box placed next is numbered after the highest number the design gives a box, so that no id is given twice.
@@ -160,12 +165,14 @@ export const EditorNoDeps = EditorDef.make({
         started,
         connections,
         recent,
+        onboarded,
       },
     ) =>
       $.evolve({
         restored: true,
         connections,
         recent,
+        onboarded,
         ...(!Design.isEmpty($.model.design)
           ? {}
           : {
@@ -510,6 +517,7 @@ export const EditorNoDeps = EditorDef.make({
       ),
     ),
     ...projectSubscriptions(model),
+    ...setupSubscriptions(model),
     // The providers of repositories the editor offers, asked once as the editor starts, so that a source is shown only where it can connect. A Story or a Scene runs no Subscription, so a test gives the answer itself.
     Subscription.make(
       'sources',
@@ -562,6 +570,7 @@ export const EditorNoDeps = EditorDef.make({
         started: model.started,
         connections: model.connections,
         recent: model.recent,
+        onboarded: model.onboarded,
       }),
       {
         onFailure: () => [],

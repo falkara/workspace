@@ -7,7 +7,7 @@ import { RpcSerialization, RpcServer } from 'effect/rpc';
 import { HtmlCommand } from 'effect/ui/html';
 import { HtmlLocator, HtmlScene } from 'effect/ui/html/testing';
 import { Checkbox, CheckboxEvents, RadioGroup, RadioGroupEvents } from 'effect/ui/kit';
-import { Story } from 'effect/ui/testing';
+import { Locator, Story } from 'effect/ui/testing';
 
 import { Editor } from '#src/Editor';
 import { EditorMessage } from '#src/EditorDefinition';
@@ -16,9 +16,9 @@ import { schemeKey } from '#src/Scheme';
 
 /** The project that the tests write in the dialog, in the directory its name gives. */
 const demo: Project.Project = {
-  name: '@me/Demo',
+  name: 'My.Demo',
   owner: 'me',
-  directory: './me-demo',
+  directory: './My.Demo',
   kind: 'library',
   install: true,
   force: false,
@@ -89,6 +89,61 @@ describe('new project', () => {
           .expect(create)
           .toHaveAttribute('aria-disabled', 'true');
       }),
+  );
+
+  it.effect.each([{ scheme: 'light' }, { scheme: 'dark' }])(
+    'says under the name what GitHub answers, and creates nothing it refuses, in the $scheme scheme',
+    ({ scheme }) =>
+      Effect.gen(function* () {
+        globalThis.localStorage.setItem(schemeKey, scheme);
+        const scene = yield* HtmlScene.make(Editor, {});
+        const create = HtmlLocator.role('button', { name: 'Create project' });
+        const name = HtmlLocator.role('textbox', { name: 'Name' });
+        const reason = 'GitHub refused the name: me/a b is not a valid repository name.';
+        const answered = (
+          called: string,
+          answer: Parameters<typeof EditorMessage.AnsweredRepository>[0]['answer'],
+        ) => EditorMessage.AnsweredRepository({ owner: 'me', name: called, answer });
+
+        scene
+          .subscription('projects', EditorMessage.AnsweredProjects({ directory: '/home/me' }))
+          .click(HtmlLocator.role('button', { name: 'New project' }))
+          .resolve(HtmlCommand.Focus, { found: true })
+          .type(HtmlLocator.role('textbox', { name: 'Owner' }), 'me')
+          .type(name, 'a b')
+          .expect(Locator.text('Asking GitHub about the name…'))
+          .toExist()
+          .subscription('repository:"me","a b"', answered('a b', { _tag: 'Refused', reason }))
+          .expect(Locator.text(reason))
+          .toExist()
+          .expect(create)
+          .toHaveAttribute('aria-disabled', 'true')
+          .childEmit(Checkbox, 'install', CheckboxEvents.Toggled({ checked: false }))
+          .expect(create)
+          .toHaveAttribute('aria-disabled', false)
+          .childEmit(Checkbox, 'install', CheckboxEvents.Toggled({ checked: true }))
+          .type(name, 'demo')
+          .expect(Locator.text(reason))
+          .toHaveCount(0)
+          .subscription('repository:"me","demo"', answered('demo', { _tag: 'Unanswered' }))
+          .expect(create)
+          .toHaveAttribute('aria-disabled', false);
+      }),
+  );
+
+  it.effect('takes no answer of GitHub on a name that changed meanwhile', () =>
+    Effect.gen(function* () {
+      const story = yield* written;
+      const answer = { _tag: 'Refused', reason: 'Taken.' } as const;
+      story.send(EditorMessage.AnsweredRepository({ owner: 'me', name: 'other', answer }));
+      expect(story.model.newProject?.repository).toBeNull();
+
+      story
+        .send(EditorMessage.AnsweredRepository({ owner: 'me', name: demo.name, answer }))
+        .send(EditorMessage.ClickedCreateProject());
+      expect(story.model.newProject?.repository).toStrictEqual(answer);
+      expect(story.model.newProject?.work._tag).toBe('Writing');
+    }),
   );
 
   it.effect('lists the files, and forgets them once an answer changes', () =>
@@ -170,6 +225,11 @@ const server = Layer.effect(
       Layer.merge(
         Project.Projects.toLayer({
           Location: () => Effect.succeed({ directory: '/home/me' }),
+          Tools: () => Effect.succeed({ git: '2.50.1' }),
+          Check: ({ name }) =>
+            name === demo.name
+              ? Effect.void
+              : Effect.fail(new Project.NameRefused({ reason: `${name} is not valid` })),
           Plan: () => Effect.succeed([{ path: 'package.json', replaces: false }]),
           Create: ({ force }) =>
             force
@@ -201,6 +261,11 @@ describe('projects', () => {
       const projects = yield* Projects;
 
       expect(yield* projects.location).toStrictEqual(Option.some('/home/me'));
+      expect(yield* projects.tools).toStrictEqual(Option.some({ git: '2.50.1' }));
+      yield* projects.check(demo);
+      expect(yield* Effect.flip(projects.check({ owner: demo.owner, name: 'a b' }))).toBeInstanceOf(
+        Project.NameRefused,
+      );
       expect(yield* projects.plan(demo)).toStrictEqual([{ path: 'package.json', replaces: false }]);
       expect(yield* Stream.runCollect(projects.create({ ...demo, force: true }))).toStrictEqual([
         { label: 'Write files', state: 'done' },

@@ -168,7 +168,12 @@ export const fileUpdate = {
               })
             : item === 'package'
               ? $.evolve({ ...closed, ...selectingPackage($.model) })
-              : $.set({ ...closed, dialog: item });
+              : // The settings show what the editor works with as it is now, so it is found anew.
+                $.set({
+                  ...closed,
+                  dialog: item,
+                  checkingSetup: item === 'settings' || $.model.checkingSetup,
+                });
   }),
   PressedSave: EditorDef.update('PressedSave', ($) =>
     Option.match(saveOf($.model), { onNone: () => $.model, onSome: (save) => $.run(save) }),

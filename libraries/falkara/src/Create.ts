@@ -1,8 +1,10 @@
 import * as Project from '@falkara/project';
 import * as Creation from '@falkara/project/Creation';
 import * as Naming from '@falkara/project/Naming';
-import { Effect, Option, Schema, type Terminal } from 'effect';
+import * as Repository from '@falkara/project/Repository';
+import { Effect, Option, Result, Schema, type Terminal } from 'effect';
 import { CliError, Flag, Prompt, TerminalCapabilities } from 'effect/cli';
+import type { ChildProcessSpawner } from 'effect/process';
 
 import * as Consent from '#src/Consent';
 import * as Tracing from '#src/Tracing';
@@ -28,7 +30,7 @@ const validatedBy = (
 export const flags = {
   name: Flag.String('name').pipe(
     Flag.withAlias('n'),
-    Flag.withDescription('Name of the workspace.'),
+    Flag.withDescription('Name of the workspace and of its repository, as GitHub takes it.'),
     validatedBy('name', Naming.validateName),
     Flag.optional,
   ),
@@ -105,22 +107,53 @@ const orAsk = Effect.fnUntraced(function* <A>(
   return canPrompt ? yield* prompt : yield* new UnderSpecified({ answer });
 });
 
-const resolve = Effect.fnUntraced(function* (inputs: Inputs) {
-  const name = yield* orAsk(
-    'name',
-    inputs.name,
-    Prompt.String({
-      message: 'How do you call it?',
-      default: yield* Naming.suggestName,
-      validate: (value) => Effect.fromResult(Naming.validateName(value)),
-    }),
+// The directory that the name of a project gives, or the refusal of it as a value of `--directory`, which gets past it.
+const directoryOf = (name: string) =>
+  Result.mapError(
+    Naming.validateDirectory(Naming.toDirectory(name)),
+    (expected) =>
+      new CliError.InvalidValue({
+        option: 'directory',
+        value: Naming.toDirectory(name),
+        expected,
+        kind: 'flag',
+      }),
   );
+
+// Refuses a repository that GitHub refuses or already holds, while the person can still name another one. Where Git cannot ask, the name stays, as creating the project asks again.
+const checkFree = (repository: Repository.Repository) =>
+  Repository.ensureFree(repository).pipe(
+    Effect.catchTags({ PlatformError: () => Effect.void, ProgramFailed: () => Effect.void }),
+    Effect.mapError(({ message }) => message),
+  );
+
+const resolve = Effect.fnUntraced(function* (inputs: Inputs) {
+  const services = yield* Effect.context<ChildProcessSpawner.ChildProcessSpawner>();
+  // Before the name, as GitHub is asked about the two together.
   const owner = yield* orAsk(
     'owner',
     inputs.owner,
     Prompt.String({
       message: 'Which GitHub account owns it?',
       validate: (value) => Effect.fromResult(Naming.validateOwner(value)),
+    }),
+  );
+  const name = yield* orAsk(
+    'name',
+    inputs.name,
+    Prompt.String({
+      message: 'How do you call it?',
+      default: yield* Naming.suggestName,
+      validate: (value) =>
+        Effect.fromResult(Naming.validateName(value)).pipe(
+          // `--no-install` asks nothing of GitHub, and works without a network.
+          Effect.tap((given) =>
+            Option.contains(inputs.install, false)
+              ? Effect.void
+              : checkFree({ owner, name: given }),
+          ),
+          Effect.provideContext(services),
+        ),
     }),
   );
   const kind = yield* orAsk(
@@ -133,7 +166,11 @@ const resolve = Effect.fnUntraced(function* (inputs: Inputs) {
     inputs.install,
     Prompt.Confirm({ message: 'Install dependencies and create it on GitHub?', initial: true }),
   );
-  const directory = Option.getOrElse(inputs.directory, () => Naming.toDirectory(name));
+  const directory = yield* Option.match(inputs.directory, {
+    onSome: Effect.succeed,
+    // Not every name that a host takes for a repository is one of a directory on every system.
+    onNone: () => Effect.fromResult(directoryOf(name)),
+  });
   return { name, owner, directory, kind, install, force: inputs.force } satisfies Project.Project;
 });
 
@@ -170,6 +207,7 @@ const hintOf = (error: Project.CreationError): string => {
   switch (error._tag) {
     case 'Occupied':
       return ' Re-run with --force to replace it, or choose an empty directory.';
+    case 'NameRefused':
     case 'RepositoryExists':
       return ' Choose another --name or --owner.';
     default:

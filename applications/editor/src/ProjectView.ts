@@ -12,6 +12,8 @@ import {
   type NewProject,
   directoryOf,
   projectOf,
+  refusalOf,
+  repositoryOf,
 } from '#src/EditorDefinition';
 import * as Glyph from '#src/Glyph';
 import { styled } from '#src/Styled';
@@ -97,12 +99,17 @@ const textField = EditorDef.fragment(
     value: string,
     validate: (value: string) => Naming.Validated,
     hint: string,
+    // Why GitHub takes no such text, which the check of the text alone cannot tell.
+    refusal: string,
   ) => {
     // A field with nothing written yet is no mistake.
     const why =
       value === ''
         ? ''
-        : Result.match(validate(value), { onSuccess: () => '', onFailure: (reason) => reason });
+        : Result.match(validate(value), {
+            onSuccess: () => refusal,
+            onFailure: (reason) => reason,
+          });
     return Field(h, {
       key: field,
       props: { invalid: why !== '' },
@@ -122,7 +129,11 @@ const textField = EditorDef.fragment(
             common.control,
             styles.mono,
           ),
-          styled(h.p.key('hint'), common.hintText, styles.hint).children(hint),
+          styled(
+            h.p.key('hint').attrs({ 'aria-live': 'polite' }),
+            common.hintText,
+            styles.hint,
+          ).children(hint),
           Option.match(Option.fromNullishOr(control.error(h.p)), {
             onNone: () => [],
             onSome: (error) => [styled(error, styles.error).children(why)],
@@ -222,12 +233,35 @@ const stepList = EditorDef.fragment((h, steps: ReadonlyArray<Project.Step>, work
   ),
 );
 
+/** What the dialog says under the name: what the name is for, and once GitHub is asked, how it answers. */
+const nameHint = (written: NewProject): string => {
+  if (Option.isNone(repositoryOf(written))) return 'The repository takes the same name.';
+  if (written.repository === null) return 'Asking GitHub about the name…';
+  switch (written.repository._tag) {
+    case 'Free':
+      return 'Free on GitHub, as far as Git can see.';
+    case 'Unanswered':
+      return 'Git could not ask GitHub, and creating the project asks again.';
+    default:
+      return 'The repository takes the same name.';
+  }
+};
+
 /** The answers of the dialog, the files the project would write once asked for, what stopped the last work, and the buttons that ask for the files and create the project, each dead until every answer is taken. */
 const form = EditorDef.fragment((h, written: NewProject, location: string) => {
   const planning = written.work._tag === 'Planning';
   const idle = Option.isNone(projectOf(written)) || planning;
+  const refused = idle || refusalOf(written) !== '';
   return [
-    textField(h, 'name', 'Name', written.name, Naming.validateName, 'Any name, @scope/name too.'),
+    textField(
+      h,
+      'name',
+      'Name',
+      written.name,
+      Naming.validateName,
+      nameHint(written),
+      refusalOf(written),
+    ),
     textField(
       h,
       'owner',
@@ -235,6 +269,7 @@ const form = EditorDef.fragment((h, written: NewProject, location: string) => {
       written.owner,
       Naming.validateOwner,
       'The account of GitHub, a person or an organization.',
+      '',
     ),
     textField(
       h,
@@ -243,6 +278,7 @@ const form = EditorDef.fragment((h, written: NewProject, location: string) => {
       directoryOf(written),
       Naming.validateDirectory,
       `From ${location}`,
+      '',
     ),
     kindField(h, written.kind),
     styled(h.div.key('options'), common.formField).children(
@@ -298,11 +334,11 @@ const form = EditorDef.fragment((h, written: NewProject, location: string) => {
       styled(
         Button(h, {
           element: h.button.key('create'),
-          props: { disabled: idle, focusableWhenDisabled: true },
+          props: { disabled: refused, focusableWhenDisabled: true },
           onPress: EditorMessage.ClickedCreateProject(),
         }),
         common.button,
-        idle && common.inert,
+        refused && common.inert,
       ).children('Create project'),
     ),
   ];
@@ -311,7 +347,7 @@ const form = EditorDef.fragment((h, written: NewProject, location: string) => {
 /** The project as it is created and once it is: its steps, where Alchemy asks for the sign-in, and then where it lies and how to go on. */
 const progress = EditorDef.fragment(
   (h, project: Project.Project, steps: ReadonlyArray<Project.Step>, working: boolean) => {
-    const repository = `https://github.com/${project.owner}/${Naming.toRepository(project.name)}`;
+    const repository = `https://github.com/${project.owner}/${project.name}`;
     return [
       stepList(h, steps, working),
       working

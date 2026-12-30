@@ -23,6 +23,7 @@ import {
   boundsOf,
   frameOf,
   isExpert,
+  isOnboarding,
   isSelecting,
   isStarting,
   marqueedOf,
@@ -35,6 +36,7 @@ import {
 } from '#src/EditorDefinition';
 import * as Geometry from '#src/Geometry';
 import { NamePackage } from '#src/PackageName';
+import { firstCard } from '#src/StartView';
 
 /**
  * How the view is shown while pointers press the canvas, from how it was and where they were as the last of them pressed. One pointer pans it by how far it went. Two, as two fingers, zoom it by how far apart they went, within the smallest and the largest zoom, and pan it by how far their midpoint went, so that the point of the canvas that lay between them stays between them; they wait for the panel to be measured, which places their midpoint in the panel, and two that pressed at one place zoom nothing.
@@ -363,7 +365,12 @@ export const canvasUpdate = {
             : $.model.marquee !== null
               ? $.evolve({ marquee: null })
               : isStarting($.model)
-                ? $.evolve({ started: true })
+                ? // The onboarding goes first, to the question of the start screen, as Get started does.
+                  isOnboarding($.model)
+                  ? $.evolve({ onboarded: true }).run(
+                      HtmlCommand.Focus.make({ ref: firstCard }).pipe(Command.asNoop),
+                    )
+                  : $.evolve({ started: true })
                 : $.model.connecting === null && $.model.drawing === null
                   ? $.evolve(selecting(null))
                   : $.evolve({ connecting: null, drawing: null }),

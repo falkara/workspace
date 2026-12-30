@@ -78,6 +78,7 @@ describe('a library without a box', () => {
           started: true,
           connections: [],
           recent: [],
+          onboarded: true,
         }),
       );
 

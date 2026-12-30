@@ -12,6 +12,7 @@
     "./Creation": "./src/Creation.ts",
     "./Naming": "./src/Naming.ts",
     "./Package": "./src/Package.ts",
+    "./Repository": "./src/Repository.ts",
     "./Server": "./src/Server.ts",
     "./Template": "./src/Template.ts"
   },

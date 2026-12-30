@@ -182,7 +182,7 @@ const styles = stylex.create({
 });
 
 /**
- * The menu of the design file, which on the start screen lies under the button of the theme of its top row and holds the theme alone: a new design, which brings back the start screen, open a file, open from each provider of repositories offered, as its source on the start screen does, open an example, each titled by what it computes, save, copy as JSON, view JSON, the canvas cleared, the sheet of the keys, and the theme, the switch of the color scheme, a component of its own whose tick marks the scheme chosen. It lies under its button, at the end of the header of the inspector, or of the chip of the file on the canvas while the inspector is folded, anchored to it by CSS anchor positioning. It is laid out while closed, unseen, so that the switch it holds keeps setting the scheme on the document.
+ * The menu of the design file, which on the start screen lies under the button of the theme of its top row and holds the theme alone: a new design, which brings back the start screen, open a file, open from each provider of repositories offered, as its source on the start screen does, open an example, each titled by what it computes, save, copy as JSON, view JSON, the canvas cleared, the settings, the sheet of the keys, and the theme, the switch of the color scheme, a component of its own whose tick marks the scheme chosen. It lies under its button, at the end of the header of the inspector, or of the chip of the file on the canvas while the inspector is folded, anchored to it by CSS anchor positioning. It is laid out while closed, unseen, so that the switch it holds keeps setting the scheme on the document.
  */
 export const fileMenu = EditorDef.fragment((h, model: EditorModel) => {
   const shortcuts = {
@@ -294,6 +294,12 @@ export const fileMenu = EditorDef.fragment((h, model: EditorModel) => {
                 message: EditorMessage.ClickedClear(),
                 disabled: model.design.boxes.length === 0,
                 danger: true,
+              },
+              {
+                label: 'Settings…',
+                keys: '',
+                message: EditorMessage.ChoseFileItem({ item: 'settings' }),
+                divided: true,
               },
               shortcuts,
             ],

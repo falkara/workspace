@@ -39,9 +39,11 @@ describe('update', () => {
             started: true,
             connections: [{ provider: 'github', account: 'falkara' }],
             recent: [{ provider: 'github', repository: 'falkara/workspace' }],
+            onboarded: true,
           }),
         );
 
+        expect(story.model.onboarded).toBe(true);
         expect(story.model.design).toStrictEqual(design);
         expect(story.model.inspectorWidth).toBe(Geometry.inspectorWidths.minimum);
         expect(story.model.inspectorFolded).toBe(true);
@@ -82,6 +84,7 @@ describe('update', () => {
             started: false,
             connections: [],
             recent: [],
+            onboarded: true,
           }),
         );
 

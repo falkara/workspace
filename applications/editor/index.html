@@ -10,11 +10,12 @@
         if (scheme === 'light' || scheme === 'dark')
           document.documentElement.dataset.scheme = scheme;
       } catch {}
-      // Whether the session the browser keeps under the key `sessionKey` of src/Session.ts holds a design or left the start screen, said on the root as `data-view` before the document is first drawn, so that src/Styles.css shows the editor at once rather than the start screen the prerendered document holds; nothing is said where the browser keeps none or refuses its storage, and the editor says the same itself once it has read the session.
+      // Whether the session the browser keeps under the key `sessionKey` of src/Session.ts holds a design or left the start screen, said on the root as `data-view` before the document is first drawn, so that src/Styles.css shows the editor at once rather than the start screen the prerendered document holds; or that the person has not been through the onboarding, so that src/Styles.css holds the question of the start screen back until the editor draws the onboarding in its place; nothing is said where the browser refuses its storage, and the editor says the same itself once it has read the session.
       try {
         const kept = JSON.parse(localStorage.getItem('falkara-editor/session') ?? 'null');
-        if (kept !== null && (kept.started === true || kept.design?.boxes?.length > 0))
+        if (kept?.started === true || kept?.design?.boxes?.length > 0)
           document.documentElement.dataset.view = 'editor';
+        else if (kept?.onboarded !== true) document.documentElement.dataset.view = 'onboarding';
       } catch {}
       // The short form of the last count of the stars of the repository, which the browser keeps under the key `starsKey` of src/Stars.ts from a visit before, set on the root as `--stars` before the document is first drawn, so that src/Styles.css shows it in place of the word Star the prerendered document holds; nothing is set where the browser keeps none, or holds a short form not of figures with a point and a k or an M, and the editor shows the same count itself once it runs.
       try {
