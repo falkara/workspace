@@ -26,7 +26,7 @@
     "@fontsource-variable/stix-two-text": "5.3.1",
     "@stylexjs/stylex": "0.19.2",
     "effect": "4.2.1",
-    "shaders": "5.1.2"
+    "shaders": "5.2.1"
   },
   "devDependencies": {
     "@effect/platform-node": "4.2.1",
