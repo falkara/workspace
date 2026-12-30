@@ -1,4 +1,4 @@
-import { Effect, Option, Stream } from 'effect';
+import { Context, Effect, Option, Stream } from 'effect';
 import { ChildProcess } from 'effect/process';
 
 import { NameRefused, ProgramFailed, RepositoryExists } from '#src/Project';
@@ -18,13 +18,23 @@ const remoteOf = ({ owner, name }: Repository): string =>
 // The words of a host that refuses a request, which Git puts under this line of its own whatever the host is.
 const refusal = /^fatal: remote error:\s*(.+)$/mu;
 
+/**
+ * Whether a person sits at the terminal of the process, so that the programs it runs may ask there. Where nobody does, as in a server whose standard input and output carry a protocol, the programs get no input, everything they write is taken from them, and one that would ask a question fails.
+ */
+export const Attended = Context.Reference<boolean>('@falkara/project/Repository/Attended', {
+  defaultValue: () => true,
+});
+
 // Runs a program without showing its output, and gives it.
 const quietly = Effect.fnUntraced(function* (
   program: string,
   args: ReadonlyArray<string>,
   options: Pick<ChildProcess.CommandOptions, 'cwd' | 'env' | 'extendEnv'>,
 ) {
-  const child = yield* ChildProcess.make(program, args, { ...options, stdin: 'inherit' });
+  const child = yield* ChildProcess.make(program, args, {
+    ...options,
+    stdin: (yield* Attended) ? 'inherit' : 'ignore',
+  });
   const [output, exitCode] = yield* Effect.all(
     [Stream.mkString(Stream.decodeText(child.all)), child.exitCode],
     { concurrency: 'unbounded' },
@@ -77,15 +87,22 @@ export const install = (directory: string) =>
   quietly('npm', ['install', '--no-audit', '--no-fund'], { cwd: directory });
 
 /**
- * Creates the repository that the `alchemy.run.ts` of a project declares, which Alchemy does, together with every question on how to sign in to GitHub.
+ * Creates the repository that the `alchemy.run.ts` of a project declares, which Alchemy does, together with every question on how to sign in to GitHub. Where nobody is {@link Attended}, Alchemy asks nothing, and fails with the command that signs in.
  *
  * @param directory The directory of the project.
  * @param telemetry Whether Alchemy may send usage data of its own.
  */
 export const deploy = Effect.fnUntraced(function* (directory: string, telemetry: boolean) {
-  const child = yield* ChildProcess.make('npm', ['run', 'deploy', '--', '--yes'], {
+  const args = ['run', 'deploy', '--', '--yes'];
+  const options = {
     cwd: directory,
     ...(telemetry ? {} : { env: { DO_NOT_TRACK: '1' }, extendEnv: true }),
+  };
+  if (!(yield* Attended)) {
+    return yield* Effect.asVoid(quietly('npm', args, options));
+  }
+  const child = yield* ChildProcess.make('npm', args, {
+    ...options,
     stdin: 'inherit',
     stdout: 'inherit',
     stderr: 'inherit',

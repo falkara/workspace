@@ -28,27 +28,40 @@ export const kindChoices = [
   readonly description: string;
 }>;
 
-// A text that a check of `Naming` takes, refused for the reason that the check gives.
-const checked = (validate: (value: string) => Naming.Validated) =>
-  Schema.String.check(
+// A text that a check of `Naming` takes, refused for the reason that the check gives. The text holds the description, as JSON Schema has no word for the check and leaves out what stands on it.
+const checked = (description: string, validate: (value: string) => Naming.Validated) =>
+  Schema.String.annotate({ description }).check(
     Schema.makeFilter((value: string) =>
       Result.match(validate(value), { onFailure: (reason) => reason, onSuccess: () => true }),
     ),
   );
 
-/** A schema of everything that creating a project takes, every answer given. */
+/** A schema of everything that creating a project takes, every answer given and described to an agent that gives it. */
 export const Project = Schema.Struct({
-  /** The name of the project, of its repository, and of its package, one and the same as the person wrote it. */
-  name: checked(Naming.validateName),
-  /** The account of GitHub that owns the repository. */
-  owner: checked(Naming.validateOwner),
-  /** The directory of the project, from the one that the program runs in. */
-  directory: checked(Naming.validateDirectory),
-  kind: Schema.Literals(kinds),
-  /** Whether the dependencies are installed and the repository is created on GitHub, rather than the files written alone. */
-  install: Schema.Boolean,
-  /** Whether files that are already there are replaced. */
-  force: Schema.Boolean,
+  name: checked(
+    'The name of the project, which its repository and its package take exactly as it is. GitHub decides whether it takes the name.',
+    Naming.validateName,
+  ),
+  owner: checked(
+    'The account of GitHub that owns the repository, a person or an organization. Ask the person rather than guess it.',
+    Naming.validateOwner,
+  ),
+  directory: checked(
+    'The directory of the project, from the one that the program runs in, such as `./` and the name of the project.',
+    Naming.validateDirectory,
+  ),
+  kind: Schema.Literals(kinds).annotate({
+    description: `How the project ships. ${kindChoices
+      .map(({ value, description }) => `${value}: ${description}`)
+      .join(' ')}`,
+  }),
+  install: Schema.Boolean.annotate({
+    description:
+      'Whether the dependencies are installed and the private repository is created on GitHub, rather than the files written alone.',
+  }),
+  force: Schema.Boolean.annotate({
+    description: 'Whether files that are already there are replaced.',
+  }),
 });
 
 /** Everything that creating a project takes. */

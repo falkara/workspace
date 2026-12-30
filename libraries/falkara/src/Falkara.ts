@@ -2,10 +2,14 @@ import { Console, Layer } from 'effect';
 import { Command } from 'effect/cli';
 
 import type { Manifest } from '#src/Binary';
+import * as Catalog from '#src/Catalog';
+import * as Check from '#src/Check';
 import * as Checker from '#src/Checker';
 import * as Create from '#src/Create';
 import * as Edit from '#src/Edit';
 import * as Export from '#src/Export';
+import * as Format from '#src/Format';
+import * as Mcp from '#src/Mcp';
 
 const about = (version: string): string => `\
 Falkara ${version}
@@ -35,6 +39,16 @@ export const command = (
           Command.make('create', Create.flags, Create.handler('first')).pipe(
             Command.withDescription(Create.description),
           ),
+          Command.make('catalog', Catalog.flags, Catalog.handler).pipe(
+            Command.withDescription(Catalog.description),
+          ),
+          Command.make('format', {}, () => Format.handler).pipe(
+            Command.withDescription(Format.description),
+          ),
+          Command.make('check', Check.flags, Check.handler).pipe(
+            Command.withDescription(Check.description),
+            Command.provide(Checker.layer(shipped.checker)),
+          ),
           Command.make('export', Export.flags, Export.handler).pipe(
             Command.withDescription(Export.description),
             Command.provide(Checker.layer(shipped.checker)),
@@ -44,6 +58,9 @@ export const command = (
             Command.provide(Layer.succeed(Edit.SelfHosted)({ directory: shipped.selfHosted })),
           ),
         ]),
+      ),
+      Command.make('mcp', {}, () => Mcp.serve(manifest, Checker.make(shipped.checker))).pipe(
+        Command.withDescription(Mcp.description),
       ),
     ]),
   );

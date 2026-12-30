@@ -14,6 +14,8 @@ export interface Program {
   readonly directory: string | undefined;
   /** The environment that was added to that of the process. */
   readonly environment: Readonly<Record<string, string | Redacted.Redacted | undefined>>;
+  /** Whether the program was given the standard input or output of the process that asked for it. */
+  readonly attached: boolean;
 }
 
 /** Ends every program well, as GitHub holds no repository that Git asks for. */
@@ -49,7 +51,9 @@ export const make = (ends: (line: string) => Ended) => {
       }
       const words = command.args.map((word) => (typeof word === 'string' ? word : '<redacted>'));
       const line = [command.command, ...words].join(' ');
-      kept.push({ line, directory: command.options.cwd, environment: command.options.env ?? {} });
+      const { cwd, env = {}, stdin, stdout } = command.options;
+      const attached = stdin === 'inherit' || stdout === 'inherit';
+      kept.push({ line, directory: cwd, environment: env, attached });
       const { exitCode, output } = ends(line);
       const text = Stream.encodeText(Stream.make(output));
       return ChildProcessSpawner.makeHandle({

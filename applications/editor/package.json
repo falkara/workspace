@@ -9,6 +9,14 @@
   "imports": {
     "#src/*": "./src/*.ts"
   },
+  "exports": {
+    "./Design": "./src/Design.ts",
+    "./Diagnostics": "./src/Diagnostics.ts",
+    "./Palette": "./src/Palette.ts",
+    "./Typing": "./src/Typing.ts",
+    "./Value": "./src/Value.ts",
+    "./designs/*": "./designs/*"
+  },
   "dependencies": {
     "@effect/platform-browser": "4.2.1",
     "@falkara/presentation": "*",
