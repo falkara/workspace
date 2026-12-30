@@ -96,7 +96,7 @@ jobs:
           ls -l releases
       - name: Set up Vite+ and install the dependencies
         # Installs Vite+ at the version of the lockfile, Node.js and npm at the versions that devEngines names, and the dependencies by `npm ci` with none of their install scripts, so that no code of the update runs in the job that holds the token and the key.
-        uses: voidzero-dev/setup-vp@18364cd6654b7cbd8e66ce9e864c858e19681f28 # v1.23.1
+        uses: voidzero-dev/setup-vp@f73b5bad028718b08aaee25279c97aecd73644b3 # v1.23.2
         with:
           cache: true
           run-install: |
