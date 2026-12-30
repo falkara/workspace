@@ -337,19 +337,19 @@ export const offeredDeclarations: ReadonlyArray<Declaration> = Theory.declaratio
   ({ catalog }) => catalog !== undefined,
 );
 
+/** The primitives of a diagram of signals, everything that one may hold beside the boxes of machines: the plumbing, the operations and the derived forms, whether the palette offers them or not. */
+export const ofSignals: ReadonlyArray<Primitive> = [
+  ...Theory.plumbing,
+  ...Theory.operations.map((operation) => operation.primitive),
+  ...Theory.derived.map((form) => form.primitive),
+];
+
 /** Tells whether boxes, by the names of their primitives, make a diagram of signals, by whether the checker elaborates the texts of Lean: always where it does not, as in production, where every design is a diagram of signals, even before a box of the plumbing is placed; and where it does, as the program `elaborator` does in development, whether one of them is of the plumbing, an operation or a derived form, as only a diagram of signals has any. Its wires then carry signals, and a box of a machine takes and gives the signals of its machine, as `ofBox` gives it. */
 export const isSignals = (
   expert: boolean,
   boxes: ReadonlyArray<{ readonly primitive: string }>,
 ): boolean =>
-  !expert ||
-  boxes.some((box) =>
-    [
-      ...Theory.plumbing,
-      ...Theory.operations.map((operation) => operation.primitive),
-      ...Theory.derived.map((form) => form.primitive),
-    ].some((primitive) => primitive.name === box.primitive),
-  );
+  !expert || boxes.some((box) => ofSignals.some((primitive) => primitive.name === box.primitive));
 
 /**
  * The primitive of a box among boxes, by its name, as the boxes place it, by whether the checker elaborates the texts of Lean, if the palette or the plumbing offers it.

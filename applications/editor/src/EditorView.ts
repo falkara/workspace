@@ -6,6 +6,8 @@ import { dialogs, fileMenu } from '#src/FileView';
 import * as Geometry from '#src/Geometry';
 import { inspector } from '#src/InspectorView';
 import { palette } from '#src/PaletteView';
+import { projectDialog } from '#src/ProjectView';
+import { settings } from '#src/SettingsView';
 import { picker } from '#src/SourceView';
 import { start } from '#src/StartView';
 import { styled } from '#src/Styled';
@@ -113,5 +115,7 @@ export const view = EditorDef.view((h, model) => {
     fileMenu(h, model),
     dialogs(h, model),
     picker(h, model),
+    projectDialog(h, model),
+    settings(h, model),
   );
 });

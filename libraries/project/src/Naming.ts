@@ -1,5 +1,4 @@
 import { Effect, Random, Result } from 'effect';
-import { CliError, Flag } from 'effect/cli';
 
 const adjectives = [
   'spectacular',
@@ -54,9 +53,6 @@ export const suggestName = Effect.zipWith(
 // eslint-disable-next-line no-control-regex -- rejecting control characters is the intent
 const pathHostile = /[<>:"|?*\u0000-\u001F]/u;
 
-// A letter or a number of any script, as `Проект` is as good a name as `Project`.
-const hasWordCharacter = /[\p{L}\p{N}]/u;
-
 // The only place where a path of Windows holds a colon, as in `C:\` or `d:/`.
 const drivePrefix = /^[a-zA-Z]:(?=[\\/])/u;
 
@@ -64,22 +60,13 @@ const drivePrefix = /^[a-zA-Z]:(?=[\\/])/u;
 export type Validated = Result.Result<string, string>;
 
 /**
- * Checks the name of a project.
+ * Checks that the name of a project is given. Which names a repository takes is for its host to say, which `Repository.ensureFree` asks through Git, so no rule of a host is stated here.
  *
  * @param value The name as a person gave it.
  */
 export const validateName = (value: string): Validated => {
   const trimmed = value.trim();
-  if (trimmed === '') {
-    return Result.fail('Name cannot be empty.');
-  }
-  if (pathHostile.test(trimmed)) {
-    return Result.fail('Name cannot contain < > : " | ? * or control characters.');
-  }
-  if (!hasWordCharacter.test(trimmed)) {
-    return Result.fail('Name needs at least one letter or number.');
-  }
-  return Result.succeed(trimmed);
+  return trimmed === '' ? Result.fail('Name cannot be empty.') : Result.succeed(trimmed);
 };
 
 /**
@@ -103,33 +90,18 @@ export const validateDirectory = (value: string): Validated => {
 };
 
 /**
- * Checks the value of a flag, and reports a refused one as every other flag that is wrong.
+ * Checks that the account that owns the repository of a project is given, whose name is for the host of the repository to judge as well.
  *
- * @param flag The name of the flag.
- * @param validate The check.
+ * @param value The name of the account as a person gave it.
  */
-export const validatedBy = (
-  flag: string,
-  validate: (value: string) => Validated,
-): ((self: Flag.Flag<string>) => Flag.Flag<string>) =>
-  Flag.mapEffect((value: string) =>
-    Effect.mapError(
-      Effect.fromResult(validate(value)),
-      (expected) => new CliError.InvalidValue({ option: flag, value, expected, kind: 'flag' }),
-    ),
-  );
+export const validateOwner = (value: string): Validated => {
+  const trimmed = value.trim();
+  return trimmed === '' ? Result.fail('Owner cannot be empty.') : Result.succeed(trimmed);
+};
 
 /**
- * Gives the directory that a project goes into where none is given: its name in lowercase, without accents, and with hyphens for all but letters from `a` to `z` and digits, or `workspace` where that leaves nothing.
+ * Gives the directory that a project goes into where none is given, named as the project is, as Git names the directory of a clone.
  *
  * @param name The name of the project.
  */
-export const toDirectory = (name: string): string => {
-  const slug = name
-    .normalize('NFKD')
-    .replace(/\p{Diacritic}/gu, '')
-    .toLowerCase()
-    .replace(/[^a-z0-9]+/g, '-')
-    .replace(/^-+|-+$/g, '');
-  return `./${slug === '' ? 'workspace' : slug}`;
-};
+export const toDirectory = (name: string): string => `./${name.trim()}`;

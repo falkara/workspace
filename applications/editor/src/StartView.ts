@@ -1,5 +1,6 @@
 import * as stylex from '@stylexjs/stylex';
 import { Option } from 'effect';
+import { Html } from 'effect/ui/html';
 import { Button } from 'effect/ui/kit';
 
 import { Backdrop } from '#src/Backdrop';
@@ -8,7 +9,8 @@ import * as Examples from '#src/Examples';
 import * as Geometry from '#src/Geometry';
 import * as Glyph from '#src/Glyph';
 import { schemes } from '#src/Scheme';
-import { type Labels, sources } from '#src/SourceView';
+import { type Tool, gitOf } from '#src/Setup';
+import { type Labels, onboardingBar, sources } from '#src/SourceView';
 import * as Stars from '#src/Stars';
 import { styled } from '#src/Styled';
 import { cardStyles, common, icon, kindColors } from '#src/ViewParts';
@@ -93,6 +95,8 @@ const questionOf = (width: number): number =>
 /** The cards of the row, in units: the widest they are, though the full column holds six of twelve; the space between them, even so that a row of an even count of cards is symmetrical about the axis with every edge on a line of dots; their height at full size; their padding; the height of the window of a card at full size and at the least it shrinks to; the narrowest the column is before they become rows; and, as rows, the height of a row, the space between rows, and the window of a row. */
 const card = {
   width: 15,
+  // A card of the onboarding stands alone, so it is wider.
+  toolWidth: 20,
   gap: 2,
   height: 15,
   padding: 1,
@@ -147,12 +151,13 @@ const questionMiddle = `calc(var(--top) + var(--question-size) * ${question.line
  * @param width The width of the window.
  * @param height The height of the window.
  * @param count The number of cards in the row.
+ * @param widest The widest a card is, in units.
  */
-const layoutOf = (width: number, height: number, count: number): Layout => {
+const layoutOf = (width: number, height: number, count: number, widest: number): Layout => {
   const room = Math.floor((width - column.margin * 2) / unit);
   const narrow = room < card.narrowest;
   const fitting = Math.min(
-    card.width,
+    widest,
     Math.floor((Math.min(room, column.units) - (count - 1) * card.gap) / count),
   );
   const cardWidth = narrow
@@ -368,6 +373,15 @@ const styles = stylex.create({
   // A button of the top row under the pointer: the solid wash, rather than a film over the canvas, so that no dot of the grid shows through it.
   topButton: {
     backgroundColor: { default: 'transparent', ':hover': stylex.env.color.wash },
+    whiteSpace: 'nowrap',
+  },
+  // What the top row has room for in a wide window alone: the words of New project, and the button of the keys, which a phone has none of.
+  wideOnly: {
+    display: { default: 'inline-flex', '@media (max-width: 560px)': 'none' },
+  },
+  // What stands for the words of New project in a narrow window.
+  narrowOnly: {
+    display: { default: 'none', '@media (max-width: 560px)': 'inline-flex' },
   },
   // The name of the editor, the wordmark, quiet beside the question and never a second headline; no link and no button. A box of no height in the vertical middle of the row, so that the baseline of the wordmark at its bottom lies there.
   brand: {
@@ -514,6 +528,10 @@ const styles = stylex.create({
     minHeight: 0,
     color: stylex.env.color.text,
     pointerEvents: 'auto',
+  },
+  // The column while the onboarding stands in its place, so that its parts arrive once it is drawn.
+  columnWaiting: {
+    display: 'none',
   },
   // The question, the one thing on the screen set at a size of its own: fluid with the window between 44 and 72 pixels, on one line, in the serif at a regular weight, slightly tight, in full ink, with the kerning and the ligatures of the face.
   headline: {
@@ -718,7 +736,8 @@ const styles = stylex.create({
     alignSelf: 'flex-start',
     width: card.rowWindow.width * unit,
     marginBlockStart: text.gap,
-    padding: 0,
+    paddingBlock: 0,
+    paddingInline: 0,
   },
   thumbnail: {
     display: 'block',
@@ -793,6 +812,78 @@ const styles = stylex.create({
       '@media (prefers-reduced-motion: reduce)': 'none',
     },
     animationTimingFunction: 'linear',
+  },
+  // The mark of the state of a tool before its words, in the line of them: a ring that turns while the tool is looked for, and then a glyph in a circle in the color of the state, the glyph telling it without the color too.
+  state: {
+    display: 'inline-block',
+    marginInlineEnd: 6,
+    color: stylex.env.color.mutedText,
+    verticalAlign: '-3px',
+  },
+  stateGlyph: {
+    display: 'block',
+  },
+  stateAvailable: {
+    color: stylex.env.color.proved,
+  },
+  stateUnavailable: {
+    color: stylex.env.color.danger,
+  },
+  // The button of a tool at the end of the line of its title, as small as the line allows, its target 32 pixels high.
+  resolve: {
+    position: 'relative',
+    height: 24,
+    marginBlock: (text.title - 24) / 2,
+    marginInlineStart: 'auto',
+    paddingBlock: 0,
+    paddingInline: 10,
+    backgroundColor: {
+      default: stylex.env.color.tint,
+      ':hover': `color-mix(in oklch, ${stylex.env.color.text} 8%, ${stylex.env.color.tint})`,
+    },
+    fontSize: stylex.env.fontSize.small,
+    '::before': {
+      content: '""',
+      position: 'absolute',
+      insetBlock: -4,
+      insetInline: 0,
+    },
+  },
+  // The history of a tool that is there: whole, in ink.
+  graphPresent: {
+    stroke: stylex.env.color.text,
+  },
+  // A line of the history of a tool that is not there, in dashes, as the ghosts of Blank and Package are drawn.
+  graphAbsent: {
+    strokeDasharray: '6 4',
+  },
+  // A line of the history while the tool is looked for, whose dashes march and stay still where the person asks for less motion.
+  graphLooking: {
+    animationDuration: '700ms',
+    animationIterationCount: 'infinite',
+    animationName: { default: march, '@media (prefers-reduced-motion: reduce)': 'none' },
+    animationTimingFunction: 'linear',
+  },
+  // The history in the small window of a row, 24 pixels high within its 32, its lines as thick as in the large one.
+  graphNarrow: {
+    height: 24,
+    maxHeight: 'none',
+    marginBlock: -4,
+  },
+  graphLine: {
+    vectorEffect: 'non-scaling-stroke',
+  },
+  // A commit of the history, filled with the ground of the window, so that no line shows through it.
+  graphCommit: {
+    fill: stylex.env.color.ground,
+  },
+  // The card of a tool in the settings, a row on the surface of the dialog itself.
+  settingsRow: {
+    display: 'flex',
+    flexGrow: 1,
+    alignItems: 'center',
+    gap: text.gap,
+    minWidth: 0,
   },
 });
 
@@ -911,13 +1002,68 @@ interface CardParts {
   readonly titled: string;
   readonly words: string;
   readonly under: ReadonlyArray<ReturnType<typeof runLine>>;
+  /** The mark before its words, which the card of a tool says its state by, the words then announced as they change. */
+  readonly mark?: ReturnType<typeof runLine>;
+  /** The button at the end of the line of its title, which the card of a tool to resolve has. */
+  readonly action?: ReturnType<typeof resolveButton> | undefined;
 }
 
-/** A card of the row, one button, its width and its height whole counts of units, so that its edges lie on lines of dots: its window, a whole count of units high and the same in every card; its title in the serif on its line alone; its line of plain words and what lies under it, as the room allows; and Open with its arrow at the top corner of its window, which comes in under the pointer and under focus. On a narrow window, a row of a small window and its text. */
+/** The button Resolve of Git, unavailable on this machine, which does nothing yet. */
+const resolveButton = EditorDef.fragment((h) =>
+  styled(
+    Button(h, {
+      element: h.button.key('resolve'),
+      onPress: EditorMessage.ClickedResolveGit(),
+    }),
+    common.button,
+    styles.resolve,
+  ).children('Resolve'),
+);
+
+/** What lies in a card: its window, a whole count of units high and the same in every card of a row; its title in the serif, with its button at the end of the line where it has one; and its line of plain words, after its mark where it has one, and what lies under it, as the room allows. */
+const cardInside = EditorDef.fragment(
+  (
+    h,
+    parts: Pick<CardParts, 'window' | 'titled' | 'words' | 'under' | 'mark' | 'action'>,
+    shown: Pick<Layout, 'narrow' | 'lines' | 'window'>,
+  ) => [
+    styled(
+      h.span.key('window'),
+      styles.window,
+      styles.windowAt(`${shown.window * unit}px`),
+      shown.narrow && styles.windowNarrow,
+    ).children(parts.window),
+    styled(h.span.key('text'), styles.text).children(
+      styled(h.span, styles.exampleHead).children(
+        styled(h.span, styles.title).children(parts.titled),
+        parts.action === undefined ? [] : [parts.action],
+      ),
+      shown.lines
+        ? [
+            styled(
+              parts.mark === undefined ? h.span : h.span.attr('role', 'status'),
+              styles.line,
+              styles.summary,
+              parts.under.length === 0 && styles.twoLines,
+            ).children(parts.mark === undefined ? [] : [parts.mark], parts.words),
+            ...parts.under,
+          ]
+        : [],
+    ),
+  ],
+);
+
+/** The card Blank, the first stop of the start screen, which takes the focus as the onboarding is left. */
+export const firstCard = Html.ref('firstCard', 'button');
+
+/** A card of the row, one button, its width and its height whole counts of units, so that its edges lie on lines of dots: what lies in it, `cardInside`; and Open with its arrow at the top corner of its window, which comes in under the pointer and under focus. On a narrow window, a row of a small window and its text. */
 const rowCard = EditorDef.fragment(
   (h, parts: CardParts, number: number, shown: Layout, arriving: boolean) =>
     styled(
-      Button(h, { element: h.button.key(parts.key), onPress: parts.press }).attrs({
+      Button(h, {
+        element: number === 0 ? h.button.key(parts.key).ref(firstCard) : h.button.key(parts.key),
+        onPress: parts.press,
+      }).attrs({
         'aria-label': parts.label,
         title: parts.title,
       }),
@@ -930,32 +1076,11 @@ const rowCard = EditorDef.fragment(
       arriving && styles.arrivingSurface,
       arriving && (after[Math.min(number + 1, after.length - 2)] ?? null),
     ).children(
-      styled(
-        h.span,
-        styles.window,
-        styles.windowAt(`${shown.window * unit}px`),
-        shown.narrow && styles.windowNarrow,
-      ).children(parts.window),
-      styled(h.span, styles.text).children(
-        styled(h.span, styles.exampleHead).children(
-          styled(h.span, styles.title).children(parts.titled),
-        ),
-        shown.lines
-          ? [
-              styled(
-                h.span,
-                styles.line,
-                styles.summary,
-                parts.under.length === 0 && styles.twoLines,
-              ).children(parts.words),
-              ...parts.under,
-            ]
-          : [],
-      ),
+      ...cardInside(h, parts, shown),
       shown.narrow
         ? []
         : [
-            styled(h.span.attr('aria-hidden', 'true'), styles.openHint).children(
+            styled(h.span.key('open').attr('aria-hidden', 'true'), styles.openHint).children(
               'Open',
               icon(h, Glyph.controls.open),
             ),
@@ -1076,6 +1201,131 @@ const exampleCard = EditorDef.fragment(
     ),
 );
 
+/** The size of the history of Git as it is drawn in the window of its card, in CSS pixels. */
+const graph = { width: 96, height: 56 };
+
+/** The history of a repository, a branch that leaves its line and comes back to it, which says by its form whether Git is there: whole and in ink where it is, in quiet dashes where it is not, and marching while the editor looks for it. */
+const history = EditorDef.fragment((h, state: Tool['state'], narrow: boolean) =>
+  styled(
+    h.svg.attrs({
+      viewBox: `0 0 ${graph.width} ${graph.height}`,
+      width: String(graph.width),
+      height: String(graph.height),
+      'aria-hidden': 'true',
+    }),
+    styles.ghost,
+    state === 'available' && styles.graphPresent,
+    narrow && styles.graphNarrow,
+  ).children(
+    ['M10 42h76', 'M10 42c12 0 10-28 22-28h32c12 0 10 28 22 28'].map((path, index) =>
+      styled(
+        h.path.key(`line:${index}`).attr('d', path),
+        styles.graphLine,
+        state !== 'available' && styles.graphAbsent,
+        state === 'looking' && styles.graphLooking,
+      ),
+    ),
+    [
+      ['10', '42'],
+      ['48', '42'],
+      ['86', '42'],
+      ['48', '14'],
+    ].map(([cx, cy], index) =>
+      styled(
+        h.circle.key(`commit:${index}`).attrs({ cx, cy, r: '5' }),
+        styles.graphLine,
+        styles.graphCommit,
+      ),
+    ),
+  ),
+);
+
+/** What lies in the card of Git, in the onboarding and in the settings alike: its history; its name, with Resolve beside it where it is unavailable, the one state a person can change; what the editor says of it after the mark of its state; and its version where it is available. */
+const gitInside = EditorDef.fragment(
+  (h, model: EditorModel, shown: Pick<Layout, 'narrow' | 'lines' | 'window'>) => {
+    const { state, words, version } = gitOf(model);
+    return cardInside(
+      h,
+      {
+        window: history(h, state, shown.narrow),
+        titled: 'Git',
+        words,
+        under:
+          version === null
+            ? []
+            : [
+                styled(h.span, styles.line, styles.run).children(
+                  'git',
+                  styled(h.span.attr('aria-hidden', 'true'), styles.arrow).children('→'),
+                  styled(h.span, styles.output).children(version),
+                ),
+              ],
+        mark:
+          state === 'looking'
+            ? styled(h.span.attr('aria-hidden', 'true'), common.spinner, styles.state)
+            : styled(
+                h.span.attr('aria-hidden', 'true'),
+                styles.state,
+                state === 'available' && styles.stateAvailable,
+                state === 'unavailable' && styles.stateUnavailable,
+              ).children(icon(h, Glyph.controls[state], styles.stateGlyph)),
+        action: state === 'unavailable' ? resolveButton(h) : undefined,
+      },
+      shown,
+    );
+  },
+);
+
+/** The card of Git as a row of the settings. */
+export const gitRow = EditorDef.fragment((h, model: EditorModel) =>
+  styled(h.div.key('git'), styles.settingsRow).children(
+    gitInside(h, model, { narrow: true, lines: true, window: card.rowWindow.height }),
+  ),
+);
+
+/** The one question of a column of the start screen, its word in the italic of the serif, which arrives before all else. */
+const headline = EditorDef.fragment((h, before: string, word: string, arriving: boolean) =>
+  styled(
+    h.h2.key('question'),
+    styles.headline,
+    arriving && styles.arriving,
+    arriving && styles.arrivingFirst,
+    arriving && styles.after0,
+  ).children(before, styled(h.em, styles.emphasis).children(word), '?'),
+);
+
+/** The onboarding, which the start screen opens with until the person has been through it, laid out as the column that follows it is: a question, a row of cards, one for every tool the editor works with, Git alone today, and the bar with the way on. A window too short for the lines of a card gives up its drawing instead, as what the card says is what it is for. */
+const onboarding = EditorDef.fragment((h, model: EditorModel, shown: Layout, arriving: boolean) => [
+  headline(h, 'Is everything ', 'ready', arriving),
+  styled(
+    h.div.key('tools').attrs({ role: 'group', 'aria-label': 'Tools' }),
+    styles.examples,
+    shown.narrow && styles.examplesNarrow,
+  ).children(
+    styled(
+      h.div.key('git'),
+      cardStyles.card,
+      cardStyles.still,
+      styles.example,
+      shown.narrow && styles.exampleNarrow,
+      styles.cardAt(`${shown.cardWidth * unit}px`, `${shown.cardHeight * unit}px`),
+      arriving && styles.arriving,
+      arriving && styles.arrivingSurface,
+      arriving && styles.after1,
+    ).children(
+      shown.lines
+        ? gitInside(h, model, shown)
+        : gitInside(h, model, { ...shown, lines: true }).slice(1),
+    ),
+  ),
+  styled(
+    h.div.key('bar'),
+    styles.others,
+    arriving && styles.arriving,
+    arriving && styles.after2,
+  ).children(onboardingBar(h, shown.barWidth * unit, sourcesHeight)),
+]);
+
 /**
  * The start screen, while the editor starts with no design and after New design: the whole window over the editor, whose panels and clusters wait under it, with the living background and the grid, a quiet top row, the name of the editor and its buttons, and one column centred across the window, 82 units wide at most whatever the window, starting a fifth of the way down where the height allows, laid out on the grid. The question, What are you building?, the largest thing on the screen, its baseline on a row of dots. Then one row of cards, Blank first, Package beside it, and the examples after them; and last the sources to open a design from. Nothing on it scrolls: a window short of height shrinks the windows of the cards and then sheds the lines of the examples, `layoutOf`; a narrow one shows the cards as rows. As it appears its parts arrive one after another, the question first. As it is left, its grid glides to where the grid of the canvas lies.
  *
@@ -1089,9 +1339,12 @@ export const start = EditorDef.fragment((h, model: EditorModel, away: boolean) =
     width: Number.POSITIVE_INFINITY,
     height: Number.POSITIVE_INFINITY,
   };
-  // The cards of the row: Blank, Package, and the examples.
+  // The onboarding stays in place as the start screen fades out, as when a file is opened from it.
+  const first = model.restored && !model.onboarded;
+  // The cards of the row: Blank, Package, and the examples; and the one of Git in the onboarding.
   const cards = Examples.examples.length + 2;
-  const shown = layoutOf(room.width, room.height, cards);
+  const shown = layoutOf(room.width, room.height, cards, card.width);
+  const tools = layoutOf(room.width, room.height, 1, card.toolWidth);
   // The groups arrive while the start screen shows; left, they wait, so that they arrive anew as it shows again.
   const arriving = !away;
   // Where the grid of the canvas lies in the window, which the grid of the start screen glides to as it is left: from the corner of the window, where the canvas starts under the floating panels, at the pan and the spacing of the view.
@@ -1106,9 +1359,9 @@ export const start = EditorDef.fragment((h, model: EditorModel, away: boolean) =
   ).children(
     Backdrop(h, { key: 'backdrop', props: { active: !away } }),
     styled(
-      h.div.attr('aria-hidden', 'true'),
+      h.div.attrs({ 'aria-hidden': 'true', 'data-hero': '' }),
       styles.grid,
-      !away && gridMaskOf(shown, cards),
+      !away && (first ? gridMaskOf(tools, 1) : gridMaskOf(shown, cards)),
       away &&
         styles.gridAt(
           `${model.view.x - spacing / 2}px`,
@@ -1127,20 +1380,35 @@ export const start = EditorDef.fragment((h, model: EditorModel, away: boolean) =
       startButtons(h, model, away),
     ),
     styled(h.div, styles.room).children(
+      first
+        ? [
+            styled(
+              h.div
+                .key('onboarding')
+                .on('pointerdown', () => undefined)
+                .on('dblclick', () => undefined),
+              styles.column,
+            ).children(onboarding(h, model, tools, arriving)),
+          ]
+        : [],
+      // The column waits under the onboarding, out of the layout and out of reach, and its parts arrive as it is drawn.
       styled(
-        h.div.on('pointerdown', () => undefined).on('dblclick', () => undefined),
+        h.div
+          .key('hero')
+          .attrs({
+            'data-hero': '',
+            inert: first ? '' : undefined,
+            'aria-hidden': first ? 'true' : undefined,
+          })
+          .on('pointerdown', () => undefined)
+          .on('dblclick', () => undefined),
         styles.column,
+        first && styles.columnWaiting,
       ).children(
-        styled(
-          h.h2,
-          styles.headline,
-          arriving && styles.arriving,
-          arriving && styles.arrivingFirst,
-          arriving && styles.after0,
-        ).children('What are you ', styled(h.em, styles.emphasis).children('building'), '?'),
+        headline(h, 'What are you ', 'building', arriving),
         // Named for assistive technology alone, as the question above it says what it is for.
         styled(
-          h.div.attrs({ role: 'group', 'aria-label': 'Starting points' }),
+          h.div.key('cards').attrs({ role: 'group', 'aria-label': 'Starting points' }),
           styles.examples,
           shown.narrow && styles.examplesNarrow,
         ).children(
@@ -1151,7 +1419,7 @@ export const start = EditorDef.fragment((h, model: EditorModel, away: boolean) =
           ),
         ),
         styled(
-          h.div,
+          h.div.key('sources'),
           styles.others,
           arriving && styles.arriving,
           arriving && styles.after7,
@@ -1240,9 +1508,31 @@ const repositoryLink = EditorDef.fragment((h, stars: EditorModel['stars']) =>
   ),
 );
 
-/** The buttons at the end of the top row of the start screen, quiet glyphs that say what they do. The theme, a sun or a moon for the scheme in use, which opens the menu of the file there with the theme alone, anchored to it while the start screen shows; the scheme in use is known only to the document, as it follows the system until the person chooses, so both glyphs are drawn and `src/Styles.css` shows the one of the scheme in use from the first paint. And the question mark, which opens the sheet of the keys. */
+/** The buttons at the end of the top row of the start screen, quiet glyphs that say what they do. The theme, a sun or a moon for the scheme in use, which opens the menu of the file there with the theme alone, anchored to it while the start screen shows; the scheme in use is known only to the document, as it follows the system until the person chooses, so both glyphs are drawn and `src/Styles.css` shows the one of the scheme in use from the first paint. The sliders, which open the settings. And the question mark, which opens the sheet of the keys. */
 const startButtons = EditorDef.fragment((h, model: EditorModel, away: boolean) =>
   styled(h.div, styles.buttons).children(
+    // Only where a server beside the editor creates projects, which a site has none of.
+    model.projects === null
+      ? []
+      : [
+          styled(
+            Button(h, {
+              element: h.button.key('project'),
+              onPress: EditorMessage.ClickedNewProject(),
+            }).attrs({
+              'aria-label': 'New project',
+              'aria-haspopup': 'dialog',
+              title: 'Create a project on this machine and on GitHub',
+            }),
+            common.button,
+            common.square,
+            common.flat,
+            styles.topButton,
+          ).children(
+            styled(h.span.key('words'), styles.wideOnly).children('New project'),
+            styled(h.span.key('glyph'), styles.narrowOnly).children(icon(h, Glyph.controls.plus)),
+          ),
+        ],
     styled(
       Button(h, { element: h.button.key('theme'), onPress: EditorMessage.ClickedFileMenu() })
         .attrs({
@@ -1266,6 +1556,16 @@ const startButtons = EditorDef.fragment((h, model: EditorModel, away: boolean) =
     ),
     styled(
       Button(h, {
+        element: h.button.key('settings'),
+        onPress: EditorMessage.ChoseFileItem({ item: 'settings' }),
+      }).attrs({ 'aria-label': 'Settings', 'aria-haspopup': 'dialog', title: 'Settings' }),
+      common.button,
+      common.square,
+      common.flat,
+      styles.topButton,
+    ).children(icon(h, Glyph.controls.settings)),
+    styled(
+      Button(h, {
         element: h.button.key('keys'),
         onPress: EditorMessage.ChoseFileItem({ item: 'shortcuts' }),
       }).attrs({
@@ -1277,6 +1577,7 @@ const startButtons = EditorDef.fragment((h, model: EditorModel, away: boolean) =
       common.square,
       common.flat,
       styles.topButton,
+      styles.wideOnly,
     ).children(icon(h, questionMark)),
   ),
 );

@@ -6,6 +6,7 @@ import { defineConfig } from 'vite-plus';
 
 import * as CheckDesignVite from './CheckDesignVite';
 import { environment } from './Environment';
+import * as ProjectVite from './ProjectVite';
 
 // The values of the design language, which the styles read at compile time through `stylex.env`. They are worked out here, at the edge of the build, which stops with the reason of Falkara Presentation when it refuses one.
 const env = Effect.runSync(environment);
@@ -23,6 +24,8 @@ export default defineConfig({
     HtmlServerVite.plugin({ entry: '/src/Prerender.ts' }),
     // The check of a design by the program `elaborator`, which the development server alone answers, at `/design/check`.
     CheckDesignVite.plugin(),
+    // The projects that a person creates in the editor, which the development server alone answers, at `/project/`.
+    ProjectVite.plugin(),
   ],
   optimizeDeps: {
     entries: ['src/Entrypoint.ts'],

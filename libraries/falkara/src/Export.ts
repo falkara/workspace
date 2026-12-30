@@ -1,30 +1,10 @@
 import { Kernel } from '@falkara/kernel';
+import * as Project from '@falkara/project';
+import * as Template from '@falkara/project/Template';
 import { Console, Effect, FileSystem, Option, Path, Runtime, Schema } from 'effect';
-import { Argument, Flag } from 'effect/cli';
+import { Flag } from 'effect/cli';
 
-import * as Package from '#src/Package';
-import * as Template from '#src/Template';
-
-/** The extension of the file of a diagram of signals, after the name of the diagram. */
-const extension = '.wiring.json';
-
-/**
- * The file is no diagram of signals, as its name does not end in `.wiring.json`. A design whose boxes hold texts of Lean, `<Name>.design.json`, takes the program `elaborator` of the theory, which elaborates the texts with Lean.
- */
-export class NotADiagram extends Schema.TaggedError<
-  NotADiagram,
-  { readonly brand: unique symbol }
->()('NotADiagram', {
-  /** The file that was given. */
-  file: Schema.String,
-}) {
-  /** Reported by the handler, which says what went wrong. */
-  override readonly [Runtime.errorReported] = false;
-
-  override get message() {
-    return `${this.file} is no diagram of signals: its name does not end in ${extension}. A design whose boxes hold texts of Lean is exported by \`lake exe elaborator\` in the theory.`;
-  }
-}
+import * as Diagram from '#src/Diagram';
 
 /**
  * The kernel of Lean gives the diagram no program, for the reasons of its refusals, each of a box where it names one.
@@ -71,7 +51,7 @@ export class ApplicationUnsupported extends Schema.TaggedError<
 const Declared = Schema.fromJsonString(
   Schema.Struct({
     package: Schema.optionalKey(
-      Schema.Struct({ name: Schema.String, kind: Schema.Literals(Package.kinds) }),
+      Schema.Struct({ name: Schema.String, kind: Schema.Literals(Project.kinds) }),
     ),
   }),
 );
@@ -82,10 +62,6 @@ const Refusals = Schema.Struct({
     Schema.Struct({ box: Schema.optionalKey(Schema.String), message: Schema.String }),
   ),
 });
-
-const design = Argument.File('design', { mustExist: true }).pipe(
-  Argument.withDescription(`The diagram of signals to export, a file <Name>${extension}.`),
-);
 
 const directory = Flag.Directory('directory').pipe(
   Flag.withAlias('d'),
@@ -100,7 +76,7 @@ const directory = Flag.Directory('directory').pipe(
  *
  * Exported for the binaries that put a name to them, as the name a command answers to differs by binary.
  */
-export const flags = { design, directory };
+export const flags = { design: Diagram.argument, directory };
 
 /** What the invocation said. */
 export interface Inputs {
@@ -116,81 +92,87 @@ const entrypointOf = (name: string): string =>
   `// Written by \`falkara workspace export\` from the design \`${name}\`, so every change by hand is lost when the design is exported again.\nexport * from './${name}.wiring';\n`;
 
 /**
- * Has the kernel of Lean check a diagram of signals and give its program of Effect and the test of the program, and writes them, over whatever the paths hold, as `<Name>.wiring.ts` and `<Name>.wiring.test.ts`, the files that the program `elaborator` of the theory writes. Where the diagram names no package, they lie beside it, or in the directory given. Where it names one, `package` of the design file, they are the source of that package, in a directory named after it beside the diagram, or in the directory given: its `src/` holds the program, its test and the root of the package, `Entrypoint.ts`, which exports the program, written anew on every export; and the files a fresh workspace of its kind starts with, its `package.json` depending on Falkara Simulation, written only where the directory holds none, so that what the person changed in them stays. Says which files it wrote, or why the diagram gives no program.
+ * Has the kernel of Lean check a diagram of signals and give its program of Effect and the test of the program, and writes them, over whatever the paths hold, as `<Name>.wiring.ts` and `<Name>.wiring.test.ts`, the files that the program `elaborator` of the theory writes. Where the diagram names no package, they lie beside it, or in the directory given. Where it names one, `package` of the design file, they are the source of that package, in a directory named after it beside the diagram, or in the directory given: its `src/` holds the program, its test and the root of the package, `Entrypoint.ts`, which exports the program, written anew on every export; and the files a fresh workspace of its kind starts with, its `package.json` depending on Falkara Simulation, written only where the directory holds none, so that what the person changed in them stays. Gives the paths of the files it wrote, or fails with why the diagram gives no program.
+ *
+ * @param inputs The diagram, and the directory to write into.
+ */
+export const write = Effect.fnUntraced(function* (inputs: Inputs) {
+  const fileSystem = yield* FileSystem.FileSystem;
+  const path = yield* Path.Path;
+  const kernel = yield* Kernel;
+  const { name, bytes } = yield* Diagram.read(inputs.design);
+  const { program, test } = yield* kernel.program(name, bytes).pipe(
+    Effect.catchTag('ProgramRefused', ({ diagnostics }) =>
+      Schema.decodeUnknownEffect(Refusals)(diagnostics).pipe(
+        Effect.orDie,
+        Effect.flatMap(({ refusals }) =>
+          Effect.fail(
+            new ExportRefused({
+              design: name,
+              refusals: refusals.map(({ box, message }) =>
+                box === undefined ? message : `${box}: ${message}`,
+              ),
+            }),
+          ),
+        ),
+      ),
+    ),
+  );
+  const { package: shipped } = yield* Schema.decodeEffect(Declared)(
+    new TextDecoder().decode(bytes),
+  ).pipe(Effect.orDie);
+  if (shipped?.kind === 'application') {
+    return yield* new ApplicationUnsupported({ design: name });
+  }
+  const directory = Option.getOrElse(inputs.directory, () =>
+    shipped === undefined
+      ? path.dirname(inputs.design)
+      : path.join(path.dirname(inputs.design), unscoped(shipped.name)),
+  );
+  const source = shipped === undefined ? directory : path.join(directory, 'src');
+  // The program, its test and, for a package, its root, written anew on every export.
+  const generated: ReadonlyArray<readonly [string, string]> = [
+    [path.join(source, `${name}.wiring.ts`), program],
+    [path.join(source, `${name}.wiring.test.ts`), test],
+    ...(shipped === undefined
+      ? []
+      : [[path.join(source, 'Entrypoint.ts'), entrypointOf(name)] as const]),
+  ];
+  // The files a fresh package of its kind starts with, which only a directory that holds none of them takes.
+  const started =
+    shipped === undefined
+      ? []
+      : yield* Effect.filter(
+          (yield* Template.forDesign(shipped)).map(
+            ({ path: relative, contents }) => [path.join(directory, relative), contents] as const,
+          ),
+          ([target]) => Effect.map(fileSystem.exists(target), (exists) => !exists),
+        );
+  const written = [...started, ...generated];
+  yield* Effect.forEach(
+    written,
+    ([target, text]) =>
+      fileSystem
+        .makeDirectory(path.dirname(target), { recursive: true })
+        .pipe(Effect.andThen(fileSystem.writeFileString(target, text))),
+    { discard: true },
+  );
+  return written.map(([target]) => target);
+});
+
+/**
+ * Exports a diagram of signals by {@link write}, and says which files it wrote, or why the diagram gives no program.
  *
  * @param inputs What the invocation said.
  */
 export const handler = Effect.fnUntraced(
   function* (inputs: Inputs) {
-    const fileSystem = yield* FileSystem.FileSystem;
-    const path = yield* Path.Path;
-    const kernel = yield* Kernel;
-    const file = path.basename(inputs.design);
-    if (!file.endsWith(extension) || file.length === extension.length)
-      return yield* new NotADiagram({ file: inputs.design });
-    const name = file.slice(0, -extension.length);
-    const bytes = yield* fileSystem.readFile(inputs.design);
-    const declared = yield* Schema.decodeEffect(Declared)(new TextDecoder().decode(bytes)).pipe(
-      Effect.orDie,
-    );
-    if (declared.package?.kind === 'application')
-      return yield* new ApplicationUnsupported({ design: name });
-    const { program, test } = yield* kernel.program(name, bytes).pipe(
-      Effect.catchTag('ProgramRefused', ({ diagnostics }) =>
-        Schema.decodeUnknownEffect(Refusals)(diagnostics).pipe(
-          Effect.orDie,
-          Effect.flatMap(({ refusals }) =>
-            Effect.fail(
-              new ExportRefused({
-                design: name,
-                refusals: refusals.map(({ box, message }) =>
-                  box === undefined ? message : `${box}: ${message}`,
-                ),
-              }),
-            ),
-          ),
-        ),
-      ),
-    );
-    const shipped = declared.package;
-    const directory = Option.getOrElse(inputs.directory, () =>
-      shipped === undefined
-        ? path.dirname(inputs.design)
-        : path.join(path.dirname(inputs.design), unscoped(shipped.name)),
-    );
-    const source = shipped === undefined ? directory : path.join(directory, 'src');
-    // The program, its test and, for a package, its root, written anew on every export.
-    const generated: ReadonlyArray<readonly [string, string]> = [
-      [path.join(source, `${name}.wiring.ts`), program],
-      [path.join(source, `${name}.wiring.test.ts`), test],
-      ...(shipped === undefined
-        ? []
-        : [[path.join(source, 'Entrypoint.ts'), entrypointOf(name)] as const]),
-    ];
-    // The files a fresh package of its kind starts with, which only a directory that holds none of them takes.
-    const started =
-      shipped === undefined
-        ? []
-        : yield* Effect.filter(
-            (yield* Template.forDesign(shipped)).map(
-              ({ path: relative, contents }) => [path.join(directory, relative), contents] as const,
-            ),
-            ([target]) => Effect.map(fileSystem.exists(target), (exists) => !exists),
-          );
-    const written = [...started, ...generated];
-    yield* Effect.forEach(
-      written,
-      ([target, text]) =>
-        fileSystem
-          .makeDirectory(path.dirname(target), { recursive: true })
-          .pipe(Effect.andThen(fileSystem.writeFileString(target, text))),
-      { discard: true },
-    );
-    return yield* Console.log(written.map(([target]) => `Wrote ${target}`).join('\n'));
+    const written = yield* write(inputs);
+    yield* Console.log(written.map((target) => `Wrote ${target}`).join('\n'));
   },
   Effect.tapError((error) =>
     // The errors the command reports itself, which the runtime then leaves unlogged.
-    error instanceof NotADiagram ||
+    error instanceof Diagram.NotADiagram ||
     error instanceof ExportRefused ||
     error instanceof ApplicationUnsupported
       ? Console.error(error.message)

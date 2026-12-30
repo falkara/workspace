@@ -1,23 +1,45 @@
-import { Effect, Option, Schema } from 'effect';
+import * as Project from '@falkara/project';
+import * as Creation from '@falkara/project/Creation';
+import * as Naming from '@falkara/project/Naming';
+import * as Repository from '@falkara/project/Repository';
+import { Effect, Option, Result, Schema, type Terminal } from 'effect';
 import { CliError, Flag, Prompt, TerminalCapabilities } from 'effect/cli';
+import type { ChildProcessSpawner } from 'effect/process';
 
 import * as Consent from '#src/Consent';
-import * as Files from '#src/Files';
-import * as Naming from '#src/Naming';
-import * as Package from '#src/Package';
-import * as Template from '#src/Template';
 import * as Tracing from '#src/Tracing';
 import * as Ui from '#src/Ui';
 
 /** What the command that creates a project says it is for. */
-export const description = 'Scaffold a new Falkara Workspace project.';
+export const description =
+  'Create a new Falkara Workspace project and its private repository on GitHub.';
+
+// Checks the value of a flag, and reports a refused one as every other flag that is wrong.
+const validatedBy = (
+  flag: string,
+  validate: (value: string) => Naming.Validated,
+): ((self: Flag.Flag<string>) => Flag.Flag<string>) =>
+  Flag.mapEffect((value: string) =>
+    Effect.mapError(
+      Effect.fromResult(validate(value)),
+      (expected) => new CliError.InvalidValue({ option: flag, value, expected, kind: 'flag' }),
+    ),
+  );
 
 /** The flags of the command that creates a project. */
 export const flags = {
   name: Flag.String('name').pipe(
     Flag.withAlias('n'),
-    Flag.withDescription('Name of the workspace.'),
-    Naming.validatedBy('name', Naming.validateName),
+    Flag.withDescription('Name of the workspace and of its repository, as GitHub takes it.'),
+    validatedBy('name', Naming.validateName),
+    Flag.optional,
+  ),
+  owner: Flag.String('owner').pipe(
+    Flag.withAlias('o'),
+    Flag.withDescription(
+      'Account of GitHub that owns the repository, a person or an organization.',
+    ),
+    validatedBy('owner', Naming.validateOwner),
     Flag.optional,
   ),
   directory: Flag.String('directory').pipe(
@@ -25,17 +47,19 @@ export const flags = {
     Flag.withDescription(
       'Directory to scaffold the workspace into; defaults to one named after the workspace.',
     ),
-    Naming.validatedBy('directory', Naming.validateDirectory),
+    validatedBy('directory', Naming.validateDirectory),
     Flag.optional,
   ),
-  kind: Flag.Literals('kind', Package.kinds).pipe(
+  kind: Flag.Literals('kind', Project.kinds).pipe(
     Flag.withDescription(
       'How the project ships: a library other packages import, an application npm installs as a command, or a private project.',
     ),
     Flag.optional,
   ),
   install: Flag.Boolean('install').pipe(
-    Flag.withDescription('Install dependencies after scaffolding; --no-install to skip.'),
+    Flag.withDescription(
+      'Install dependencies and create the repository on GitHub, which Alchemy does from the project; --no-install to write the files alone.',
+    ),
     Flag.optional,
   ),
   force: Flag.Boolean('force').pipe(
@@ -52,18 +76,10 @@ export const flags = {
 /** What the flags say, before anything is asked. */
 export interface Inputs {
   readonly name: Option.Option<string>;
+  readonly owner: Option.Option<string>;
   readonly directory: Option.Option<string>;
-  readonly kind: Option.Option<Package.Kind>;
+  readonly kind: Option.Option<Project.Kind>;
   readonly install: Option.Option<boolean>;
-  readonly force: boolean;
-  readonly dryRun: boolean;
-}
-
-interface Answers {
-  readonly name: string;
-  readonly directory: string;
-  readonly kind: Package.Kind;
-  readonly install: boolean;
   readonly force: boolean;
   readonly dryRun: boolean;
 }
@@ -91,66 +107,115 @@ const orAsk = Effect.fnUntraced(function* <A>(
   return canPrompt ? yield* prompt : yield* new UnderSpecified({ answer });
 });
 
+// The directory that the name of a project gives, or the refusal of it as a value of `--directory`, which gets past it.
+const directoryOf = (name: string) =>
+  Result.mapError(
+    Naming.validateDirectory(Naming.toDirectory(name)),
+    (expected) =>
+      new CliError.InvalidValue({
+        option: 'directory',
+        value: Naming.toDirectory(name),
+        expected,
+        kind: 'flag',
+      }),
+  );
+
+// Refuses a repository that GitHub refuses or already holds, while the person can still name another one. Where Git cannot ask, the name stays, as creating the project asks again.
+const checkFree = (repository: Repository.Repository) =>
+  Repository.ensureFree(repository).pipe(
+    Effect.catchTags({ PlatformError: () => Effect.void, ProgramFailed: () => Effect.void }),
+    Effect.mapError(({ message }) => message),
+  );
+
 const resolve = Effect.fnUntraced(function* (inputs: Inputs) {
+  const services = yield* Effect.context<ChildProcessSpawner.ChildProcessSpawner>();
+  // Before the name, as GitHub is asked about the two together.
+  const owner = yield* orAsk(
+    'owner',
+    inputs.owner,
+    Prompt.String({
+      message: 'Which GitHub account owns it?',
+      validate: (value) => Effect.fromResult(Naming.validateOwner(value)),
+    }),
+  );
   const name = yield* orAsk(
     'name',
     inputs.name,
     Prompt.String({
       message: 'How do you call it?',
       default: yield* Naming.suggestName,
-      validate: (value) => Effect.fromResult(Naming.validateName(value)),
+      validate: (value) =>
+        Effect.fromResult(Naming.validateName(value)).pipe(
+          // `--no-install` asks nothing of GitHub, and works without a network.
+          Effect.tap((given) =>
+            Option.contains(inputs.install, false)
+              ? Effect.void
+              : checkFree({ owner, name: given }),
+          ),
+          Effect.provideContext(services),
+        ),
     }),
   );
   const kind = yield* orAsk(
     'kind',
     inputs.kind,
-    Prompt.Select({
-      message: 'How does it ship?',
-      choices: [
-        { title: 'Library', value: 'library', description: 'Other packages import it.' },
-        {
-          title: 'Application',
-          value: 'application',
-          description: 'npm installs it as a command.',
-        },
-        { title: 'Private', value: 'private', description: 'It is never published.' },
-      ] as const,
-    }),
+    Prompt.Select({ message: 'How does it ship?', choices: Project.kindChoices }),
   );
   const install = yield* orAsk(
     'install',
     inputs.install,
-    Prompt.Confirm({ message: 'Install dependencies?', initial: true }),
+    Prompt.Confirm({ message: 'Install dependencies and create it on GitHub?', initial: true }),
   );
-  const directory = Option.getOrElse(inputs.directory, () => Naming.toDirectory(name));
-  return { ...inputs, name, directory, kind, install } satisfies Answers;
+  const directory = yield* Option.match(inputs.directory, {
+    onSome: Effect.succeed,
+    // Not every name that a host takes for a repository is one of a directory on every system.
+    onNone: () => Effect.fromResult(directoryOf(name)),
+  });
+  return { name, owner, directory, kind, install, force: inputs.force } satisfies Project.Project;
+});
+
+// Lists the files that creating the project would write.
+const preview = Effect.fnUntraced(function* (project: Project.Project) {
+  yield* Effect.forEach(
+    (yield* Creation.plan(project)).files,
+    ({ path, replaces }) =>
+      (replaces ? Effect.logWarning('would replace') : Effect.logInfo('would create')).pipe(
+        Effect.annotateLogs('subject', path),
+      ),
+    { discard: true },
+  );
 });
 
 // A span of its own, so that its time holds no question.
-const scaffold = Effect.fnUntraced(function* (answers: Answers) {
-  const files = yield* Template.forWorkspace({ name: answers.name, kind: answers.kind });
-  const plan = Files.plan(answers.directory, files, answers.force);
-
-  if (answers.dryRun) {
-    yield* Effect.forEach(
-      (yield* plan).files,
-      ({ path, replaces }) =>
-        (replaces ? Effect.logWarning('would replace') : Effect.logInfo('would create')).pipe(
-          Effect.annotateLogs('subject', path),
-        ),
-      { discard: true },
-    );
-    return;
-  }
-
-  yield* Ui.step(
-    `Creating ${answers.name} in ${answers.directory}`,
-    Effect.flatMap(plan, Files.write),
-  );
-  if (answers.install) {
-    yield* Effect.logWarning('Installing dependencies is not implemented yet, and was skipped.');
-  }
+const scaffold = Effect.fnUntraced(function* (project: Project.Project, dryRun: boolean) {
+  return yield* dryRun
+    ? preview(project)
+    : Creation.create<Terminal.Terminal>(project, {
+        step: Ui.step,
+        // No turning mark, which would draw over what the program writes.
+        talking: (label, work) =>
+          Effect.andThen(
+            Ui.print(() => `  ${label}\n`),
+            work,
+          ),
+        telemetry: yield* Consent.granted,
+      });
 }, Tracing.measured('workspace.create.scaffold'));
+
+// Says how to go on by the flags, for each failure that a flag gets past.
+const hintOf = (error: Project.CreationError): string => {
+  switch (error._tag) {
+    case 'Occupied':
+      return ' Re-run with --force to replace it, or choose an empty directory.';
+    case 'NameRefused':
+    case 'RepositoryExists':
+      return ' Choose another --name or --owner.';
+    default:
+      return '';
+  }
+};
+
+const isCreationError = Schema.is(Project.CreationError);
 
 /**
  * Creates a project, and asks for every answer that no flag gives.
@@ -158,29 +223,45 @@ const scaffold = Effect.fnUntraced(function* (answers: Answers) {
  * @param consent Whether the question on telemetry comes before the others or after them, in either case before any file is written.
  */
 export const handler = (consent: 'first' | 'last') =>
-  Effect.fnUntraced(function* (inputs: Inputs) {
-    if (consent === 'first') {
-      yield* Consent.ensureAsked;
-    }
-    const answers = yield* resolve(inputs);
-    if (consent === 'last') {
-      yield* Consent.ensureAsked;
-    }
+  Effect.fnUntraced(
+    function* (inputs: Inputs) {
+      if (consent === 'first') {
+        yield* Consent.ensureAsked;
+      }
+      const project = yield* resolve(inputs);
+      if (consent === 'last') {
+        yield* Consent.ensureAsked;
+      }
 
-    const { canPrompt } = yield* TerminalCapabilities.TerminalCapabilities;
-    // Nothing that a person typed, as the question on telemetry promises.
-    yield* Effect.annotateCurrentSpan({
-      'falkara.kind': answers.kind,
-      'falkara.install': answers.install,
-      'falkara.interactive': canPrompt,
-      'falkara.dry_run': answers.dryRun,
-      'falkara.force': answers.force,
-    });
-    yield* Ui.print(() => '');
-    yield* scaffold(answers);
-    yield* Ui.print(({ strong, subtle }) =>
-      answers.dryRun
-        ? `\n${strong('  Nothing written.')}${subtle(' Re-run without --dry-run to create it.')}\n`
-        : `\n${strong('  Ready.')}${subtle(` cd ${answers.directory}`)}\n`,
-    );
-  }, Tracing.operation('workspace.create'));
+      const { canPrompt } = yield* TerminalCapabilities.TerminalCapabilities;
+      // Nothing that a person typed, as the question on telemetry promises.
+      yield* Effect.annotateCurrentSpan({
+        'falkara.kind': project.kind,
+        'falkara.install': project.install,
+        'falkara.interactive': canPrompt,
+        'falkara.dry_run': inputs.dryRun,
+        'falkara.force': project.force,
+      });
+      yield* Ui.print(() => '');
+      yield* scaffold(project, inputs.dryRun);
+      yield* Ui.print(({ strong, subtle }) =>
+        inputs.dryRun
+          ? `\n${strong('  Nothing written.')}${subtle(' Re-run without --dry-run to create it.')}\n`
+          : `\n${strong('  Ready.')}${subtle(` cd ${project.directory}`)}\n${
+              project.install
+                ? ''
+                : `${subtle('  Not on GitHub yet: npm install, then npm run deploy.')}\n`
+            }`,
+      );
+    },
+    Tracing.operation('workspace.create'),
+    // Outside the span, which records the tag of the failure itself.
+    Effect.mapError((error) =>
+      isCreationError(error)
+        ? new CliError.UserError({
+            cause: error,
+            userMessage: `${error.message}${hintOf(error)}`,
+          })
+        : error,
+    ),
+  );

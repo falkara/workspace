@@ -12,7 +12,7 @@ import {
 import * as Glyph from '#src/Glyph';
 import * as Marks from '#src/Marks';
 import * as Repositories from '#src/Repositories';
-import { styled } from '#src/Styled';
+import { type Style, styled } from '#src/Styled';
 import { common, icon, keysOf } from '#src/ViewParts';
 
 /** The search of the picker, which takes focus as the picker opens and as it goes back. */
@@ -77,7 +77,12 @@ const styles = stylex.create({
     gap: 6,
     minWidth: 0,
     paddingInline: 12,
-    borderRadius: { default: 0, ':first-child': '16px 0 0 16px', ':last-child': '0 16px 16px 0' },
+    borderRadius: {
+      default: 0,
+      ':first-child': '16px 0 0 16px',
+      ':last-child': '0 16px 16px 0',
+      ':only-child': 16,
+    },
     backgroundColor: {
       default: 'transparent',
       ':hover': `color-mix(in oklch, ${stylex.env.color.text} 7%, transparent)`,
@@ -90,6 +95,10 @@ const styles = stylex.create({
     outlineWidth: 2,
     transitionDuration: { default: '120ms', '@media (prefers-reduced-motion: reduce)': '0s' },
     transitionProperty: 'background-color, color',
+  },
+  // The segment that goes on, its words in full ink at rest, so that the eye finds it among the quiet ones.
+  segmentLead: {
+    color: stylex.env.color.text,
   },
   // A segment whose buttons are disabled: faded, with no film under the pointer, its words never rising to ink.
   segmentDisabled: {
@@ -407,6 +416,36 @@ export const middleOf = (name: string, most: number): string => {
   return `${name.slice(0, start)}…${name.slice(name.length - (kept - start))}`;
 };
 
+/** A segment of a bar under the row of the start screen, all of it the target of what it holds. */
+const segmentOf = EditorDef.fragment((h, key: string, style?: Style) =>
+  styled(h.div.key(key), styles.segment, style),
+);
+
+/** A bar under the row of the start screen, named for assistive technology alone: its segments side by side, divided by hairlines. */
+const bar = EditorDef.fragment(
+  (
+    h,
+    label: string,
+    width: number,
+    height: number,
+    segments: ReadonlyArray<ReturnType<typeof segmentOf>>,
+  ) =>
+    styled(
+      h.div.attrs({ role: 'group', 'aria-label': label }),
+      styles.sourcesBar,
+      styles.barAt(`${width}px`, `${height}px`),
+    ).children(
+      segments.flatMap((segment, index) =>
+        index === 0
+          ? [segment]
+          : [
+              styled(h.span.key(`divider:${index}`).attr('aria-hidden', 'true'), styles.divider),
+              segment,
+            ],
+      ),
+    ),
+);
+
 /**
  * The bar of the sources a design is opened from, under the row of the start screen, named Open an existing design for assistive technology alone: one solid bar of segments of equal widths, three buttons rather than a choice, divided by hairlines. Open file, which opens the picker of the browser, with its key; and each provider offered, Connect GitHub and Connect GitLab, which connects by its sign-in, showing the work going on and Connecting… while its window is open, the others still usable; once connected, its mark, its name and the account in the mono, cut in its middle where the segment is too narrow for it, and a small chevron to its menu, Choose a design… and Disconnect, the segment opening the picker. What connecting asks for is the title of each provider. A narrower window shortens the words and then shows the glyphs alone; the bar never grows, never wraps and never scrolls.
  *
@@ -418,7 +457,7 @@ export const sources = EditorDef.fragment(
   (h, model: EditorModel, width: number, height: number, labels: Labels) => {
     const segmentWidth = width / (model.sources.length + 1);
     const segments = [
-      styled(h.div.key('file'), styles.segment).children(
+      segmentOf(h, 'file').children(
         styled(
           Button(h, { element: h.button.key('file'), onPress: EditorMessage.ClickedOpen() }).attrs({
             'aria-label': 'Open file',
@@ -438,11 +477,7 @@ export const sources = EditorDef.fragment(
         const title = Repositories.titleOf(provider);
         const account = model.connections.find((connection) => connection.provider === provider);
         const signingIn = model.signingIn === provider;
-        return styled(
-          h.div.key(provider),
-          styles.segment,
-          !providersOpen && styles.segmentDisabled,
-        ).children(
+        return segmentOf(h, provider, !providersOpen && styles.segmentDisabled).children(
           ...(account === undefined
             ? [
                 styled(
@@ -554,21 +589,26 @@ export const sources = EditorDef.fragment(
         );
       }),
     ];
-    return styled(
-      h.div.attrs({ role: 'group', 'aria-label': 'Open an existing design' }),
-      styles.sourcesBar,
-      styles.barAt(`${width}px`, `${height}px`),
-    ).children(
-      segments.flatMap((segment, index) =>
-        index === 0
-          ? [segment]
-          : [
-              styled(h.span.key(`divider:${index}`).attr('aria-hidden', 'true'), styles.divider),
-              segment,
-            ],
-      ),
-    );
+    return bar(h, 'Open an existing design', width, height, segments);
   },
+);
+
+/** The bar of the onboarding, in the place and the form of the bar of the sources: the way on, always, as nothing the machine lacks keeps a person from the editor. */
+export const onboardingBar = EditorDef.fragment((h, width: number, height: number) =>
+  bar(h, 'Onboarding', width, height, [
+    segmentOf(h, 'start', styles.segmentLead).children(
+      styled(
+        Button(h, {
+          element: h.button.key('start'),
+          onPress: EditorMessage.ClickedGetStarted(),
+        }),
+        styles.action,
+      ).children(
+        styled(h.span, styles.words).children('Get started'),
+        icon(h, Glyph.controls.open),
+      ),
+    ),
+  ]),
 );
 
 /** The keys of the rows of the picker, heard in its search and on its list. */

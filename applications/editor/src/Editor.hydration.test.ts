@@ -13,6 +13,7 @@ import { Editor, EditorNoDeps } from '#src/Editor';
 import { EditorMessage } from '#src/EditorDefinition';
 import { CopyDesign, CopyFile } from '#src/FileUpdate';
 import * as Palette from '#src/Palette';
+import { Projects } from '#src/Projects';
 import { Repositories } from '#src/Repositories';
 import { schemeKey } from '#src/Scheme';
 import { sourceLayer } from '#src/SourceUpdate';
@@ -118,6 +119,7 @@ describe('color scheme', () => {
                 ),
                 localStorage,
                 sourceLayer.pipe(Layer.provideMerge(Repositories.layerNone)),
+                Projects.layerTest(),
                 Stars.layerTest([{ count: 1234, kept: true }]),
               ),
             ),

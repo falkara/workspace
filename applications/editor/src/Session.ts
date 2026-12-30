@@ -13,7 +13,7 @@ import { styled } from '#src/Styled';
 /** The key the browser keeps the session of the editor under in its local storage. */
 export const sessionKey = 'falkara-editor/session';
 
-/** A schema of what the editor keeps of a session for the next visit, everything a person made or set rather than did for a moment: the design, the parameters written in the inspector included, how the canvas is shown, the groups of the palette they closed, the primitives they pinned, the width and the fold of the palette and of the inspector, the file of the design, whether the start screen was left, the providers they are connected to and the repositories they opened designs from. */
+/** A schema of what the editor keeps of a session for the next visit, everything a person made or set rather than did for a moment: the design, the parameters written in the inspector included, how the canvas is shown, the groups of the palette they closed, the primitives they pinned, the width and the fold of the palette and of the inspector, the file of the design, whether the start screen was left, the providers they are connected to, the repositories they opened designs from and whether they have been through the onboarding. */
 export const Kept = Schema.Struct({
   /** The design on the canvas. */
   design: Design,
@@ -43,6 +43,8 @@ export const Kept = Schema.Struct({
   connections: Schema.Array(Connection).pipe(Schema.withDecodingDefaultKey(Effect.succeed([]))),
   /** The repositories designs were opened from, the latest first, which a session kept before the providers reads as none. */
   recent: Schema.Array(Origin).pipe(Schema.withDecodingDefaultKey(Effect.succeed([]))),
+  /** Whether the person has been through the onboarding, which a session kept before the onboarding reads as not. */
+  onboarded: Schema.Boolean.pipe(Schema.withDecodingDefaultKey(Effect.succeed(false))),
 });
 
 /** What the editor keeps of a session. */

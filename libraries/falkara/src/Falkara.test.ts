@@ -1,10 +1,11 @@
 import { NodeServices } from '@effect/platform-node';
 import { describe, expect, it } from '@effect/vitest';
+import * as Naming from '@falkara/project/Naming';
 import { Cause, Effect, Exit, FileSystem, Path } from 'effect';
 
 import * as Falkara from '#src/Falkara';
-import * as Naming from '#src/Naming';
 
+import { free, refusing } from '../../project/test/Programs';
 import { person } from '../test/Person';
 
 const nowhere = new URL('nowhere/', import.meta.url);
@@ -14,7 +15,7 @@ const falkara = Falkara.command(
 );
 
 const create = ['workspace', 'create'];
-const all = ['--name', 'demo', '--kind', 'private', '--no-install'];
+const all = ['--owner', 'me', '--name', 'demo', '--kind', 'private', '--no-install'];
 
 describe('falkara', () => {
   it.effect('says its version', () =>
@@ -36,23 +37,46 @@ describe('falkara workspace create', () => {
       Effect.gen(function* () {
         const fileSystem = yield* FileSystem.FileSystem;
         const path = yield* Path.Path;
-        const { run, work } = yield* person();
+        const { run, ran, work } = yield* person();
         const directory = path.join(work, 'deep', 'demo');
-        const args = ['--name', 'demo', '--kind', kind, '--no-install', '-d', directory];
-        const { exit, shown } = yield* run(falkara, [...create, ...args]);
+        // Off GitHub nobody refuses a name, so the quote has to stay inside its string.
+        const name = "My.Demo's";
+        const args = ['--name', name, '--owner', 'me', '--kind', kind, '--no-install'];
+        const { exit, shown } = yield* run(falkara, [...create, ...args, '-d', directory]);
 
         expect(Exit.isSuccess(exit)).toBe(true);
         expect(shown).toContain(`cd ${directory}`);
+        expect(shown).toContain('Not on GitHub yet');
+        expect(ran).toEqual([]);
         expect(yield* fileSystem.readDirectory(path.dirname(directory))).toEqual(['demo']);
         const files = yield* fileSystem.readDirectory(directory, { recursive: true });
         expect(files).toEqual(
-          expect.arrayContaining(['.gitignore', 'README.md', 'tsconfig.json', main]),
+          expect.arrayContaining([
+            '.gitignore',
+            'README.md',
+            'alchemy.run.ts',
+            'tsconfig.json',
+            main,
+          ]),
         );
+        const stack = yield* fileSystem.readFileString(path.join(directory, 'alchemy.run.ts'));
+        expect(stack).toContain("owner: 'me',");
+        expect(stack).toContain(String.raw`name: 'My.Demo\'s',`);
+        expect(stack).not.toContain('{{');
         const manifest = JSON.parse(
           yield* fileSystem.readFileString(path.join(directory, 'package.json')),
         );
-        expect(manifest.name).toBe('demo');
+        expect(manifest.name).toBe(name);
         expect(manifest).toHaveProperty(field);
+        expect(manifest.scripts.deploy).toBe('alchemy deploy --stage production');
+        // The platform of Alchemy is a dependency of an application already, and never named twice.
+        const packages = [manifest.dependencies, manifest.devDependencies].flatMap((record) =>
+          Object.keys(record ?? {}),
+        );
+        expect(packages).toEqual(
+          expect.arrayContaining(['alchemy', '@alchemy.run/github', '@effect/platform-node']),
+        );
+        expect(new Set(packages).size).toBe(packages.length);
       }).pipe(Effect.provide(NodeServices.layer)),
     );
   }
@@ -110,11 +134,12 @@ describe('falkara workspace create', () => {
     Effect.gen(function* () {
       const fileSystem = yield* FileSystem.FileSystem;
       const path = yield* Path.Path;
-      const { run, work } = yield* person();
+      const { run, ran, work } = yield* person();
       yield* fileSystem.writeFileString(path.join(work, 'README.md'), 'mine');
-      const args = ['--name', 'demo', '--kind', 'private', '--install', '--force', '--dry-run'];
+      const args = [...all.slice(0, 6), '--install', '--force', '--dry-run'];
       const { shown } = yield* run(falkara, [...create, ...args, '-d', work]);
 
+      expect(ran).toEqual([]);
       expect(shown).toContain('would replace README.md');
       expect(shown).toContain('would create package.json');
       expect(yield* fileSystem.readDirectory(work)).toEqual(['README.md']);
@@ -125,9 +150,10 @@ describe('falkara workspace create', () => {
     Effect.gen(function* () {
       const { run } = yield* person();
       for (const [given, missing] of [
-        [0, '--name'],
-        [2, '--kind'],
-        [4, '--install'],
+        [0, '--owner'],
+        [2, '--name'],
+        [4, '--kind'],
+        [6, '--install'],
       ] as const) {
         const { exit, shown, asked } = yield* run(falkara, [...create, ...all.slice(0, given)]);
 
@@ -142,17 +168,17 @@ describe('falkara workspace create', () => {
     Effect.gen(function* () {
       const fileSystem = yield* FileSystem.FileSystem;
       const path = yield* Path.Path;
-      const { run, work, decision } = yield* person();
-      const first = yield* run(falkara, [...create, '-d', path.join(work, 'first')], 'y\r\rn');
+      const { run, work, decision } = yield* person(free);
+      const first = yield* run(falkara, [...create, '-d', path.join(work, 'first')], 'yme\r\r\rn');
 
-      expect(first.asked).toEqual(['telemetry', 'name', 'kind', 'install']);
+      expect(first.asked).toEqual(['telemetry', 'owner', 'name', 'kind', 'install']);
       expect(first.shown).toContain(`by deleting ${decision}.`);
       expect(yield* fileSystem.readDirectory(work)).toEqual(['first']);
       const answer = yield* fileSystem.readFileString(decision);
       expect(JSON.parse(answer)).toMatchObject({ granted: true });
 
-      const second = yield* run(falkara, [...create, '-d', path.join(work, 'second')], '\r\rn');
-      expect(second.asked).toEqual(['name', 'kind', 'install']);
+      const second = yield* run(falkara, [...create, '-d', path.join(work, 'second')], 'me\r\r\rn');
+      expect(second.asked).toEqual(['owner', 'name', 'kind', 'install']);
       expect(yield* fileSystem.readFileString(decision)).toBe(answer);
     }).pipe(Effect.provide(NodeServices.layer)),
   );
@@ -175,7 +201,7 @@ describe('falkara workspace create', () => {
     Effect.gen(function* () {
       const fileSystem = yield* FileSystem.FileSystem;
       const { run, work, decision } = yield* person();
-      for (const keys of ['^C', 'n^C', 'n\r^C']) {
+      for (const keys of ['^C', 'n^C', 'nme\r^C']) {
         const { exit, shown } = yield* run(falkara, create, keys);
 
         expect(Exit.isFailure(exit) && Cause.hasInterruptsOnly(exit.cause)).toBe(true);
@@ -186,55 +212,155 @@ describe('falkara workspace create', () => {
     }).pipe(Effect.provide(NodeServices.layer)),
   );
 
-  it.effect('refuses a name or a directory that no path can hold, and asks again for a name', () =>
+  it.effect('refuses no name and no owner, and a directory that no path can hold', () =>
     Effect.gen(function* () {
       const fileSystem = yield* FileSystem.FileSystem;
       const path = yield* Path.Path;
       const { run, work } = yield* person();
-      const rest = ['--kind', 'private', '--no-install'];
-      for (const [name, directory, refused] of [
-        ['a?b', path.join(work, 'demo'), '--name'],
-        ['...', path.join(work, 'demo'), '--name'],
-        ['demo', path.join(work, 'a|b'), '--directory'],
-        ['demo', '..', '--directory'],
+      const demo = ['-d', path.join(work, 'demo')];
+      for (const [name, owner, directory, refused] of [
+        [' ', 'me', demo, '--name'],
+        ['demo', ' ', demo, '--owner'],
+        ['demo', 'me', ['-d', path.join(work, 'a|b')], '--directory'],
+        ['demo', 'me', ['-d', '..'], '--directory'],
+        // The directory that the name gives, as no flag gives another.
+        ['a?b', 'me', [], '--directory'],
       ] as const) {
-        const args = [...create, '--name', name, '-d', directory, ...rest];
-        const { exit, shown } = yield* run(falkara, args);
+        const args = ['--name', name, '--owner', owner, '--kind', 'private', '--no-install'];
+        const { exit, shown } = yield* run(falkara, [...create, ...args, ...directory]);
 
         expect(Exit.isFailure(exit)).toBe(true);
         expect(shown).toContain(`Invalid value for flag ${refused}`);
       }
-
-      const args = [...create, '-d', path.join(work, 'demo'), ...rest];
-      const { exit, shown } = yield* run(falkara, args, 'n?\r^C');
-      expect(shown).toContain('Name cannot contain');
-      expect(Exit.isFailure(exit)).toBe(true);
       expect(yield* fileSystem.readDirectory(work)).toEqual([]);
     }).pipe(Effect.provide(NodeServices.layer)),
   );
 
-  it('names the directory after the project', () => {
-    expect(['My Demo', 'Ünïcode', 'Проект'].map(Naming.toDirectory)).toEqual([
-      './my-demo',
-      './unicode',
-      './workspace',
-    ]);
+  it('names the directory as the project is named', () => {
+    expect(['My.Demo', 'demo_1 '].map(Naming.toDirectory)).toEqual(['./My.Demo', './demo_1']);
   });
 
-  it.effect('says that --install does nothing yet', () =>
+  it.effect(
+    'asks for another name where GitHub refuses it, and asks nothing with --no-install',
+    () =>
+      Effect.gen(function* () {
+        const path = yield* Path.Path;
+        const { run, ran, work } = yield* person(refusing);
+        const args = [...create, '--owner', 'me', '-d', path.join(work, 'demo')];
+        // What is typed goes after the name that the prompt suggests.
+        const { exit, shown } = yield* run(falkara, args, 'n b\r^C');
+
+        expect(Exit.isFailure(exit)).toBe(true);
+        expect(shown).toMatch(
+          /GitHub refused the name: me\/\S+ b is not a valid repository name\./,
+        );
+        expect(ran.map(({ line }) => line)).toEqual([
+          expect.stringMatching(/^git ls-remote git@github\.com:me\/\S+ b\.git$/),
+        ]);
+        // Git answers in English whatever the language of the person is.
+        expect(ran[0]?.environment).toEqual({ LC_ALL: 'C' });
+
+        const offline = yield* run(
+          falkara,
+          [...args, '--kind', 'private', '--no-install'],
+          'n b\r',
+        );
+        expect(Exit.isSuccess(offline.exit)).toBe(true);
+        expect(ran).toHaveLength(1);
+      }).pipe(Effect.provide(NodeServices.layer)),
+  );
+});
+
+describe('falkara workspace create --install', () => {
+  const install = [...create, ...all.slice(0, 6), '--install'];
+
+  it.effect('has Alchemy create the repository, and pushes the files of the project to it', () =>
     Effect.gen(function* () {
+      const fileSystem = yield* FileSystem.FileSystem;
       const path = yield* Path.Path;
-      const { run, work } = yield* person();
-      const args = ['--name', 'demo', '--kind', 'private', '--install'];
-      const { exit, shown } = yield* run(falkara, [
-        ...create,
-        ...args,
-        '-d',
-        path.join(work, 'demo'),
-      ]);
+      const { run, ran, work } = yield* person(free);
+      yield* fileSystem.writeFileString(path.join(work, 'notes.md'), 'mine');
+      const { exit, shown } = yield* run(falkara, [...install, '-d', work]);
 
       expect(Exit.isSuccess(exit)).toBe(true);
-      expect(shown).toContain('Installing dependencies is not implemented yet, and was skipped.');
+      expect(shown).not.toContain('Not on GitHub yet');
+      const lines = ran.map(({ line }) => line);
+      expect(lines.map((line) => line.split(' ').slice(0, 2).join(' '))).toEqual([
+        'git ls-remote',
+        'npm install',
+        'npm run',
+        'git init',
+        'git add',
+        'git commit',
+        'git remote',
+        'git push',
+      ]);
+      expect(lines[0]).toBe('git ls-remote git@github.com:me/demo.git');
+      expect(lines[2]).toBe('npm run deploy -- --yes');
+      expect(lines[4]).toContain('alchemy.run.ts');
+      expect(lines[4]).toContain('package-lock.json');
+      expect(lines[4]).not.toContain('notes.md');
+      expect(ran.slice(1).every(({ directory }) => directory === work)).toBe(true);
+      // Nobody said yes to telemetry, so Alchemy sends none either.
+      expect(ran[2]?.environment).toEqual({ DO_NOT_TRACK: '1' });
+    }).pipe(Effect.provide(NodeServices.layer)),
+  );
+
+  it.effect('leaves a repository alone that is already there, and writes nothing', () =>
+    Effect.gen(function* () {
+      const fileSystem = yield* FileSystem.FileSystem;
+      const { run, ran, work } = yield* person();
+      const { exit, shown } = yield* run(falkara, [...install, '-d', work]);
+
+      expect(Exit.isFailure(exit)).toBe(true);
+      expect(shown).toContain('me/demo already exists on GitHub.');
+      expect(ran).toHaveLength(1);
+      expect(yield* fileSystem.readDirectory(work)).toEqual([]);
+    }).pipe(Effect.provide(NodeServices.layer)),
+  );
+
+  it.effect('says why GitHub refuses a name, and writes nothing', () =>
+    Effect.gen(function* () {
+      const fileSystem = yield* FileSystem.FileSystem;
+      const { run, ran, work } = yield* person(refusing);
+      const { exit, shown } = yield* run(falkara, [...install, '-d', work]);
+
+      expect(Exit.isFailure(exit)).toBe(true);
+      expect(shown).toContain('GitHub refused the name: me/demo is not a valid repository name.');
+      expect(shown).toContain('Choose another --name or --owner.');
+      expect(ran).toHaveLength(1);
+      expect(yield* fileSystem.readDirectory(work)).toEqual([]);
+    }).pipe(Effect.provide(NodeServices.layer)),
+  );
+
+  it.effect('says what Git says where it cannot reach GitHub, and writes nothing', () =>
+    Effect.gen(function* () {
+      const fileSystem = yield* FileSystem.FileSystem;
+      const { run, work } = yield* person(() => ({
+        exitCode: 128,
+        output: 'git@github.com: Permission denied (publickey).',
+      }));
+      const { exit, shown } = yield* run(falkara, [...install, '-d', work]);
+
+      expect(Exit.isFailure(exit)).toBe(true);
+      expect(shown).toContain('`git ls-remote` failed.');
+      expect(shown).toContain('Permission denied (publickey).');
+      expect(yield* fileSystem.readDirectory(work)).toEqual([]);
+    }).pipe(Effect.provide(NodeServices.layer)),
+  );
+
+  it.effect('stops at the program that fails, and keeps the project', () =>
+    Effect.gen(function* () {
+      const fileSystem = yield* FileSystem.FileSystem;
+      const { run, ran, work } = yield* person((line) =>
+        line.startsWith('npm run') ? { exitCode: 1, output: '' } : free(line),
+      );
+      const { exit, shown } = yield* run(falkara, [...install, '-d', work]);
+
+      expect(Exit.isFailure(exit)).toBe(true);
+      expect(shown).toContain('`npm run deploy` failed.');
+      expect(ran.at(-1)?.line).toContain('npm run deploy');
+      expect(yield* fileSystem.readDirectory(work)).toContain('package.json');
     }).pipe(Effect.provide(NodeServices.layer)),
   );
 });

@@ -36,9 +36,12 @@ import { navigationUpdate } from '#src/NavigationUpdate';
 import { outlineUpdate } from '#src/OutlineUpdate';
 import * as Palette from '#src/Palette';
 import { paletteUpdate } from '#src/PaletteUpdate';
+import { Projects } from '#src/Projects';
+import { projectSubscriptions, projectUpdate } from '#src/ProjectUpdate';
 import { propertiesUpdate } from '#src/PropertiesUpdate';
 import { Repositories } from '#src/Repositories';
 import { KeptJson, keep } from '#src/Session';
+import { setupSubscriptions, setupUpdate } from '#src/SetupUpdate';
 import { sourceLayer, sourceUpdate } from '#src/SourceUpdate';
 import { rollDuration, Stars } from '#src/Stars';
 import { localStorage } from '#src/Storage';
@@ -120,6 +123,11 @@ export const EditorNoDeps = EditorDef.make({
     refused: null,
     check: null,
     capabilities: null,
+    projects: null,
+    newProject: null,
+    onboarded: false,
+    setup: null,
+    checkingSetup: true,
     stars: { count: null, before: null, motion: 'none' },
   }),
   update: {
@@ -137,6 +145,8 @@ export const EditorNoDeps = EditorDef.make({
     ...inspectorUpdate,
     ...fileUpdate,
     ...sourceUpdate,
+    ...projectUpdate,
+    ...setupUpdate,
     FoundNoSession: ($) => $.evolve({ restored: true }),
     ResizedWindow: ($, viewport) => $.evolve({ viewport }),
     // The session the browser keeps is taken up as the editor starts: its design and its view, unless a box was placed before the browser answered, which the person is working on; and its closed groups and its pins, those the palette still offers, first, before every pin made meanwhile, and the width and the fold of the palette. A box placed next is numbered after the highest number the design gives a box, so that no id is given twice.
@@ -155,12 +165,14 @@ export const EditorNoDeps = EditorDef.make({
         started,
         connections,
         recent,
+        onboarded,
       },
     ) =>
       $.evolve({
         restored: true,
         connections,
         recent,
+        onboarded,
         ...(!Design.isEmpty($.model.design)
           ? {}
           : {
@@ -504,6 +516,8 @@ export const EditorNoDeps = EditorDef.make({
         ),
       ),
     ),
+    ...projectSubscriptions(model),
+    ...setupSubscriptions(model),
     // The providers of repositories the editor offers, asked once as the editor starts, so that a source is shown only where it can connect. A Story or a Scene runs no Subscription, so a test gives the answer itself.
     Subscription.make(
       'sources',
@@ -556,6 +570,7 @@ export const EditorNoDeps = EditorDef.make({
         started: model.started,
         connections: model.connections,
         recent: model.recent,
+        onboarded: model.onboarded,
       }),
       {
         onFailure: () => [],
@@ -579,7 +594,7 @@ export const EditorNoDeps = EditorDef.make({
 /** The repositories of the providers: mocked in development, so that every state of the sources and the picker can be tried, and none in the build, as no provider is registered yet, so that the deployed editor offers the file alone and no control without effect. */
 const repositories = import.meta.env.DEV ? Repositories.layerMock : Repositories.layerNone;
 
-/** The editor with what it provides itself: the Commands that copy the design file and a file of the package, over the clipboard of the browser, the Commands that check the design and export its program, what the checker offers and the stars of the repository, over the fetch of the browser, the Commands of the sources and what providers they offer, over `repositories`, and the local storage of the browser, which keeps the session. */
+/** The editor with what it provides itself: the Commands that copy the design file and a file of the package, over the clipboard of the browser, the Commands that check the design and export its program, what the checker offers, the projects of the server beside the editor and the stars of the repository, over the fetch of the browser, the Commands of the sources and what providers they offer, over `repositories`, and the local storage of the browser, which keeps the session. */
 export const Editor = EditorNoDeps.pipe(
   Component.provide(
     Layer.mergeAll(
@@ -589,6 +604,7 @@ export const Editor = EditorNoDeps.pipe(
         ExportProgram.layer,
         PreviewPackage.layer,
         Capabilities.layer,
+        Projects.layer,
         Stars.layer,
       ).pipe(Layer.provide(FetchHttpClient.layer)),
       sourceLayer.pipe(Layer.provideMerge(repositories)),

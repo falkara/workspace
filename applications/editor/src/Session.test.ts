@@ -39,6 +39,7 @@ const kept = {
   started: true,
   connections: [{ provider: 'gitlab' as const, account: 'falkara' }],
   recent: [{ provider: 'gitlab' as const, repository: 'falkara/workspace' }],
+  onboarded: true,
 };
 
 describe('update', () => {
@@ -69,6 +70,7 @@ describe('update', () => {
           started: _started,
           connections: _connections,
           recent: _recent,
+          onboarded: _onboarded,
           ...older
         } = kept;
 
@@ -91,6 +93,7 @@ describe('update', () => {
                 started: false,
                 connections: [],
                 recent: [],
+                onboarded: false,
               },
             }),
           );

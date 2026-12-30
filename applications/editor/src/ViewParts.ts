@@ -366,6 +366,119 @@ export const common = stylex.create({
     outlineStyle: { default: 'none', ':focus-visible': 'solid' },
     outlineWidth: 2,
   },
+  // A dialog over the editor: a raised card in the middle of the window, as tall as its content and no taller than the window, over the editor dimmed.
+  dialog: {
+    width: 'min(44rem, calc(100vw - 2rem))',
+    maxHeight: 'calc(100vh - 4rem)',
+    padding: 0,
+    borderWidth: 0,
+    borderRadius: stylex.env.space.oneAndHalf,
+    backgroundColor: stylex.env.color.raised,
+    boxShadow: `inset 0 0 0 1px color-mix(in oklch, ${stylex.env.color.border} 40%, transparent), 0 24px 64px color-mix(in oklch, black 35%, transparent)`,
+    color: stylex.env.color.text,
+    '::backdrop': {
+      backgroundColor: 'color-mix(in oklch, black 40%, transparent)',
+    },
+  },
+  dialogHead: {
+    position: 'sticky',
+    insetBlockStart: 0,
+    display: 'flex',
+    alignItems: 'center',
+    gap: stylex.env.space.one,
+    paddingBlock: stylex.env.space.oneAndHalf,
+    paddingInline: stylex.env.space.two,
+    backgroundColor: stylex.env.color.raised,
+  },
+  // A field of a form, its label above it.
+  formField: {
+    display: 'grid',
+    gap: stylex.env.space.half,
+    minWidth: 0,
+    marginInline: 0,
+    padding: 0,
+    borderWidth: 0,
+  },
+  // The label of a field, quiet and small, as every label of the inspector is.
+  formLabel: {
+    marginBlock: 0,
+    padding: 0,
+    color: stylex.env.color.mutedText,
+    fontSize: stylex.env.fontSize.small,
+    fontWeight: 600,
+  },
+  // A choice of a form, a row of its radio or its checkbox and its words, the whole row the target, washed under the pointer.
+  option: {
+    display: 'grid',
+    gridTemplateColumns: 'auto 1fr',
+    columnGap: stylex.env.space.one,
+    alignItems: 'start',
+    paddingBlock: stylex.env.space.half,
+    paddingInline: stylex.env.space.one,
+    borderRadius: stylex.env.space.one,
+    backgroundColor: { default: 'transparent', ':hover': stylex.env.color.wash },
+    cursor: 'pointer',
+  },
+  optionWords: {
+    display: 'grid',
+    gap: 2,
+  },
+  // A radio is a field: a circle sunk into the surface, edged by the border, with a ring of the accent under the keyboard's focus; picked, it is edged by the accent with its dot in the accent.
+  radio: {
+    display: 'grid',
+    placeItems: 'center',
+    boxSizing: 'border-box',
+    width: 18,
+    height: 18,
+    marginBlockStart: 2,
+    padding: 0,
+    borderWidth: 1,
+    borderStyle: 'solid',
+    borderColor: {
+      default: stylex.env.color.border,
+      ':is([data-checked])': stylex.env.color.accent,
+    },
+    borderRadius: '50%',
+    backgroundColor: stylex.env.color.ground,
+    cursor: 'pointer',
+    outlineColor: stylex.env.color.accent,
+    outlineOffset: 2,
+    outlineStyle: { default: 'none', ':focus-visible': 'solid' },
+    outlineWidth: 2,
+  },
+  radioDot: {
+    width: 8,
+    height: 8,
+    borderRadius: '50%',
+    backgroundColor: stylex.env.color.accent,
+  },
+  // A box to tick, as a field: a square sunk into the surface, edged by the border, filled with the accent and its tick in the ground while ticked.
+  checkbox: {
+    display: 'grid',
+    placeItems: 'center',
+    boxSizing: 'border-box',
+    width: 18,
+    height: 18,
+    marginBlockStart: 2,
+    padding: 0,
+    borderWidth: 1,
+    borderStyle: 'solid',
+    borderColor: {
+      default: stylex.env.color.border,
+      ':is([data-checked])': stylex.env.color.accent,
+    },
+    borderRadius: stylex.env.space.half,
+    backgroundColor: {
+      default: stylex.env.color.ground,
+      ':is([data-checked])': stylex.env.color.accent,
+    },
+    color: stylex.env.color.ground,
+    cursor: 'pointer',
+    outlineColor: stylex.env.color.accent,
+    outlineOffset: 2,
+    outlineStyle: { default: 'none', ':focus-visible': 'solid' },
+    outlineWidth: 2,
+  },
 });
 
 /** The colors of every kind of what a design holds, set on a tile, a box and a group of the kind for what lies in them to read, as color tells what a thing is and never where it belongs: a box, any primitive wired on the canvas; a type a library exports, which defines a kind of thing; and a function a library exports; each in the three colors of its hue. A theorem takes the neutral colors of the editor, as the dashes of its box say what it is. */
@@ -421,8 +534,18 @@ export const marked = EditorDef.fragment((h, title: string, search: string) => {
 export const tallyOf = (boxes: number, wires: number): string =>
   `${boxes} ${boxes === 1 ? 'box' : 'boxes'}, ${wires} ${wires === 1 ? 'wire' : 'wires'}`;
 
-/** The cards of the start screen, which float over the canvas: Blank, Package and the examples. */
+/** The shadow of a card at rest: in the light scheme soft and wide, and in the dark fainter, with a highlight of a pixel along its top. */
+const cardShadow =
+  '0 10px 30px -12px light-dark(rgb(0 0 0 / 0.2), rgb(0 0 0 / 0.5)), 0 1px 3px light-dark(rgb(0 0 0 / 0.06), rgb(0 0 0 / 0.3)), inset 0 1px 0 light-dark(transparent, rgb(255 255 255 / 0.07))';
+
+/** The cards of the start screen, which float over the canvas: Blank, Package and the examples, and those of the onboarding. */
 export const cardStyles = stylex.create({
+  // A card that tells and is no button, which stays as it rests under the pointer.
+  still: {
+    boxShadow: cardShadow,
+    cursor: 'default',
+    transform: 'none',
+  },
   // A card lifted off the canvas, on the raised surface with no edge at rest: in the light scheme by a soft, wide shadow, and in the dark by its lighter fill, a faint wide shadow and a highlight of a pixel along its top. Under the pointer it rises 2 pixels more, its shadow widens and its edge takes the accent, in 120 milliseconds, and pressed it settles back; it does not move where the person asks for less motion. Focus rings it in the accent.
   card: {
     minWidth: 0,
@@ -430,8 +553,7 @@ export const cardStyles = stylex.create({
     borderRadius: 18,
     backgroundColor: stylex.env.color.raised,
     boxShadow: {
-      default:
-        '0 10px 30px -12px light-dark(rgb(0 0 0 / 0.2), rgb(0 0 0 / 0.5)), 0 1px 3px light-dark(rgb(0 0 0 / 0.06), rgb(0 0 0 / 0.3)), inset 0 1px 0 light-dark(transparent, rgb(255 255 255 / 0.07))',
+      default: cardShadow,
       ':hover': `0 16px 40px -12px light-dark(rgb(0 0 0 / 0.26), rgb(0 0 0 / 0.6)), 0 2px 6px light-dark(rgb(0 0 0 / 0.08), rgb(0 0 0 / 0.35)), inset 0 0 0 1px ${stylex.env.color.accent}`,
       ':active': `0 10px 30px -12px light-dark(rgb(0 0 0 / 0.2), rgb(0 0 0 / 0.5)), inset 0 0 0 1px ${stylex.env.color.accent}`,
     },

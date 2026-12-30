@@ -1,3 +1,5 @@
+import * as Project from '@falkara/project';
+import * as Naming from '@falkara/project/Naming';
 import { Array, HashMap, Option, Result, Schema } from 'effect';
 import { UiSchema } from 'effect/ui';
 import { Html } from 'effect/ui/html';
@@ -221,6 +223,81 @@ export const Picker = Schema.Struct({
 /** The picker of a design from a repository. */
 export type Picker = typeof Picker.Type;
 
+/** A schema of what the editor works with: a demo, where no server beside it works on a machine, or the tools of the machine of that server. */
+export const Setup = Schema.Union([
+  Schema.TaggedStruct('Demo', {}),
+  Schema.TaggedStruct('Machine', Project.Tools.fields),
+]);
+
+/** What the editor works with. */
+export type Setup = typeof Setup.Type;
+
+/** A schema of what the dialog of a new project does: takes the answers, has the server list the files, has it create the project, with every step so far, or shows the project created or what stopped it. */
+export const ProjectWork = Schema.Union([
+  Schema.TaggedStruct('Writing', {}),
+  Schema.TaggedStruct('Planning', { project: Project.Project }),
+  Schema.TaggedStruct('Creating', { project: Project.Project, steps: Schema.Array(Project.Step) }),
+  Schema.TaggedStruct('Created', { project: Project.Project, steps: Schema.Array(Project.Step) }),
+  Schema.TaggedStruct('Failed', { reason: Schema.String, steps: Schema.Array(Project.Step) }),
+]);
+
+/** A schema of what GitHub answers on the repository of a new project, asked through Git: that it holds none of that name, that it refuses the name or already holds it, or nothing, where Git could not ask. */
+export const RepositoryAnswer = Schema.Union([
+  Schema.TaggedStruct('Free', {}),
+  Schema.TaggedStruct('Refused', { reason: Schema.String }),
+  Schema.TaggedStruct('Unanswered', {}),
+]);
+
+/** A schema of the dialog of a new project: the answers as the person writes them, what GitHub answers on the repository, the files that creating it would write, once asked for, and what the dialog does. */
+export const NewProject = Schema.Struct({
+  name: Schema.String,
+  owner: Schema.String,
+  /** The directory the person wrote, none while it follows the name. */
+  directory: Schema.NullOr(Schema.String),
+  kind: Schema.Literals(Project.kinds),
+  install: Schema.Boolean,
+  force: Schema.Boolean,
+  /** What GitHub answers on the name and the owner as they stand, none until it does. */
+  repository: Schema.NullOr(RepositoryAnswer),
+  /** The files that creating the project would write, none until the person asks for them or once an answer changes. */
+  planned: Schema.NullOr(Schema.Array(Project.PlannedFile)),
+  work: ProjectWork,
+});
+
+/** The dialog of a new project. */
+export type NewProject = typeof NewProject.Type;
+
+/** The directory of a new project: the one the person wrote, or the one its name gives, as the command line gives it. */
+export const directoryOf = ({ name, directory }: NewProject): string =>
+  directory ?? (name.trim() === '' ? '' : Naming.toDirectory(name));
+
+/** The repository that creating the project would create, or none while its name or its owner is missing or the project stays off GitHub. */
+export const repositoryOf = ({
+  name,
+  owner,
+  install,
+}: NewProject): Option.Option<Pick<Project.Project, 'owner' | 'name'>> =>
+  install && name.trim() !== '' && owner.trim() !== ''
+    ? Option.some({ owner: owner.trim(), name: name.trim() })
+    : Option.none();
+
+/** Why GitHub takes no such repository, or nothing where it does, has not answered, or is not asked. */
+export const refusalOf = (written: NewProject): string =>
+  Option.isSome(repositoryOf(written)) && written.repository?._tag === 'Refused'
+    ? written.repository.reason
+    : '';
+
+/** The project that the answers of the dialog give, or none while an answer is missing or refused. */
+export const projectOf = (written: NewProject): Option.Option<Project.Project> =>
+  Schema.decodeOption(Project.Project)({
+    name: written.name.trim(),
+    owner: written.owner.trim(),
+    directory: directoryOf(written).trim(),
+    kind: written.kind,
+    install: written.install,
+    force: written.force,
+  });
+
 /** A schema of a connection to a provider: the provider and the name of the account. */
 export const Connection = Schema.Struct({ provider: Provider, account: Schema.String });
 
@@ -230,7 +307,7 @@ export type Connection = typeof Connection.Type;
 /** The design file the design was last opened from or saved to. */
 export type DesignFile = typeof DesignFile.Type;
 
-/** A schema of the items of the menu of the design file: a new design, open a file, save the design to its file, copy its text, view its text, and the sheet of every key of the editor. */
+/** A schema of the items of the menu of the design file: a new design, open a file, save the design to its file, copy its text, view its text, the settings, and the sheet of every key of the editor. */
 export const FileItem = Schema.Literals([
   'new',
   'open',
@@ -238,6 +315,7 @@ export const FileItem = Schema.Literals([
   'package',
   'copy',
   'json',
+  'settings',
   'shortcuts',
 ]);
 
@@ -471,8 +549,8 @@ export const EditorModel = Schema.Struct({
   exporting: Schema.Boolean,
   /** The package of a library as Lean last wrote it, which the inspector shows in place of the outline while it is open, `View package`; none while it is closed. */
   preview: Schema.NullOr(PackagePreview),
-  /** The dialog open over the editor, if one is: the text of the design file or the sheet of every key of the editor. */
-  dialog: Schema.NullOr(Schema.Literals(['json', 'shortcuts'])),
+  /** The dialog open over the editor, if one is: the text of the design file, the settings, or the sheet of every key of the editor. */
+  dialog: Schema.NullOr(Schema.Literals(['json', 'settings', 'shortcuts'])),
   /** Whether the package of the design is selected, whose properties the inspector shows, as its node on the canvas or Package… in the menu of the design file selects it. */
   selectedPackage: Schema.Boolean,
   /** The target whose package the node of the package and its dialog show the exports of a library in, Effect alone today. */
@@ -517,6 +595,16 @@ export const EditorModel = Schema.Struct({
   check: Schema.NullOr(Check),
   /** What the checker beside the editor offers, as it answered `/design/capabilities` once the editor started, where it holds the image the palette was written from; none while it has not answered, where no checker answers, as on a site deployed without one, and where it holds another image, which a notification says. */
   capabilities: Schema.NullOr(Capabilities.Offer),
+  /** The directory the server beside the editor creates projects in, as it answered once the editor started; none while it has not answered and where no server does, as on a site, where the editor offers no new project. */
+  projects: Schema.NullOr(Schema.String),
+  /** The dialog of a new project, while it is open. */
+  newProject: Schema.NullOr(NewProject),
+  /** Whether the person has been through the onboarding, which the start screen opens with until then and which outlasts a reload. */
+  onboarded: Schema.Boolean,
+  /** What the editor works with, as it was last found, which the onboarding and the settings show; none before it is. */
+  setup: Schema.NullOr(Setup),
+  /** Whether what the editor works with is to be found anew, which it is while the onboarding or the settings show. */
+  checkingSetup: Schema.Boolean,
   /** The count of the stars of the repository of Falkara Workspace on GitHub that the link beside the wordmark shows, as `Stars` last gave it, none while none is known, as the link then shows the word Star; the count it showed before, while the change rolls; and how the count came in: at once, fading in as the first count of a visit, or rolling in from the one before. */
   stars: Schema.Struct({
     count: Schema.NullOr(Schema.Int),
@@ -608,6 +696,10 @@ export const isExportable = (design: Design): boolean =>
 /** Whether the canvas shows the start screen: the person has not left it, the design holds no box, and none is being placed from the palette. */
 export const isStarting = (model: EditorModel): boolean =>
   !model.started && model.design.boxes.length === 0 && model.placing === null;
+
+/** Whether the start screen shows the onboarding in place of its question: the session is read, so that nobody who has been through it sees it again, and the person has not. */
+export const isOnboarding = (model: EditorModel): boolean =>
+  isStarting(model) && model.restored && !model.onboarded;
 
 /** The declaration whose box in the frame of a library is selected, by its name in Lean, where the library exports it and no box or wire is selected, so that selecting a box or a wire puts it aside. */
 export const selectedDeclarationOf = (model: EditorModel): string | null =>
@@ -1459,7 +1551,14 @@ export const EditorMessage = UiSchema.TaggedEnum({
     started: Schema.Boolean,
     connections: Schema.Array(Connection),
     recent: Schema.Array(Origin),
+    onboarded: Schema.Boolean,
   },
+  /** The editor found what it works with. */
+  AnsweredSetup: { setup: Setup },
+  /** Resolve was pressed on Git, unavailable on this machine, in the onboarding or in the settings. */
+  ClickedResolveGit: {},
+  /** Get started was pressed in the onboarding. */
+  ClickedGetStarted: {},
   /** A box was clicked anywhere but on a port, with Shift held or not. */
   ClickedBox: { id: Schema.String, shift: Schema.Boolean },
   /** Focus came to a box or to something in it, as by the Tab key. */
@@ -1596,6 +1695,40 @@ export const EditorMessage = UiSchema.TaggedEnum({
   ClosedPreview: {},
   /** The checker beside the editor answered `/design/capabilities` with what it offers, or nothing where no checker answered. */
   AnsweredCapabilities: { offer: Schema.NullOr(Capabilities.Offer) },
+  /** The server beside the editor said which directory it creates projects in, or nothing where no server does. */
+  AnsweredProjects: { directory: Schema.NullOr(Schema.String) },
+  /** New project was chosen, on the start screen or in the menu of the design file. */
+  ClickedNewProject: {},
+  /** A text of the dialog of a new project was written. */
+  UpdatedProjectText: {
+    field: Schema.Literals(['name', 'owner', 'directory']),
+    value: Schema.String,
+  },
+  /** GitHub answered on the repository of a name and an owner, or Git could not ask it. */
+  AnsweredRepository: { owner: Schema.String, name: Schema.String, answer: RepositoryAnswer },
+  /** How the new project ships was picked. */
+  PickedProjectKind: { kind: Schema.Literals(Project.kinds) },
+  /** An option of the new project was ticked or unticked. */
+  ToggledProjectOption: {
+    option: Schema.Literals(['install', 'force']),
+    checked: Schema.Boolean,
+  },
+  /** The files of the new project were asked for. */
+  ClickedPlanProject: {},
+  /** The server listed the files of the new project. */
+  SucceededPlanProject: { files: Schema.Array(Project.PlannedFile) },
+  /** Create was pressed in the dialog of a new project. */
+  ClickedCreateProject: {},
+  /** A step of creating the project started or is done. */
+  ReachedProjectStep: { step: Project.Step },
+  /** The project was created. */
+  SucceededCreateProject: {},
+  /** The server did not list the files or did not create the project, for a reason. */
+  FailedProject: { reason: Schema.String },
+  /** Stop was pressed while the project was being created. */
+  ClickedStopProject: {},
+  /** The dialog of a new project was closed, by a button or by Escape. */
+  ClosedProject: {},
   /** The button that adds a value to the opening of the stream of a parameter of a box was clicked. */
   ClickedAddValue: { box: Schema.String, parameter: Schema.String },
   /** The button that removes the value at an index of the opening of the stream of a parameter of a box was clicked. */

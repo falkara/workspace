@@ -15,6 +15,7 @@ import { Editor, EditorNoDeps } from '#src/Editor';
 import { EditorMessage, diagnosticsOf, isFlowing, isStale } from '#src/EditorDefinition';
 import { CopyDesign, CopyFile } from '#src/FileUpdate';
 import * as Palette from '#src/Palette';
+import { Projects } from '#src/Projects';
 import { Repositories } from '#src/Repositories';
 import { schemeKey } from '#src/Scheme';
 import { sourceLayer } from '#src/SourceUpdate';
@@ -1098,6 +1099,7 @@ describe('color scheme', () => {
                 ),
                 localStorage,
                 sourceLayer.pipe(Layer.provideMerge(Repositories.layerNone)),
+                Projects.layerTest(),
                 Stars.layerTest([]),
               ),
             ),
@@ -1181,6 +1183,7 @@ describe('color scheme', () => {
                 ),
                 localStorage,
                 sourceLayer.pipe(Layer.provideMerge(Repositories.layerNone)),
+                Projects.layerTest(),
                 Stars.layerTest([]),
               ),
             ),
@@ -1287,6 +1290,7 @@ describe('color scheme', () => {
               Layer.mergeAll(CopyDesign.layer, CopyFile.layer).pipe(Layer.provide(Clipboard.layer)),
               localStorage,
               sourceLayer.pipe(Layer.provideMerge(Repositories.layerNone)),
+              Projects.layerTest(),
               Stars.layerTest([]),
             ),
           ),
@@ -1341,6 +1345,7 @@ describe('color scheme', () => {
                 ),
                 localStorage,
                 sourceLayer.pipe(Layer.provideMerge(Repositories.layerNone)),
+                Projects.layerTest(),
                 Stars.layerTest([]),
               ),
             ),
@@ -1421,6 +1426,7 @@ describe('color scheme', () => {
                 ),
                 localStorage,
                 sourceLayer.pipe(Layer.provideMerge(Repositories.layerNone)),
+                Projects.layerTest(),
                 Stars.layerTest([]),
               ),
             ),

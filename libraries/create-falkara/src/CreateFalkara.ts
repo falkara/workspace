@@ -11,6 +11,7 @@ const workspace = Create.handler('last');
 const create = {
   workspace: workspace({
     name: Option.none(),
+    owner: Option.none(),
     directory: Option.none(),
     kind: Option.none(),
     install: Option.none(),

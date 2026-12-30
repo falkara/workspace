@@ -39,7 +39,7 @@ const pack = Effect.fnUntraced(function* (library: string) {
 const templates = Effect.gen(function* () {
   const fileSystem = yield* FileSystem.FileSystem;
   const path = yield* Path.Path;
-  const root = path.join(libraries, 'falkara', 'src', 'templates');
+  const root = path.join(libraries, 'project', 'src', 'templates');
   const files = yield* fileSystem.glob('**/*.*', { root });
   return [...files, 'common/gitignore'].map((file) => `dist/templates/${file}`);
 });

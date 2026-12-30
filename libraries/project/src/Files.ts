@@ -1,6 +1,7 @@
-import { Effect, Exit, FileSystem, Option, Path, type PlatformError, Schema } from 'effect';
-import { CliError } from 'effect/cli';
+import { Effect, Exit, FileSystem, Option, Path, type PlatformError } from 'effect';
 import { SecureRandom } from 'effect/crypto';
+
+import { Occupied } from '#src/Project';
 
 /** A file to write, by its path from the directory it goes into. */
 export interface File {
@@ -18,19 +19,6 @@ export interface Plan {
   readonly root: string;
   readonly rootExists: boolean;
   readonly files: ReadonlyArray<Planned>;
-}
-
-/** The directory already holds a file that would be written. */
-export class Occupied extends Schema.TaggedError<Occupied, { readonly brand: unique symbol }>()(
-  'Occupied',
-  { path: Schema.String, root: Schema.String },
-) {
-  override get [CliError.userMessage](): string {
-    return (
-      `${this.path} already exists in ${this.root}. ` +
-      'Re-run with --force to replace it, or choose an empty directory.'
-    );
-  }
 }
 
 /**

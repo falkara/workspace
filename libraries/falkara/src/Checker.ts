@@ -11,35 +11,38 @@ export interface Files {
 }
 
 /**
- * The kernel of Lean of a build of the checker, instantiated once, as a command line runs it: the glue imported, the module compiled as Node.js compiles WebAssembly, and the image checked by the kernel.
+ * Instantiates the kernel of Lean of a build of the checker, as Node.js runs it: the glue imported, the module compiled as Node.js compiles WebAssembly, and the image checked by the kernel.
  *
  * @param files Where the build of the checker lies.
  */
-export const layer = (files: Files) =>
-  Layer.effect(
-    Kernel,
-    Effect.gen(function* () {
-      const fileSystem = yield* FileSystem.FileSystem;
-      const path = yield* Path.Path;
-      const read = (url: URL) =>
-        path.fromFileUrl(url).pipe(
-          Effect.flatMap(fileSystem.readFile),
-          Effect.mapError(
-            (error) =>
-              new CheckerUnavailable({
-                reason: `The checker could not read ${url.href}: ${error.message}`,
-              }),
-          ),
-        );
-      // The glue of Emscripten, read as the module of JavaScript it is.
-      const { default: glue } = yield* Effect.tryPromise({
-        try: (): Promise<{ readonly default: Glue }> => import(files.glue.href),
-        catch: (cause) =>
+export const make = Effect.fnUntraced(function* (files: Files) {
+  const fileSystem = yield* FileSystem.FileSystem;
+  const path = yield* Path.Path;
+  const read = (url: URL) =>
+    path.fromFileUrl(url).pipe(
+      Effect.flatMap(fileSystem.readFile),
+      Effect.mapError(
+        (error) =>
           new CheckerUnavailable({
-            reason: `The checker could not import ${files.glue.href}: ${String(cause)}`,
+            reason: `The checker could not read ${url.href}: ${error.message}`,
           }),
-      });
-      const module = yield* Kernel.compile(yield* read(files.module));
-      return yield* Kernel.make({ glue, module, image: yield* read(files.image) });
-    }),
-  );
+      ),
+    );
+  // The glue of Emscripten, read as the module of JavaScript it is.
+  const { default: glue } = yield* Effect.tryPromise({
+    try: (): Promise<{ readonly default: Glue }> => import(files.glue.href),
+    catch: (cause) =>
+      new CheckerUnavailable({
+        reason: `The checker could not import ${files.glue.href}: ${String(cause)}`,
+      }),
+  });
+  const module = yield* Kernel.compile(yield* read(files.module));
+  return yield* Kernel.make({ glue, module, image: yield* read(files.image) });
+});
+
+/**
+ * The kernel of Lean of a build of the checker, instantiated once, as a command that ends with its answer runs it.
+ *
+ * @param files Where the build of the checker lies.
+ */
+export const layer = (files: Files) => Layer.effect(Kernel, make(files));

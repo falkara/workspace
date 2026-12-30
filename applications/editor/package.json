@@ -9,9 +9,18 @@
   "imports": {
     "#src/*": "./src/*.ts"
   },
+  "exports": {
+    "./Design": "./src/Design.ts",
+    "./Diagnostics": "./src/Diagnostics.ts",
+    "./Palette": "./src/Palette.ts",
+    "./Typing": "./src/Typing.ts",
+    "./Value": "./src/Value.ts",
+    "./designs/*": "./designs/*"
+  },
   "dependencies": {
     "@effect/platform-browser": "4.2.1",
     "@falkara/presentation": "*",
+    "@falkara/project": "*",
     "@falkara/simulation": "*",
     "@fontsource-variable/jetbrains-mono": "5.3.1",
     "@fontsource-variable/stix-two-text": "5.3.1",

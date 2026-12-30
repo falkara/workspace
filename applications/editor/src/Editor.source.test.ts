@@ -176,6 +176,7 @@ describe('picker', () => {
               started: false,
               connections: [{ provider: 'github', account: 'falkara' }],
               recent: [{ provider: 'github', repository: 'falkara/archive' }],
+              onboarded: true,
             }),
           )
           .send(EditorMessage.ClickedSource({ provider: 'github' }))

@@ -1,20 +1,10 @@
 import simulationPackage from '@falkara/simulation/package.json' with { type: 'json' };
 import workspacePackage from '@falkara/workspace/package.json' with { type: 'json' };
-import { Match } from 'effect';
+import { Match, Record } from 'effect';
 import vitePlusPackage from 'vite-plus/package.json' with { type: 'json' };
 
 import packageJson from '#package.json' with { type: 'json' };
-
-/**
- * How a project ships: as a library that other packages import, as an
- * application that npm installs as a command, or not at all.
- */
-export const kinds = ['library', 'application', 'private'] as const;
-
-/**
- * How a project ships, one of {@link kinds}.
- */
-export type Kind = (typeof kinds)[number];
+import type { Kind } from '#src/Project';
 
 /**
  * The version of the skeleton that a project starts from, which its
@@ -32,14 +22,14 @@ export interface Project {
 }
 
 // The versions a new project takes are those this package declares, so the bot that moves the dependencies of the repository moves those of every new project with them.
-const effect = packageJson.devDependencies.effect;
+const effect = packageJson.dependencies.effect;
 const platformNode = packageJson.devDependencies['@effect/platform-node'];
 const workspace = `^${workspacePackage.version}`;
 
 /**
  * What the program of a design imports as it runs besides Effect, which a package made from the design depends on: Falkara Simulation, whose machines its boxes are, at the version this command line is released with.
  */
-export const designDependencies: Readonly<Record<string, string>> = {
+const designDependencies = {
   '@falkara/simulation': `^${simulationPackage.version}`,
 };
 
@@ -51,6 +41,13 @@ const tools = {
   '@types/node': packageJson.devDependencies['@types/node'],
   typescript: packageJson.devDependencies.typescript,
   'vite-plus': packageJson.devDependencies['vite-plus'],
+};
+
+// What `alchemy.run.ts` runs on: Alchemy, its provider of GitHub, and the platform that its command takes from the project.
+const deployment = {
+  '@alchemy.run/github': packageJson.devDependencies['@alchemy.run/github'],
+  '@effect/platform-node': platformNode,
+  alchemy: packageJson.devDependencies.alchemy,
 };
 
 // Vitest comes with Vite+, pinned to the version it bundles, so that `@effect/vitest` and `vp test` share one copy of it.
@@ -104,17 +101,22 @@ const shippingOf = (project: Project): Shipping =>
  * takes and the version of the skeleton it starts from.
  *
  * @param project The name and the kind of the project.
- * @param requires What its code imports as it runs besides Effect, as a package made from a design imports `designDependencies`; nothing for a project started empty.
+ * @param origin Whether the project starts empty, with a repository of its own that `alchemy.run.ts` declares, or from a design, whose program imports `designDependencies` as it runs.
  */
-export const manifestOf = (
-  project: Project,
-  requires: Readonly<Record<string, string>> = {},
-): string => {
+export const manifestOf = (project: Project, origin: 'empty' | 'design'): string => {
   const kind: Shipping = shippingOf(project);
   const shipping: Shipping =
-    Object.keys(requires).length === 0
-      ? kind
-      : { ...kind, dependencies: { ...kind.dependencies, ...requires } };
+    origin === 'design'
+      ? { ...kind, dependencies: { ...kind.dependencies, ...designDependencies } }
+      : {
+          ...kind,
+          scripts: { ...kind.scripts, deploy: 'alchemy deploy --stage production' },
+          // Everything of the deployment that the project does not depend on as it runs already.
+          devDependencies: {
+            ...kind.devDependencies,
+            ...Record.filter(deployment, (_, name) => kind.dependencies?.[name] === undefined),
+          },
+        };
   // The fields in the order that oxfmt sorts a `package.json` into, every field that a kind leaves out undefined, which the JSON leaves out in turn, so a new project passes its own check.
   const manifest = {
     name: project.name,

@@ -1352,8 +1352,8 @@ export const stage = EditorDef.fragment((h, model: EditorModel) => {
           : [],
         quickSearch(h, model, cardAt),
         contextMenu(h, model, cardAt),
-        // While the inspector is folded, the design file stays named at the top of the free canvas beside its rail, with its menu.
-        model.inspectorFolded
+        // While the inspector is folded, the design file stays named at the top of the free canvas beside its rail, with its menu; the start screen, which has no design yet, leaves its top row free.
+        model.inspectorFolded && !starting
           ? [
               styled(
                 h.div.key('file').attrs({ role: 'group', 'aria-label': 'Design file' }),

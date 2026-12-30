@@ -82,8 +82,11 @@ const program = Effect.gen(function* () {
             `demo-${kind}`,
             '--directory',
             kind,
+            '--owner',
+            'demo',
             '--kind',
             kind,
+            // The files alone, as a run with the dependencies creates the repository on GitHub.
             '--no-install',
           ],
           directory,
